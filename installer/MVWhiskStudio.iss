@@ -14,7 +14,6 @@
 #define AppPublisher "MV Whisk Studio"
 #define AppExeName "Mo-Tool.bat"
 #define PowerShellExe "{sys}\WindowsPowerShell\v1.0\powershell.exe"
-#define ServerArgs "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\server.ps1"""
 
 [Setup]
 AppId={{6000B811-322D-4C87-8F80-5559BDB5FEA0}
@@ -55,11 +54,11 @@ Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubd
   Excludes: ".export-jobs\*,backups\*,update.log,server.log"
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{#PowerShellExe}"; Parameters: "{#ServerArgs}"; WorkingDir: "{app}"; Comment: "Mo MV Whisk Studio (server chay an)"
-Name: "{autodesktop}\{#AppName}"; Filename: "{#PowerShellExe}"; Parameters: "{#ServerArgs}"; WorkingDir: "{app}"; Tasks: desktopicon; Comment: "Mo MV Whisk Studio (server chay an)"
+Name: "{group}\{#AppName}"; Filename: "{#PowerShellExe}"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\server.ps1"""; WorkingDir: "{app}"; Comment: "Mo MV Whisk Studio (server chay an)"
+Name: "{autodesktop}\{#AppName}"; Filename: "{#PowerShellExe}"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\server.ps1"""; WorkingDir: "{app}"; Tasks: desktopicon; Comment: "Mo MV Whisk Studio (server chay an)"
 
 [Run]
-Filename: "{#PowerShellExe}"; Parameters: "{#ServerArgs}"; WorkingDir: "{app}"; Description: "Mo MV Whisk Studio ngay"; Flags: postinstall nowait skipifsilent
+Filename: "{#PowerShellExe}"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\server.ps1"""; WorkingDir: "{app}"; Description: "Mo MV Whisk Studio ngay"; Flags: postinstall nowait skipifsilent
 
 [Code]
 function PrepareToInstall(var NeedsRestart: Boolean): String;
