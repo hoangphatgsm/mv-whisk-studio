@@ -190,5 +190,44 @@ has("Huong dan Them vao Man hinh chinh", html, "Thêm vào Màn hình chính");
 has("Trung thuc HTTP LAN khong phai PWA chuan", html,
   "không coi đây là PWA/service worker chuẩn");
 
+// v1.1.2: loi that restart LAN conflict tren may lee (PC wired 192.168.1.13).
+has("Shutdown nam trong finally, continue khong nhay qua duoc", server,
+  "PHAI nam trong finally: handler LAN enable/disable va update apply");
+ok("Khong con shutdown sau khoi try (continue bo qua)", (() => {
+  const fin = server.indexOf("} finally {", server.indexOf("while ($listener.IsListening)"));
+  const shut = server.indexOf("if ($script:ShutdownAfterResponse)", fin);
+  return fin > 0 && shut > fin;
+})());
+has("Server moi cho PID server cu thoat han", server, "-WaitForPid', [string]$PID");
+has("Cho PID cu toi da 10 giay truoc khi bind", server,
+  "Wait-ToolProcessExit $WaitForPid 10");
+has("PID file mot server duy nhat", server, "server.pid.json");
+has("Named mutex mot instance", server, "Local\\MVWhiskStudioServer");
+has("Shortcut khong spawn server thu hai khi da khoe", server,
+  "chi mo lai trinh duyet.");
+has("Chi dung dung PID tool da ghi khi khong phan hoi", server,
+  "Stop-Process -Id ([int]$recorded.pid)");
+has("LAN restart chi cong co dinh 8765", server,
+  "$tryPorts = if ($LanRestart) { @(8765) }");
+has("Prefix LAN khong trung localhost + IP LAN", server,
+  '$candidate.Prefixes.Add("http://$($script:LanIp):$tryPort/")');
+ok("Khong them prefix 127.0.0.1 trung loopback",
+  !server.includes('Prefixes.Add("http://127.0.0.1:$tryPort/")'));
+ok("Bind LAN loi log dung mot lan, khong retry spam",
+  (server.match(/Khong bind duoc LAN/g) || []).length === 1 &&
+  !server.includes("Chua bind duoc LAN") && !server.includes("bindDeadline"));
+has("Bind LAN loi rollback localhost de PC dung tiep", server,
+  "rollback localhost ngay ben duoi");
+has("Trang thai LAN failed cho UI hien loi + grant", server, "else { 'failed' }");
+has("URL ACL dung IP LAN cu the", server,
+  "netsh http add urlacl url=http://${aclHost}:$serverPort/");
+has("UI cho restart toi da 15 giay bao loi co nut", html,
+  "Server chưa lên lại sau 15 giây");
+ok("UI khong con cho 60 giay", !html.includes("Server chưa lên lại sau 60 giây"));
+has("UI nut Thu lai mo cong LAN sau cap quyen", html,
+  "↻ Thử lại mở cổng LAN");
+has("Trang cong du phong tu ve 8765", html,
+  'location.href="http://localhost:8765/?lan=1"');
+
 if (failed) process.exit(1);
 console.log("LAN HARNESS PASS");

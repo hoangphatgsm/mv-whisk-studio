@@ -49189,6 +49189,17 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
             setTimeout(function(){location.reload()},700);
           }
         }).catch(function(){/* server đang tắt để thay file, cứ chờ */});
+        /* Server moi luon ve cong co dinh 8765: trang cu o 8766/8767 thi
+           hoi thang 8765 roi chuyen ve dung origin du an. */
+        if(location.port&&location.port!=="8765"){
+          fetch("http://localhost:8765/api/update/version",{cache:"no-store"})
+            .then(function(r){return r.ok?r.json():null}).then(function(v){
+              if(v&&String(v.version||"")===target&&!finished){
+                finished=true;clearInterval(timer);
+                location.href="http://localhost:8765/";
+              }
+            }).catch(function(){});
+        }
         if(sec>180&&!finished){
           fail("Quá 3 phút chưa thấy bản mới và chưa nhận được trạng thái lỗi. "+
             "Hãy mở lại shortcut MV Whisk Studio; nếu vẫn ở bản cũ, xem update.log trong thư mục cài đặt.");
@@ -49332,6 +49343,7 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
       +'dùng Xuất/Nhập JSON để chuyển. Đóng hết tab PC + iPhone thì server tự tắt và LAN tắt theo; '
       +'lần sau bật lại, quét mã mới.</div>'
       +'<div class="mvs-lan-actions">'
+      +(on&&!bound?'<button type="button" data-lan="retry">↻ Thử lại mở cổng LAN</button>':"")
       +(on?'<button type="button" data-lan="rotate">↻ Tạo mã mới</button>'
         +'<button type="button" data-lan="revoke">Thu hồi mọi iPhone</button>'
         +'<button type="button" data-lan="grant">Cấp quyền Windows</button>'
@@ -49366,28 +49378,40 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
   }
   function waitRestart(message){
     shell('<h2>📱 iPhone cùng WiFi</h2><p>'+esc(message)+'</p>'
-      +'<p>Server đang khởi động lại ẩn trên PC. Trang PC sẽ tự tải lại để nhận phiên mới '
-      +'rồi mở lại mục này kèm QR/mã ghép nối. Đừng đóng tab PC.</p>');
+      +'<p>Server đang khởi động lại ẩn trên PC ở cổng cố định 8765. Trang PC sẽ tự tải lại '
+      +'để nhận phiên mới rồi mở lại mục này kèm QR/mã ghép nối. Đừng đóng tab PC.</p>');
     var tries=0;
+    function done(){
+      clearInterval(pollTimer);pollTimer=null;
+      try{sessionStorage.setItem("mvs-lan-reopen","1")}catch(e){}
+      if(location.port&&location.port!=="8765"){
+        location.href="http://localhost:8765/?lan=1";
+      }else location.reload();
+    }
     pollTimer=setInterval(function(){
       tries++;
       /* Server moi sinh token moi: status bang token cu tra 403 la dau hieu
-         ban moi da len. 200 la server cu chua tat, loi mang la dang chuyen. */
+         ban moi da len (ke ca rollback localhost khi bind LAN loi, luc do
+         modal hien loi + nut Cap quyen/Thu lai ngay). */
       fetch("/api/lan/status",{headers:{"X-MVS-Token":boot.token||""},
         cache:"no-store"}).then(function(r){
-        if(r.status===403){
-          clearInterval(pollTimer);pollTimer=null;
-          try{sessionStorage.setItem("mvs-lan-reopen","1")}catch(e){}
-          location.reload();
-        }
+        if(r.status===403)done();
       }).catch(function(){});
-      if(tries>30){clearInterval(pollTimer);pollTimer=null;
+      if(location.port&&location.port!=="8765"){
+        fetch("http://localhost:8765/api/lan/status",
+          {headers:{"X-MVS-Token":boot.token||""},cache:"no-store"})
+          .then(function(r){if(r.status===403)done()}).catch(function(){});
+      }
+      if(tries>15){clearInterval(pollTimer);pollTimer=null;
         shell('<h2>📱 iPhone cùng WiFi</h2><div class="mvs-lan-error">'
-          +'Server chưa lên lại sau 60 giây. Mở lại shortcut MV Whisk Studio trên PC; '
-          +'nhật ký ở server.log trong thư mục cài đặt.</div>'
-          +'<div class="mvs-lan-actions"><button type="button" class="primary" data-lan="close">Đóng</button></div>');
+          +'Server chưa lên lại sau 15 giây. Đóng tab tool, chờ khoảng 15 giây cho server cũ tắt hẳn, '
+          +'mở lại shortcut MV Whisk Studio rồi bấm Bật iPhone cùng WiFi lại. '
+          +'Nhật ký ở server.log trong thư mục cài đặt.</div>'
+          +'<div class="mvs-lan-actions">'
+          +'<button type="button" data-lan="refresh">↻ Kiểm tra lại</button>'
+          +'<button type="button" class="primary" data-lan="close">Đóng</button></div>');
         bindCommon();}
-    },2000);
+    },1000);
   }
   function bindCommon(st){
     var wrap=$("mvsLanBackdrop");if(!wrap)return;
@@ -49395,11 +49419,13 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
       btn.addEventListener("click",function(){
         var act=btn.dataset.lan;
         if(act==="close"){close();return}
+        if(act==="refresh"){refresh("");return}
         if(act==="copy-pair"&&st){copyText(st.pairUrl||"",btn);return}
         if(act==="copy-fw"&&st){
           copyText((st.firewallCommand||"")+"\n"+(st.urlAclCommand||""),btn);return}
         btn.disabled=true;
-        var path=act==="toggle"?(st&&st.enabled?"/api/lan/disable":"/api/lan/enable")
+        var path=act==="retry"?"/api/lan/enable"
+          :act==="toggle"?(st&&st.enabled?"/api/lan/disable":"/api/lan/enable")
           :act==="rotate"?"/api/lan/rotate"
           :act==="revoke"?"/api/lan/revoke"
           :act==="grant"?"/api/lan/grant":"";
@@ -49410,7 +49436,7 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
               ?"Đang tắt LAN, thu hồi mọi phiên iPhone và quay về chỉ localhost…"
               :"Đang bật LAN và khởi động lại server để mở địa chỉ mạng nhà…");
           }else if(act==="grant"){
-            refresh(d.message||"Đã mở hộp thoại cấp quyền Windows. Bấm Yes rồi tắt/bật lại LAN.");
+            refresh(d.message||"Đã mở hộp thoại cấp quyền Windows. Bấm Yes, chờ vài giây rồi bấm Thử lại mở cổng LAN.");
           }else if(act==="revoke"){
             refresh("Đã thu hồi mọi iPhone. Thiết bị muốn dùng lại phải quét QR/mã mới.");
           }else if(act==="rotate"){
@@ -49427,7 +49453,7 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
   var btn=$("mvsLanBtn");
   if(btn)btn.addEventListener("click",openLan);
   try{
-    if(!isLan&&sessionStorage.getItem("mvs-lan-reopen")==="1"){
+    if(!isLan&&(sessionStorage.getItem("mvs-lan-reopen")==="1"||/[?&]lan=1(?:&|$)/.test(location.search))){
       sessionStorage.removeItem("mvs-lan-reopen");
       setTimeout(openLan,350);
     }

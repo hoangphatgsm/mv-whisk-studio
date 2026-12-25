@@ -43,17 +43,19 @@ kèm nút thử lại; nhật ký ở `update.log` trong thư mục cài đặt.
 > Đừng thử lại v1.1.0 — bấm Kiểm tra nâng cấp để lên thẳng **v1.1.1**, gói đã tương
 > thích ngược tuyệt đối, icon/manifest iPhone do server tự phục vụ khi chưa có file thật.
 
-## Dùng trên iPhone cùng WiFi với PC (v1.1.1)
+## Dùng trên iPhone cùng WiFi với PC (v1.1.2)
 
 Mặc định server vẫn **chỉ nghe trên PC** (`localhost:8765`). Muốn dùng iPhone:
 
 1. PC mở MV Whisk Studio và API local (`http://127.0.0.1:18610/v1`) như thường.
 2. Trong tool trên PC, menu trái bấm **📱 iPhone cùng WiFi** → **Bật iPhone cùng WiFi**.
-   Server khởi động lại ẩn và trang PC tự tải lại, mở lại mục này kèm mã QR + mã 6 số.
+   Server khởi động lại ẩn ở cổng cố định 8765 (một server duy nhất, chờ server cũ
+   tắt hẳn mới bind lại) và trang PC tự tải lại, mở lại mục này kèm mã QR + mã 6 số.
+   PC cắm dây LAN, iPhone bắt WiFi cùng router vẫn dùng được.
 3. Nếu Windows Defender hỏi, chọn mạng **Private** → **Allow access**. Nếu giao diện báo
-   Windows chưa cho mở cổng LAN, bấm **Cấp quyền Windows**, chọn **Yes** ở hộp thoại UAC,
-   chờ vài giây rồi tắt/bật lại mục iPhone cùng WiFi. Tool không tự nâng quyền âm thầm;
-   lệnh `netsh` thủ công cũng hiện sẵn trong giao diện để copy.
+   Windows chưa cho mở cổng LAN, bấm **Cấp quyền Windows**, chọn **Yes** ở hộp thoại UAC
+   một lần, chờ vài giây rồi bấm **Thử lại mở cổng LAN**. Tool không tự nâng quyền âm
+   thầm; lệnh `netsh` thủ công cũng hiện sẵn trong giao diện để copy.
 4. iPhone nối **cùng WiFi nhà** với PC (không dùng WiFi khách/AP isolation vì các thiết bị
    bị cách ly, không thấy nhau), quét QR hoặc mở địa chỉ LAN rồi nhập mã 6 số.
    QR/mã chỉ dùng một lần, hết hạn sau 10 phút; nhập sai quá 5 lần sẽ bị khóa tạm 10 phút.

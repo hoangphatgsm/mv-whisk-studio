@@ -1,4 +1,4 @@
-﻿param([int]$PreferredPort = 8765, [switch]$NoBrowser, [switch]$LanRestart)
+﻿param([int]$PreferredPort = 8765, [switch]$NoBrowser, [switch]$LanRestart, [int]$WaitForPid = 0)
 # MV Whisk Studio - server local + helper xuat video NATIVE + kiem tra nang cap
 # Chi bind loopback (localhost/127.0.0.1), token ngau nhien moi lan chay.
 # Helper chi chay Main\ffmpeg-native\ffmpeg.exe dong goi, file nam trong
@@ -39,6 +39,53 @@ function Write-ServerLog([string]$msg) {
     Add-Content -Path $script:ServerLogFile -Value $line -Encoding UTF8
   } catch {}
 }
+
+# Mot server duy nhat, cong co dinh 8765: PID file ghi tien trinh cua chinh
+# tool de shortcut/LAN toggle khong spawn server thu hai chong prefix
+# HttpListener (loi that v1.1.1: server moi bind trung localhost:8765 voi
+# server cu chua tat, retry spam, cong nhay 8766/8767).
+$script:ServerPidFile = Join-Path $script:LanDataDir 'server.pid.json'
+function Save-ServerPidFile([int]$serverPort) {
+  try {
+    @{ pid = $PID; port = $serverPort; root = $root;
+       startedUtc = [DateTime]::UtcNow.ToString('o') } |
+      ConvertTo-Json -Compress |
+      Set-Content -Path $script:ServerPidFile -Encoding UTF8
+  } catch {}
+}
+function Remove-ServerPidFile {
+  try {
+    if (-not (Test-Path $script:ServerPidFile -PathType Leaf)) { return }
+    $rec = [IO.File]::ReadAllText($script:ServerPidFile, [Text.Encoding]::UTF8) |
+      ConvertFrom-Json
+    if ([int]$rec.pid -eq $PID) { Remove-Item $script:ServerPidFile -Force }
+  } catch {}
+}
+function Get-RecordedServer {
+  try {
+    if (-not (Test-Path $script:ServerPidFile -PathType Leaf)) { return $null }
+    $rec = [IO.File]::ReadAllText($script:ServerPidFile, [Text.Encoding]::UTF8) |
+      ConvertFrom-Json
+    if ([int]$rec.pid -le 0 -or [int]$rec.pid -eq $PID) { return $null }
+    if ([string]$rec.root -and [string]$rec.root -ne $root) { return $null }
+    return $rec
+  } catch { return $null }
+}
+function Test-ToolProcessAlive([int]$procId) {
+  try {
+    $proc = Get-Process -Id $procId -ErrorAction Stop
+    return ($proc.ProcessName -match '^(powershell|pwsh)$')
+  } catch { return $false }
+}
+function Wait-ToolProcessExit([int]$procId, [int]$seconds) {
+  $deadline = (Get-Date).AddSeconds($seconds)
+  while ((Get-Date) -lt $deadline) {
+    if (-not (Test-ToolProcessAlive $procId)) { return $true }
+    Start-Sleep -Milliseconds 200
+  }
+  return (-not (Test-ToolProcessAlive $procId))
+}
+
 try { $host.UI.RawUI.WindowTitle = 'MV Whisk Studio' } catch {}
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $script:FfmpegVersion = ''
@@ -82,6 +129,14 @@ function Send-Bytes($ctx, [int]$status, [string]$contentType, [byte[]]$bytes) {
   if ($bytes.Length -gt 0) { $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length) }
 }
 function Send-Json($ctx, [int]$status, $obj) {
+  # Trang cu o cong du phong 8766/8767 van doc duoc version/status cua
+  # server moi o cong co dinh 8765 de tu chuyen ve dung origin.
+  try {
+    $origin = [string]$ctx.Request.Headers['Origin']
+    if ($origin -match '^http://(localhost|127\.0\.0\.1):[0-9]+$') {
+      $ctx.Response.Headers.Add('Access-Control-Allow-Origin', $origin)
+    }
+  } catch {}
   $json = $obj | ConvertTo-Json -Compress -Depth 6
   Send-Bytes $ctx $status 'application/json; charset=utf-8' ([Text.Encoding]::UTF8.GetBytes($json))
 }
@@ -586,6 +641,7 @@ function Get-LanStatusObject([int]$serverPort, [bool]$full) {
     port = $serverPort; candidates = $candidates;
     devices = @($script:LanState.sessions).Count;
     bindError = [string]$script:LanBindError;
+    state = if (-not $script:LanState.enabled) { 'off' } elseif ($script:LanBound) { 'bound' } else { 'failed' };
     firewallError = [string]$script:LanState.lastFirewallError;
     projectNote = 'Du an tren iPhone luu rieng theo dia chi LAN, chua tu dong bo voi PC. Dung xuat/nhap JSON de chuyen du an.' }
   if ($full) {
@@ -594,15 +650,18 @@ function Get-LanStatusObject([int]$serverPort, [bool]$full) {
     $obj.pairExpiresUtc = [string]$script:LanState.pairExpiresUtc
     $obj.lanUrl = if ($script:LanIp) { "http://$($script:LanIp):$serverPort/" } else { '' }
     $obj.firewallCommand = "netsh advfirewall firewall add rule name=`"MV Whisk Studio LAN`" dir=in action=allow protocol=TCP localport=$serverPort profile=private"
-    $obj.urlAclCommand = "netsh http add urlacl url=http://+:$serverPort/ user=`"$env:USERDOMAIN\$env:USERNAME`""
+    $aclHost = if ($script:LanIp) { [string]$script:LanIp } else { '+' }
+    $obj.urlAclCommand = "netsh http add urlacl url=http://${aclHost}:$serverPort/ user=`"$env:USERDOMAIN\$env:USERNAME`""
   }
   return $obj
 }
 function Restart-ServerProcess([int]$serverPort) {
+  # Luon quay ve cong co dinh 8765 (origin du an PC), server moi cho PID
+  # server cu thoat han roi moi bind, khong start chong gay conflict prefix.
   $serverScript = Join-Path $root 'server.ps1'
   $argList = @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden',
-    '-File', $serverScript, '-PreferredPort', [string]$serverPort,
-    '-NoBrowser','-LanRestart')
+    '-File', $serverScript, '-PreferredPort', '8765',
+    '-NoBrowser','-LanRestart','-WaitForPid', [string]$PID)
   Start-Process -FilePath 'powershell.exe' -ArgumentList (Join-Args $argList) `
     -WorkingDirectory $root -WindowStyle Hidden | Out-Null
 }
@@ -626,10 +685,11 @@ function Try-AddLanFirewallRule([int]$serverPort) {
 }
 function Start-LanGrant([int]$serverPort) {
   $user = "$env:USERDOMAIN\$env:USERNAME"
+  $aclHost = if ($script:LanIp) { [string]$script:LanIp } else { '+' }
   $grantFile = Join-Path $script:LanDataDir 'grant-lan.ps1'
   $content = @"
 netsh advfirewall firewall add rule name="MV Whisk Studio LAN" dir=in action=allow protocol=TCP localport=$serverPort profile=private
-netsh http add urlacl url=http://+:$serverPort/ user="$user"
+netsh http add urlacl url=http://${aclHost}:$serverPort/ user="$user"
 "@
   [IO.File]::WriteAllText($grantFile, $content, [Text.Encoding]::UTF8)
   Start-Process -FilePath 'powershell.exe' -Verb RunAs -WindowStyle Hidden `
@@ -891,68 +951,127 @@ function Test-HeartbeatShutdown {
   # Chua tab nao ket noi: an han 2 phut cho trinh duyet mo/cap nhat reload.
   return (($now - $script:ServerStartedAt).TotalSeconds -gt 120)
 }
-# Bam shortcut nhieu lan khong sinh them server an: neu cong uu tien da co
-# MV Whisk Studio phuc vu thi chi mo lai trinh duyet toi ban dang chay.
-if (-not $NoBrowser -and -not $LanRestart) {
-  try {
-    $existing = Invoke-RestMethod -Uri "http://localhost:$PreferredPort/api/update/version" -TimeoutSec 2 -Method Get
-    if ($existing -and $existing.ok -and $existing.version) {
-      Write-ServerLog "Server da chay o cong $PreferredPort (v$($existing.version)); chi mo lai trinh duyet."
-      Start-Process "http://localhost:$PreferredPort/"
+# Khoa mot instance bang named mutex: hai lan bam shortcut/restart cung luc
+# khong the cung bind prefix. LAN restart cho mutex toi 10 giay (server cu
+# thoat la nha khoa); mo thuong khong lay duoc khoa thi server kia dang
+# chay, chi mo trinh duyet toi ban do o doan kiem tra ngay duoi.
+$script:ServerMutex = New-Object System.Threading.Mutex($false, 'Local\MVWhiskStudioServer')
+$script:ServerMutexHeld = $false
+try {
+  $script:ServerMutexHeld = $script:ServerMutex.WaitOne($(if ($LanRestart) { 10000 } else { 0 }))
+} catch [System.Threading.AbandonedMutexException] {
+  $script:ServerMutexHeld = $true
+} catch {}
+if (-not $script:ServerMutexHeld -and $LanRestart) {
+  Write-ServerLog 'Server cu chua nha khoa mot-instance sau 10 giay; dung restart LAN de tranh bind trung.'
+  return
+}
+# Bam shortcut nhieu lan khong sinh them server an: neu da co MV Whisk
+# Studio khoe o cong co dinh 8765 (hoac PID file ghi server cua chinh tool
+# dang song) thi chi mo lai trinh duyet, khong spawn server thu hai.
+if (-not $LanRestart) {
+  $recorded = Get-RecordedServer
+  $checkPorts = @(8765)
+  if ($recorded -and [int]$recorded.port -gt 0) {
+    $checkPorts = @(@(8765, [int]$recorded.port) | Select-Object -Unique)
+  }
+  $existingPort = 0; $existingVersion = ''
+  $waitDeadline = (Get-Date).AddSeconds($(if ($recorded -and
+    (Test-ToolProcessAlive ([int]$recorded.pid))) { 10 } else { 0 }))
+  do {
+    foreach ($checkPort in $checkPorts) {
+      try {
+        $existing = Invoke-RestMethod -Uri "http://localhost:$checkPort/api/update/version" -TimeoutSec 2 -Method Get
+        if ($existing -and $existing.ok -and $existing.version) {
+          $existingPort = $checkPort; $existingVersion = [string]$existing.version
+          break
+        }
+      } catch {}
+    }
+    if ($existingPort -or (Get-Date) -ge $waitDeadline) { break }
+    Start-Sleep -Milliseconds 400
+  } while ($true)
+  if ($existingPort) {
+    Write-ServerLog "Server da chay o cong $existingPort (v$existingVersion); chi mo lai trinh duyet."
+    if (-not $NoBrowser) { Start-Process "http://localhost:$existingPort/" }
+    return
+  }
+  if ($recorded -and (Test-ToolProcessAlive ([int]$recorded.pid))) {
+    # PID file cua chinh tool nhung HTTP khong phan hoi sau 10 giay: chi
+    # dung dung tien trinh da ghi do (khong kill process la), cho thoat roi
+    # moi bind lai cong 8765.
+    Write-ServerLog "Server cu (PID $($recorded.pid)) khong phan hoi; dung de khoi dong lai sach."
+    try { Stop-Process -Id ([int]$recorded.pid) -Force -ErrorAction SilentlyContinue } catch {}
+    [void](Wait-ToolProcessExit ([int]$recorded.pid) 10)
+  }
+  if (-not $script:ServerMutexHeld) {
+    try { $script:ServerMutexHeld = $script:ServerMutex.WaitOne(10000) }
+    catch [System.Threading.AbandonedMutexException] { $script:ServerMutexHeld = $true }
+    catch {}
+    if (-not $script:ServerMutexHeld) {
+      Write-ServerLog 'Mot server MV Whisk Studio khac dang giu khoa; khong khoi dong them.'
+      if (-not $NoBrowser) { Start-Process 'http://localhost:8765/' }
       return
     }
-  } catch {}
+  }
+}
+# LAN restart: cho server cu thoat han + giai phong prefix roi moi bind.
+# Day la diem loi v1.1.1: server moi start chong khi server cu con song nen
+# HttpListener bao conflict 'http://localhost:8765/' lap vo han.
+if ($WaitForPid -gt 0 -and $WaitForPid -ne $PID) {
+  if (-not (Wait-ToolProcessExit $WaitForPid 10)) {
+    Write-ServerLog "Server cu (PID $WaitForPid) chua thoat sau 10 giay; van thu bind cong 8765 mot lan."
+  }
 }
 $port = 8765
 $listener = $null
 $script:LanIp = Get-PrimaryLanIp
-$bindDeadline = if ($LanRestart) { (Get-Date).AddSeconds(25) } else { Get-Date }
-do {
-  foreach ($tryPort in @($PreferredPort, 8765, 8766, 8767) | Select-Object -Unique) {
-    if ($LanRestart -and $tryPort -ne $PreferredPort) { continue }
-    $wantLan = [bool]($script:LanState.enabled -and $script:LanIp)
-    if ($wantLan) {
-      try {
-        $candidate = New-Object System.Net.HttpListener
-        $candidate.Prefixes.Add("http://localhost:$tryPort/")
-        $candidate.Prefixes.Add("http://127.0.0.1:$tryPort/")
-        $candidate.Prefixes.Add("http://$($script:LanIp):$tryPort/")
-        $candidate.Start()
-        $listener = $candidate; $port = $tryPort; $script:LanBound = $true
-        $script:LanBindError = ''
-        break
-      } catch {
-        $script:LanBindError = [string]$_.Exception.Message
-        Write-ServerLog "Chua bind duoc LAN $($script:LanIp):$tryPort - $($script:LanBindError)"
-        try { $candidate.Close() } catch {}
-      }
-    }
+# LAN restart/update: chi cong co dinh 8765, khong nhay 8766/8767. Chi lan
+# mo dau tien ma 8765 bi ung dung la chiem moi fallback va log canh bao
+# origin khac (du lieu trinh duyet theo origin se khac).
+$tryPorts = if ($LanRestart) { @(8765) }
+  else { @(@(8765, $PreferredPort, 8766, 8767) | Select-Object -Unique) }
+foreach ($tryPort in $tryPorts) {
+  $wantLan = [bool]($script:LanState.enabled -and $script:LanIp)
+  if ($wantLan) {
     try {
       $candidate = New-Object System.Net.HttpListener
+      # Prefix khong trung: localhost + IP LAN. Khong them 127.0.0.1 vi
+      # localhost da bao loopback, them vao gay conflict registration.
       $candidate.Prefixes.Add("http://localhost:$tryPort/")
-      $candidate.Prefixes.Add("http://127.0.0.1:$tryPort/")
+      $candidate.Prefixes.Add("http://$($script:LanIp):$tryPort/")
       $candidate.Start()
-      $listener = $candidate; $port = $tryPort; $script:LanBound = $false
+      $listener = $candidate; $port = $tryPort; $script:LanBound = $true
+      $script:LanBindError = ''
       break
     } catch {
+      # Log dung mot lan, khong retry spam; rollback localhost ngay ben duoi
+      # de PC dung tiep, giao dien hien loi + nut Cap quyen Windows.
+      $script:LanBindError = [string]$_.Exception.Message
+      Write-ServerLog "Khong bind duoc LAN $($script:LanIp):$tryPort (prefix http://localhost:$tryPort/ + http://$($script:LanIp):$tryPort/) - $($script:LanBindError)"
       try { $candidate.Close() } catch {}
-      $listener = $null
     }
   }
-  if (-not $listener -and $LanRestart -and (Get-Date) -lt $bindDeadline) {
-    Start-Sleep -Milliseconds 400
-  }
-} while (-not $listener -and $LanRestart -and (Get-Date) -lt $bindDeadline)
-if (-not $listener) { throw 'Khong mo duoc cong localhost 8765-8767' }
-if ($script:LanState.enabled) {
-  $script:LanState.lastBindError = [string]$script:LanBindError
-  Save-LanState
-  if ($script:LanBound) {
-    Write-ServerLog "iPhone cung WiFi dang bat tai http://$($script:LanIp):$port/ (can ghep noi QR/ma)."
-  } else {
-    Write-ServerLog 'iPhone cung WiFi da bat nhung chua bind duoc LAN; xem huong dan cap quyen Windows trong giao dien.'
+  try {
+    $candidate = New-Object System.Net.HttpListener
+    $candidate.Prefixes.Add("http://localhost:$tryPort/")
+    $candidate.Start()
+    $listener = $candidate; $port = $tryPort; $script:LanBound = $false
+    break
+  } catch {
+    try { $candidate.Close() } catch {}
+    $listener = $null
+    if ($tryPort -eq 8765 -and -not $LanRestart) {
+      Write-ServerLog "Cong 8765 dang bi ung dung khac chiem; thu cong du phong, origin se khac localhost:8765."
+    }
   }
 }
+if (-not $listener) {
+  $script:LanState.lastBindError = [string]$script:LanBindError
+  Save-LanState
+  throw 'Khong mo duoc cong localhost 8765 (LAN restart khong nhay cong khac)'
+}
+Save-ServerPidFile $port
 $prefix = "http://localhost:$port/"
 Write-Host "MV Whisk Studio dang chay tai $prefix"
 if (Test-Path $ffmpegExe -PathType Leaf) {
@@ -985,6 +1104,7 @@ while ($listener.IsListening) {
       }
       Stop-AllNativeJobs
       Stop-ProxyTasks
+      Remove-ServerPidFile
       try { $listener.Stop() } catch {}
       # Thoat han tien trinh: runspace proxy/listener async co the giu
       # PowerShell song mai sau khi vong lap ket thuc (log nang cap cho 30s).
@@ -1130,7 +1250,7 @@ while ($listener.IsListening) {
         } else {
           Restart-ServerProcess $port
           Send-Json $ctx 200 @{ ok = $true; restarting = $true;
-            ip = [string]$script:LanIp; port = $port }
+            ip = [string]$script:LanIp; port = 8765 }
           $script:ShutdownAfterResponse = $true
         }
         continue
@@ -1168,7 +1288,7 @@ while ($listener.IsListening) {
         try {
           Start-LanGrant $port
           Send-Json $ctx 200 @{ ok = $true;
-            message = 'Da mo hop thoai cap quyen Windows (UAC). Bam Yes, doi vai giay roi bam Bat lai iPhone cung WiFi.' }
+            message = 'Da mo hop thoai cap quyen Windows (UAC). Bam Yes, doi vai giay roi bam Thu lai trong muc iPhone cung WiFi.' }
         } catch {
           Send-Error $ctx 500 ('Khong mo duoc hop thoai cap quyen: ' + $_.Exception.Message)
         }
@@ -1514,16 +1634,20 @@ while ($listener.IsListening) {
     if (-not $asyncResponse) {
       try { $ctx.Response.OutputStream.Close() } catch {}
     }
-  }
-  if ($script:ShutdownAfterResponse) {
-    Write-ServerLog 'Dang tat server de nang cap/khoi dong lai MV Whisk Studio...'
-    Write-Host 'Dang tat server de nang cap/khoi dong lai MV Whisk Studio...'
-    Stop-AllNativeJobs
-    Stop-ProxyTasks
-    try { $listener.Stop() } catch {}
-    try { $listener.Close() } catch {}
-    # Graceful shutdown cho updater/LAN restart: thoat trong vai giay,
-    # khong de updater cho 30 giay roi force kill nhu cac ban truoc.
-    [Environment]::Exit(0)
+    # PHAI nam trong finally: handler LAN enable/disable va update apply
+    # dung `continue` sau khi gui phan hoi; dat shutdown sau khoi try thi
+    # continue nhay qua, server cu khong tat, server moi bind trung prefix
+    # localhost:8765 conflict vo han (log that v1.1.1 tren may lee).
+    if ($script:ShutdownAfterResponse) {
+      Write-ServerLog 'Dang tat server de nang cap/khoi dong lai MV Whisk Studio...'
+      Stop-AllNativeJobs
+      Stop-ProxyTasks
+      Remove-ServerPidFile
+      try { $listener.Stop() } catch {}
+      try { $listener.Close() } catch {}
+      # Graceful shutdown cho updater/LAN restart: thoat han tien trinh
+      # ngay sau phan hoi, giai phong prefix cho server moi bind lai 8765.
+      [Environment]::Exit(0)
+    }
   }
 }

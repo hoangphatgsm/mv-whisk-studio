@@ -99,7 +99,7 @@ has("Server ghi trang thai downloading khi apply", server,
   "Write-UpdateStatus 'downloading'");
 has("Graceful shutdown thoat han tien trinh", server, "[Environment]::Exit(0)");
 has("Shutdown dung job + proxy truoc khi thoat", server,
-  "Stop-AllNativeJobs\n    Stop-ProxyTasks");
+  "Stop-AllNativeJobs\n      Stop-ProxyTasks");
 has("Static chan update-status.json truc tiep", server,
   "Join-Path $root 'update-status.json'");
 
