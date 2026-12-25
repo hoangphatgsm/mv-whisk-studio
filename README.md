@@ -34,11 +34,16 @@ sẽ cân nhắc khi phát hành rộng.
    thay file chương trình, khởi động lại server và tự tải lại trang.
 
 Đang tạo ảnh/video hoặc xuất MV thì tool chặn nâng cấp, chờ tác vụ xong rồi nâng cấp.
-Nâng cấp lỗi giữa chừng thì tool tự quay về bản cũ; nhật ký ở `update.log`
-trong thư mục cài đặt. Mở file HTML trực tiếp (`file://`) thì không tự nâng cấp được,
-hãy dùng bản cài Setup.exe.
+Nâng cấp lỗi giữa chừng thì tool tự quay về bản cũ, màn hình nâng cấp hiện nguyên nhân
+kèm nút thử lại; nhật ký ở `update.log` trong thư mục cài đặt. Mở file HTML trực tiếp
+(`file://`) thì không tự nâng cấp được, hãy dùng bản cài Setup.exe.
 
-## Dùng trên iPhone cùng WiFi với PC (v1.1.0)
+> **Lưu ý v1.1.0:** bản này không nâng cấp trực tiếp được từ v1.0.5/v1.0.6 (gói chứa
+> `icons/` + `manifest.webmanifest` ngoài danh sách cho phép của trình nâng cấp cũ).
+> Đừng thử lại v1.1.0 — bấm Kiểm tra nâng cấp để lên thẳng **v1.1.1**, gói đã tương
+> thích ngược tuyệt đối, icon/manifest iPhone do server tự phục vụ khi chưa có file thật.
+
+## Dùng trên iPhone cùng WiFi với PC (v1.1.1)
 
 Mặc định server vẫn **chỉ nghe trên PC** (`localhost:8765`). Muốn dùng iPhone:
 
@@ -129,7 +134,7 @@ app/            Chương trình: index.html, server.ps1, updater.ps1, Mo-Tool.ba
                 ffmpeg/ (WASM dự phòng, tải lúc build),
                 ffmpeg-native/ (license + nguồn; ffmpeg.exe tải lúc build)
 installer/      MVWhiskStudio.iss (Inno Setup, cài per-user)
-scripts/        build-release.ps1, validate.mjs
+scripts/        build-release.ps1, validate.mjs, test-lan.mjs, test-update-compat.mjs
 .github/        workflows validate + release
 ```
 

@@ -245,7 +245,7 @@ function Get-EncoderInfo {
 
 function Get-AppVersionInfo {
   $file = Join-Path $root 'version.json'
-  $info = @{ version = '1.1.0'; repository = 'OWNER/mv-whisk-studio'; channel = 'stable' }
+  $info = @{ version = '1.1.1'; repository = 'OWNER/mv-whisk-studio'; channel = 'stable' }
   try {
     if (Test-Path $file -PathType Leaf) {
       $raw = [IO.File]::ReadAllText($file, [Text.Encoding]::UTF8) | ConvertFrom-Json
@@ -255,6 +255,102 @@ function Get-AppVersionInfo {
     }
   } catch {}
   return $info
+}
+function Write-UpdateStatus([string]$state, [string]$from, [string]$to, [string]$message) {
+  # Trang thai nang cap de trang poll bao loi that thay vi quay mai.
+  # Chi state/from/to/message/time, tuyet doi khong token/API key.
+  try {
+    $obj = @{ state = $state; from = $from; to = $to; message = $message;
+      time = [DateTime]::UtcNow.ToString('o') }
+    $file = Join-Path $root 'update-status.json'
+    $tmp = $file + '.tmp-' + [guid]::NewGuid().ToString('N')
+    [IO.File]::WriteAllText($tmp, ($obj | ConvertTo-Json -Compress),
+      (New-Object Text.UTF8Encoding($false)))
+    Move-Item $tmp $file -Force
+  } catch {}
+}
+function Get-UpdateStatusObject {
+  $vinfo = Get-AppVersionInfo
+  $obj = @{ ok = $true; state = 'idle'; from = ''; to = '';
+    message = ''; time = ''; version = [string]$vinfo.version }
+  try {
+    $file = Join-Path $root 'update-status.json'
+    if (Test-Path $file -PathType Leaf) {
+      $raw = [IO.File]::ReadAllText($file, [Text.Encoding]::UTF8) | ConvertFrom-Json
+      foreach ($k in @('state','from','to','message','time')) {
+        if ($raw.$k) { $obj[$k] = [string]$raw.$k }
+      }
+    }
+  } catch {}
+  return $obj
+}
+function Get-VirtualManifestBytes {
+  # Goi update tuong thich nguoc khong chua manifest.webmanifest/icons (updater
+  # cu chan), nen server tu phuc vu manifest + icon ao. Ban cai moi co file
+  # that thi static van dung duoc; duong dan giu nguyen cho iPhone.
+  $json = '{"name":"MV Whisk Studio","short_name":"MV Whisk",' +
+    '"description":"Tao thumbnail, MV va workflow tren iPhone cung WiFi voi PC",' +
+    '"lang":"vi","start_url":"/","scope":"/","display":"standalone",' +
+    '"background_color":"#0f0f12","theme_color":"#0f0f12","icons":[' +
+    '{"src":"/icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},' +
+    '{"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}'
+  return ,[Text.Encoding]::UTF8.GetBytes($json)
+}
+$script:VirtualIconCache = @{}
+function Get-VirtualIconBytes([int]$size) {
+  if ($script:VirtualIconCache.ContainsKey($size)) {
+    return ,$script:VirtualIconCache[$size]
+  }
+  $bytes = $null
+  try {
+    Add-Type -AssemblyName System.Drawing
+    $bmp = New-Object System.Drawing.Bitmap($size, $size)
+    try {
+      $g = [System.Drawing.Graphics]::FromImage($bmp)
+      try {
+        $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $bg = New-Object System.Drawing.SolidBrush(
+          [System.Drawing.Color]::FromArgb(255,15,15,18))
+        $g.FillRectangle($bg, 0, 0, $size, $size); $bg.Dispose()
+        $accent = New-Object System.Drawing.SolidBrush(
+          [System.Drawing.Color]::FromArgb(255,249,115,22))
+        $dot = [int]($size * 0.16)
+        $g.FillEllipse($accent, [int]($size*0.68), [int]($size*0.14), $dot, $dot)
+        $accent.Dispose()
+        $fontSize = [single]($size * 0.34)
+        $font = New-Object System.Drawing.Font('Arial', $fontSize,
+          [System.Drawing.FontStyle]::Bold,
+          [System.Drawing.GraphicsUnit]::Pixel)
+        $white = New-Object System.Drawing.SolidBrush(
+          [System.Drawing.Color]::White)
+        $fmt = New-Object System.Drawing.StringFormat
+        $fmt.Alignment = [System.Drawing.StringAlignment]::Center
+        $fmt.LineAlignment = [System.Drawing.StringAlignment]::Center
+        $rect = New-Object System.Drawing.RectangleF(0, [single]($size*0.08),
+          [single]$size, [single]($size*0.84))
+        $g.DrawString('MV', $font, $white, $rect, $fmt)
+        $fmt.Dispose(); $white.Dispose(); $font.Dispose()
+      } finally { $g.Dispose() }
+      $ms = New-Object System.IO.MemoryStream
+      try {
+        $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+        $bytes = $ms.ToArray()
+      } finally { $ms.Dispose() }
+    } finally { $bmp.Dispose() }
+  } catch {
+    # PNG 1x1 trong suot du phong neu System.Drawing khong san sang.
+    $bytes = [Convert]::FromBase64String(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=')
+  }
+  $script:VirtualIconCache[$size] = $bytes
+  return ,$bytes
+}
+function Stop-ProxyTasks {
+  foreach ($task in @($script:ProxyTasks)) {
+    try { $task.PowerShell.Stop() } catch {}
+    try { $task.PowerShell.Dispose() } catch {}
+  }
+  $script:ProxyTasks.Clear()
 }
 function Compare-Semver([string]$a, [string]$b) {
   $pa = @($a.Trim().TrimStart('v') -split '\.' | ForEach-Object { [int]($_ -replace '[^0-9].*$','') })
@@ -888,8 +984,11 @@ while ($listener.IsListening) {
         Save-LanState
       }
       Stop-AllNativeJobs
+      Stop-ProxyTasks
       try { $listener.Stop() } catch {}
-      return
+      # Thoat han tien trinh: runspace proxy/listener async co the giu
+      # PowerShell song mai sau khi vong lap ket thuc (log nang cap cho 30s).
+      [Environment]::Exit(0)
     }
   }
   try { $ctx = $listener.EndGetContext($async) }
@@ -1139,6 +1238,14 @@ while ($listener.IsListening) {
           repositoryConfigured = ([string]$vinfo.repository -ne 'OWNER/mv-whisk-studio') }
         continue
       }
+      if ($path -eq '/api/update/status' -and $method -eq 'GET') {
+        # Khong token: server khoi dong lai sinh token moi, trang cu van
+        # phai doc duoc trang thai/loi. Chi loopback (LAN bi chan o tren),
+        # noi dung khong chua token/API key.
+        if (-not $isLoopback) { Send-Error $ctx 403 'Chi xem trang thai nang cap tren PC.'; continue }
+        Send-Json $ctx 200 (Get-UpdateStatusObject)
+        continue
+      }
       if ($ctx.Request.Headers['X-MVS-Token'] -ne $token) {
         Send-Error $ctx 403 'token khong hop le'; continue
       }
@@ -1166,6 +1273,8 @@ while ($listener.IsListening) {
             '-AppRoot', $root, '-Repository', [string]$check.repository,
             '-Tag', [string]$check.tag, '-ExpectedVersion', [string]$check.latest,
             '-ServerPid', [string]$PID, '-Port', [string]$port)
+          Write-UpdateStatus 'downloading' ([string]$check.current) `
+            ([string]$check.latest) 'Dang tai goi cap nhat tu GitHub Releases...'
           Start-Process -FilePath 'powershell.exe' -ArgumentList (Join-Args $argList) `
             -WorkingDirectory $tmpDir -WindowStyle Hidden | Out-Null
           Send-Json $ctx 200 @{ ok = $true; latest = [string]$check.latest;
@@ -1335,6 +1444,32 @@ while ($listener.IsListening) {
       Send-Error $ctx 404 'endpoint khong hop le'; continue
     }
 
+    # Manifest/icon ao: ban nang cap tu v1.0.5 khong co file icons/manifest
+    # (updater cu chan) nhung iPhone van co icon/man hinh chinh day du.
+    if ($method -eq 'GET' -and $path -eq '/manifest.webmanifest') {
+      $manifestFile = Join-Path $root 'manifest.webmanifest'
+      if (Test-Path $manifestFile -PathType Leaf) {
+        Send-Bytes $ctx 200 'application/manifest+json; charset=utf-8' `
+          ([IO.File]::ReadAllBytes($manifestFile))
+      } else {
+        Send-Bytes $ctx 200 'application/manifest+json; charset=utf-8' `
+          (Get-VirtualManifestBytes)
+      }
+      continue
+    }
+    if ($method -eq 'GET' -and $path -match '^/icons/(apple-touch-icon|icon-192|icon-512)\.png$') {
+      $iconName = $Matches[1]
+      $iconFile = Join-Path $root ('icons\' + $iconName + '.png')
+      if (Test-Path $iconFile -PathType Leaf) {
+        Send-Bytes $ctx 200 'image/png' ([IO.File]::ReadAllBytes($iconFile))
+      } else {
+        $iconSize = if ($iconName -eq 'icon-512') { 512 }
+          elseif ($iconName -eq 'icon-192') { 192 } else { 180 }
+        Send-Bytes $ctx 200 'image/png' (Get-VirtualIconBytes $iconSize)
+      }
+      continue
+    }
+
     # Static files (tool)
     if ($path -eq '/') { $path = '/index.html' }
     $file = Join-Path $root ($path.TrimStart('/') -replace '/', '\')
@@ -1345,6 +1480,7 @@ while ($listener.IsListening) {
         $full.StartsWith([IO.Path]::GetFullPath((Join-Path $root 'backups'))) -or
         $full -eq [IO.Path]::GetFullPath((Join-Path $root 'updater.ps1')) -or
         $full -eq [IO.Path]::GetFullPath((Join-Path $root 'update.log')) -or
+        $full -eq [IO.Path]::GetFullPath((Join-Path $root 'update-status.json')) -or
         $full -eq [IO.Path]::GetFullPath((Join-Path $root 'server.log')) -or
         $full -eq [IO.Path]::GetFullPath((Join-Path $root 'server.ps1')) -or
         $full.StartsWith([IO.Path]::GetFullPath((Join-Path $root '.mvs-data'))) -or
@@ -1380,9 +1516,14 @@ while ($listener.IsListening) {
     }
   }
   if ($script:ShutdownAfterResponse) {
-    Write-ServerLog 'Dang tat server de nang cap MV Whisk Studio...'
-    Write-Host 'Dang tat server de nang cap MV Whisk Studio...'
+    Write-ServerLog 'Dang tat server de nang cap/khoi dong lai MV Whisk Studio...'
+    Write-Host 'Dang tat server de nang cap/khoi dong lai MV Whisk Studio...'
+    Stop-AllNativeJobs
+    Stop-ProxyTasks
     try { $listener.Stop() } catch {}
-    break
+    try { $listener.Close() } catch {}
+    # Graceful shutdown cho updater/LAN restart: thoat trong vai giay,
+    # khong de updater cho 30 giay roi force kill nhu cac ban truoc.
+    [Environment]::Exit(0)
   }
 }

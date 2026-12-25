@@ -20,10 +20,25 @@ $logFile = Join-Path $AppRoot 'update.log'
 $workDir = Join-Path ([IO.Path]::GetTempPath()) ('mvs-updater-' + [guid]::NewGuid().ToString('N'))
 $backupDir = $null
 $replaced = $false
+$script:FromVersion = 'unknown'
+$script:StatusFile = Join-Path $AppRoot 'update-status.json'
 
 function Write-Log([string]$msg) {
   $line = '[{0}] {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $msg
   try { Add-Content -Path $logFile -Value $line -Encoding UTF8 } catch {}
+}
+function Write-UpdateStatus([string]$state, [string]$message) {
+  # Nguyen tu (tmp + Move) de trang poll khong doc file ghi do.
+  # Chi state/from/to/message/time, khong token/API key.
+  try {
+    $obj = @{ state = $state; from = [string]$script:FromVersion;
+      to = [string]$ExpectedVersion; message = [string]$message;
+      time = [DateTime]::UtcNow.ToString('o') }
+    $tmp = $script:StatusFile + '.tmp-' + [guid]::NewGuid().ToString('N')
+    [IO.File]::WriteAllText($tmp, ($obj | ConvertTo-Json -Compress),
+      (New-Object Text.UTF8Encoding($false)))
+    Move-Item $tmp $script:StatusFile -Force
+  } catch {}
 }
 function Assert-SafeInputs {
   if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or $Repository -like 'OWNER/*') {
@@ -46,8 +61,13 @@ function Test-AllowedEntry([string]$rel) {
   $r = $rel.Replace('\', '/').TrimStart('/')
   if ($r -eq '' -or $r.EndsWith('/')) { return $true }
   $exact = @('index.html','server.ps1','updater.ps1','Mo-Tool.bat','version.json',
+             'manifest.webmanifest',
              'ffmpeg-native/LICENSE.txt','ffmpeg-native/README-NGUON.txt')
   if ($exact -contains $r) { return $true }
+  # Tu v1.1.1 updater cho phep icons/manifest tuong lai. Goi update van
+  # giu tuong thich nguoc (khong chua hai muc nay) de ban cu nhay thang
+  # len ban moi khong bi allowlist cu chan nhu v1.0.5 -> v1.1.0.
+  if ($r -match '^icons/[A-Za-z0-9._-]+\.png$') { return $true }
   if ($r -match '^lib/[A-Za-z0-9._/-]+$') { return $true }
   if ($r -match '^ffmpeg/[A-Za-z0-9._/-]+$' -and $r -notmatch '\.wasm$') { return $true }
   return $false
@@ -85,6 +105,7 @@ function Expand-SafeZip([string]$zipPath, [string]$destRoot) {
 }
 function Copy-AppFiles([string]$fromRoot, [string]$toRoot) {
   $items = @('index.html','server.ps1','updater.ps1','Mo-Tool.bat','version.json',
+             'manifest.webmanifest','icons',
              'lib','ffmpeg','ffmpeg-native\LICENSE.txt','ffmpeg-native\README-NGUON.txt')
   foreach ($item in $items) {
     $src = Join-Path $fromRoot $item
@@ -116,13 +137,13 @@ function Start-AppServer {
 }
 function Wait-ServerExit {
   if ($ServerPid -le 0) { return }
-  $deadline = (Get-Date).AddSeconds(30)
+  $deadline = (Get-Date).AddSeconds(8)
   while ((Get-Date) -lt $deadline) {
     $proc = Get-Process -Id $ServerPid -ErrorAction SilentlyContinue
     if (-not $proc) { return }
     Start-Sleep -Milliseconds 400
   }
-  Write-Log "Server cu (PID $ServerPid) chua tat sau 30 giay, buoc dung de thay file."
+  Write-Log "Server cu (PID $ServerPid) chua tat sau 8 giay, buoc dung de thay file."
   Stop-Process -Id $ServerPid -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 1
 }
@@ -131,7 +152,9 @@ try {
   Assert-SafeInputs
   New-Item -ItemType Directory -Path $workDir -Force | Out-Null
   $current = Get-CurrentVersion
+  $script:FromVersion = $current
   Write-Log "Bat dau nang cap v$current -> v$ExpectedVersion tu $Repository $Tag."
+  Write-UpdateStatus 'downloading' 'Dang chuan bi tai goi cap nhat...'
   Wait-ServerExit
 
   $zipPath = Join-Path $workDir 'MV-Whisk-Studio-Update.zip'
@@ -150,6 +173,7 @@ try {
       -OutFile $hashPath -TimeoutSec 60 -UseBasicParsing
   }
 
+  Write-UpdateStatus 'verifying' 'Dang kiem tra SHA256 va danh sach file trong goi cap nhat...'
   $expectedHash = (([IO.File]::ReadAllText($hashPath)).Trim() -split '\s+')[0].ToLower()
   if ($expectedHash -notmatch '^[a-f0-9]{64}$') { throw 'File .sha256 khong hop le.' }
   $actualHash = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLower()
@@ -177,6 +201,7 @@ try {
     }
   }
 
+  Write-UpdateStatus 'backup' 'Dang sao luu ban cu truoc khi thay file...'
   $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
   $backupRoot = Join-Path $AppRoot 'backups'
   $backupDir = Join-Path $backupRoot ("backup-v$current-$stamp")
@@ -184,6 +209,7 @@ try {
   Copy-AppFiles $AppRoot $backupDir
   Write-Log "Da sao luu ban cu vao backups\backup-v$current-$stamp."
 
+  Write-UpdateStatus 'applying' 'Dang thay file chuong trinh bang ban moi...'
   Copy-AppFiles $staging $AppRoot
   $replaced = $true
   $nowVersion = Get-CurrentVersion
@@ -197,7 +223,9 @@ try {
       ForEach-Object { Remove-Item $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
   } catch {}
 
+  Write-UpdateStatus 'restarting' 'Dang khoi dong lai server local...'
   Start-AppServer
+  Write-UpdateStatus 'success' "Da nang cap thanh cong len v$ExpectedVersion."
   exit 0
 } catch {
   $msg = [string]$_.Exception.Message
@@ -210,6 +238,7 @@ try {
       Write-Log "Rollback cung loi: $($_.Exception.Message). Ban sao luu nam o $backupDir"
     }
   }
+  Write-UpdateStatus 'error' $msg
   try { Start-AppServer } catch { Write-Log "Khong khoi dong lai duoc server: $($_.Exception.Message)" }
   exit 1
 } finally {

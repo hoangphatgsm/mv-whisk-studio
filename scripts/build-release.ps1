@@ -97,10 +97,42 @@ foreach ($sub in @('ffmpeg\esm', 'ffmpeg\umd')) {
 }
 
 # --- Goi update nhe ---
+# TUONG THICH NGUOC TUYET DOI: updater ban cu (v1.0.5/v1.0.6) chi cho phep
+# index/server/updater/Mo-Tool/version + lib/ + ffmpeg/ (khong wasm) +
+# ffmpeg-native license/readme. v1.1.0 dua icons/ + manifest.webmanifest
+# vao goi update nen nang cap tu v1.0.5 bi chan "file ngoai danh sach cho
+# phep". Tu nay goi update KHONG BAO GIO chua path ngoai allowlist cu;
+# manifest/icon do server.ps1 phuc vu ao, QR nam trong lib/ (duoc phep).
+# Setup.exe cai moi van chua day du icons/manifest trong payload.
 Copy-Tree $appDir $updateStage
 Get-ChildItem $updateStage -Recurse -File |
   Where-Object { $_.Extension -in @('.wasm', '.exe') } |
   ForEach-Object { Remove-Item $_.FullName -Force }
+foreach ($legacyExcluded in @('icons', 'manifest.webmanifest', 'update-status.json', 'update.log', 'server.log')) {
+  $excludedPath = Join-Path $updateStage $legacyExcluded
+  if (Test-Path $excludedPath) { Remove-Item $excludedPath -Recurse -Force }
+}
+function Test-LegacyUpdaterEntry([string]$rel) {
+  # Ban sao allowlist updater v1.0.5 - gac cong build, sai la dung phat hanh.
+  $r = $rel.Replace('\', '/').TrimStart('/')
+  if ($r -eq '' -or $r.EndsWith('/')) { return $true }
+  $exact = @('index.html','server.ps1','updater.ps1','Mo-Tool.bat','version.json',
+             'ffmpeg-native/LICENSE.txt','ffmpeg-native/README-NGUON.txt')
+  if ($exact -contains $r) { return $true }
+  if ($r -match '^lib/[A-Za-z0-9._/-]+$') { return $true }
+  if ($r -match '^ffmpeg/[A-Za-z0-9._/-]+$' -and $r -notmatch '\.wasm$') { return $true }
+  return $false
+}
+$updateEntries = @(Get-ChildItem $updateStage -Recurse -File | ForEach-Object {
+  $_.FullName.Substring($updateStage.Length).TrimStart('\').Replace('\', '/')
+})
+foreach ($entry in $updateEntries) {
+  if (-not (Test-LegacyUpdaterEntry $entry)) {
+    throw "Goi update chua file ngoai allowlist updater cu (se bi ban cu chan): $entry"
+  }
+}
+Write-Host "Goi update tuong thich nguoc: $($updateEntries.Count) file, tat ca trong allowlist updater v1.0.5."
+$updateEntries | Sort-Object | ForEach-Object { Write-Host "  update: $_" }
 $updateZip = Join-Path $OutputDir 'MV-Whisk-Studio-Update.zip'
 if (Test-Path $updateZip) { Remove-Item $updateZip -Force }
 Compress-Archive -Path (Join-Path $updateStage '*') -DestinationPath $updateZip -CompressionLevel Optimal

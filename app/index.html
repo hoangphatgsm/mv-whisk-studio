@@ -49147,23 +49147,51 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
       var wrap=modal("Đang nâng cấp lên v"+target,
         "<p>Tool đang tải gói cập nhật, kiểm tra SHA256, sao lưu bản cũ và khởi động lại server local. Trang này sẽ tự tải lại khi bản mới sẵn sàng.</p>"+
         "<p id=\"mvsUpdateWait\">Đã chờ 0 giây…</p>"+
-        "<p>Đừng đóng cửa sổ MV Whisk Studio trong lúc nâng cấp. Nếu quá 3 phút chưa tải lại, mở lại shortcut MV Whisk Studio; nhật ký nằm ở file <b>update.log</b> trong thư mục cài đặt.</p>",
+        "<p>Đừng đóng cửa sổ MV Whisk Studio trong lúc nâng cấp. Nếu nâng cấp lỗi, tool sẽ báo nguyên nhân ngay tại đây; nhật ký chi tiết ở file <b>update.log</b> trong thư mục cài đặt.</p>",
         [{label:"Chờ nâng cấp…",primary:true,disabled:true}]);
       wrap.dataset.locked="1";
-      var started=Date.now();
+      var started=Date.now(),finished=false;
+      var stateText={downloading:"Đang tải gói cập nhật…",verifying:"Đang kiểm tra SHA256 và danh sách file…",
+        backup:"Đang sao lưu bản cũ…",applying:"Đang thay file chương trình…",
+        restarting:"Đang khởi động lại server…",success:"Nâng cấp thành công."};
+      function fail(msg){
+        if(finished)return;finished=true;clearInterval(timer);
+        modal("Nâng cấp chưa thành công",
+          "<p>Tool chưa lên được v"+esc(target)+". Bản cũ vẫn được giữ nguyên, dự án và cài đặt không mất.</p>"+
+          "<p><b>Nguyên nhân:</b> "+esc(msg||"Không rõ nguyên nhân.")+"</p>"+
+          "<p>Nhật ký chi tiết ở file <b>update.log</b> trong thư mục cài đặt "+
+          "(<b>%LOCALAPPDATA%\\Programs\\MV Whisk Studio\\update.log</b>). "+
+          "Nếu thử lại vẫn lỗi, gửi ảnh chụp thông báo này kèm mấy dòng cuối update.log.</p>",
+          [{label:"Đóng"},
+           {label:"↻ Thử lại nâng cấp",primary:true,onClick:function(){checkUpdate()}}]);
+      }
       var timer=setInterval(function(){
         var sec=Math.round((Date.now()-started)/1000);
-        var w=$("mvsUpdateWait");if(w)w.textContent="Đã chờ "+sec+" giây…";
+        var w=$("mvsUpdateWait");
+        if(w)w.textContent="Đã chờ "+sec+" giây…";
+        // Poll ca version + trang thai: loi that thi dung quay va bao ngay,
+        // khong bat lee cho du 3 phut nhu ban cu.
+        fetch("/api/update/status",{cache:"no-store"})
+          .then(function(r){return r.ok?r.json():null})
+          .then(function(st){
+            if(!st||finished)return;
+            if(String(st.to||"")!==target)return;
+            var t=st.time?Date.parse(st.time):0;
+            if(t&&t<started-120000)return; // trang thai cua lan thu truoc
+            if(st.state==="error"){fail(st.message);return}
+            if(w&&stateText[st.state])
+              w.textContent=stateText[st.state]+" Đã chờ "+sec+" giây…";
+          }).catch(function(){/* server dang tat de thay file, cu cho */});
         fetch("/api/update/version",{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(v){
-          if(v&&String(v.version||"")===target){
-            clearInterval(timer);
+          if(v&&String(v.version||"")===target&&!finished){
+            finished=true;clearInterval(timer);
             if(w)w.textContent="Bản mới v"+target+" đã sẵn sàng, đang tải lại trang…";
             setTimeout(function(){location.reload()},700);
           }
         }).catch(function(){/* server đang tắt để thay file, cứ chờ */});
-        if(sec>180){
-          clearInterval(timer);delete wrap.dataset.locked;
-          if(w)w.textContent="Quá 3 phút chưa thấy bản mới. Hãy mở lại shortcut MV Whisk Studio; nếu vẫn lỗi, xem update.log trong thư mục cài đặt. Bản cũ đã được sao lưu để tự quay lại khi cài lỗi.";
+        if(sec>180&&!finished){
+          fail("Quá 3 phút chưa thấy bản mới và chưa nhận được trạng thái lỗi. "+
+            "Hãy mở lại shortcut MV Whisk Studio; nếu vẫn ở bản cũ, xem update.log trong thư mục cài đặt.");
         }
       },2000);
     }).catch(function(e){

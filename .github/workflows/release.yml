@@ -36,7 +36,10 @@ jobs:
           Write-Host "Phat hanh $tag tu $($info.repository)"
 
       - name: Validate truoc khi dong goi
-        run: node scripts/validate.mjs
+        run: |
+          node scripts/validate.mjs
+          node scripts/test-lan.mjs
+          node scripts/test-update-compat.mjs
 
       - name: Cai Inno Setup
         shell: pwsh

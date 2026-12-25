@@ -19,6 +19,8 @@ jobs:
         run: node scripts/validate.mjs
       - name: Harness iPhone cung WiFi (QR/auth/proxy/touch)
         run: node scripts/test-lan.mjs
+      - name: Harness tuong thich nguoc goi update (allowlist v1.0.5)
+        run: node scripts/test-update-compat.mjs
       - name: Parse PowerShell (server / updater / build)
         shell: pwsh
         run: |
