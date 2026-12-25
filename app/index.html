@@ -49355,7 +49355,9 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
       +'<div class="mvs-lan-actions" style="margin-top:6px">'
       +'<button type="button" class="mvs-lan-toggle'+(on?" on":"")+'" data-lan="toggle" aria-pressed="'+on+'">'
       +(on?"● Đang bật — bấm để tắt và thu hồi iPhone":"○ Bật iPhone cùng WiFi")+'</button></div>'
-      +'<p>Trạng thái: <b>'+(!on?"Đang tắt (chỉ PC)":bound
+      +'<p>Trạng thái: <b>'+(!on?(st.autoDisabled
+          ?"Đã tự tắt vì Windows chưa cho mở cổng LAN (tool trên PC vẫn dùng bình thường)"
+          :"Đang tắt (chỉ PC)"):bound
         ?"Đang mở tại "+esc(st.lanUrl||("http://"+st.ip+":"+st.port+"/"))
         :"Đã bật nhưng Windows chưa cho mở cổng LAN")
       +'</b> · Thiết bị đã ghép: <b>'+esc(st.devices||0)+'</b></p>';
@@ -49369,8 +49371,10 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
           +'<div class="mvs-lan-url">'+esc(st.pairUrl)+'</div>':"")
         +'</div></div>';
     }
-    if(on&&!bound){
-      body+='<div class="mvs-lan-error"><b>Windows chưa cho server mở cổng mạng nhà.</b> '
+    if((on&&!bound)||st.autoDisabled){
+      body+='<div class="mvs-lan-error"><b>Windows chưa cho server mở cổng mạng nhà'
+        +(st.autoDisabled?" nên iPhone cùng WiFi đã tự tắt để tool trên PC mở được bình thường":"")
+        +'.</b> '
         +'Bấm <b>Cấp quyền Windows</b> bên dưới và chọn <b>Yes</b> ở hộp thoại UAC, chờ vài giây '
         +'rồi tắt/bật lại mục này. Nếu Windows Defender hỏi, chọn mạng <b>Private</b> và <b>Allow access</b>.'
         +(st.bindError?'<br><small>'+esc(st.bindError)+'</small>':"")
@@ -49386,12 +49390,14 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
       +'dùng Xuất/Nhập JSON để chuyển. Đóng hết tab PC + iPhone thì server tự tắt và LAN tắt theo; '
       +'lần sau bật lại, quét mã mới.</div>'
       +'<div class="mvs-lan-actions">'
-      +(on&&!bound?'<button type="button" data-lan="retry">↻ Thử lại mở cổng LAN</button>':"")
+      +(((on&&!bound)||st.autoDisabled)?'<button type="button" data-lan="retry">↻ Thử lại mở cổng LAN</button>'
+        +'<button type="button" data-lan="grant">Cấp quyền Windows</button>'
+        +(st.firewallCommand?'<button type="button" data-lan="copy-fw">Copy lệnh Firewall</button>':""):"")
       +(on?'<button type="button" data-lan="rotate">↻ Tạo mã mới</button>'
         +'<button type="button" data-lan="revoke">Thu hồi mọi iPhone</button>'
-        +'<button type="button" data-lan="grant">Cấp quyền Windows</button>'
+        +(!(on&&!bound)?'<button type="button" data-lan="grant">Cấp quyền Windows</button>':"")
         +(st.pairUrl?'<button type="button" data-lan="copy-pair">Copy link ghép</button>':"")
-        +(st.firewallCommand?'<button type="button" data-lan="copy-fw">Copy lệnh Firewall</button>':"")
+        +(!(on&&!bound)&&st.firewallCommand?'<button type="button" data-lan="copy-fw">Copy lệnh Firewall</button>':"")
         :"")
       +'<button type="button" class="primary" data-lan="close">Đóng</button></div>';
     shell(body);
@@ -49495,6 +49501,25 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
   function openLan(){refresh("")}
   var btn=$("mvsLanBtn");
   if(btn)btn.addEventListener("click",openLan);
+  /* Fail-safe v1.1.4: trang lỡ ở cổng dự phòng 8766/8767 (8765 từng bị
+     http.sys giữ queue chết/ứng dụng khác chiếm) thì thăm dò cổng chuẩn;
+     8765 sống lại là tự chuyển về đúng origin dự án PC. */
+  if(!isLan&&location.port&&location.port!=="8765"){
+    var fallbackTries=0;
+    var fallbackTimer=setInterval(function(){
+      fallbackTries++;
+      if(fallbackTries>40){clearInterval(fallbackTimer);return}
+      fetch("http://localhost:8765/api/update/version",{cache:"no-store"})
+        .then(function(r){return r.ok?r.json():null})
+        .then(function(v){
+          if(v&&v.ok&&v.version){
+            clearInterval(fallbackTimer);
+            location.href="http://localhost:8765/"
+              +(/[?&]lan=1(?:&|$)/.test(location.search)?"?lan=1":"");
+          }
+        }).catch(function(){});
+    },3000);
+  }
   try{
     if(!isLan&&(sessionStorage.getItem("mvs-lan-reopen")==="1"||/[?&]lan=1(?:&|$)/.test(location.search))){
       sessionStorage.removeItem("mvs-lan-reopen");

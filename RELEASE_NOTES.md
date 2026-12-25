@@ -1,3 +1,50 @@
+# MV Whisk Studio v1.1.4 — sửa khẩn tool không mở được / HTTP 503 cổng 8765
+
+Bản sửa khẩn cho lỗi bấm shortcut mà `localhost:8765` báo
+`ERR_CONNECTION_REFUSED` rồi **“HTTP Error 503. The service is unavailable.”**
+Chẩn đoán thật trên máy người dùng: `netstat` cổng 8765 chỉ còn `TIME_WAIT`
+[::1], không có LISTENING; `netsh http show urlacl` còn **Reserved URL
+`http://+:8765/`**; `netsh http show servicestate` không có 8765. Tức là
+http.sys còn giữ đăng ký wildcard sót nhưng không còn tiến trình phục vụ,
+nên trả 503 cho localhost và chặn server bind lại prefix localhost. Kèm
+theo, trạng thái iPhone cùng WiFi cũ (`enabled` nhưng bind LAN
+`Access denied`, cổng từng nhảy 8767) có thể làm các lần mở sau chết im
+lặng trong cửa sổ ẩn.
+
+**v1.1.4 sửa fail-safe:**
+
+- Mở shortcut luôn đưa `localhost:8765` lên trước: health check thật phân
+  biệt **connection refused** với **HTTP 503 http.sys**; mutex/PID còn tồn
+  tại nhưng health fail thì dọn đúng tiến trình tool treo (PID file +
+  command line `server.ps1`, không kill process lạ) rồi start lại, không
+  mở trình duyệt vào cổng chết.
+- Nhận diện Reserved URL wildcard `http://+:8765/` không listener: nếu
+  User của ACL khớp user Windows hiện tại, hiện hộp thoại đề nghị sửa,
+  bấm **Yes** → UAC xóa đúng ACL wildcard đó (ghi `urlacl-repair.log`)
+  rồi bind lại 8765. **Không tự xóa URL ACL của ứng dụng khác** khi
+  user/owner không khớp; bấm No thì tool thử cổng dự phòng và không hỏi
+  lại trong 24 giờ.
+- Không bao giờ tạo URL ACL wildcard nữa: nút cấp quyền cũ khi chưa dò
+  được IP LAN từng fallback `http://+:8765/` — đã bỏ hẳn. Localhost không
+  cần ACL; iPhone LAN chỉ cấp ACL theo IP mạng nhà cụ thể.
+- Bind LAN lỗi (`Access denied`…) thì **tự tắt iPhone cùng WiFi trong
+  trạng thái**, log một dòng, localhost vẫn phục vụ; giao diện hiện cảnh
+  báo LAN đã tự tắt kèm nút **Cấp quyền Windows / Thử lại mở cổng LAN**.
+- Không nhảy cổng 8766/8767 khi 8765 trống: cổng chuẩn được thử lại vài
+  lần chờ http.sys nhả prefix/queue; chỉ khi ứng dụng lạ thật sự chiếm
+  mới fallback, và trang ở cổng dự phòng tự chuyển về `localhost:8765`
+  khi cổng chuẩn sống lại.
+- Server crash trước khi listen: ghi `server.log` đầy đủ và hiện
+  MessageBox tiếng Việt kèm đường dẫn nhật ký, không chết im lặng.
+
+**Nếu tool không mở được để nâng cấp trong tool:** tải
+`MV-Whisk-Studio-Setup.exe` v1.1.4 từ GitHub Releases của repo này và cài
+đè lên bản cũ — dự án, workflow, Prompt mẫu và cài đặt được giữ nguyên.
+Sau cài đè, mở shortcut: nếu hộp thoại sửa cổng 8765 hiện, bấm **Yes** rồi
+**Yes** ở UAC. Khắc phục thủ công và lệnh kiểm tra
+`netstat`/`netsh http show urlacl`/`servicestate` xem mục “Tool không mở
+được / HTTP 503” trong README.
+
 # MV Whisk Studio v1.1.3 — menu trái chia 4 nhóm
 
 Menu trái được thiết kế lại gọn và rõ vị trí đang làm việc:

@@ -206,9 +206,9 @@ has("Named mutex mot instance", server, "Local\\MVWhiskStudioServer");
 has("Shortcut khong spawn server thu hai khi da khoe", server,
   "chi mo lai trinh duyet.");
 has("Chi dung dung PID tool da ghi khi khong phan hoi", server,
-  "Stop-Process -Id ([int]$recorded.pid)");
-has("LAN restart chi cong co dinh 8765", server,
-  "$tryPorts = if ($LanRestart) { @(8765) }");
+  "$ids += [int]$recorded.pid");
+has("Cong chuan 8765 luon thu truoc, fallback sau", server,
+  "$tryPorts = @(8765, 8766, 8767)");
 has("Prefix LAN khong trung localhost + IP LAN", server,
   '$candidate.Prefixes.Add("http://$($script:LanIp):$tryPort/")');
 ok("Khong them prefix 127.0.0.1 trung loopback",
@@ -216,8 +216,8 @@ ok("Khong them prefix 127.0.0.1 trung loopback",
 ok("Bind LAN loi log dung mot lan, khong retry spam",
   (server.match(/Khong bind duoc LAN/g) || []).length === 1 &&
   !server.includes("Chua bind duoc LAN") && !server.includes("bindDeadline"));
-has("Bind LAN loi rollback localhost de PC dung tiep", server,
-  "rollback localhost ngay ben duoi");
+has("Bind LAN loi tu tat LAN, localhost van phuc vu", server,
+  "Tu tat iPhone cung WiFi, server localhost van mo.");
 has("Trang thai LAN failed cho UI hien loi + grant", server, "else { 'failed' }");
 has("URL ACL dung IP LAN cu the", server,
   "netsh http add urlacl url=http://${aclHost}:$serverPort/");
@@ -228,6 +228,57 @@ has("UI nut Thu lai mo cong LAN sau cap quyen", html,
   "↻ Thử lại mở cổng LAN");
 has("Trang cong du phong tu ve 8765", html,
   'location.href="http://localhost:8765/?lan=1"');
+
+
+// v1.1.4: tool khong mo duoc / HTTP 503 http.sys reserved URL wildcard sot.
+const readme = readFileSync(join(root, "README.md"), "utf8");
+has("Health phan biet refused vs http503", server, "state = 'http503'");
+has("Health 503 log chan doan http.sys queue", server,
+  "http.sys con giu prefix/queue nhung khong co tien trinh phuc vu tu te");
+has("Mutex/PID stale health fail thi don tien trinh tool treo", server,
+  "Stop-StaleToolServers");
+has("Chi don tien trinh command line server.ps1 cua tool", server,
+  "Get-ToolServerProcessIds");
+has("Khong mo trinh duyet vao cong chet khi mutex bi giu", server,
+  "bao loi thay vi mo trinh duyet vao cong chet");
+has("Dang nang cap thi cho health 30 giay khong don chen", server,
+  "Test-UpdateInProgress");
+has("Crash truoc listen ghi log + MessageBox", server,
+  "LOI khoi dong server (dang nghe=");
+has("MessageBox loi khoi dong tieng Viet", server,
+  "MV Whisk Studio không mở được");
+has("LAN state enabled bind loi tu tat LAN", server,
+  "$script:LanState.enabled = $false\n      $script:LanState.lastBindError = $script:LanBindError");
+has("Status autoDisabled cho UI canh bao + grant/retry", server,
+  "autoDisabled = [bool](-not $script:LanState.enabled -and $effectiveBindError)");
+has("UI canh bao LAN tu tat", html, "Đã tự tắt vì Windows chưa cho mở cổng LAN");
+has("UI nut cap quyen/thu lai khi LAN tu tat", html,
+  "st.autoDisabled)?'<button type=\"button\" data-lan=\"retry\"");
+ok("Khong tao URL ACL wildcard + nua",
+  !server.includes("else { '+' }") &&
+  !/add urlacl url=http:\/\/\+:/.test(server));
+has("Grant khong IP LAN thi tu choi thay vi wildcard", server,
+  "Tool khong tao URL ACL wildcard http://+:8765/");
+has("Nhan dien Reserved URL wildcard sot", server,
+  "Get-StaleWildcardUrlAcls");
+has("Chi sua ACL khi User khop user hien tai", server,
+  "Test-UrlAclOwnerIsCurrentUser");
+has("Khong tu xoa ACL ung dung khac", server,
+  "khong tu xoa (co the cua ung dung khac)");
+has("Sua ACL qua UAC xoa dung wildcard da liet ke", server,
+  "netsh http delete urlacl url=$($item.url)");
+has("Hop thoai sua 503 Yes/No ro rang", server,
+  "sửa cổng 8765 (HTTP 503)");
+has("Tu choi sua ACL thi khong hoi lai 24 gio", server,
+  "urlacl-repair-declined.txt");
+has("Trang cong du phong tu ve 8765 khi cong chuan len", html,
+  "trang lỡ ở cổng dự phòng 8766/8767");
+has("README khac phuc 503 xoa dung urlacl wildcard", readme,
+  "netsh http delete urlacl url=http://+:8765/");
+has("README lenh kiem tra netstat/urlacl/servicestate", readme,
+  "netsh http show servicestate");
+has("README cai de Setup giu du an khi tool khong mo", readme,
+  "cài đè** lên bản");
 
 if (failed) process.exit(1);
 console.log("LAN HARNESS PASS");

@@ -53,6 +53,57 @@ kèm nút thử lại; nhật ký ở `update.log` trong thư mục cài đặt.
 > Đừng thử lại v1.1.0 — bấm Kiểm tra nâng cấp để lên thẳng **v1.1.1**, gói đã tương
 > thích ngược tuyệt đối, icon/manifest iPhone do server tự phục vụ khi chưa có file thật.
 
+## Tool không mở được / localhost:8765 báo HTTP 503 (v1.1.4)
+
+Bấm shortcut mà trình duyệt báo `ERR_CONNECTION_REFUSED` hoặc
+**“HTTP Error 503. The service is unavailable.”** ở `http://localhost:8765`
+thường không phải lỗi mạng nhà. Nguyên nhân đã chẩn đoán thật: Windows
+http.sys còn **Reserved URL wildcard `http://+:8765/`** sót lại (từ lần cấp
+quyền cổng LAN kiểu cũ) nhưng không còn tiến trình nào phục vụ cổng đó
+(`netstat` chỉ thấy `TIME_WAIT`, `netsh http show servicestate` không có
+8765), nên http.sys trả 503 cho `localhost:8765` và chặn server bind lại
+prefix localhost. Trạng thái iPhone cùng WiFi cũ bị `Access denied` cũng
+không còn làm tool chết theo: từ v1.1.4 LAN tự tắt khi bind lỗi, localhost
+vẫn mở trước, giao diện hiện cảnh báo kèm nút **Cấp quyền Windows / Thử lại**.
+
+Từ v1.1.4, mở shortcut sẽ tự kiểm tra sức khỏe cổng 8765 (phân biệt
+connection refused với HTTP 503), dọn đúng tiến trình tool treo nếu có, và
+nếu phát hiện Reserved URL wildcard `http://+:8765/` thuộc đúng user
+Windows hiện tại, tool hiện hộp thoại đề nghị sửa: bấm **Yes** → **Yes** ở
+UAC để xóa đúng đăng ký wildcard đó rồi mở tool ở `localhost:8765`. Tool
+**không tự xóa URL ACL của ứng dụng khác** (User không khớp) và không bao
+giờ tạo URL ACL wildcard nữa: localhost không cần ACL, iPhone LAN chỉ cấp
+ACL theo IP mạng nhà cụ thể.
+
+Khắc phục thủ công nếu hộp thoại sửa không hiện hoặc bạn đã bấm No:
+
+1. Mở **PowerShell bằng quyền Admin** (chuột phải → Run as administrator).
+2. Kiểm tra trước khi xóa:
+
+   ```powershell
+   netstat -ano | findstr :8765
+   netsh http show urlacl
+   netsh http show servicestate
+   ```
+
+   Chỉ xóa khi thấy `Reserved URL : http://+:8765/` với **User** là tài
+   khoản Windows của bạn (ACL do tool/nút cấp quyền tạo) và không có
+   ứng dụng nào đang LISTENING ở 8765. Nếu User là ứng dụng/tài khoản
+   khác, đừng xóa — hãy kiểm tra ứng dụng đó trước.
+3. Xóa đúng đăng ký wildcard sót rồi mở lại shortcut **MV Whisk Studio**:
+
+   ```powershell
+   netsh http delete urlacl url=http://+:8765/
+   ```
+
+Nếu tool không mở được để bấm nâng cấp trong tool, tải
+`MV-Whisk-Studio-Setup.exe` v1.1.4 từ GitHub Releases và **cài đè** lên bản
+cũ: dự án trong `Documents\MV Whisk Studio\Dự Án`, workflow/Prompt mẫu/
+cài đặt trong trình duyệt tại `localhost:8765` được giữ nguyên. Cách chẩn
+đoán sâu hơn: mở PowerShell chạy
+`& "$env:LOCALAPPDATA\Programs\MV Whisk Studio\server.ps1"` để xem lỗi
+trực tiếp, hoặc đọc `server.log` trong thư mục cài đặt.
+
 ## Dùng trên iPhone cùng WiFi với PC (v1.1.2)
 
 Mặc định server vẫn **chỉ nghe trên PC** (`localhost:8765`). Muốn dùng iPhone:
