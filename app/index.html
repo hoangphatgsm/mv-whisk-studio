@@ -2888,7 +2888,7 @@ body.side-collapsed .side-version{display:none}
   <div class="side-foot">
     <button type="button" class="side-item" data-act="side-settings" title="Cài đặt hiển thị và vận hành"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span class="side-label">Cài đặt</span></button>
     <div class="side-version" id="mvsVersionBox">
-      <div>Phiên bản <b id="mvsVersionText">v1.0.0</b></div>
+      <div>Phiên bản <b id="mvsVersionText">v1.0.1</b></div>
       <button type="button" id="mvsUpdateBtn">⬆ Kiểm tra nâng cấp</button>
     </div>
     <button type="button" class="side-status" data-act="nav" data-nav="api" title="Trạng thái kết nối API — bấm để mở Login API">
@@ -16618,6 +16618,63 @@ async function probeNativeFfmpeg(){
 /* Đổi libx264 -> mã hóa phần cứng nếu máy có và đã test encode ngắn OK.
    Giữ nguyên filter; chỉ thay encoder/preset/CRF tương đương. Đoạn nào
    encoder phần cứng lỗi, adapter tự chạy lại đoạn đó bằng libx264. */
+
+/* Native: luôn ghi đè file đoạn trong job dir bền (checkpoint restore,
+   HW lỗi tạo file dở rồi fallback libx264 cùng tên, chạy lại cùng job).
+   Gỡ -y/-n/-nostdin ở mọi vị trí rồi gắn chuẩn ở đầu; WASM không đổi. */
+function nativeExecArgs(args){
+  var clean=(args||[]).filter(function(a){
+    return a!=="-y"&&a!=="-n"&&a!=="-nostdin";
+  });
+  return ["-nostdin","-y"].concat(clean);
+}
+function sanitizeFfmpegLogLine(line){
+  var out=String(line==null?"":line)
+    .replace(/\u001b\[[0-9;]*m/g,"")
+    .replace(/Bearer\s+[A-Za-z0-9._~+\/-]+/gi,"Bearer [ẩn]")
+    .replace(/((?:api[_-]?key|access[_-]?token|token|authorization)\s*[:=]\s*)\S+/gi,"$1[ẩn]")
+    .replace(/[A-Za-z]:\\(?:[^\\\s]+\\)*[^\\\s]*/g,"[đường dẫn]")
+    .replace(/\\\\[^\s]+/g,"[đường dẫn]")
+    .replace(/\/(?:home|Users)\/[^\s:'"]+/g,"[đường dẫn]")
+    .trim();
+  return out.length>300?out.slice(0,297)+"…":out;
+}
+function ffmpegErrorTail(lines){
+  var clean=[];
+  (lines||[]).forEach(function(line){
+    var out=sanitizeFfmpegLogLine(line);
+    if(!out)return;
+    if(/^ffmpeg version\b/i.test(out))return;
+    if(/^(built with|configuration:)/i.test(out))return;
+    if(/^lib(?:av|sw|postproc)[a-z]*\s+\d/i.test(out))return;
+    if(/\bframe=\s*\d+.*\bfps=/.test(out))return;
+    if(clean.length&&clean[clean.length-1]===out)return;
+    clean.push(out);
+  });
+  return clean.slice(-5);
+}
+function ffmpegErrorSuffix(ff){
+  var tail=ff&&Array.isArray(ff._lastErrorTail)?ff._lastErrorTail:[];
+  if(!tail.length&&ff&&typeof ff.lastFfmpegErrorTail==="function"){
+    try{tail=ff.lastFfmpegErrorTail()||[]}catch(e){}
+  }
+  tail=ffmpegErrorTail(tail);
+  return tail.length?" Chi tiết FFmpeg: "+tail.join(" | "):"";
+}
+/* logTail server là cửa sổ 30 dòng cuối; tìm phần chồng lấp lớn nhất
+   giữa đuôi cửa sổ cũ và đầu cửa sổ mới để phát đủ dòng mới, không trùng. */
+function nativeNewLogLines(prev,current){
+  prev=prev||[];current=current||[];
+  var max=Math.min(prev.length,current.length);
+  for(var overlap=max;overlap>0;overlap--){
+    var ok=true;
+    for(var i=0;i<overlap;i++){
+      if(prev[prev.length-overlap+i]!==current[i]){ok=false;break}
+    }
+    if(ok)return current.slice(overlap);
+  }
+  return current.slice();
+}
 function nativeHwArgs(args,hw){
   if(!hw)return null;
   var out=[],changed=false;
@@ -16652,7 +16709,7 @@ function nativeHwArgs(args,hw){
 function createNativeFfmpeg(info){
   var handlers={log:[],progress:[]};
   var terminated=false,jobId="",jobPromise=null,execChain=Promise.resolve();
-  var hw=info.hwEncoder||"",hwDisabled=false;
+  var hw=info.hwEncoder||"",hwDisabled=false,lastErrorTail=[],api=null;
   function dispatch(kind,event){
     handlers[kind].slice().forEach(function(cb){
       try{cb(event)}catch(e){}
@@ -16680,7 +16737,8 @@ function createNativeFfmpeg(info){
     var res=await nativeApi("/api/native/jobs/"+encodeURIComponent(jobId)+"/run",
       {method:"POST",json:{args:args}});
     await res.json().catch(function(){return{}});
-    var seenLog=0;
+    var seenLog=null,prevTail=[],collected=[];
+    lastErrorTail=[];if(api)api._lastErrorTail=[];
     for(;;){
       if(terminated)throw new Error("FFmpeg native đã bị hủy.");
       await sleep(350);
@@ -16688,22 +16746,36 @@ function createNativeFfmpeg(info){
         +encodeURIComponent(jobId)+"/status");
       var st=await stRes.json();
       var lines=st.logTail||[];if(typeof lines==="string")lines=[lines];
-      /* logTail là cửa sổ cuối; chỉ phát dòng stats mới nhất để watchdog
-         heartbeat, tránh phát trùng làm nhiễu nhật ký. */
-      if(lines.length&&st.logSeq!==seenLog){
+      lines=lines.map(function(x){return String(x)});
+      if(st.logSeq!==seenLog){
         seenLog=st.logSeq;
-        logLine(lines[lines.length-1]);
+        var fresh=nativeNewLogLines(prevTail,lines);
+        prevTail=lines.slice();
+        fresh.forEach(function(line){
+          collected.push(line);
+          if(collected.length>240)collected=collected.slice(-240);
+          logLine(sanitizeFfmpegLogLine(line));
+        });
       }
-      if(st.state==="done")return st.exitCode==null?0:st.exitCode;
-      if(st.state==="error"){
-        logLine("FFmpeg native lỗi: "+(st.error||"không rõ"));
-        return st.exitCode==null?1:st.exitCode;
+      if(st.state==="done"||st.state==="error"){
+        var exitCode=st.exitCode==null?(st.state==="done"?0:1):st.exitCode;
+        if(exitCode!==0){
+          lastErrorTail=ffmpegErrorTail(
+            (Array.isArray(st.errorTail)&&st.errorTail.length)
+              ?st.errorTail:(collected.length?collected:lines));
+          if(api)api._lastErrorTail=lastErrorTail.slice();
+          if(st.error)logLine("FFmpeg native lỗi: "
+            +sanitizeFfmpegLogLine(st.error));
+        }
+        return exitCode;
       }
       if(st.state==="cancelled")throw new Error("FFmpeg native đã bị hủy.");
     }
   }
-  return{
+  api={
     _native:true,
+    _lastErrorTail:[],
+    lastFfmpegErrorTail:function(){return lastErrorTail.slice()},
     on:function(kind,cb){if(handlers[kind])handlers[kind].push(cb)},
     off:function(kind,cb){
       if(!handlers[kind])return;
@@ -16712,7 +16784,7 @@ function createNativeFfmpeg(info){
     exec:function(args){
       var task=execChain.then(async function(){
         if(terminated)throw new Error("FFmpeg native đã bị hủy.");
-        var clean=args.filter(function(a){return a!=="-y"&&a!=="-n"});
+        var clean=nativeExecArgs(args);
         var hwArgs=(!hwDisabled&&hw)?nativeHwArgs(clean,hw):null;
         if(hwArgs){
           var codeHw=await runStep(hwArgs);
@@ -16755,6 +16827,7 @@ function createNativeFfmpeg(info){
       }
     }
   };
+  return api;
 }
 async function loadNativeFfmpeg(onStep,range){
   onStep("Đang kiểm tra FFmpeg native trên máy (gói ZIP/Mo-Tool.bat)…",
@@ -17145,7 +17218,7 @@ async function mergeVideo(){
         onStep:onStep,stallMs:180000,
         timeoutMs:Math.min(900000,Math.max(180000,dur*30000))});
       try{await ff.deleteFile(inName)}catch(e){}
-      if(code!==0)throw new Error("FFmpeg lỗi khi chuẩn hóa "+label+" (mã "+code+"). Xem log bên dưới; thử tạo lại video cảnh này rồi ghép lại.");
+      if(code!==0)throw new Error("FFmpeg lỗi khi chuẩn hóa "+label+" (mã "+code+")."+ffmpegErrorSuffix(ff)+" Xem log bên dưới; thử tạo lại video cảnh này rồi ghép lại.");
       segNames.push(segName);
     }
     if(mergeCancelled)throw new Error("Đã hủy ghép.");
@@ -17154,7 +17227,7 @@ async function mergeVideo(){
     await ff.writeFile("concat.txt",new TextEncoder().encode(listText));
     var code2=await ffExecProgress(ff,["-f","concat","-safe","0","-i","concat.txt","-c","copy","joined.mp4"],
       {label:"Đang nối các cảnh",from:84,to:90,expectedDur:totalOut,onStep:onStep,stallMs:120000,timeoutMs:600000});
-    if(code2!==0)throw new Error("FFmpeg lỗi khi nối các cảnh (mã "+code2+").");
+    if(code2!==0)throw new Error("FFmpeg lỗi khi nối các cảnh (mã "+code2+")."+ffmpegErrorSuffix(ff));
     onStep(musicOffset>0
       ?"Đang cắt MP3 từ "+fmtMmSs(musicOffset)+" và lồng từ 0:00 của MV ngắn…"
       :"Đang lồng nhạc MP3 gốc từ 0:00…",90);
@@ -17169,7 +17242,7 @@ async function mergeVideo(){
       "-t",totalOut.toFixed(3),"-movflags","+faststart","output.mp4"],
       {label:"Đang lồng nhạc và xuất MP4",from:90,to:97,expectedDur:totalOut,onStep:onStep,stallMs:180000,
         timeoutMs:Math.min(1800000,Math.max(300000,totalOut*30000))});
-    if(code3!==0)throw new Error("FFmpeg lỗi khi lồng nhạc (mã "+code3+"). File MP3 có thể hỏng hoặc không đúng định dạng.");
+    if(code3!==0)throw new Error("FFmpeg lỗi khi lồng nhạc (mã "+code3+")."+ffmpegErrorSuffix(ff)+" File MP3 có thể hỏng hoặc không đúng định dạng.");
     onStep("Đang xuất file MP4…",97);
     var data=await ff.readFile("output.mp4");
     var blob=new Blob([data.buffer||data],{type:"video/mp4"});
@@ -22204,7 +22277,7 @@ async function mergeSongVideo(){
         onStep:onStep,stallMs:180000,
         timeoutMs:Math.min(900000,Math.max(180000,segLen*30000))});
       try{await ff.deleteFile(inName)}catch(e){}
-      if(code!==0)throw new Error("FFmpeg lỗi khi chuẩn hóa cảnh #"+sc.index+" (mã "+code+"). Xem log bên dưới; thử tạo lại video cảnh này rồi ghép lại.");
+      if(code!==0)throw new Error("FFmpeg lỗi khi chuẩn hóa cảnh #"+sc.index+" (mã "+code+")."+ffmpegErrorSuffix(ff)+" Xem log bên dưới; thử tạo lại video cảnh này rồi ghép lại.");
       segNames.push(segName);
     }
     if(merge3Cancelled)throw new Error("Đã hủy ghép.");
@@ -22275,7 +22348,7 @@ async function mergeSongVideo(){
             onStep:onStep,stallMs:180000,
             timeoutMs:Math.min(900000,Math.max(180000,pieceDur*30000))});
       }
-      if(codeP!==0)throw new Error("FFmpeg lỗi khi ghép đoạn "+pieceLabel+" (mã "+codeP+"). Xem log bên dưới; thử tạo lại video cảnh này rồi ghép lại.");
+      if(codeP!==0)throw new Error("FFmpeg lỗi khi ghép đoạn "+pieceLabel+" (mã "+codeP+")."+ffmpegErrorSuffix(ff)+" Xem log bên dưới; thử tạo lại video cảnh này rồi ghép lại.");
       pieceNames.push(pieceName);
       await yieldUi();
     }
@@ -22300,7 +22373,7 @@ async function mergeSongVideo(){
         "-movflags","+faststart","s3_output.mp4"],
       {label:"Đang nối đoạn và lồng nhạc",from:90,to:96,expectedDur:total,onStep:onStep,stallMs:180000,
         timeoutMs:Math.min(900000,Math.max(300000,total*30000))});
-    if(codeX!==0)throw new Error("FFmpeg lỗi khi nối các đoạn / lồng nhạc (mã "+codeX+"). File MP3 có thể hỏng hoặc clip cảnh không đọc được — xem log bên dưới.");
+    if(codeX!==0)throw new Error("FFmpeg lỗi khi nối các đoạn / lồng nhạc (mã "+codeX+")."+ffmpegErrorSuffix(ff)+" File MP3 có thể hỏng hoặc clip cảnh không đọc được — xem log bên dưới.");
     onStep("Đang xuất file MP4 "+dims.label+"…",96);
     var data=await ff.readFile("s3_output.mp4");
     var blob=new Blob([data.buffer||data],{type:"video/mp4"});
@@ -32576,7 +32649,13 @@ async function edExportVideo(){
           segVf=vf+",tpad=stop_mode=clone:stop_duration="+segLen.toFixed(3)
             +",trim=duration="+segLen.toFixed(3)+",setpts=PTS-STARTPTS";
         }
-        var segVfPlain=segVf; /* bản không zoompan, dùng khi cứu cảnh chậm */
+        /* Bản cứu PLAIN thật: bỏ clipAnim, zoompan, ramp setpts và trim
+           phức tạp của autoClip; chỉ scale/crop/fps/setsar/format trong vf
+           + tpad/trim/setpts cơ bản, vẫn giữ điểm bắt đầu nguồn segSs. */
+        var segVfPlain=vf
+          +((dupSkip>0&&!autoClip)?",trim=start=0.02,setpts=PTS-STARTPTS":"")
+          +",tpad=stop_mode=clone:stop_duration="+segLen.toFixed(3)
+          +",trim=duration="+segLen.toFixed(3)+",setpts=PTS-STARTPTS";
         /* hiệu ứng động Vào/Ra của clip: đốt ngay trong segment cảnh
            bằng filter_complex (fade/blur blend/scale/rotate/trượt overlay),
            neo Ra tại cuối cảnh trên timeline nên khớp preview. */
@@ -32599,7 +32678,8 @@ async function edExportVideo(){
             return ["-loop","1","-i",inName,"-t",segLen.toFixed(3)]
               .concat(useAnim?["-filter_complex",animFc,"-map","[cavout]"]:["-vf",vf])
               .concat(tail);
-          return [(segSs>0?"-ss":null),segSs>0?segSs.toFixed(3):null,"-i",inName]
+          return (degrade?["-fflags","+genpts"]:[])
+            .concat([(segSs>0?"-ss":null),segSs>0?segSs.toFixed(3):null,"-i",inName])
             .concat(useAnim?["-filter_complex",animFc,"-map","[cavout]"]
               :["-vf",degrade?segVfPlain:segVf])
             .concat(tail).filter(function(x){return x!=null});
@@ -32616,7 +32696,7 @@ async function edExportVideo(){
           *(cfg.speed==="quality"?1.6:1);
         var ckHint="Đã giữ "+edExportCkState.segDone+"/"+scenes.length
           +" cảnh trong checkpoint — Thử lại chỉ làm tiếp từ cảnh #"+sc.index+".";
-        var code;
+        var code,sceneDegraded=false;
         try{
           code=await ffExecProgress(ff,args,{
             label:"Đang mã hóa cảnh #"+sc.index+" ("+(i+1)+"/"+scenes.length+")",
@@ -32636,16 +32716,34 @@ async function edExportVideo(){
           edExport.mode=ffmpegMode||edExport.mode;
           await restoreExportFs();
           await ff.writeFile(inName,bytes);
+          sceneDegraded=true;
           code=await ffExecProgress(ff,makeSceneArgs(true),{
             label:"Đang mã hóa lại cảnh #"+sc.index+" (bản cứu nhanh)",
             from:sceneFrom,to:sceneTo,expectedDur:segLen,onStep:onStep,
             phase:"Đang mã hóa video",stallMs:240000,heavy:sceneHeavy,
             checkpointHint:ckHint});
         }
+        if(code!==0&&!sceneDegraded&&!edExportCancelled){
+          var firstSceneErr=ffmpegErrorSuffix(ff);
+          var prPlain=edExportPreset(cfg,true,!lightPath);
+          edLog("⚠ Cảnh #"+sc.index+" mã hóa lỗi mã "+code+"."+firstSceneErr
+            +" — tự cứu đúng cảnh này một lần bằng bản PLAIN: bỏ hiệu ứng động clip, zoompan, ramp/trim phức tạp của Tool tự xử lý; giữ scale/crop/fps/tpad/trim cơ bản, thêm genpts sửa timestamp, preset "
+            +prPlain.preset+" CRF "+prPlain.crf+". File đoạn dở sẽ bị ghi đè.");
+          onStep("Cảnh #"+sc.index+" lỗi mã hóa — đang tự cứu bằng bản plain…",
+            sceneFrom,"Đang mã hóa video");
+          await yieldUi();
+          code=await ffExecProgress(ff,makeSceneArgs(true),{
+            label:"Đang mã hóa lại cảnh #"+sc.index+" (bản cứu plain)",
+            from:sceneFrom,to:sceneTo,expectedDur:segLen,onStep:onStep,
+            phase:"Đang mã hóa video",stallMs:240000,heavy:sceneHeavy,
+            checkpointHint:ckHint});
+          if(code!==0)edLog("⚠ Bản cứu plain cảnh #"+sc.index
+            +" cũng lỗi mã "+code+"."+ffmpegErrorSuffix(ff));
+        }
         try{await ff.deleteFile(inName)}catch(e){}
         bytes=null;
         if(code!==0)throw new Error("FFmpeg lỗi khi chuẩn hóa cảnh #"+sc.index
-          +" (mã "+code+"). "+ckHint+" Xem log bên dưới; thử tạo lại video cảnh này rồi xuất lại.");
+          +" (mã "+code+")."+ffmpegErrorSuffix(ff)+" "+ckHint+" Xem log bên dưới; thử tạo lại video cảnh này rồi xuất lại.");
         segNames.push(segName);
         try{
           var segData=await ff.readFile(segName);
@@ -32892,7 +32990,7 @@ async function edExportVideo(){
       var chunkCkHint="Đã giữ "+edExportCkState.segDone+"/"+scenes.length
         +" cảnh và "+edExportCkState.chunkDone+"/"+windows.length
         +" đoạn trong checkpoint — Thử lại chỉ làm tiếp từ đoạn này.";
-      var codeC;
+      var codeC,chunkDegraded=false;
       try{
         codeC=await ffExecProgress(ff,chunkArgs(win,chunkName,false,false),{
           label:"Đang mã hóa đoạn "+winLabel,from:cFrom,to:cTo,
@@ -32915,6 +33013,7 @@ async function edExportVideo(){
         ff=await ensureFfmpeg(onStep,{from:cFrom,to:cFrom});
         edExport.mode=ffmpegMode||edExport.mode;
         await restoreExportFs();
+        chunkDegraded=true;
         codeC=await ffExecProgress(ff,
           chunkArgs(win,chunkName,win.kind==="trans",true),{
           label:"Đang mã hóa lại đoạn "+winLabel+" (bản cứu nhanh)",
@@ -32933,8 +33032,28 @@ async function edExportVideo(){
           expectedDur:winDur2,onStep:onStep,phase:"Đang mã hóa video",
           stallMs:240000,heavy:chunkHeavy,checkpointHint:chunkCkHint});
       }
+      if(codeC!==0&&!chunkDegraded&&!edExportCancelled){
+        var firstChunkErr=ffmpegErrorSuffix(ff);
+        var prChunkDeg=edExportPreset(cfg,true,false);
+        edLog("⚠ Đoạn "+winLabel+" mã hóa lỗi mã "+codeC+"."+firstChunkErr
+          +" — tự cứu đúng đoạn này một lần bản degrade: bỏ hạt phim/motion blur"
+          +(win.kind==="trans"?", chuyển cảnh hạ fade-in/fade-out":"")
+          +", preset "+prChunkDeg.preset+" CRF "+prChunkDeg.crf
+          +". Grade/vignette/phụ đề/lớp giữ nguyên, file đoạn dở bị ghi đè.");
+        onStep("Đoạn "+winLabel+" lỗi mã hóa — đang tự cứu bản degrade…",
+          cFrom,"Đang mã hóa video");
+        await yieldUi();
+        codeC=await ffExecProgress(ff,
+          chunkArgs(win,chunkName,win.kind==="trans",true),{
+          label:"Đang mã hóa lại đoạn "+winLabel+" (bản cứu degrade)",
+          from:cFrom,to:cTo,expectedDur:winDur2,onStep:onStep,
+          phase:"Đang mã hóa video",stallMs:240000,heavy:chunkHeavy,
+          checkpointHint:chunkCkHint});
+        if(codeC!==0)edLog("⚠ Bản cứu degrade đoạn "+winLabel
+          +" cũng lỗi mã "+codeC+"."+ffmpegErrorSuffix(ff));
+      }
       if(codeC!==0)throw new Error("FFmpeg lỗi khi mã hóa đoạn "+(wi+1)+"/"
-        +windows.length+" ("+winLabel+", mã "+codeC+"). "+chunkCkHint
+        +windows.length+" ("+winLabel+", mã "+codeC+")."+ffmpegErrorSuffix(ff)+" "+chunkCkHint
         +" Clip/lớp chèn của đoạn này có thể không đọc được — xem log bên dưới.");
       chunkNames.push(chunkName);
       try{
@@ -33008,7 +33127,7 @@ async function edExportVideo(){
         checkpointHint:edCkUpdateText("khâu nối đoạn/lồng nhạc")});
     }
     if(codeF!==0)throw new Error("FFmpeg lỗi khi nối các đoạn / lồng nhạc (mã "
-      +codeF+"). File nhạc có thể hỏng hoặc clip/lớp không đọc được — xem log bên dưới.");
+      +codeF+")."+ffmpegErrorSuffix(ff)+" File nhạc có thể hỏng hoặc clip/lớp không đọc được — xem log bên dưới.");
     onStep("Đang ghi file MP4 "+dims.label+"…",97,"Đang ghi file");
     var data=await edExportAwait(ff.readFile("ed_output.mp4"),
       "Đang ghi file MP4",180000);
@@ -35807,7 +35926,7 @@ async function thExportVideo(){
       "-c:a","aac","-b:a","192k","-movflags","+faststart","-y","th_out.mp4"];
     var code=await ffExecProgress(ff,args,{label:"Đang xuất video "+dims.label,
       expectedDur:thVid.dur||thVidDur(),onStep:onStep});
-    if(code!==0)throw new Error("FFmpeg xuất video lỗi (mã "+code+"). Thử lại, hoặc bấm Tải video gốc.");
+    if(code!==0)throw new Error("FFmpeg xuất video lỗi (mã "+code+")."+ffmpegErrorSuffix(ff)+" Thử lại, hoặc bấm Tải video gốc.");
     var out=await ff.readFile("th_out.mp4");
     var name=cleanName(thumb.title,"Thumbnail")+"_Video_"+dims.w+"x"+dims.h+".mp4";
     downloadBlob(new Blob([out],{type:"video/mp4"}),name);
@@ -44677,7 +44796,7 @@ async function wfFfmpegCombineUrls(urls,opts,onProgress){
       +"s, tắt tiếng clip -an)…");
     var code=await ff.exec(["-i",inName,"-vf",vf,"-an","-c:v","libx264",
       "-preset","veryfast","-r","30",segName]);
-    if(code!==0)throw new Error("FFmpeg lỗi chuẩn hóa clip "+(i+1)+" (mã "+code+").");
+    if(code!==0)throw new Error("FFmpeg lỗi chuẩn hóa clip "+(i+1)+" (mã "+code+")."+ffmpegErrorSuffix(ff));
     segNames.push(segName);
   }
   var joined="wf_joined.mp4";cleanup.push(joined);
@@ -44690,7 +44809,7 @@ async function wfFfmpegCombineUrls(urls,opts,onProgress){
     onProgress("Nối liền mạch 100% (concat, không hiệu ứng chuyển cảnh)…");
     var code2=await ff.exec(["-f","concat","-safe","0","-i","wf_concat.txt",
       "-c","copy",joined]);
-    if(code2!==0)throw new Error("FFmpeg lỗi nối liền mạch (mã "+code2+").");
+    if(code2!==0)throw new Error("FFmpeg lỗi nối liền mạch (mã "+code2+")."+ffmpegErrorSuffix(ff));
   }else{
     var inputs=[],filters=[],offset=durations[0]-transDur,prev="[0:v]";
     segNames.forEach(function(n){inputs.push("-i",n)});
@@ -44705,7 +44824,7 @@ async function wfFfmpegCombineUrls(urls,opts,onProgress){
     onProgress("Chuyển cảnh "+joinMode+" "+transDur+"s giữa các cảnh độc lập…");
     var code3=await ff.exec(inputs.concat(["-filter_complex",filters.join(";"),
       "-map","[vout]","-an","-c:v","libx264","-preset","veryfast","-r","30",joined]));
-    if(code3!==0)throw new Error("FFmpeg lỗi chuyển cảnh xfade (mã "+code3+").");
+    if(code3!==0)throw new Error("FFmpeg lỗi chuyển cảnh xfade (mã "+code3+")."+ffmpegErrorSuffix(ff));
   }
   var total=durations.reduce(function(a,b){return a+b},0)
     -(joinMode==="seamless"?0:transDur*(urls.length-1));
@@ -44746,7 +44865,7 @@ async function wfFfmpegCombineUrls(urls,opts,onProgress){
       "-movflags","+faststart",finalName);
     code4=await ff.exec(retryArgs);
   }
-  if(code4!==0)throw new Error("FFmpeg lỗi xuất video ghép (mã "+code4+").");
+  if(code4!==0)throw new Error("FFmpeg lỗi xuất video ghép (mã "+code4+")."+ffmpegErrorSuffix(ff));
   var data=await ff.readFile(finalName);
   var blob=new Blob([data.buffer||data],{type:"video/mp4"});
   for(var c=0;c<cleanup.length;c++){
@@ -48373,7 +48492,7 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
    Mở file:// chỉ hiện phiên bản và hướng dẫn cài bản Setup. */
 (function(){
   "use strict";
-  var FALLBACK_VERSION="1.0.0";
+  var FALLBACK_VERSION="1.0.1";
   var boot=window.__MVS_NATIVE__||{};
   var currentVersion=String(boot.version||FALLBACK_VERSION);
   var latestInfo=null;

@@ -184,7 +184,7 @@ function Get-EncoderInfo {
 
 function Get-AppVersionInfo {
   $file = Join-Path $root 'version.json'
-  $info = @{ version = '1.0.0'; repository = 'OWNER/mv-whisk-studio'; channel = 'stable' }
+  $info = @{ version = '1.0.1'; repository = 'OWNER/mv-whisk-studio'; channel = 'stable' }
   try {
     if (Test-Path $file -PathType Leaf) {
       $raw = [IO.File]::ReadAllText($file, [Text.Encoding]::UTF8) | ConvertFrom-Json
@@ -246,6 +246,33 @@ function Stop-JobProcess($job) {
     try { Stop-Process -Id $job.Proc.Id -Force -ErrorAction SilentlyContinue } catch {}
   }
 }
+
+function Protect-LogLine([string]$line) {
+  $out = [string]$line
+  $out = $out -replace "`e\[[0-9;]*m", ''
+  $out = $out -replace '(?i)Bearer\s+[A-Za-z0-9._~+\/-]+', 'Bearer [an]'
+  $out = $out -replace '(?i)((?:api[_-]?key|access[_-]?token|token|authorization)\s*[:=]\s*)\S+', '$1[an]'
+  $out = $out -replace '[A-Za-z]:\\(?:[^\\\s]+\\)*[^\\\s]*', '[duong dan]'
+  $out = $out -replace '\\\\[^\s]+', '[duong dan]'
+  $out = $out.Trim()
+  if ($out.Length -gt 300) { $out = $out.Substring(0,297) + '...' }
+  return $out
+}
+function Get-FfmpegErrorTail($lines) {
+  $clean = @()
+  foreach ($line in @($lines)) {
+    $out = Protect-LogLine ([string]$line)
+    if (-not $out) { continue }
+    if ($out -match '(?i)^ffmpeg version\b') { continue }
+    if ($out -match '(?i)^(built with|configuration:)') { continue }
+    if ($out -match '(?i)^lib(?:av|sw|postproc)[a-z]*\s+\d') { continue }
+    if ($out -match '\bframe=\s*\d+.*\bfps=') { continue }
+    if ($clean.Count -gt 0 -and $clean[$clean.Count-1] -eq $out) { continue }
+    $clean += $out
+  }
+  if ($clean.Count -gt 5) { $clean = @($clean[($clean.Count-5)..($clean.Count-1)]) }
+  return @($clean)
+}
 function Get-JobStatus($job) {
   if ($job.Proc -and $job.State -eq 'running' -and $job.Proc.HasExited) {
     try { $job.Proc.WaitForExit() } catch {}
@@ -253,16 +280,22 @@ function Get-JobStatus($job) {
     if ($job.ExitCode -eq 0) { $job.State = 'done' }
     else { $job.State = 'error'; $job.Error = "ffmpeg thoat ma $($job.ExitCode)" }
   }
-  $tail = @(); $seq = 0
+  $tail = @(); $seq = 0; $errorTail = @()
   if ($job.LogFile -and (Test-Path $job.LogFile)) {
     try {
       $seq = (Get-Item $job.LogFile).Length
       $tail = @(Get-Content $job.LogFile -Tail 30 -ErrorAction SilentlyContinue |
         ForEach-Object { [string]$_ })
+      if ($job.State -eq 'error') {
+        $wide = @(Get-Content $job.LogFile -Tail 120 -ErrorAction SilentlyContinue |
+          ForEach-Object { [string]$_ })
+        $errorTail = @(Get-FfmpegErrorTail $wide)
+      }
     } catch {}
   }
   return @{ ok = $true; state = $job.State; exitCode = $job.ExitCode;
-            error = $job.Error; step = $job.Step; logTail = $tail; logSeq = $seq }
+            error = $job.Error; step = $job.Step; logTail = $tail; logSeq = $seq;
+            errorTail = $errorTail }
 }
 
 $port = 8765
@@ -414,11 +447,13 @@ while ($listener.IsListening) {
         $body = Read-BodyBytes $ctx 1048576
         $payload = [Text.Encoding]::UTF8.GetString($body) | ConvertFrom-Json
         $argsArr = @($payload.args | ForEach-Object { [string]$_ } |
-          Where-Object { $_ -ne '-y' -and $_ -ne '-n' })
+          Where-Object { $_ -ne '-y' -and $_ -ne '-n' -and $_ -ne '-nostdin' })
         $err = Test-FfmpegArgs $argsArr
         if ($err) { Send-Error $ctx 400 $err; continue }
         $job.Step++
         $logFile = Join-Path $job.Dir ("step-" + $job.Step + ".log")
+        # Lop chac chan phia server: luon -nostdin -y (ghi de file doan do/
+        # checkpoint/HW fallback cung ten), validate output trong job o tren.
         $fullArgs = @('-hide_banner','-nostdin','-y','-stats_period','0.5') + $argsArr
         $job.LogFile = $logFile
         $job.ExitCode = $null; $job.Error = ''
