@@ -2900,7 +2900,7 @@ body.side-collapsed .side-version{display:none}
   <div class="side-foot">
     <button type="button" class="side-item" data-act="side-settings" title="Cài đặt hiển thị và vận hành"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span class="side-label">Cài đặt</span></button>
     <div class="side-version" id="mvsVersionBox">
-      <div>Phiên bản <b id="mvsVersionText">v1.0.5</b></div>
+      <div>Phiên bản <b id="mvsVersionText">v1.0.6</b></div>
       <button type="button" id="mvsUpdateBtn">⬆ Kiểm tra nâng cấp</button>
     </div>
     <button type="button" class="side-status" data-act="nav" data-nav="api" title="Trạng thái kết nối API — bấm để mở Login API">
@@ -16794,6 +16794,8 @@ function nativeNewLogLines(prev,current){
 function nativeHwArgs(args,hw){
   if(!hw)return null;
   var out=[],changed=false;
+  var qualityTune=args.indexOf("-tune")>=0
+    &&args[args.indexOf("-tune")+1]==="film";
   var presetMap={
     h264_nvenc:{ultrafast:"p2",superfast:"p4",veryfast:"p5",faster:"p6",fast:"p7",medium:"p7"},
     h264_qsv:{ultrafast:"veryfast",superfast:"faster",veryfast:"fast",faster:"medium",fast:"medium",medium:"medium"},
@@ -16804,8 +16806,17 @@ function nativeHwArgs(args,hw){
     if(a==="-c:v"&&args[i+1]==="libx264"){
       out.push("-c:v",hw);i++;changed=true;continue;
     }
+    if(changed&&(a==="-tune"||a==="-x264opts")){
+      /* tune film/x264opts chỉ dành libx264; GPU dùng preset/CQ riêng. */
+      i++;continue;
+    }
     if(changed&&a==="-preset"&&args[i+1]){
       var p=(presetMap[hw]||{})[args[i+1]]||args[i+1];
+      if(qualityTune&&args[i+1]==="veryfast"){
+        if(hw==="h264_nvenc")p="p6";
+        else if(hw==="h264_qsv")p="medium";
+        else if(hw==="h264_amf")p="quality";
+      }
       if(hw==="h264_amf")out.push("-quality",p);
       else out.push("-preset",p);
       i++;continue;
@@ -25289,7 +25300,7 @@ function edCineGradeHtml(){
 }
 /* Filter FFmpeg của gói phong cách, áp lên nền trước lớp phủ/phụ đề để
    chữ không bị lệch màu — khớp overlay preview. */
-var edExportSpeedMode="balanced";
+var edExportSpeedMode="quality";
 function edCineFilter(degrade){
   if(!edCineApplied())return "";
   var c=edCineStyle(),parts=[];
@@ -31902,27 +31913,78 @@ function edExportCfg(){
   var cfg=st.exportCfg;
   if(cfg.res!=="fhd"&&cfg.res!=="2k")cfg.res=st.exportRes||"fhd";
   if(cfg.bitrate!=="recommended"&&cfg.bitrate!=="high")cfg.bitrate="recommended";
-  /* v1.0.5: mặc định Cân bằng chất lượng cao (superfast, CRF thấp,
-     Lanczos). Cài đặt cũ để Nhanh do mặc định hệ thống (chưa từng chọn
-     tay, không có speedExplicit) migrate một lần sang Cân bằng; lee đã
-     chủ động chọn Nhanh/Chất lượng thì tôn trọng lựa chọn đã lưu. */
-  if(["fast","balanced","quality"].indexOf(cfg.speed)<0)cfg.speed="balanced";
-  if(cfg.speed==="fast"&&!cfg.speedExplicit&&!cfg.speedQualityMigrated105){
-    cfg.speed="balanced";cfg.speedQualityMigrated105=true;
+  /* v1.0.6: mặc định Chất lượng cao (veryfast CRF14->16, Lanczos,
+     GOP 1 giây). Chỉ migrate người đang ở mặc định hệ thống: Nhanh/
+     Cân bằng mà chưa từng chọn tay (không speedExplicit). Lee đã chủ
+     động chọn Nhanh/Cân bằng thì tôn trọng tuyệt đối lựa chọn đã lưu. */
+  if(["fast","balanced","quality"].indexOf(cfg.speed)<0)cfg.speed="quality";
+  if(!cfg.speedExplicit&&!cfg.speedQualityMigrated106
+      &&(cfg.speed==="fast"||cfg.speed==="balanced")){
+    cfg.speed="quality";cfg.speedQualityMigrated106=true;
+    cfg.speedQualityMigrated105=true;
   }
   if(["auto","native","wasm"].indexOf(cfg.engine)<0)cfg.engine=ffmpegEnginePref();
   setFfmpegEnginePref(cfg.engine);
-  if([24,30,60].indexOf(Number(cfg.fps))<0)cfg.fps=30;
+  if([24,25,30,60].indexOf(Number(cfg.fps))<0)cfg.fps=30;
   cfg.fps=Number(cfg.fps);
+  cfg.interpolate60=!!cfg.interpolate60;
   if(typeof cfg.name!=="string")cfg.name="";
   return cfg;
 }
+function edExportTargetFps(cfg){
+  return cfg&&cfg.interpolate60?60:Number(cfg&&cfg.fps)||30;
+}
+function edNormalizeSourceFps(v){
+  var n=Number(v)||0;
+  if(Math.abs(n-23.976)<0.05||n===24)return 24;
+  if(n===25)return 25;
+  if(Math.abs(n-29.97)<0.05||n===30)return 30;
+  return 0;
+}
+/* FPS nguồn chỉ lấy từ metadata cảnh tool đã có. Video element không
+   cho fps đáng tin nên thiếu/mixed thì trả 0, tuyệt đối không bịa. */
+function edCommonSourceFps(range){
+  try{
+    var spans=(range&&range.spans)||[];
+    var vals=[];
+    for(var i=0;i<spans.length;i++){
+      var sc=spans[i]&&spans[i].scene;
+      if(!sc||sc.kind==="image")continue;
+      var hasVideo=typeof edSceneVideoUrl!=="function"||!!edSceneVideoUrl(sc);
+      if(!hasVideo)continue;
+      var f=edNormalizeSourceFps(sc.sourceFps||sc.videoFps||sc.fps);
+      if(!f)return 0;
+      vals.push(f);
+    }
+    if(!vals.length)return 0;
+    return vals.every(function(x){return x===vals[0]})?vals[0]:0;
+  }catch(e){return 0}
+}
+function edApplySourceFpsDefault(cfg,range){
+  var src=edCommonSourceFps(range);
+  cfg.sourceFpsDetected=src||0;
+  if(src&&!cfg.fpsExplicit&&!cfg.interpolate60){
+    cfg.fps=src;cfg.fpsAutoSource=src;
+  }else if(cfg.fpsExplicit||cfg.interpolate60){
+    cfg.fpsAutoSource=0;
+  }
+  return src;
+}
+function edFpsFilter(cfg,fps){
+  return cfg&&cfg.interpolate60
+    ?"minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1"
+    :"fps="+fps;
+}
 function edExportBitrateMbps(cfg){
-  var hiQ=cfg.speed!=="fast";
-  var base=cfg.res==="2k"
-    ?(cfg.bitrate==="high"?(hiQ?40:32):(hiQ?28:20))
-    :(cfg.bitrate==="high"?(hiQ?24:16):(hiQ?16:10));
-  var fpsFactor=cfg.fps===60?1.5:cfg.fps===24?0.85:1;
+  var base;
+  if(cfg.speed==="quality")base=cfg.res==="2k"?40:24;
+  else if(cfg.speed==="balanced")
+    base=cfg.res==="2k"?(cfg.bitrate==="high"?40:28)
+      :(cfg.bitrate==="high"?24:16);
+  else base=cfg.res==="2k"?(cfg.bitrate==="high"?32:20)
+    :(cfg.bitrate==="high"?16:10);
+  var tfps=edExportTargetFps(cfg);
+  var fpsFactor=tfps===60?1.5:tfps===24?0.85:tfps===25?0.9:1;
   return base*fpsFactor;
 }
 function edExportEstText(range,cfg){
@@ -31934,24 +31996,26 @@ function edExportEstText(range,cfg){
   return "Khoảng thời gian: "+durText+" | Kích thước: khoảng "
     +(mb>=1024?(mb/1024).toFixed(2)+" GB":Math.round(mb)+" MB");
 }
-/* Preset/CRF theo tốc độ xuất v1.0.5. Hai lượt mã hóa giữ chất lượng:
-   lượt trung gian chuẩn hóa cảnh gần lossless thực dụng (CRF 13-17 tùy
-   preset) để lượt đốt phụ đề/hiệu ứng cuối không nén chồng lên hình đã
-   mờ; lượt cuối Cân bằng superfast CRF17, Chất lượng veryfast CRF16,
-   Nhanh ultrafast CRF19 chỉ để xuất thử. degrade = bản cứu cảnh lỗi/chậm,
-   vẫn superfast để không phá chất lượng cả cảnh. */
+/* Preset/CRF v1.0.6: mặc định Chất lượng cao veryfast CRF14->16,
+   tune film + AQ/psy/ref/B-frame/lookahead giữ tóc, da, biển và chi
+   tiết chuyển động. Cân bằng superfast CRF15->17, Nhanh ultrafast xuất
+   thử. degrade = bản cứu cảnh lỗi/chậm, vẫn superfast, bỏ x264opts. */
 function edExportPreset(cfg,degrade,intermediate){
-  var speed=(cfg&&cfg.speed)||"balanced";
+  var speed=(cfg&&cfg.speed)||"quality";
   var high=cfg&&cfg.bitrate==="high";
   var out;
   if(intermediate){
-    if(speed==="quality")out={preset:"veryfast",crf:high?12:13};
+    if(speed==="quality")out={preset:"veryfast",crf:14};
     else if(speed==="balanced")out={preset:"superfast",crf:high?14:15};
     else out={preset:"ultrafast",crf:17};
   }
-  else if(speed==="quality")out={preset:"veryfast",crf:high?15:16};
+  else if(speed==="quality")out={preset:"veryfast",crf:16};
   else if(speed==="balanced")out={preset:"superfast",crf:high?16:17};
   else out={preset:"ultrafast",crf:high?18:19};
+  if(speed==="quality"&&!degrade){
+    out.tune="film";
+    out.x264opts="aq-mode=3:psy-rd=1.0,0.15:ref=4:bframes=3:rc-lookahead=40";
+  }
   if(degrade)out={preset:"superfast",crf:Math.min(24,out.crf+5)};
   return out;
 }
@@ -31966,20 +32030,25 @@ function edH264Level(dims,fps){
   if(px<=2560*1440*30)return "5.1";
   return "5.2";
 }
-/* Đuôi args mã hóa chuẩn phát mượt: GOP đều 2 giây, High profile,
+/* Đuôi args mã hóa chuẩn phát mượt: Chất lượng cao GOP 1 giây để tua/
+   phát đều và ít dồn bitrate, preset khác GOP 2 giây; High profile,
    yuv420p, màu Rec.709 SDR gắn metadata để trình phát không đoán sai. */
 function edEncodeTailArgs(cfg,pr,fps,dims){
-  return["-an","-c:v","libx264","-preset",pr.preset,
-    "-crf",String(pr.crf),
+  var quality=cfg&&cfg.speed==="quality";
+  var args=["-an","-c:v","libx264","-preset",pr.preset,
+    "-crf",String(pr.crf)];
+  if(pr.tune)args.push("-tune",pr.tune);
+  if(pr.x264opts)args.push("-x264opts",pr.x264opts);
+  return args.concat([
     "-profile:v","high","-level",edH264Level(dims,fps),
     "-pix_fmt","yuv420p",
-    "-g",String(Math.max(1,Math.round(fps*2))),
-    "-keyint_min",String(Math.max(1,Math.round(fps))),
+    "-g",String(Math.max(1,Math.round(quality?fps:fps*2))),
+    "-keyint_min",String(Math.max(1,Math.round(quality?fps/2:fps))),
     "-sc_threshold","0",
     "-color_primaries","bt709","-color_trc","bt709",
     "-colorspace","bt709","-color_range","tv",
     "-r",String(fps),"-fps_mode","cfr",
-    "-avoid_negative_ts","make_zero","-max_muxing_queue_size","4096"];
+    "-avoid_negative_ts","make_zero","-max_muxing_queue_size","4096"]);
 }
 function edQualityProfile(cfg,dims,fps){
   var cine=null;
@@ -31987,10 +32056,21 @@ function edQualityProfile(cfg,dims,fps){
     cine={style:c.style,motionBlur:!!c.motionBlur,grain:!!c.grain,
       grade:!!c.grade,gradeLevel:c.gradeLevel,vignette:!!c.vignette};
   }}catch(e){}
-  return{v:105,speed:cfg.speed,bitrate:cfg.bitrate,
-    inter:edExportPreset(cfg,false,true),final:edExportPreset(cfg,false,false),
-    scale:edScaleFlags(cfg),sharpen:"unsharp035-if-upscale",
-    gop:fps*2,level:edH264Level(dims,fps),color:"bt709",cine:cine};
+  var fin=edExportPreset(cfg,false,false);
+  return{v:106,speed:cfg.speed,bitrate:cfg.bitrate,
+    bitrateCapMbps:edExportBitrateMbps(cfg),
+    inter:edExportPreset(cfg,false,true),final:fin,
+    scale:edScaleFlags(cfg),
+    sharpen:cfg.speed==="quality"?"unsharp045-if-upscale"
+      :cfg.speed==="balanced"?"unsharp035-if-upscale":"none",
+    denoise:cfg.speed==="quality"?"hqdn3d-light-if-upscale":"none",
+    deband:cfg.speed==="quality"?"deband-light-if-upscale":"none",
+    tune:fin.tune||"",x264opts:fin.x264opts||"",
+    gopSeconds:cfg.speed==="quality"?1:2,
+    gop:cfg.speed==="quality"?fps:fps*2,
+    sourceFps:cfg.sourceFpsDetected||0,targetFps:fps,
+    interpolate60:!!cfg.interpolate60,
+    level:edH264Level(dims,fps),color:"bt709",cine:cine};
 }
 /* Đọc kích thước nguồn cảnh đầu/cảnh đang mã hóa (cache trên object cảnh)
    để biết có upscale hay không; không đọc được thì trả 0, không bịa. */
@@ -32029,8 +32109,8 @@ function edProbeSceneSourceDims(sc,srcUrl,scFile,useStill){
 }
 function edExportSpeedLabel(cfg){
   var inter=edExportPreset(cfg,false,true),fin=edExportPreset(cfg,false,false);
-  return (cfg.speed==="quality"?"Chất lượng":cfg.speed==="balanced"
-      ?"Cân bằng chất lượng cao":"Nhanh (xuất thử)")
+  return (cfg.speed==="quality"?"Chất lượng cao":cfg.speed==="balanced"
+      ?"Cân bằng":"Nhanh (xuất thử)")
     +" · trung gian "+inter.preset+" CRF"+inter.crf
     +" → cuối "+fin.preset+" CRF"+fin.crf
     +" · scale "+(cfg.speed==="fast"?"bilinear":"Lanczos");
@@ -32040,10 +32120,11 @@ function edExportSpeedLabel(cfg){
    trừ dần theo 2K/60fps/hạt phim/motion blur/chớp sáng/lớp chèn.
    Chỉ là khoảng ước tính, không hứa tuyệt đối. */
 function edExportEstimate(range,cfg){
-  var heavy=[],factor=cfg.speed==="quality"?0.2:cfg.speed==="balanced"?0.3:0.55;
+  var heavy=[],factor=cfg.speed==="quality"?0.17:cfg.speed==="balanced"?0.3:0.55;
   if(cfg.res==="2k"){factor*=0.45;heavy.push("2K")}
-  if(cfg.fps===60){factor*=0.55;heavy.push("60fps")}
-  else if(cfg.fps===24)factor*=1.15;
+  if(cfg.interpolate60){factor*=0.16;heavy.push("nội suy 60fps (rất lâu)")}
+  else if(cfg.fps===60){factor*=0.55;heavy.push("60fps")}
+  else if(cfg.fps===24||cfg.fps===25)factor*=1.15;
   if(location.protocol==="file:"){factor*=0.85;heavy.push("main-thread (file local)")}
   var nativeLikely=cfg.engine!=="wasm"&&typeof nativeBoot==="function"&&!!nativeBoot();
   if(nativeLikely)factor*=7; /* native đa luồng/phần cứng: ước tính vẫn bảo thủ */
@@ -32067,9 +32148,13 @@ function edExportEstimateText(range,cfg){
   var est=edExportEstimate(range,cfg);
   var t="⏱ Ước tính xuất: khoảng "+ffEtaText(est.etaMin)+" – "+ffEtaText(est.etaMax)
     +" cho MV "+ffEtaText(range.total)+" · "+range.spans.length+" cảnh · "
-    +(cfg.res==="2k"?"2K":"1080p")+"/"+cfg.fps+"fps · "+edExportSpeedLabel(cfg)
+    +(cfg.res==="2k"?"2K":"1080p")+"/"+edExportTargetFps(cfg)+"fps · "+edExportSpeedLabel(cfg)
+    +(cfg.speed==="quality"?" · lâu hơn Cân bằng khoảng 30–80% tùy máy (ước tính)":"")
+    +(cfg.interpolate60?" · nội suy 60fps có thể lâu gấp nhiều lần và méo tay/tóc/chuyển cảnh nhanh":"")
     +(est.heavy.length?" · nặng: "+est.heavy.join(", "):"")
     +". Cảnh đã mã hóa xong được giữ checkpoint — kẹt/thử lại chỉ làm tiếp từ cảnh kẹt, không làm lại từ đầu.";
+  if(cfg.interpolate60&&location.protocol==="file:")
+    t+=" ⚠ Nội suy 60fps bằng WASM trình duyệt sẽ rất chậm — nên xuất Native hoặc thử bản ngắn trước.";
   if(est.warn)t+=" ⚠ Tổ hợp này dự kiến rất lâu trên FFmpeg trình duyệt — mở bằng Mo-Tool.bat trong gói ZIP để xuất Native trên máy (nhanh gần CapCut), hoặc bấm “Xuất nhanh 1080p/30fps”, hoặc xuất thử 30 giây cùng preset trước.";
   return t;
 }
@@ -32199,6 +32284,7 @@ function edOpenExportPopup(){
   var range=edRangeInfo();
   var ready=edExportReady(range);
   var cfg=edExportCfg();
+  var sourceFps=edApplySourceFpsDefault(cfg,range);
   var store=edStore();
   var proj=edActiveProj();
   var dims=songDims(song.aspectRatio,cfg.res);
@@ -32254,9 +32340,13 @@ function edOpenExportPopup(){
     +'<select class="txt" id="edXFormat"><option value="mp4" selected>mp4</option></select></label>'
     +'<label class="ed-xrow"><span>Tỷ lệ khung hình</span>'
     +'<select class="txt" id="edXFps">'
-    +[24,30,60].map(function(f){
+    +[24,25,30,60].map(function(f){
       return '<option value="'+f+'"'+(cfg.fps===f?" selected":"")+">"+f+"fps</option>";
     }).join("")+"</select></label>"
+    +'<label class="ed-xcheck" style="margin:6px 0 2px"><input type="checkbox" id="edXInterp60"'
+    +(cfg.interpolate60?" checked":"")
+    +"> Nội suy 60fps siêu mượt (tắt mặc định; bật tay mới chạy)</label>"
+    +'<p class="note" style="margin:2px 0 8px">⚠ Nội suy 60fps lâu gấp nhiều lần, có thể méo tay/tóc/chuyển cảnh nhanh; WASM trình duyệt rất chậm. Nên thử bản ngắn trước. Phụ đề/logo không bị nội suy.</p>' 
     +'<label class="ed-xrow"><span>Bộ máy xuất</span>'
     +'<select class="txt" id="edXEngine">'
     +'<option value="auto"'+(cfg.engine==="auto"?" selected":"")+">⚡ Tự động · Native trên máy nếu mở Mo-Tool.bat (nhanh)</option>"
@@ -32268,14 +32358,22 @@ function edOpenExportPopup(){
       :'<p class="note" id="edXEngineNote" style="margin:4px 0 0">Chưa thấy helper native — mở tool bằng Mo-Tool.bat trong gói ZIP để xuất nhanh; hiện tại sẽ xuất WASM dự phòng.</p>')
     +'<label class="ed-xrow"><span>Tốc độ mã hóa</span>'
     +'<select class="txt" id="edXSpeed">'
-    +'<option value="balanced"'+(cfg.speed==="balanced"?" selected":"")+">Cân bằng chất lượng cao · superfast CRF15→17 · Lanczos (khuyên dùng)</option>"
-    +'<option value="quality"'+(cfg.speed==="quality"?" selected":"")+">Chất lượng · veryfast CRF13→16 (nét nhất, chậm hơn)</option>"
+    +'<option value="quality"'+(cfg.speed==="quality"?" selected":"")+">Chất lượng cao · veryfast CRF14→16 · nét nhất khuyên dùng</option>"
+    +'<option value="balanced"'+(cfg.speed==="balanced"?" selected":"")+">Cân bằng · superfast CRF15→17 · Lanczos</option>"
     +'<option value="fast"'+(cfg.speed==="fast"?" selected":"")+">Nhanh · ultrafast (chỉ xuất thử)</option>"
     +"</select></label>"
     +'<div class="ed-xrow"><span>Không gian màu</span><span class="note">Rec. 709 SDR</span></div>'
     +'<p class="note" id="edXSourceNote" style="margin:8px 0 0">Nguồn → đích: '
-    +esc(dims.w+"×"+dims.h)+" · "+cfg.fps+"fps · "+esc(edExportSpeedLabel(cfg))
-    +". Motion blur mặc định tắt để hình nét; hạt phim giảm nhẹ.</p>"
+    +esc(dims.w+"×"+dims.h)+" · "
+    +(sourceFps?("fps nguồn "+sourceFps+" → đích "+edExportTargetFps(cfg)+"fps"
+        +(!cfg.fpsExplicit&&!cfg.interpolate60
+          ?" (tự giữ fps nguồn, tránh nhân đôi khung)":""))
+      :"fps nguồn không rõ/mixed → đích "+edExportTargetFps(cfg)+"fps")
+    +" · "+esc(edExportSpeedLabel(cfg))
+    +" · trần "+edExportBitrateMbps(cfg).toFixed(0)+" Mbps · GOP "
+    +(cfg.speed==="quality"?"1 giây":"2 giây")
+    +(cfg.speed==="quality"?". Chất lượng cao lâu hơn Cân bằng khoảng 30–80% tùy máy (ước tính).":".")
+    +" Motion blur mặc định tắt để hình nét; hạt phim giảm nhẹ.</p>"
     +'<p class="note" id="edXEta" style="margin:8px 0 0">'+esc(edExportEstimateText(range,cfg))+"</p>"
     +'<button type="button" class="btn small amber" data-act="ed-export-fast" style="margin-top:8px">⚡ Xuất nhanh 1080p/30fps · preset nhanh (giữ nguyên hiệu ứng chính)</button>'
     +(hasMerged
@@ -32301,17 +32399,23 @@ function edOpenExportPopup(){
     +'<button type="button" class="btn" data-act="ed-modal-close">Hủy</button>'
     +"</span></div>";
   edShowModal(h);
-  ["edXRes","edXBitrate","edXFps","edXSpeed","edXEngine"].forEach(function(id){
+  ["edXRes","edXBitrate","edXFps","edXSpeed","edXEngine","edXInterp60"].forEach(function(id){
     var el=$(id);
     if(el)el.addEventListener("change",function(){
       var c=edExportCfg();
       if(id==="edXSpeed")c.speedExplicit=true;
+      if(id==="edXFps"){c.fpsExplicit=true;c.fpsAutoSource=0}
       c.res=$("edXRes").value;c.bitrate=$("edXBitrate").value;
       c.fps=Number($("edXFps").value);
+      if($("edXInterp60"))c.interpolate60=$("edXInterp60").checked;
       if($("edXSpeed"))c.speed=$("edXSpeed").value;
       if($("edXEngine")){c.engine=$("edXEngine").value;setFfmpegEnginePref(c.engine)}
+      if($("edXName"))c.name=$("edXName").value.trim();
       edStore().exportRes=c.res;
       edSave();
+      if(id==="edXInterp60"||id==="edXSpeed"||id==="edXFps"){
+        edOpenExportPopup();return;
+      }
       var est=$("edXEst");
       if(est)est.textContent=edExportEstText(edRangeInfo(),c);
       var eta=$("edXEta");
@@ -32330,14 +32434,19 @@ function edOpenExportPopup(){
     edProbeSceneSourceDims(sc0,url0,file0,still0).then(function(sd){
       var note=$("edXSourceNote");if(!note||!sd.w)return;
       var up=sd.w<dims.w||sd.h<dims.h;
-      var srcFps=Number(sc0.sourceFps||sc0.fps)||0;
+      var srcFps=sourceFps;
       note.textContent="Nguồn cảnh đầu "+sd.w+"×"+sd.h+" → đích "
-        +dims.w+"×"+dims.h+(up?" (upscale: Lanczos + làm nét nhẹ, "
-          +"không nét hơn nguồn gốc được)":" (không upscale)")
-        +" · "+cfg.fps+"fps · "+edExportSpeedLabel(cfg)
-        +(srcFps===24||srcFps===25
-          ?" · Nguồn "+srcFps+"fps: cân nhắc chọn "+srcFps
-            +"fps để tránh nhân đôi khung gây lag cảm giác.":"")
+        +dims.w+"×"+dims.h+(up?" (upscale: "
+          +(cfg.speed==="quality"?"khử nhiễu/deband rất nhẹ + Lanczos + unsharp 0.45"
+            :cfg.speed==="balanced"?"Lanczos + unsharp 0.35":"Lanczos/bilinear")
+          +" trước phụ đề, không nét hơn nguồn gốc được)":" (không upscale, không denoise/sharpen thừa)")
+        +" · "+(srcFps?("fps nguồn "+srcFps+" → đích "+edExportTargetFps(cfg)+"fps"
+            +(!cfg.fpsExplicit&&!cfg.interpolate60?" (tự giữ fps nguồn)":""))
+          :"fps nguồn không rõ/mixed → đích "+edExportTargetFps(cfg)+"fps")
+        +" · "+edExportSpeedLabel(cfg)
+        +" · trần "+edExportBitrateMbps(cfg).toFixed(0)+" Mbps · GOP "
+        +(cfg.speed==="quality"?"1 giây":"2 giây")
+        +(cfg.speed==="quality"?". Lâu hơn Cân bằng khoảng 30–80% tùy máy (ước tính).":".")
         +" Motion blur mặc định tắt, hạt phim giảm nhẹ.";
     });
   })();
@@ -32348,6 +32457,7 @@ function edOpenExportPopup(){
     if($("edXRes"))c2.res=$("edXRes").value;
     if($("edXBitrate"))c2.bitrate=$("edXBitrate").value;
     if($("edXFps"))c2.fps=Number($("edXFps").value);
+    if($("edXInterp60"))c2.interpolate60=$("edXInterp60").checked;
     if($("edXSpeed"))c2.speed=$("edXSpeed").value;
     edStore().useMerged=umEl.checked;
     edSave();
@@ -32544,8 +32654,9 @@ async function edExportVideo(){
   edPause();
   var store=edStore();
   var cfg=edExportCfg();
+  var sourceFps=edApplySourceFpsDefault(cfg,range);
   edExportSpeedMode=cfg.speed;
-  var fps=cfg.fps;
+  var fps=edExportTargetFps(cfg);
   var proj=edActiveProj();
   var exportMusicFile=music3.file; /* chốt MP3 lúc bấm Xuất: nạp nhạc mới giữa chừng không đổi bản đang xuất, không chạy trùng */
   var hasMerged=!proj&&typeof merge3State!=="undefined"&&!!merge3State.resultUrl;
@@ -32601,10 +32712,16 @@ async function edExportVideo(){
         +" lớp phủ ảnh/logo/video đúng vị trí/kích thước/độ mờ/hòa trộn":"")
       +(useMerged?" · nền: bản MV đã ghép Tab 2"
         :proj?" · nền: dự án "+proj.folder:" · ghép lại từ clip phân cảnh Tab 2"));
-    edLog("🎚 Chất lượng xuất v1.0.5: "+edExportSpeedLabel(cfg)
-      +" · GOP "+(fps*2)+" khung (2s) · High profile level "
-      +edH264Level(dims,fps)+" · Rec.709 · maxrate "
+    edLog("🎚 Chất lượng xuất v1.0.6: "+edExportSpeedLabel(cfg)
+      +" · fps nguồn "+(sourceFps?sourceFps+"fps":"không rõ/mixed")
+      +" → đích "+fps+"fps"
+      +(cfg.interpolate60?" (NỘI SUY 60fps bật tay, trước phụ đề/logo)"
+        :(!cfg.fpsExplicit&&sourceFps?" (tự giữ fps nguồn)":""))
+      +" · GOP "+(cfg.speed==="quality"?fps:fps*2)+" khung ("
+      +(cfg.speed==="quality"?"1s":"2s")+") · High profile level "
+      +edH264Level(dims,fps)+" · Rec.709 · trần bitrate "
       +edExportBitrateMbps(cfg).toFixed(0)+" Mbps"
+      +(cfg.speed==="quality"?" · tune film · aq-mode=3 · psy-rd=1.0,0.15 · ref=4 · bframes=3 · rc-lookahead=40":"")
       +(edCineApplied()
         ?" · motion blur "+(edCineStyle().motionBlur&&cfg.speed!=="fast"
             ?"nhẹ (lee tự bật)":"TẮT")
@@ -32781,7 +32898,7 @@ async function edExportVideo(){
         range.spans[idx]?JSON.stringify(edAutoClipFor(range.spans[idx])||""):"",
         range.spans[idx]?JSON.stringify(edClipAnimFor(range.spans[idx])||""):""].join("|");
     }).join(";;");
-    segHash=edCkHash(JSON.stringify({v:4,container:"mkv",cfr:fps,dims:dims,fps:fps,light:lightPath,quality:edQualityProfile(cfg,dims,fps),
+    segHash=edCkHash(JSON.stringify({v:5,container:"mkv",cfr:fps,dims:dims,fps:fps,light:lightPath,quality:edQualityProfile(cfg,dims,fps),
       preset:edExportPreset(cfg,false,!lightPath),scenes:sceneIdentity,
       joints:jointsAll.map(function(j){return[j.type,j.effDur]})}));
     segCkSet=useMerged?{}:await edCkHasSet(segHash);
@@ -32894,22 +33011,35 @@ async function edExportVideo(){
         var scaleFlags=edScaleFlags(cfg);
         var srcDims=await edProbeSceneSourceDims(sc,srcUrl,scFile,useStill);
         var isUpscale=srcDims.w>0&&(srcDims.w<dims.w||srcDims.h<dims.h);
-        var sharpen=(cfg.speed!=="fast"&&isUpscale)
+        /* Chất lượng cao + upscale: khử nhiễu/deband RẤT nhẹ trước scale
+           để Lanczos không phóng hạt/banding, unsharp 0.45 sau scale.
+           Tất cả trước overlay phụ đề/logo nên chữ sắc, không halo.
+           Nguồn >= đích: không denoise/sharpen thừa. */
+        var preClean=(cfg.speed==="quality"&&isUpscale&&!useStill)
+          ?"hqdn3d=0.8:0.8:2:2,deband=range=8:1thr=0.01:2thr=0.01:3thr=0.01:blur=1,"
+          :"";
+        var sharpen=isUpscale&&cfg.speed==="quality"
+          ?",unsharp=5:5:0.45:5:5:0"
+          :isUpscale&&cfg.speed==="balanced"
           ?",unsharp=5:5:0.35:5:5:0":"";
+        var fpsFilter=useStill?"fps="+fps:edFpsFilter(cfg,fps);
         if(i===0&&srcDims.w>0)
           edLog("🖼 Nguồn cảnh #"+sc.index+" "+srcDims.w+"×"+srcDims.h
             +" → đích "+dims.w+"×"+dims.h
-            +(isUpscale?" (upscale Lanczos + unsharp nhẹ 0.35 trước phụ đề)"
-              :" (không upscale, không sharpen thừa)")+".");
+            +(isUpscale?" (upscale "
+              +(cfg.speed==="quality"?"hqdn3d/deband rất nhẹ + Lanczos + unsharp 0.45"
+                :cfg.speed==="balanced"?"Lanczos + unsharp 0.35":"bilinear")
+              +" trước phụ đề)"
+              :" (không upscale, không denoise/sharpen thừa)")+".");
         var vf=edIsBlankProj()
-          ?"scale="+dims.w+":"+dims.h
+          ?preClean+"scale="+dims.w+":"+dims.h
             +":force_original_aspect_ratio=decrease"+scaleFlags
             +",pad="+dims.w+":"+dims.h+":(ow-iw)/2:(oh-ih)/2:black"+sharpen
-            +",fps="+fps+",setsar=1,format=yuv420p"
-          :"scale="+dims.w+":"+dims.h
+            +","+fpsFilter+",setsar=1,format=yuv420p"
+          :preClean+"scale="+dims.w+":"+dims.h
             +":force_original_aspect_ratio=increase"+scaleFlags
             +",crop="+dims.w+":"+dims.h+sharpen
-            +",fps="+fps+",setsar=1,format=yuv420p";
+            +","+fpsFilter+",setsar=1,format=yuv420p";
         /* CFR cứng cuối chain: PTS tăng đều tuyệt đối theo số khung,
            tránh DTS không tăng đều làm mux MP4 chết lúc chốt trailer.
            Đoạn trung gian MKV cũng tha thứ timestamp hơn MP4. */
@@ -32927,11 +33057,11 @@ async function edExportVideo(){
           segSs=autoClip.srcStart+dupApplied;
           var usableSrc=Math.max(0.1,
             autoClip.srcEnd-autoClip.srcStart-dupApplied);
-          var vfBase=vf.replace(",fps="+fps,"");
+          var vfBase=vf.replace(","+fpsFilter,"");
           segVf=vfBase
             +",trim=duration="+usableSrc.toFixed(3)
             +","+edRampSetpts(autoClip,usableSrc)
-            +",fps="+fps
+            +","+fpsFilter
             +",tpad=stop_mode=clone:stop_duration="+segLen.toFixed(3)
             +",trim=duration="+segLen.toFixed(3)+",setpts=PTS-STARTPTS";
           if(autoClip.freezeZoom>0.05){
@@ -32955,7 +33085,9 @@ async function edExportVideo(){
         /* Bản cứu PLAIN thật: bỏ clipAnim, zoompan, ramp setpts và trim
            phức tạp của autoClip; chỉ scale/crop/fps/setsar/format trong vf
            + tpad/trim/setpts cơ bản, vẫn giữ điểm bắt đầu nguồn segSs. */
-        var segVfPlain=vf
+        var vfPlainBase=cfg.interpolate60&&!useStill
+          ?vf.replace(","+fpsFilter,",fps="+fps):vf;
+        var segVfPlain=vfPlainBase
           +((dupSkip>0&&!autoClip)?",trim=start=0.02,setpts=PTS-STARTPTS":"")
           +",tpad=stop_mode=clone:stop_duration="+segLen.toFixed(3)
           +",trim=duration="+segLen.toFixed(3)+",setpts=PTS-STARTPTS"+cfrTail;
@@ -32998,7 +33130,7 @@ async function edExportVideo(){
         var sceneHeavy=(dims.w*dims.h)/(1920*1080)*(fps/30)
           *(clipAnim&&edClipAnimActive(clipAnim)?1.4:1)*(autoClip?1.3:1);
         var sceneSlowMs=clamp(segLen*14000,90000,240000)
-          *(cfg.speed==="quality"?1.6:1);
+          *(cfg.speed==="quality"?1.6:1)*(cfg.interpolate60?4:1);
         var ckHint="Đã giữ "+edExportCkState.segDone+"/"+scenes.length
           +" cảnh trong checkpoint — Thử lại chỉ làm tiếp từ cảnh #"+sc.index+".";
         var code,sceneDegraded=false;
@@ -33087,7 +33219,7 @@ async function edExportVideo(){
     var windows=edChunkWindows(sceneDurs,useMerged?[]:trJoints,total);
     if(!windows.length)throw new Error("Timeline trống — không có đoạn nào để xuất.");
     var chunkFrom=useMerged?35:72;
-    chunkHash=edCkHash(JSON.stringify({v:4,container:"mkv",cfr:fps,seg:segHash,merged:useMerged,quality:edQualityProfile(cfg,dims,fps),
+    chunkHash=edCkHash(JSON.stringify({v:5,container:"mkv",cfr:fps,seg:segHash,merged:useMerged,quality:edQualityProfile(cfg,dims,fps),
       preset:edExportPreset(cfg,false,false),dims:dims,fps:fps,total:total,
       windows:windows,cine:edCineApplied()?edCineStyle():null,
       flash:flashInfo?flashInfo.onsets:0,
@@ -33111,7 +33243,8 @@ async function edExportVideo(){
         +":force_original_aspect_ratio=increase"
         +edScaleFlags(cfg)
         +",crop="+dims.w+":"+dims.h
-        +",fps="+fps+",setsar=1,format=yuv420p";
+        +","+(degrade?"fps="+fps:edFpsFilter(cfg,fps))
+        +",setsar=1,format=yuv420p";
       if(useMerged){
         args.push.apply(args,ffmpegTolerantInput("ed_base.mp4"));baseInputs=1;
         if(win.kind==="freeze")
@@ -33310,7 +33443,7 @@ async function edExportVideo(){
           expectedDur:winDur2,onStep:onStep,phase:"Đang mã hóa video",
           stallMs:180000,heavy:chunkHeavy,
           slowRescueMs:clamp(winDur2*14000,90000,240000)
-            *(cfg.speed==="quality"?1.6:1),
+            *(cfg.speed==="quality"?1.6:1)*(cfg.interpolate60?2:1),
           checkpointHint:chunkCkHint});
       }catch(chunkErr){
         if(edExportCancelled||!(chunkErr&&(chunkErr.slow||chunkErr.timedOut)))
@@ -37706,6 +37839,7 @@ document.addEventListener("click",function(e){
       if($("edXRes"))cfgX.res=$("edXRes").value;
       if($("edXBitrate"))cfgX.bitrate=$("edXBitrate").value;
       if($("edXFps"))cfgX.fps=Number($("edXFps").value);
+      if($("edXInterp60"))cfgX.interpolate60=$("edXInterp60").checked;
       if($("edXSpeed"))cfgX.speed=$("edXSpeed").value;
       if($("edXEngine")){cfgX.engine=$("edXEngine").value;setFfmpegEnginePref(cfgX.engine)}
       edStore().exportRes=cfgX.res;
@@ -37719,7 +37853,8 @@ document.addEventListener("click",function(e){
     case "ed-export":edOpenExportPopup();break;
     case "ed-export-fast":{
       var cfgF=edExportCfg();
-      cfgF.res="fhd";cfgF.fps=30;cfgF.speed="fast";cfgF.speedExplicit=true;
+      cfgF.res="fhd";cfgF.fps=30;cfgF.fpsExplicit=true;cfgF.interpolate60=false;
+      cfgF.speed="fast";cfgF.speedExplicit=true;
       edStore().exportRes="fhd";edSave();
       edOpenExportPopup();
       toast("Đã chuyển Xuất nhanh 1080p/30fps preset ultrafast — hiệu ứng chính giữ nguyên, hạt phim giảm nhẹ. Bấm Xuất nhé.");

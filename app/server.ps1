@@ -228,7 +228,7 @@ function Get-EncoderInfo {
 
 function Get-AppVersionInfo {
   $file = Join-Path $root 'version.json'
-  $info = @{ version = '1.0.5'; repository = 'OWNER/mv-whisk-studio'; channel = 'stable' }
+  $info = @{ version = '1.0.6'; repository = 'OWNER/mv-whisk-studio'; channel = 'stable' }
   try {
     if (Test-Path $file -PathType Leaf) {
       $raw = [IO.File]::ReadAllText($file, [Text.Encoding]::UTF8) | ConvertFrom-Json
