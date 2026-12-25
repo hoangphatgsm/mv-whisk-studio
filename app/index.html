@@ -588,8 +588,15 @@ main:has(> #pane-editor.active){max-width:none;width:100%;padding:6px 6px 10px}
 .ed-projchip{max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   font-size:12px;font-weight:500;color:#e4e4e7}
 .ed-projchip small{display:block;font-size:10.5px;font-weight:500;color:var(--ed-dim)}
-.ed-export-btn{background:var(--ed-accent)!important;border-color:var(--ed-accent)!important;
-  color:#04222a!important;font-weight:600;border-radius:9px;padding:9px 20px}
+.ed-export-btn{background:linear-gradient(135deg,#f59e0b,#22d3ee)!important;
+  border:1px solid #a5f3fc!important;color:#08111f!important;font-weight:800;
+  border-radius:9px;padding:9px 20px;box-shadow:0 4px 18px rgba(34,211,238,.35);
+  text-shadow:none;opacity:1}
+.ed-export-btn:hover:not(:disabled){background:linear-gradient(135deg,#fbbf24,#67e8f9)!important;
+  color:#020617!important;box-shadow:0 6px 22px rgba(34,211,238,.5)}
+.ed-export-btn:focus-visible{outline:3px solid #fde68a!important;outline-offset:2px}
+.ed-export-btn:disabled{background:#475569!important;border-color:#94a3b8!important;
+  color:#f8fafc!important;opacity:.82!important;box-shadow:none;cursor:not-allowed}
 /* lưới 3 ngăn kéo giãn được: trái · thanh chia · trình phát · thanh chia · phải.
    Chiều rộng ngăn trái/phải nằm ở biến --ed-left/--ed-right (JS đặt inline,
    lưu localStorage); ngăn giữa ăn phần còn lại. */
@@ -1606,8 +1613,13 @@ body.tab-editor .ed-main{height:clamp(380px,calc((100dvh - 96px - var(--ed-tl-h,
 .ed-modal .note{color:#a1a1aa;opacity:1}
 .ed-modal .btn{background:#2e2e34;border-color:#3f3f46;color:#f4f4f5}
 .ed-modal .btn.amber{background:var(--amber);border-color:var(--amber);color:#000}
-.ed-modal .btn.ed-export-btn{background:#2dd4ee;border-color:#2dd4ee;color:#04222a;font-weight:700}
-.ed-modal .btn.ed-export-btn:not(:disabled){box-shadow:0 0 0 2px rgba(45,212,238,.35)}
+.ed-modal .btn.ed-export-btn{background:linear-gradient(135deg,#f59e0b,#22d3ee)!important;
+  border:1px solid #a5f3fc!important;color:#08111f!important;font-weight:800;opacity:1!important}
+.ed-modal .btn.ed-export-btn:not(:disabled){box-shadow:0 4px 20px rgba(34,211,238,.45)}
+.ed-modal .btn.ed-export-btn:hover:not(:disabled){background:linear-gradient(135deg,#fbbf24,#67e8f9)!important;color:#020617!important}
+.ed-modal .btn.ed-export-btn:focus-visible{outline:3px solid #fde68a!important;outline-offset:2px}
+.ed-modal .btn.ed-export-btn:disabled{background:#475569!important;border-color:#94a3b8!important;
+  color:#f8fafc!important;opacity:.85!important;box-shadow:none}
 .ed-export-reasons{border:1px solid rgba(244,63,94,.55);background:rgba(244,63,94,.12);
   color:#fecdd3;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:12.5px;line-height:1.6}
 .ed-export-reasons b{color:#fff}
@@ -2888,7 +2900,7 @@ body.side-collapsed .side-version{display:none}
   <div class="side-foot">
     <button type="button" class="side-item" data-act="side-settings" title="Cài đặt hiển thị và vận hành"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span class="side-label">Cài đặt</span></button>
     <div class="side-version" id="mvsVersionBox">
-      <div>Phiên bản <b id="mvsVersionText">v1.0.3</b></div>
+      <div>Phiên bản <b id="mvsVersionText">v1.0.4</b></div>
       <button type="button" id="mvsUpdateBtn">⬆ Kiểm tra nâng cấp</button>
     </div>
     <button type="button" class="side-status" data-act="nav" data-nav="api" title="Trạng thái kết nối API — bấm để mở Login API">
@@ -16591,10 +16603,38 @@ async function nativeApi(path,opts){
   if(!res.ok){
     var txt="";
     try{txt=await res.text()}catch(e){}
-    throw new Error("Helper native HTTP "+res.status+(txt?": "+txt.slice(0,240):""));
+    var detail=txt;
+    try{var parsed=JSON.parse(txt);if(parsed&&parsed.error)detail=String(parsed.error)}catch(e){}
+    var friendly={
+      "arg qua dai":"một tham số FFmpeg quá dài cho dòng lệnh Windows",
+      "tong args qua dai":"tổng tham số FFmpeg quá dài cho dòng lệnh Windows",
+      "so luong args khong hop le":"số tham số FFmpeg không hợp lệ",
+      "job dang chay mot doan khac":"job xuất đang chạy một đoạn khác",
+      "khong thay job":"không thấy job xuất trên helper",
+      "token khong hop le":"phiên helper đã đổi, hãy tải lại trang tool",
+      "origin khong hop le":"trang tool không cùng địa chỉ local với helper"
+    }[detail]||detail;
+    throw new Error("Helper xuất video báo lỗi (HTTP "+res.status+")"
+      +(friendly?": "+friendly:"")+".");
   }
   return res;
 }
+/* Heartbeat: server local chi song khi con tab tool mo. Dong het tab/
+   trinh duyet -> heartbeat dung, server tu tat sau ~15 giay, khong chay
+   ngam. Reload/nang cap noi lai trong nguong nen khong tat nham. */
+var mvsHeartbeatTimer=null;
+function startMvsHeartbeat(){
+  if(mvsHeartbeatTimer||!nativeBoot())return;
+  var clientId="tab-"+Date.now().toString(36)+"-"
+    +Math.random().toString(36).slice(2,10);
+  var beat=function(){
+    nativeApi("/api/heartbeat",{method:"POST",json:{clientId:clientId}})
+      .catch(function(){});
+  };
+  beat();
+  mvsHeartbeatTimer=setInterval(beat,4000);
+}
+startMvsHeartbeat();
 async function probeNativeFfmpeg(){
   if(nativeFfmpegInfo)return nativeFfmpegInfo;
   if(!nativeBoot())return null;
@@ -16627,6 +16667,39 @@ function nativeExecArgs(args){
     return a!=="-y"&&a!=="-n"&&a!=="-nostdin";
   });
   return ["-nostdin","-y"].concat(clean);
+}
+/* Filter phu de/hieu ung co the >30000 ky tu, vuot gioi han dong lenh
+   Windows (~32767). FFmpeg 9.1 da bo -filter_complex_script; cu phap
+   dung la -/filter_complex <file> (doc gia tri option tu file), tuong tu
+   -/vf, -/filter:v, -/af, -/filter:a. Chi filter dai moi qua file script
+   trong job; filter ngan giu nguyen de khong doi hanh vi/checkpoint. */
+var NATIVE_FILTER_SCRIPT_THRESHOLD=7000;
+var nativeFilterScriptCounter=0;
+function nativeFilterScriptPlan(args,stamp,counterStart){
+  var optionMap={
+    "-filter_complex":"-/filter_complex",
+    "-vf":"-/vf","-filter:v":"-/filter:v",
+    "-af":"-/af","-filter:a":"-/filter:a"
+  };
+  var out=[],files=[],counter=counterStart||0;
+  var totalLength=(args||[]).reduce(function(n,a){
+    return n+String(a).length+1;
+  },0);
+  for(var i=0;i<(args||[]).length;i++){
+    var a=String(args[i]);
+    var value=args[i+1];
+    if(optionMap[a]&&typeof value==="string"
+        &&(value.length>NATIVE_FILTER_SCRIPT_THRESHOLD
+          ||totalLength>24000)){
+      counter++;
+      var name="filter_"+(stamp||Date.now())+"_"+counter+".txt";
+      files.push({name:name,content:value});
+      totalLength-=value.length-name.length;
+      out.push(optionMap[a],name);
+      i++;
+    }else out.push(args[i]);
+  }
+  return {args:out,files:files,counter:counter};
 }
 /* Clip AI nguon co the co khung GOP hong: bo qua khung loi thay vi de
    FFmpeg dung ca MV. Chi gan truoc input VIDEO/concat segment, khong gan
@@ -16775,6 +16848,15 @@ function createNativeFfmpeg(info){
     return "/api/native/jobs/"+encodeURIComponent(jobId)
       +"/files/"+encodeURIComponent(name);
   }
+  async function writeJobFile(name,data){
+    if(terminated)throw new Error("FFmpeg native đã bị hủy.");
+    await ensureJob();
+    var body;
+    if(typeof data==="string")body=new TextEncoder().encode(data);
+    else if(data instanceof Uint8Array)body=data;
+    else body=new Uint8Array(data);
+    await nativeApi(filePath(name),{method:"PUT",body:body});
+  }
   async function runStep(args){
     await ensureJob();
     var res=await nativeApi("/api/native/jobs/"+encodeURIComponent(jobId)+"/run",
@@ -16839,25 +16921,41 @@ function createNativeFfmpeg(info){
       var task=execChain.then(async function(){
         if(terminated)throw new Error("FFmpeg native đã bị hủy.");
         var clean=nativeExecArgs(args);
-        var hwArgs=(!hwDisabled&&hw)?nativeHwArgs(clean,hw):null;
-        if(hwArgs){
-          var codeHw=await runStep(hwArgs);
-          if(codeHw===0)return 0;
-          if(terminated)throw new Error("FFmpeg native đã bị hủy.");
-          hwDisabled=true;
-          logLine("⚠ Mã hóa phần cứng "+hw+" lỗi ở đoạn này (mã "+codeHw
-            +") — tự chạy lại đoạn bằng libx264 đa luồng, các đoạn sau cũng dùng libx264.");
+        var plan=nativeFilterScriptPlan(clean,Date.now(),
+          nativeFilterScriptCounter);
+        nativeFilterScriptCounter=plan.counter;
+        clean=plan.args;
+        try{
+          for(var fi=0;fi<plan.files.length;fi++){
+            await writeJobFile(plan.files[fi].name,plan.files[fi].content);
+          }
+          if(plan.files.length)logLine("Filter hiệu ứng dài "
+            +plan.files.reduce(function(n,f){return n+f.content.length},0)
+            +" ký tự — đã chuyển qua file script trong job để không vượt "
+            +"giới hạn dòng lệnh Windows.");
+          var hwArgs=(!hwDisabled&&hw)?nativeHwArgs(clean,hw):null;
+          if(hwArgs){
+            var codeHw=await runStep(hwArgs);
+            if(codeHw===0)return 0;
+            if(terminated)throw new Error("FFmpeg native đã bị hủy.");
+            hwDisabled=true;
+            logLine("⚠ Mã hóa phần cứng "+hw+" lỗi ở đoạn này (mã "+codeHw
+              +") — tự chạy lại đoạn bằng libx264 đa luồng, các đoạn sau cũng dùng libx264.");
+          }
+          return await runStep(clean);
+        }finally{
+          for(var di=0;di<plan.files.length;di++){
+            try{
+              await nativeApi(filePath(plan.files[di].name),{method:"DELETE"});
+            }catch(e){}
+          }
         }
-        return runStep(clean);
       });
       execChain=task.catch(function(){});
       return task;
     },
     writeFile:async function(name,data){
-      if(terminated)throw new Error("FFmpeg native đã bị hủy.");
-      await ensureJob();
-      var body=(data instanceof Uint8Array)?data:new Uint8Array(data);
-      await nativeApi(filePath(name),{method:"PUT",body:body});
+      await writeJobFile(name,data);
     },
     readFile:async function(name){
       await ensureJob();
@@ -48572,7 +48670,7 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
    Mở file:// chỉ hiện phiên bản và hướng dẫn cài bản Setup. */
 (function(){
   "use strict";
-  var FALLBACK_VERSION="1.0.3";
+  var FALLBACK_VERSION="1.0.4";
   var boot=window.__MVS_NATIVE__||{};
   var currentVersion=String(boot.version||FALLBACK_VERSION);
   var latestInfo=null;

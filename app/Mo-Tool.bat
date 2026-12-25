@@ -1,9 +1,6 @@
 @echo off
-chcp 65001 >nul
-title MV Whisk Studio
 cd /d "%~dp0"
-echo Dang khoi dong MV Whisk Studio...
-echo Trinh duyet se tu mo tai http://localhost:8765
-echo Hay giu cua so nay mo trong luc dung tool. Dong cua so nay khi da dung xong.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0server.ps1"
-pause
+rem Mo server PowerShell an hoan toan roi thoat CMD ngay.
+rem Dong het tab/trinh duyet tool: server tu tat sau khoang 15 giay.
+start "" /min powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0server.ps1"
+exit /b 0

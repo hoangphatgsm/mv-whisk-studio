@@ -110,8 +110,8 @@ function Copy-AppFiles([string]$fromRoot, [string]$toRoot) {
 function Start-AppServer {
   if ($SkipRestart) { Write-Log 'SkipRestart: khong khoi dong lai server (test).'; return }
   $server = Join-Path $AppRoot 'server.ps1'
-  $args = '-NoProfile -ExecutionPolicy Bypass -File "' + $server + '" -PreferredPort ' + $Port + ' -NoBrowser'
-  Start-Process -FilePath 'powershell.exe' -ArgumentList $args -WorkingDirectory $AppRoot -WindowStyle Minimized | Out-Null
+  $args = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $server + '" -PreferredPort ' + $Port + ' -NoBrowser'
+  Start-Process -FilePath 'powershell.exe' -ArgumentList $args -WorkingDirectory $AppRoot -WindowStyle Hidden | Out-Null
   Write-Log "Da khoi dong lai server local o cong uu tien $Port."
 }
 function Wait-ServerExit {

@@ -12,8 +12,11 @@ do bạn tự cấu hình trong tool.
 2. Chạy file cài. Tool cài vào tài khoản Windows hiện tại
    (`%LOCALAPPDATA%\Programs\MV Whisk Studio`), **không cần quyền admin**.
 3. Mở tool bằng shortcut **MV Whisk Studio** ngoài Desktop hoặc Start Menu.
-   Trình duyệt tự mở `http://localhost:8765`. Giữ cửa sổ đen nhỏ của tool mở
-   trong lúc dùng; đóng cửa sổ đó là tắt tool.
+   Trình duyệt tự mở `http://localhost:8765`. Server chạy ẩn hoàn toàn,
+   không hiện cửa sổ CMD/PowerShell chiếm màn hình. Đóng hết tab/trình duyệt
+   của tool thì server tự tắt sau khoảng 15 giây, không chạy ngầm; muốn dùng
+   lại chỉ bấm shortcut. Nhật ký chẩn đoán nằm ở `server.log` trong thư mục
+   cài đặt.
 
 ### Windows SmartScreen cảnh báo?
 

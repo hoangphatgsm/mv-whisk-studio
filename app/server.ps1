@@ -12,6 +12,16 @@ $token = [guid]::NewGuid().ToString('N')
 $script:Jobs = @{}
 $script:EncoderCache = $null
 $script:ShutdownAfterResponse = $false
+$script:ServerStartedAt = Get-Date
+$script:HeartbeatClients = @{}
+$script:EverHeartbeat = $false
+$script:ServerLogFile = Join-Path $root 'server.log'
+function Write-ServerLog([string]$msg) {
+  try {
+    $line = '[{0}] {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $msg
+    Add-Content -Path $script:ServerLogFile -Value $line -Encoding UTF8
+  } catch {}
+}
 try { $host.UI.RawUI.WindowTitle = 'MV Whisk Studio' } catch {}
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $script:FfmpegVersion = ''
@@ -83,19 +93,53 @@ function Get-JobDir([string]$jobId) {
   if (-not $full.StartsWith([IO.Path]::GetFullPath($jobsRoot))) { return $null }
   return $full
 }
-function Test-FfmpegArgs($argsArr) {
+function Test-FfmpegArgs($argsArr, [string]$jobDir = '') {
   if ($null -eq $argsArr) { return 'thieu args' }
   $arr = @($argsArr | ForEach-Object { [string]$_ })
   if ($arr.Count -lt 1 -or $arr.Count -gt 500) { return 'so luong args khong hop le' }
-  $blocked = @('-filter_script','-filter_complex_script','-dump_attachment','-attach',
+  $blocked = @('-dump_attachment','-attach',
     '-protocol_whitelist','-allowed_extensions','-format_whitelist')
+  $filterScriptOptions = @('-/filter_complex','-/vf','-/filter:v','-/af','-/filter:a')
+  $totalLength = 0
   for ($i = 0; $i -lt $arr.Count; $i++) {
     $a = $arr[$i]
+    $totalLength += $a.Length + 1
     if ($a.Length -gt 30000) { return 'arg qua dai' }
+    if ($totalLength -gt 30000) { return 'tong args qua dai' }
     if ($blocked -contains $a) { return "arg bi chan: $a" }
+    if ($a -match '(?i)^-filter(_complex)?_script(:[av])?$') {
+      return 'cu phap filter script cu khong duoc phep'
+    }
+    if ($a.StartsWith('-/')) {
+      # FFmpeg 9.1: -/filter_complex <file> doc filter dai tu file trong job.
+      # Chi 5 option filter nay, chi basename filter_*.txt, khong doc file tuy y.
+      if ($filterScriptOptions -notcontains $a) { return "option doc file bi chan: $a" }
+      if ($i + 1 -ge $arr.Count) { return 'thieu file filter script' }
+      $scriptName = [string]$arr[$i + 1]
+      if ($scriptName -notmatch '^filter_[A-Za-z0-9_-]+\.txt$') {
+        return 'file filter script khong hop le'
+      }
+      if ($jobDir) {
+        $scriptFile = Join-Path $jobDir $scriptName
+        if (-not (Test-Path $scriptFile -PathType Leaf)) {
+          return 'khong thay file filter script trong job'
+        }
+        if ((Get-Item $scriptFile).Length -gt 4MB) {
+          return 'file filter script qua lon'
+        }
+        $filterText = [IO.File]::ReadAllText($scriptFile, [Text.Encoding]::UTF8)
+        if ($filterText -match '(?i)(movie=|amovie=|textfile=|fontfile=)') {
+          return 'chan doc file qua filter'
+        }
+        if ($filterText -match '(?i)subtitles=' -and
+            $filterText -notmatch "(?i)subtitles='?[A-Za-z0-9][A-Za-z0-9._-]*") {
+          return 'file phu de khong hop le'
+        }
+      }
+    }
     if ($a -match '(?i)^(https?|rtmp|rtmps|udp|tcp|ftp|srt)://') { return 'chan truy cap mang trong args' }
     if ($a -match '(?i)^pipe:') { return 'chan pipe trong args' }
-    if ($a -match '(?i)(movie=|amovie=|textfile=|fontfile=|filter_script)') { return 'chan doc file qua filter' }
+    if ($a -match '(?i)(movie=|amovie=|textfile=|fontfile=)') { return 'chan doc file qua filter' }
     if ($a -match '(?i)subtitles=') {
       # Cho phep subtitles=<ten file phu de trong job> (Tab 4 dot SRT),
       # chan moi duong dan ngoai job.
@@ -184,7 +228,7 @@ function Get-EncoderInfo {
 
 function Get-AppVersionInfo {
   $file = Join-Path $root 'version.json'
-  $info = @{ version = '1.0.3'; repository = 'OWNER/mv-whisk-studio'; channel = 'stable' }
+  $info = @{ version = '1.0.4'; repository = 'OWNER/mv-whisk-studio'; channel = 'stable' }
   try {
     if (Test-Path $file -PathType Leaf) {
       $raw = [IO.File]::ReadAllText($file, [Text.Encoding]::UTF8) | ConvertFrom-Json
@@ -325,6 +369,35 @@ function Get-JobStatus($job) {
             outputSize = $outputSize; outputSummary = $outputSummary }
 }
 
+function Stop-AllNativeJobs {
+  foreach ($job in @($script:Jobs.Values)) {
+    try { Stop-JobProcess $job } catch {}
+  }
+}
+function Test-HeartbeatShutdown {
+  $now = Get-Date
+  if ($script:EverHeartbeat) {
+    $alive = $false
+    foreach ($seen in @($script:HeartbeatClients.Values)) {
+      if (($now - $seen).TotalSeconds -le 15) { $alive = $true; break }
+    }
+    return (-not $alive)
+  }
+  # Chua tab nao ket noi: an han 2 phut cho trinh duyet mo/cap nhat reload.
+  return (($now - $script:ServerStartedAt).TotalSeconds -gt 120)
+}
+# Bam shortcut nhieu lan khong sinh them server an: neu cong uu tien da co
+# MV Whisk Studio phuc vu thi chi mo lai trinh duyet toi ban dang chay.
+if (-not $NoBrowser) {
+  try {
+    $existing = Invoke-RestMethod -Uri "http://localhost:$PreferredPort/api/update/version" -TimeoutSec 2 -Method Get
+    if ($existing -and $existing.ok -and $existing.version) {
+      Write-ServerLog "Server da chay o cong $PreferredPort (v$($existing.version)); chi mo lai trinh duyet."
+      Start-Process "http://localhost:$PreferredPort/"
+      return
+    }
+  } catch {}
+}
 $port = 8765
 $listener = $null
 foreach ($tryPort in @($PreferredPort, 8765, 8766, 8767) | Select-Object -Unique) {
@@ -348,7 +421,8 @@ if (Test-Path $ffmpegExe -PathType Leaf) {
 } else {
   Write-Host "CANH BAO: thieu ffmpeg-native\ffmpeg.exe - tool se xuat WASM du phong cham."
 }
-Write-Host "Giu cua so nay mo trong luc dung tool. Dong cua so de tat tool."
+Write-Host "Server chay an; dong het tab/trinh duyet tool thi server tu tat sau ~15 giay."
+Write-ServerLog "MV Whisk Studio server khoi dong tai $prefix (PID $PID)."
 if (-not $NoBrowser) { Start-Process $prefix }
 $mime = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript; charset=utf-8';
   '.wasm'='application/wasm'; '.css'='text/css'; '.json'='application/json';
@@ -357,11 +431,46 @@ $mime = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript; charset=u
   '.mp4'='video/mp4'; '.mp3'='audio/mpeg'; '.wav'='audio/wav' }
 
 while ($listener.IsListening) {
-  $ctx = $listener.GetContext()
+  $async = $listener.BeginGetContext($null, $null)
+  while (-not $async.AsyncWaitHandle.WaitOne(500)) {
+    if (Test-HeartbeatShutdown) {
+      Write-ServerLog 'Khong con tab tool nao (heartbeat het han); dung job va tat server.'
+      Stop-AllNativeJobs
+      try { $listener.Stop() } catch {}
+      return
+    }
+  }
+  try { $ctx = $listener.EndGetContext($async) }
+  catch { if (-not $listener.IsListening) { break } else { throw } }
   try {
     $method = $ctx.Request.HttpMethod
     $path = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath)
 
+
+    if ($path -eq '/api/heartbeat' -and $method -eq 'POST') {
+      $origin = $ctx.Request.Headers['Origin']
+      if ($origin -and $origin -ne "http://localhost:$port" -and $origin -ne "http://127.0.0.1:$port") {
+        Send-Error $ctx 403 'origin khong hop le'; continue
+      }
+      if ($ctx.Request.Headers['X-MVS-Token'] -ne $token) {
+        Send-Error $ctx 403 'token khong hop le'; continue
+      }
+      $body = Read-BodyBytes $ctx 4096
+      $payload = [Text.Encoding]::UTF8.GetString($body) | ConvertFrom-Json
+      $clientId = [string]$payload.clientId
+      if ($clientId -notmatch '^[A-Za-z0-9_-]{1,80}$') {
+        Send-Error $ctx 400 'clientId khong hop le'; continue
+      }
+      $script:HeartbeatClients[$clientId] = Get-Date
+      $script:EverHeartbeat = $true
+      # Don client cu de bang heartbeat khong phinh theo moi lan reload.
+      foreach ($key in @($script:HeartbeatClients.Keys)) {
+        if (((Get-Date) - $script:HeartbeatClients[$key]).TotalSeconds -gt 60) {
+          $script:HeartbeatClients.Remove($key)
+        }
+      }
+      Send-Json $ctx 200 @{ ok = $true }; continue
+    }
 
     if ($path.StartsWith('/api/update/')) {
       $origin = $ctx.Request.Headers['Origin']
@@ -475,7 +584,7 @@ while ($listener.IsListening) {
         $payload = [Text.Encoding]::UTF8.GetString($body) | ConvertFrom-Json
         $argsArr = @($payload.args | ForEach-Object { [string]$_ } |
           Where-Object { $_ -ne '-y' -and $_ -ne '-n' -and $_ -ne '-nostdin' })
-        $err = Test-FfmpegArgs $argsArr
+        $err = Test-FfmpegArgs $argsArr $job.Dir
         if ($err) { Send-Error $ctx 400 $err; continue }
         $job.Step++
         $logFile = Join-Path $job.Dir ("step-" + $job.Step + ".log")
@@ -518,7 +627,12 @@ while ($listener.IsListening) {
             Remove-Item $tmp -Force -ErrorAction SilentlyContinue
             Send-Error $ctx 413 'file qua lon (toi da 2GB/file)'; continue
           }
-          if ($name -match '\.txt$') {
+          if ($name -match '^filter_[A-Za-z0-9_-]+\.txt$') {
+            if ($total -gt 4MB) {
+              Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+              Send-Error $ctx 413 'file filter script qua lon (toi da 4MB)'; continue
+            }
+          } elseif ($name -match '\.txt$') {
             $badList = $false
             foreach ($line in [IO.File]::ReadAllLines($tmp)) {
               $t = $line.Trim()
@@ -566,6 +680,7 @@ while ($listener.IsListening) {
         $full.StartsWith([IO.Path]::GetFullPath((Join-Path $root 'backups'))) -or
         $full -eq [IO.Path]::GetFullPath((Join-Path $root 'updater.ps1')) -or
         $full -eq [IO.Path]::GetFullPath((Join-Path $root 'update.log')) -or
+        $full -eq [IO.Path]::GetFullPath((Join-Path $root 'server.log')) -or
         $full.StartsWith([IO.Path]::GetFullPath((Join-Path $root 'ffmpeg-native')))) {
       Send-Error $ctx 404 'Not found'; continue
     }
@@ -594,6 +709,7 @@ while ($listener.IsListening) {
     try { $ctx.Response.OutputStream.Close() } catch {}
   }
   if ($script:ShutdownAfterResponse) {
+    Write-ServerLog 'Dang tat server de nang cap MV Whisk Studio...'
     Write-Host 'Dang tat server de nang cap MV Whisk Studio...'
     try { $listener.Stop() } catch {}
     break

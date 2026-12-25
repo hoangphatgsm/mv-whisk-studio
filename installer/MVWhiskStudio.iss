@@ -1,7 +1,7 @@
 ; MV Whisk Studio - bo cai per-user (khong can quyen admin)
-; Build: ISCC /DAppVersion=1.0.3 /DPayloadDir=<payload> /DOutputDir=<dist> MVWhiskStudio.iss
+; Build: ISCC /DAppVersion=1.0.4 /DPayloadDir=<payload> /DOutputDir=<dist> MVWhiskStudio.iss
 #ifndef AppVersion
-  #define AppVersion "1.0.3"
+  #define AppVersion "1.0.4"
 #endif
 #ifndef PayloadDir
   #define PayloadDir "..\build\payload"
@@ -13,6 +13,8 @@
 #define AppName "MV Whisk Studio"
 #define AppPublisher "MV Whisk Studio"
 #define AppExeName "Mo-Tool.bat"
+#define PowerShellExe "{sys}\WindowsPowerShell\v1.0\powershell.exe"
+#define ServerArgs "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\server.ps1"""
 
 [Setup]
 AppId={{6000B811-322D-4C87-8F80-5559BDB5FEA0}
@@ -50,29 +52,35 @@ Name: "{app}\backups"; Flags: uninsneveruninstall
 
 [Files]
 Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion; \
-  Excludes: ".export-jobs\*,backups\*,update.log"
+  Excludes: ".export-jobs\*,backups\*,update.log,server.log"
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Comment: "Mo MV Whisk Studio"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon; Comment: "Mo MV Whisk Studio"
+Name: "{group}\{#AppName}"; Filename: "{#PowerShellExe}"; Parameters: "{#ServerArgs}"; WorkingDir: "{app}"; Comment: "Mo MV Whisk Studio (server chay an)"
+Name: "{autodesktop}\{#AppName}"; Filename: "{#PowerShellExe}"; Parameters: "{#ServerArgs}"; WorkingDir: "{app}"; Tasks: desktopicon; Comment: "Mo MV Whisk Studio (server chay an)"
 
 [Run]
-Filename: "{app}\{#AppExeName}"; Description: "Mo MV Whisk Studio ngay"; Flags: postinstall nowait skipifsilent shellexec
+Filename: "{#PowerShellExe}"; Parameters: "{#ServerArgs}"; WorkingDir: "{app}"; Description: "Mo MV Whisk Studio ngay"; Flags: postinstall nowait skipifsilent
 
 [Code]
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ResultCode: Integer;
   Cmd: String;
+  AppDir: String;
 begin
   Result := '';
-  { Dong server local cu (cua so title MV Whisk Studio) va ffmpeg.exe chay tu thu muc app
-    de khong khoa file khi cai de/nang cap. Khong dong tien trinh ngoai thu muc app. }
-  Exec('taskkill.exe', '/F /FI "WINDOWTITLE eq MV Whisk Studio*"', '', SW_HIDE,
-    ewWaitUntilTerminated, ResultCode);
+  AppDir := ExpandConstant('{app}');
+  { Dong server local cu (ke ca chay an, khong con window title) va
+    ffmpeg.exe chay tu thu muc app de khong khoa file khi cai de.
+    Chi dong tien trinh PowerShell co command line chua dung
+    <app>\server.ps1, khong dong PowerShell khac cua nguoi dung. }
   Cmd := '-NoProfile -ExecutionPolicy Bypass -Command "' +
+    'Get-CimInstance Win32_Process | Where-Object { ' +
+    '$_.Name -eq ''powershell.exe'' -and $_.CommandLine -and ' +
+    '$_.CommandLine.Contains(''' + AppDir + '\server.ps1'') } | ' +
+    'ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; ' +
     'Get-Process ffmpeg -ErrorAction SilentlyContinue | ' +
-    'Where-Object { $_.Path -and $_.Path.StartsWith(''' + ExpandConstant('{app}') + ''') } | ' +
+    'Where-Object { $_.Path -and $_.Path.StartsWith(''' + AppDir + ''') } | ' +
     'Stop-Process -Force -ErrorAction SilentlyContinue"';
   Exec('powershell.exe', Cmd, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Sleep(600);
