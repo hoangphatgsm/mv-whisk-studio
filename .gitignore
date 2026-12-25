@@ -1,0 +1,29 @@
+# Du lieu nguoi dung / du an - tuyet doi khong commit
+Dự Án/
+Du An/
+.export-jobs/
+backups/
+update.log
+*.log
+
+# Binary tai ve luc build, khong commit vao repo
+*.exe
+*.zip
+*.sha256
+app/ffmpeg/**/*.wasm
+app/ffmpeg-native/ffmpeg.exe
+build/
+dist/
+
+# Cong cu / he dieu hanh
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Bi mat - khong bao gio commit
+.env
+*.env
+*token*
+*secret*
+*api-key*

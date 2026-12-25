@@ -1,0 +1,62 @@
+#!/usr/bin/env node
+// Kiem tra repo truoc phat hanh: cu phap script trong index.html, version.json,
+// khong commit binary nang / bi mat. Chay: node scripts/validate.mjs
+import { readFileSync, readdirSync, statSync, writeFileSync, mkdtempSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
+let failed = false;
+const fail = (msg) => { console.error("FAIL:", msg); failed = true; };
+const ok = (msg) => console.log("OK:", msg);
+
+// 1) version.json
+const version = JSON.parse(readFileSync(join(root, "app/version.json"), "utf8"));
+if (!/^\d+\.\d+\.\d+$/.test(version.version || "")) fail(`version.json version khong hop le: ${version.version}`);
+else ok(`version.json v${version.version}, repository=${version.repository}, channel=${version.channel}`);
+if (version.repository === "OWNER/mv-whisk-studio")
+  console.log("WARN: repository con OWNER placeholder - phai thay bang tai khoan GitHub that truoc khi phat hanh.");
+else if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(version.repository || ""))
+  fail(`repository khong hop le: ${version.repository}`);
+
+// 2) node --check moi <script> inline trong index.html (guard + chinh + nang cap)
+const html = readFileSync(join(root, "app/index.html"), "utf8");
+const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
+if (!scripts.length) fail("index.html khong co script inline nao");
+const tmp = mkdtempSync(join(tmpdir(), "mvs-validate-"));
+scripts.forEach((code, i) => {
+  const file = join(tmp, `script-${i}.js`);
+  writeFileSync(file, code);
+  try {
+    execFileSync(process.execPath, ["--check", file], { stdio: "pipe" });
+    ok(`node --check script #${i} (${code.length} ky tu)`);
+  } catch (e) {
+    fail(`script #${i} loi cu phap:\n${e.stderr?.toString() || e.message}`);
+  }
+});
+if (!html.includes('id="mvsUpdateBtn"')) fail("index.html thieu nut Kiem tra nang cap");
+else ok("index.html co nut Kiem tra nang cap");
+
+// 3) Khong binary nang / bi mat trong repo (ngoai .git, build, dist)
+const skipDirs = new Set([".git", "build", "dist", "node_modules", ".export-jobs", "backups"]);
+const banned = [/\.exe$/i, /\.wasm$/i, /\.zip$/i, /(^|\/)\.env$/i, /token/i, /api[-_]?key/i];
+function walk(dir) {
+  for (const name of readdirSync(dir)) {
+    if (skipDirs.has(name)) continue;
+    const full = join(dir, name);
+    const st = statSync(full);
+    if (st.isDirectory()) walk(full);
+    else {
+      const rel = relative(root, full).replaceAll("\\", "/");
+      if (st.size > 50 * 1024 * 1024) fail(`file >50MB trong repo: ${rel}`);
+      for (const re of banned) if (re.test(rel)) fail(`file khong duoc commit: ${rel}`);
+    }
+  }
+}
+walk(root);
+ok("quet file nang/bi mat xong");
+
+if (failed) process.exit(1);
+console.log("VALIDATE PASS");
