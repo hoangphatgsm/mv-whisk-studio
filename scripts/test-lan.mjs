@@ -8,8 +8,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const server = readFileSync(join(root, "app/server.ps1"), "utf8");
-const html = readFileSync(join(root, "app/index.html"), "utf8");
+const server = readFileSync(join(root, "app/server.ps1"), "utf8").replaceAll("\r\n", "\n");
+const html = readFileSync(join(root, "app/index.html"), "utf8").replaceAll("\r\n", "\n");
 const manifest = JSON.parse(readFileSync(join(root, "app/manifest.webmanifest"), "utf8"));
 const require = createRequire(import.meta.url);
 const qr = require(join(root, "app/lib/mvs-qr.js"));
