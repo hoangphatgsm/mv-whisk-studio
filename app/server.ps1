@@ -184,7 +184,7 @@ function Get-EncoderInfo {
 
 function Get-AppVersionInfo {
   $file = Join-Path $root 'version.json'
-  $info = @{ version = '1.0.2'; repository = 'OWNER/mv-whisk-studio'; channel = 'stable' }
+  $info = @{ version = '1.0.3'; repository = 'OWNER/mv-whisk-studio'; channel = 'stable' }
   try {
     if (Test-Path $file -PathType Leaf) {
       $raw = [IO.File]::ReadAllText($file, [Text.Encoding]::UTF8) | ConvertFrom-Json
@@ -258,9 +258,14 @@ function Protect-LogLine([string]$line) {
   if ($out.Length -gt 300) { $out = $out.Substring(0,297) + '...' }
   return $out
 }
+function Test-FfmpegOutputSummary([string]$line) {
+  return ($line -match '(?i)\[out#\d+/[^\]]+\].*\bmuxing overhead:' -or
+    $line -match '(?i)\bvideo:\d+(\.\d+)?\s*KiB\b.*\baudio:\d+(\.\d+)?\s*KiB\b.*\bmuxing overhead:')
+}
 function Get-FfmpegErrorTail($lines) {
-  $clean = @(); $errors = @()
+  $clean = @(); $errors = @(); $decodeErrors = @()
   $statsRe = '(?i)(\bframe=\s*\d+.*\bfps=|\[libx264\s+@[^\]]+\]\s*(mb\s+[IPB]\b|coded\s+y\b|i16\b|i8c\b|kb/s:|frame\s+[IPB]:|ref\s+P\b|Weighted\s+P-Frames|consecutive\s+B-frames|SSIM\b|PSNR\b|using cpu capabilities|profile\s|options:))'
+  $decodeRe = '(?i)(error while decoding|decode_slice_header|concealing errors|invalid data|corrupt|missing picture|error count|decoding error|failed to decode)'
   $errorRe = '(?i)(\berror\b|\bfailed\b|\binvalid\b|non monotonically|\bDTS\b|\bPTS\b|\bmux(er|ing)?\b|av_interleaved_write_frame|conversion failed|no space|permission|unable|could not|corrupt|timestamp)'
   foreach ($line in @($lines)) {
     $out = Protect-LogLine ([string]$line)
@@ -269,11 +274,14 @@ function Get-FfmpegErrorTail($lines) {
     if ($out -match '(?i)^(built with|configuration:)') { continue }
     if ($out -match '(?i)^lib(?:av|sw|postproc)[a-z]*\s+\d') { continue }
     if ($out -match $statsRe) { continue }
+    if (Test-FfmpegOutputSummary $out) { continue }
     if ($clean.Count -gt 0 -and $clean[$clean.Count-1] -eq $out) { continue }
     $clean += $out
-    if ($out -match $errorRe) { $errors += $out }
+    if ($out -match $decodeRe) { $decodeErrors += $out }
+    elseif ($out -match $errorRe) { $errors += $out }
   }
-  $picked = if ($errors.Count -gt 0) { @($errors) } else { @($clean) }
+  $picked = if ($decodeErrors.Count -gt 0) { @($decodeErrors) }
+    elseif ($errors.Count -gt 0) { @($errors) } else { @($clean) }
   if ($picked.Count -gt 5) { $picked = @($picked[($picked.Count-5)..($picked.Count-1)]) }
   return @($picked)
 }
@@ -285,6 +293,15 @@ function Get-JobStatus($job) {
     else { $job.State = 'error'; $job.Error = "ffmpeg thoat ma $($job.ExitCode)" }
   }
   $tail = @(); $seq = 0; $errorTail = @()
+  $outputName = [string]$job.OutputName; $outputSize = 0; $outputSummary = $false
+  if ($outputName -and (Test-SafeName $outputName)) {
+    try {
+      $outputFile = Join-Path $job.Dir $outputName
+      if (Test-Path $outputFile -PathType Leaf) {
+        $outputSize = [long](Get-Item $outputFile).Length
+      }
+    } catch {}
+  }
   if ($job.LogFile -and (Test-Path $job.LogFile)) {
     try {
       $seq = (Get-Item $job.LogFile).Length
@@ -294,12 +311,18 @@ function Get-JobStatus($job) {
         $wide = @(Get-Content $job.LogFile -Tail 120 -ErrorAction SilentlyContinue |
           ForEach-Object { [string]$_ })
         $errorTail = @(Get-FfmpegErrorTail $wide)
+        foreach ($line in $wide) {
+          if (Test-FfmpegOutputSummary ([string]$line)) {
+            $outputSummary = $true; break
+          }
+        }
       }
     } catch {}
   }
   return @{ ok = $true; state = $job.State; exitCode = $job.ExitCode;
             error = $job.Error; step = $job.Step; logTail = $tail; logSeq = $seq;
-            errorTail = $errorTail }
+            errorTail = $errorTail; outputName = $outputName;
+            outputSize = $outputSize; outputSummary = $outputSummary }
 }
 
 $port = 8765
@@ -407,7 +430,7 @@ while ($listener.IsListening) {
         $dir = Get-JobDir $jobId
         New-Item -ItemType Directory -Path $dir | Out-Null
         $script:Jobs[$jobId] = @{ Dir = $dir; Proc = $null; State = 'idle';
-          ExitCode = $null; Error = ''; Step = 0; LogFile = '' }
+          ExitCode = $null; Error = ''; Step = 0; LogFile = ''; OutputName = '' }
         Send-Json $ctx 200 @{ ok = $true; jobId = $jobId }; continue
       }
       $m = [regex]::Match($path, '^/api/native/jobs/([a-f0-9]{16})(/.*)?$')
@@ -420,7 +443,7 @@ while ($listener.IsListening) {
         $dir = Get-JobDir $jobId
         if ($dir -and (Test-Path $dir -PathType Container)) {
           $job = @{ Dir = $dir; Proc = $null; State = 'idle';
-            ExitCode = $null; Error = ''; Step = 0; LogFile = '' }
+            ExitCode = $null; Error = ''; Step = 0; LogFile = ''; OutputName = '' }
           $script:Jobs[$jobId] = $job
         } else { Send-Error $ctx 404 'khong thay job'; continue }
       }
@@ -460,6 +483,7 @@ while ($listener.IsListening) {
         # checkpoint/HW fallback cung ten), validate output trong job o tren.
         $fullArgs = @('-hide_banner','-nostdin','-y','-stats_period','0.5') + $argsArr
         $job.LogFile = $logFile
+        $job.OutputName = [string]$argsArr[$argsArr.Count - 1]
         $job.ExitCode = $null; $job.Error = ''
         $job.Proc = Start-Process -FilePath $ffmpegExe `
           -ArgumentList (Join-Args $fullArgs) -WorkingDirectory $job.Dir `
