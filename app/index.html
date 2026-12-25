@@ -2888,7 +2888,7 @@ body.side-collapsed .side-version{display:none}
   <div class="side-foot">
     <button type="button" class="side-item" data-act="side-settings" title="Cài đặt hiển thị và vận hành"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span class="side-label">Cài đặt</span></button>
     <div class="side-version" id="mvsVersionBox">
-      <div>Phiên bản <b id="mvsVersionText">v1.0.1</b></div>
+      <div>Phiên bản <b id="mvsVersionText">v1.0.2</b></div>
       <button type="button" id="mvsUpdateBtn">⬆ Kiểm tra nâng cấp</button>
     </div>
     <button type="button" class="side-status" data-act="nav" data-nav="api" title="Trạng thái kết nối API — bấm để mở Login API">
@@ -16639,6 +16639,15 @@ function sanitizeFfmpegLogLine(line){
     .trim();
   return out.length>300?out.slice(0,297)+"…":out;
 }
+function isFfmpegStatsLine(out){
+  if(/\bframe=\s*\d+.*\bfps=/.test(out))return true;
+  if(/\[libx264\s+@[^\]]+\]\s*(?:mb\s+[IPB]\b|coded\s+y\b|i16\b|i8c\b|kb\/s:|frame\s+[IPB]:|ref\s+P\b|Weighted\s+P-Frames|consecutive\s+B-frames|SSIM\b|PSNR\b|using cpu capabilities|profile\s|options:)/i.test(out))return true;
+  if(/\[(?:libx264|x264)[^\]]*\]\s*(?:mb\s|kb\/s:|i16\b|i8c\b)/i.test(out))return true;
+  return false;
+}
+function isFfmpegErrorLine(out){
+  return /(?:\berror\b|\bfailed\b|\binvalid\b|non monotonically|\bDTS\b|\bPTS\b|\bmux(?:er|ing)?\b|av_interleaved_write_frame|conversion failed|no space|permission|unable|could not|corrupt|timestamp)/i.test(out);
+}
 function ffmpegErrorTail(lines){
   var clean=[];
   (lines||[]).forEach(function(line){
@@ -16647,11 +16656,12 @@ function ffmpegErrorTail(lines){
     if(/^ffmpeg version\b/i.test(out))return;
     if(/^(built with|configuration:)/i.test(out))return;
     if(/^lib(?:av|sw|postproc)[a-z]*\s+\d/i.test(out))return;
-    if(/\bframe=\s*\d+.*\bfps=/.test(out))return;
+    if(isFfmpegStatsLine(out))return;
     if(clean.length&&clean[clean.length-1]===out)return;
     clean.push(out);
   });
-  return clean.slice(-5);
+  var errors=clean.filter(isFfmpegErrorLine);
+  return (errors.length?errors:clean).slice(-5);
 }
 function ffmpegErrorSuffix(ff){
   var tail=ff&&Array.isArray(ff._lastErrorTail)?ff._lastErrorTail:[];
@@ -16761,8 +16771,8 @@ function createNativeFfmpeg(info){
         var exitCode=st.exitCode==null?(st.state==="done"?0:1):st.exitCode;
         if(exitCode!==0){
           lastErrorTail=ffmpegErrorTail(
-            (Array.isArray(st.errorTail)&&st.errorTail.length)
-              ?st.errorTail:(collected.length?collected:lines));
+            (Array.isArray(st.errorTail)?st.errorTail:[])
+              .concat(collected.length?collected:lines));
           if(api)api._lastErrorTail=lastErrorTail.slice();
           if(st.error)logLine("FFmpeg native lỗi: "
             +sanitizeFfmpegLogLine(st.error));
@@ -31860,7 +31870,7 @@ async function edCkSave(hash,kind,idx,bytes){
   try{
     if(bytes.length>120*1048576)throw new Error("segment quá lớn cho IndexedDB");
     await edCkTx("readwrite",function(store){
-      store.put({blob:new Blob([bytes],{type:"video/mp4"}),t:Date.now()},key);
+      store.put({blob:new Blob([bytes],{type:"video/x-matroska"}),t:Date.now()},key);
     });
     return "idb";
   }catch(e){
@@ -32492,7 +32502,7 @@ async function edExportVideo(){
         range.spans[idx]?JSON.stringify(edAutoClipFor(range.spans[idx])||""):"",
         range.spans[idx]?JSON.stringify(edClipAnimFor(range.spans[idx])||""):""].join("|");
     }).join(";;");
-    segHash=edCkHash(JSON.stringify({v:2,dims:dims,fps:fps,light:lightPath,
+    segHash=edCkHash(JSON.stringify({v:3,container:"mkv",cfr:fps,dims:dims,fps:fps,light:lightPath,
       preset:edExportPreset(cfg,false,!lightPath),scenes:sceneIdentity,
       joints:jointsAll.map(function(j){return[j.type,j.effDur]})}));
     segCkSet=useMerged?{}:await edCkHasSet(segHash);
@@ -32511,7 +32521,7 @@ async function edExportVideo(){
        checkpoint cảnh/đoạn + lớp chèn + PNG phụ đề + nhạc + nền ghép. */
     var restoreExportFs=async function(){
       for(var ri=0;ri<segNames.length;ri++){
-        var segIdx=Number((segNames[ri].match(/ed_seg_(\d+)\.mp4/)||[])[1]);
+        var segIdx=Number((segNames[ri].match(/ed_seg_(\d+)\.mkv/)||[])[1]);
         if(isFinite(segIdx)){
           var sb=await edCkLoad(segHash,"seg",segIdx);
           if(sb){await ff.writeFile(segNames[ri],sb);sb=null}
@@ -32519,7 +32529,7 @@ async function edExportVideo(){
       }
       if(typeof chunkNames!=="undefined"&&chunkNames&&chunkHash){
         for(var rj=0;rj<chunkNames.length;rj++){
-          var chIdx=Number((chunkNames[rj].match(/ed_chunk_(\d+)\.mp4/)||[])[1]);
+          var chIdx=Number((chunkNames[rj].match(/ed_chunk_(\d+)\.mkv/)||[])[1]);
           if(isFinite(chIdx)){
             var cb=await edCkLoad(chunkHash,"chunk",chIdx);
             if(cb){await ff.writeFile(chunkNames[rj],cb);cb=null}
@@ -32566,7 +32576,7 @@ async function edExportVideo(){
           try{
             var ckSegBytes=await edCkLoad(segHash,"seg",i);
             if(ckSegBytes&&ckSegBytes.length){
-              var ckSegName="ed_seg_"+i+".mp4";
+              var ckSegName="ed_seg_"+i+".mkv";
               await ff.writeFile(ckSegName,ckSegBytes);ckSegBytes=null;
               cleanup.push(ckSegName);segNames.push(ckSegName);
               onStep("♻ Cảnh #"+sc.index+" đã có checkpoint — bỏ qua mã hóa ("
@@ -32596,7 +32606,7 @@ async function edExportVideo(){
           fetchBytes(srcUrl,(useStill?"ảnh tĩnh ":"clip video ")+"cảnh #"+sc.index),
           "Đang tải clip cảnh #"+sc.index,120000);
         var inName="ed_in_"+i+(useStill?".jpg":".mp4");
-        var segName="ed_seg_"+i+".mp4";
+        var segName="ed_seg_"+i+".mkv";
         cleanup.push(inName,segName);
         await edExportAwait(ff.writeFile(inName,bytes),
           "Đang nạp clip cảnh #"+sc.index+" vào FFmpeg",60000);
@@ -32612,6 +32622,10 @@ async function edExportVideo(){
             +":force_original_aspect_ratio=increase"+scaleFlags
             +",crop="+dims.w+":"+dims.h
             +",fps="+fps+",setsar=1,format=yuv420p";
+        /* CFR cứng cuối chain: PTS tăng đều tuyệt đối theo số khung,
+           tránh DTS không tăng đều làm mux MP4 chết lúc chốt trailer.
+           Đoạn trung gian MKV cũng tha thứ timestamp hơn MP4. */
+        var cfrTail=",settb=AVTB,setpts=N/("+fps+"*TB)";
         var dupSkip=!useStill&&i>0?trJoints[i-1].dupSkip:0;
         var trimStart=Number(sc.trimStart)||0;
         /* ✨ Tool tự xử lý: cắt tĩnh đầu/cuối + slow-motion nhẹ + zoom
@@ -32641,13 +32655,14 @@ async function edExportVideo(){
               +"))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
               +":d=1:s="+dims.w+"x"+dims.h+":fps="+fps;
           }
+          segVf+=cfrTail;
         }else if(dupSkip>0){
           segVf=vf+",trim=start=0.02,setpts=PTS-STARTPTS"
             +",tpad=stop_mode=clone:stop_duration="+segLen.toFixed(3)
-            +",trim=duration="+segLen.toFixed(3)+",setpts=PTS-STARTPTS";
+            +",trim=duration="+segLen.toFixed(3)+",setpts=PTS-STARTPTS"+cfrTail;
         }else{
           segVf=vf+",tpad=stop_mode=clone:stop_duration="+segLen.toFixed(3)
-            +",trim=duration="+segLen.toFixed(3)+",setpts=PTS-STARTPTS";
+            +",trim=duration="+segLen.toFixed(3)+",setpts=PTS-STARTPTS"+cfrTail;
         }
         /* Bản cứu PLAIN thật: bỏ clipAnim, zoompan, ramp setpts và trim
            phức tạp của autoClip; chỉ scale/crop/fps/setsar/format trong vf
@@ -32655,7 +32670,7 @@ async function edExportVideo(){
         var segVfPlain=vf
           +((dupSkip>0&&!autoClip)?",trim=start=0.02,setpts=PTS-STARTPTS":"")
           +",tpad=stop_mode=clone:stop_duration="+segLen.toFixed(3)
-          +",trim=duration="+segLen.toFixed(3)+",setpts=PTS-STARTPTS";
+          +",trim=duration="+segLen.toFixed(3)+",setpts=PTS-STARTPTS"+cfrTail;
         /* hiệu ứng động Vào/Ra của clip: đốt ngay trong segment cảnh
            bằng filter_complex (fade/blur blend/scale/rotate/trượt overlay),
            neo Ra tại cuối cảnh trên timeline nên khớp preview. */
@@ -32663,20 +32678,25 @@ async function edExportVideo(){
         var animFc=null;
         if(clipAnim&&edClipAnimActive(clipAnim)){
           var baseChain=useStill
-            ?vf+",trim=duration="+segLen.toFixed(3)+",setpts=PTS-STARTPTS"
+            ?vf+",trim=duration="+segLen.toFixed(3)+",setpts=PTS-STARTPTS"+cfrTail
             :segVf;
           animFc="[0:v]"+baseChain+"[cavin];"
-            +edClipAnimFilter(clipAnim,durs[i],segLen,dims,fps,"[cavin]","[cavout]")
-              .join(";");
+            +edClipAnimFilter(clipAnim,durs[i],segLen,dims,fps,"[cavin]","[cavraw]")
+              .join(";")
+            +";[cavraw]settb=AVTB,setpts=N/("+fps+"*TB)[cavout]";
         }
         var makeSceneArgs=function(degrade){
           var pr=edExportPreset(cfg,degrade,!lightPath);
           var useAnim=animFc&&!degrade;
           var tail=["-an","-c:v","libx264","-preset",pr.preset,
-            "-crf",String(pr.crf),"-r",String(fps),segName];
+            "-crf",String(pr.crf),"-r",String(fps),
+            "-fps_mode","cfr","-avoid_negative_ts","make_zero",
+            "-max_muxing_queue_size","4096",segName];
           if(useStill)
             return ["-loop","1","-i",inName,"-t",segLen.toFixed(3)]
-              .concat(useAnim?["-filter_complex",animFc,"-map","[cavout]"]:["-vf",vf])
+              .concat(useAnim?["-filter_complex",animFc,"-map","[cavout]"]
+                :["-vf",vf+",trim=duration="+segLen.toFixed(3)
+                  +",setpts=PTS-STARTPTS"+cfrTail])
               .concat(tail);
           return (degrade?["-fflags","+genpts"]:[])
             .concat([(segSs>0?"-ss":null),segSs>0?segSs.toFixed(3):null,"-i",inName])
@@ -32782,7 +32802,7 @@ async function edExportVideo(){
     var windows=edChunkWindows(sceneDurs,useMerged?[]:trJoints,total);
     if(!windows.length)throw new Error("Timeline trống — không có đoạn nào để xuất.");
     var chunkFrom=useMerged?35:72;
-    chunkHash=edCkHash(JSON.stringify({v:2,seg:segHash,merged:useMerged,
+    chunkHash=edCkHash(JSON.stringify({v:3,container:"mkv",cfr:fps,seg:segHash,merged:useMerged,
       preset:edExportPreset(cfg,false,false),dims:dims,fps:fps,total:total,
       windows:windows,cine:edCineApplied()?edCineStyle():null,
       flash:flashInfo?flashInfo.onsets:0,
@@ -32907,6 +32927,7 @@ async function edExportVideo(){
       });
       var overlays=edOverlayChain(chunkPngs,layerChain.nextIdx,baseLabel,dims,fps);
       parts.push(overlays.filter);
+      parts.push(overlays.outLabel+"settb=AVTB,setpts=N/("+fps+"*TB)[vchunk]");
       chunkLayers.forEach(function(li){
         if(li.layer.kind==="image")args.push("-loop","1","-t",
           Math.max(0.1,li.layer.dur).toFixed(3));
@@ -32920,12 +32941,14 @@ async function edExportVideo(){
       var mbps=edExportBitrateMbps(cfg);
       var prChunk=edExportPreset(cfg,degrade,false);
       args.push("-filter_complex",parts.join(";"),
-        "-map",overlays.outLabel,"-an",
+        "-map","[vchunk]","-an",
         "-c:v","libx264","-preset",prChunk.preset,
         "-crf",String(prChunk.crf),
         "-maxrate",mbps.toFixed(1)+"M","-bufsize",(mbps*2).toFixed(1)+"M",
         "-profile:v","high","-pix_fmt","yuv420p","-r",String(fps),
-        "-video_track_timescale","90000","-t",winDur.toFixed(3),chunkName);
+        "-fps_mode","cfr","-avoid_negative_ts","make_zero",
+        "-max_muxing_queue_size","4096",
+        "-t",winDur.toFixed(3),chunkName);
       return args;
     };
     var chunkNames=[];
@@ -32937,7 +32960,7 @@ async function edExportVideo(){
         if(windows[fw].kind==="trans")stillNeeded[windows[fw].scene+1]=1;
       }
       for(var si=0;si<segNames.length;si++){
-        var sIdx=Number((segNames[si].match(/ed_seg_(\d+)\.mp4/)||[])[1]);
+        var sIdx=Number((segNames[si].match(/ed_seg_(\d+)\.mkv/)||[])[1]);
         if(isFinite(sIdx)&&!stillNeeded[sIdx]){
           try{await ff.deleteFile(segNames[si])}catch(e){}
         }
@@ -32951,7 +32974,7 @@ async function edExportVideo(){
     }else for(var wi=0;wi<windows.length;wi++){
       if(edExportCancelled)throw new Error("Đã hủy xuất.");
       var win=windows[wi];
-      var chunkName="ed_chunk_"+wi+".mp4";
+      var chunkName="ed_chunk_"+wi+".mkv";
       cleanup.push(chunkName);
       var winDur2=win.end-win.start;
       var winLabel=win.kind==="trans"
@@ -48492,7 +48515,7 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
    Mở file:// chỉ hiện phiên bản và hướng dẫn cài bản Setup. */
 (function(){
   "use strict";
-  var FALLBACK_VERSION="1.0.1";
+  var FALLBACK_VERSION="1.0.2";
   var boot=window.__MVS_NATIVE__||{};
   var currentVersion=String(boot.version||FALLBACK_VERSION);
   var latestInfo=null;

@@ -1,7 +1,7 @@
 ; MV Whisk Studio - bo cai per-user (khong can quyen admin)
-; Build: ISCC /DAppVersion=1.0.1 /DPayloadDir=<payload> /DOutputDir=<dist> MVWhiskStudio.iss
+; Build: ISCC /DAppVersion=1.0.2 /DPayloadDir=<payload> /DOutputDir=<dist> MVWhiskStudio.iss
 #ifndef AppVersion
-  #define AppVersion "1.0.1"
+  #define AppVersion "1.0.2"
 #endif
 #ifndef PayloadDir
   #define PayloadDir "..\build\payload"

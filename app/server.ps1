@@ -184,7 +184,7 @@ function Get-EncoderInfo {
 
 function Get-AppVersionInfo {
   $file = Join-Path $root 'version.json'
-  $info = @{ version = '1.0.1'; repository = 'OWNER/mv-whisk-studio'; channel = 'stable' }
+  $info = @{ version = '1.0.2'; repository = 'OWNER/mv-whisk-studio'; channel = 'stable' }
   try {
     if (Test-Path $file -PathType Leaf) {
       $raw = [IO.File]::ReadAllText($file, [Text.Encoding]::UTF8) | ConvertFrom-Json
@@ -259,19 +259,23 @@ function Protect-LogLine([string]$line) {
   return $out
 }
 function Get-FfmpegErrorTail($lines) {
-  $clean = @()
+  $clean = @(); $errors = @()
+  $statsRe = '(?i)(\bframe=\s*\d+.*\bfps=|\[libx264\s+@[^\]]+\]\s*(mb\s+[IPB]\b|coded\s+y\b|i16\b|i8c\b|kb/s:|frame\s+[IPB]:|ref\s+P\b|Weighted\s+P-Frames|consecutive\s+B-frames|SSIM\b|PSNR\b|using cpu capabilities|profile\s|options:))'
+  $errorRe = '(?i)(\berror\b|\bfailed\b|\binvalid\b|non monotonically|\bDTS\b|\bPTS\b|\bmux(er|ing)?\b|av_interleaved_write_frame|conversion failed|no space|permission|unable|could not|corrupt|timestamp)'
   foreach ($line in @($lines)) {
     $out = Protect-LogLine ([string]$line)
     if (-not $out) { continue }
     if ($out -match '(?i)^ffmpeg version\b') { continue }
     if ($out -match '(?i)^(built with|configuration:)') { continue }
     if ($out -match '(?i)^lib(?:av|sw|postproc)[a-z]*\s+\d') { continue }
-    if ($out -match '\bframe=\s*\d+.*\bfps=') { continue }
+    if ($out -match $statsRe) { continue }
     if ($clean.Count -gt 0 -and $clean[$clean.Count-1] -eq $out) { continue }
     $clean += $out
+    if ($out -match $errorRe) { $errors += $out }
   }
-  if ($clean.Count -gt 5) { $clean = @($clean[($clean.Count-5)..($clean.Count-1)]) }
-  return @($clean)
+  $picked = if ($errors.Count -gt 0) { @($errors) } else { @($clean) }
+  if ($picked.Count -gt 5) { $picked = @($picked[($picked.Count-5)..($picked.Count-1)]) }
+  return @($picked)
 }
 function Get-JobStatus($job) {
   if ($job.Proc -and $job.State -eq 'running' -and $job.Proc.HasExited) {
