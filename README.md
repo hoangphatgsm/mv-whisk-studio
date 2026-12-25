@@ -6,6 +6,16 @@ do bạn tự cấu hình trong tool.
 
 > Repo chính thức: https://github.com/hoangphatgsm/mv-whisk-studio
 
+## Menu trái theo nhóm (v1.1.3)
+
+- **QUẢN LÝ:** Login API, Login GPMlogin.
+- **TẠO MV:** Tab 1 Thumbnail YouTube, Tab 2 Tạo MV từ Lời/SRT, Tab 3 Trình biên tập video.
+- **AFFILIATE:** Tab 4 Workflow node.
+- **LÀM PHIM:** dành cho các tab tạo phim tương lai; hiện là mục **Sắp có · Tab tạo phim** chưa bấm được.
+
+Nhóm chứa mục đang mở sáng viền gradient cyan → cam, tab đang chọn nổi màu sáng.
+Cuối menu giữ Cài đặt, iPhone cùng WiFi, phiên bản/nâng cấp và trạng thái API/GPM.
+
 ## Cài lần đầu
 
 1. Vào mục **Releases** của repo này, tải `MV-Whisk-Studio-Setup.exe` ở bản mới nhất.

@@ -1,3 +1,29 @@
+# MV Whisk Studio v1.1.3 — menu trái chia 4 nhóm
+
+Menu trái được thiết kế lại gọn và rõ vị trí đang làm việc:
+
+- **QUẢN LÝ:** Login API, Login GPMlogin (kèm chọn Dùng API / Dùng GPM).
+- **TẠO MV:** Tab 1 Thumbnail YouTube, Tab 2 Tạo MV từ Lời/SRT,
+  Tab 3 Trình biên tập video.
+- **AFFILIATE:** Tab 4 Workflow node.
+- **LÀM PHIM:** nhóm mới dành cho các tab tạo phim trong tương lai; hiện có
+  mục mờ **Sắp có · Tab tạo phim** (chưa bấm được, chưa phải tính năng thật).
+
+Mỗi nhóm là một khung bo góc viền mảnh. Nhóm chứa mục đang mở sẽ sáng viền
+gradient cyan → cam, tiêu đề và biểu tượng nhóm sáng rõ; tab đang chọn nổi
+gradient cam → cyan chữ đậm. Nhóm không active dịu xuống để mắt bám đúng chỗ.
+Thu gọn menu vẫn thấy biểu tượng nhóm/tab và trạng thái sáng; trên điện thoại
+menu ngăn kéo giữ vùng chạm tối thiểu 44px. Cuối menu vẫn giữ Cài đặt,
+iPhone cùng WiFi, phiên bản + Kiểm tra nâng cấp và trạng thái API/GPM/model.
+
+Bản này chỉ đổi cách phân nhóm/hiển thị menu, không đổi hành vi chuyển tab,
+không sửa iPhone LAN, Workflow, xuất video hay dữ liệu dự án. Gói cập nhật chỉ
+chứa file trình nâng cấp cũ cho phép.
+
+**Cách dùng:** mở tool, bấm **⬆ Kiểm tra nâng cấp → Nâng cấp ngay** lên
+v1.1.3, rồi bấm qua Login API, Tab 2 và Workflow node để xem viền nhóm sáng
+theo mục đang mở và tab đang chọn nổi màu.
+
 # MV Whisk Studio v1.1.2 — sửa khẩn bật iPhone cùng WiFi bị conflict cổng
 
 Bản này sửa đúng lỗi từ `server.log` thật trên máy PC cắm dây LAN (IP mạng nhà
