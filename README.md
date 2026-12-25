@@ -38,6 +38,36 @@ Nâng cấp lỗi giữa chừng thì tool tự quay về bản cũ; nhật ký 
 trong thư mục cài đặt. Mở file HTML trực tiếp (`file://`) thì không tự nâng cấp được,
 hãy dùng bản cài Setup.exe.
 
+## Dùng trên iPhone cùng WiFi với PC (v1.1.0)
+
+Mặc định server vẫn **chỉ nghe trên PC** (`localhost:8765`). Muốn dùng iPhone:
+
+1. PC mở MV Whisk Studio và API local (`http://127.0.0.1:18610/v1`) như thường.
+2. Trong tool trên PC, menu trái bấm **📱 iPhone cùng WiFi** → **Bật iPhone cùng WiFi**.
+   Server khởi động lại ẩn và trang PC tự tải lại, mở lại mục này kèm mã QR + mã 6 số.
+3. Nếu Windows Defender hỏi, chọn mạng **Private** → **Allow access**. Nếu giao diện báo
+   Windows chưa cho mở cổng LAN, bấm **Cấp quyền Windows**, chọn **Yes** ở hộp thoại UAC,
+   chờ vài giây rồi tắt/bật lại mục iPhone cùng WiFi. Tool không tự nâng quyền âm thầm;
+   lệnh `netsh` thủ công cũng hiện sẵn trong giao diện để copy.
+4. iPhone nối **cùng WiFi nhà** với PC (không dùng WiFi khách/AP isolation vì các thiết bị
+   bị cách ly, không thấy nhau), quét QR hoặc mở địa chỉ LAN rồi nhập mã 6 số.
+   QR/mã chỉ dùng một lần, hết hạn sau 10 phút; nhập sai quá 5 lần sẽ bị khóa tạm 10 phút.
+5. Trên iPhone vào **Login API**, giữ Base URL `http://127.0.0.1:18610/v1` và nhập API key
+   trên iPhone. Tool tự đi qua proxy trên PC tới API local, nên API không cần bật CORS cho iPhone.
+6. Safari → Chia sẻ → **Thêm vào Màn hình chính** để mở nhanh như app. Địa chỉ LAN là HTTP
+   trong mạng nhà, không phải HTTPS/PWA chuẩn nên service worker có thể không chạy; biểu tượng
+   vẫn mở được khi PC đang mở tool và iPhone cùng WiFi.
+
+Tạo ảnh/video trên iPhone dùng API local trên PC; xuất video chạy FFmpeg native trên PC rồi
+tải/chia sẻ file về iPhone. Dự án, workflow và API key trên iPhone lưu riêng theo địa chỉ LAN,
+**chưa tự đồng bộ với PC** — dùng Xuất/Nhập JSON để chuyển dự án.
+
+Bảo mật LAN: thiết bị chưa ghép nối chỉ thấy trang nhập mã, không thấy app/dự án/API key.
+Phiên iPhone không được nâng cấp phần mềm, đổi cài đặt server hay tắt server; chỉ dùng nội dung
+và job xuất của chính phiên đó. Bấm tắt **iPhone cùng WiFi** trên PC sẽ thu hồi mọi phiên iPhone
+và quay về chỉ localhost. Đóng hết tab PC + iPhone thì server tự tắt sau khoảng 15 giây và LAN
+tắt theo; lần sau muốn dùng lại thì bật và quét mã mới. Đừng chia sẻ QR/link ghép nối ra ngoài nhà.
+
 ## Dữ liệu của bạn ở đâu?
 
 | Loại dữ liệu | Vị trí | Nâng cấp có đụng tới không? |
@@ -55,8 +85,10 @@ Trình gỡ sẽ hỏi có giữ thư mục dự án không, mặc định **Yes
 
 - Repo này **không chứa** API key, dự án, ảnh/video của người dùng. Đừng bao giờ commit
   API key, token, file `.env` hay thư mục `Dự Án` lên GitHub (đã có `.gitignore` chặn sẵn).
-- Server local chỉ nghe trên `localhost`/`127.0.0.1`, mỗi lần chạy sinh token ngẫu nhiên,
-  trang tool phải kèm token mới gọi được helper xuất video/nâng cấp.
+- Mặc định server local chỉ nghe trên `localhost`/`127.0.0.1`, mỗi lần chạy sinh token ngẫu nhiên,
+  trang tool phải kèm token mới gọi được helper xuất video/nâng cấp. Chỉ khi bạn bật
+  **iPhone cùng WiFi** server mới nghe thêm địa chỉ LAN; thiết bị phải ghép nối QR/mã 6 số,
+  phiên iPhone bị chặn nâng cấp/đổi cài đặt server và bị thu hồi khi tắt LAN.
 - Nâng cấp chỉ tải từ đúng repo ghi trong `app/version.json`, đúng tên file
   `MV-Whisk-Studio-Update.zip`, và bắt buộc khớp SHA256 công bố kèm release.
   Trình duyệt không truyền URL/repo tùy ý cho updater được.
@@ -93,7 +125,8 @@ powershell -ExecutionPolicy Bypass -File scripts/build-release.ps1 -Version 1.0.
 
 ```text
 app/            Chương trình: index.html, server.ps1, updater.ps1, Mo-Tool.bat,
-                version.json, lib/ (JSZip), ffmpeg/ (WASM dự phòng, tải lúc build),
+                version.json, manifest.webmanifest, icons/, lib/ (JSZip + QR local),
+                ffmpeg/ (WASM dự phòng, tải lúc build),
                 ffmpeg-native/ (license + nguồn; ffmpeg.exe tải lúc build)
 installer/      MVWhiskStudio.iss (Inno Setup, cài per-user)
 scripts/        build-release.ps1, validate.mjs

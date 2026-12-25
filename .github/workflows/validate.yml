@@ -17,6 +17,8 @@ jobs:
           node-version: "20"
       - name: Kiem tra HTML + version.json + file cam commit
         run: node scripts/validate.mjs
+      - name: Harness iPhone cung WiFi (QR/auth/proxy/touch)
+        run: node scripts/test-lan.mjs
       - name: Parse PowerShell (server / updater / build)
         shell: pwsh
         run: |

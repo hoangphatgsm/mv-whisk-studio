@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<link rel="icon" href="data:,">
+<meta name="theme-color" content="#0f0f12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MV Whisk">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
 <title>MV Whisk Studio — Ảnh → Video → Ghép nhạc</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;600;800&family=Montserrat:wght@600;800&family=Oswald:wght@500;700&family=Anton&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,500;0,700;1,500&family=Nunito:wght@600;800&family=Quicksand:wght@500;700&family=Comfortaa:wght@500;700&family=Lexend:wght@500;800&family=Manrope:wght@600;800&family=Baloo+2:wght@600;800&family=Dancing+Script:wght@600;700&family=Great+Vibes&family=Pacifico&family=Lobster&family=Pattaya&family=Caveat:wght@600;700&family=Allura&family=Sriracha&family=Amatic+SC:wght@400;700&family=Patrick+Hand&family=Itim&family=Charm:wght@400;700&family=Charmonman:wght@400;700&family=Srisakdi:wght@400;700&family=MonteCarlo&family=Style+Script&family=WindSong:wght@400;500&family=Imperial+Script&family=Pinyon+Script&family=Mea+Culpa&family=Playwrite+VN:wght@100..400&family=Saira+Condensed:wght@500;600;700;800&family=Alfa+Slab+One&family=Cherry+Bomb+One&family=Coiny&family=Mali:wght@500;600;700&family=Waterfall&family=Barlow+Condensed:wght@500;600;700;800&family=Archivo:wght@500;700;900&family=Chakra+Petch:wght@500;600;700&family=Kanit:wght@500;600;700;800&family=Prompt:wght@500;600;700;800&family=Public+Sans:wght@500;700;800&family=Work+Sans:wght@500;700;800&family=Raleway:wght@500;700;800&family=Josefin+Sans:wght@500;600;700&family=Playfair+Display+SC:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=EB+Garamond:ital,wght@0,500;0,700;1,500&family=Bitter:ital,wght@0,500;0,700;0,800;1,500&family=Cormorant+SC:wght@500;600;700&family=Noto+Serif+Display:ital,wght@0,500;0,700;0,900;1,600&display=swap" rel="stylesheet">
@@ -2860,6 +2867,51 @@ body.tab-workflow.wf-menu-open #sideBackdrop{display:block;position:fixed;inset:
 }
 
 
+
+/* ---------- iPhone cung WiFi / cam ung ---------- */
+.mvs-lan-backdrop{position:fixed;inset:0;z-index:12100;background:rgba(0,0,0,.66);
+  display:flex;align-items:center;justify-content:center;
+  padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.mvs-lan-modal{width:min(620px,96vw);max-height:92dvh;overflow:auto;background:#171b24;color:#eef1f7;
+  border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:20px;
+  box-shadow:0 24px 70px rgba(0,0,0,.55);font-size:14px;line-height:1.55}
+.mvs-lan-modal h2{margin:0 0 8px;font-size:20px}
+.mvs-lan-grid{display:grid;grid-template-columns:220px 1fr;gap:18px;align-items:start;margin-top:14px}
+.mvs-lan-qr{background:#fff;border-radius:14px;padding:8px;min-height:204px;
+  display:flex;align-items:center;justify-content:center;color:#333;text-align:center}
+.mvs-lan-qr svg{width:100%;height:auto;display:block}
+.mvs-lan-code{font:700 34px/1.1 "JetBrains Mono",monospace;letter-spacing:7px;margin:6px 0}
+.mvs-lan-url{word-break:break-all;background:#0e1118;border:1px solid rgba(255,255,255,.12);
+  border-radius:10px;padding:9px 11px;font-family:"JetBrains Mono",monospace;font-size:12px}
+.mvs-lan-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.mvs-lan-actions button,.mvs-lan-toggle{min-height:44px;padding:10px 14px;border-radius:11px;
+  border:1px solid rgba(255,255,255,.22);background:#232936;color:#fff;cursor:pointer;font:inherit}
+.mvs-lan-actions button.primary,.mvs-lan-toggle.on{background:#f97316;border-color:#f97316;font-weight:700}
+.mvs-lan-actions button:disabled{opacity:.55;cursor:wait}
+.mvs-lan-note{background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.4);
+  border-radius:12px;padding:11px 13px;margin-top:14px}
+.mvs-lan-error{background:rgba(225,29,72,.14);border:1px solid rgba(225,29,72,.45);
+  border-radius:12px;padding:11px 13px;margin-top:14px;word-break:break-word}
+.mvs-lan-modal code{word-break:break-all}
+@media(max-width:640px){.mvs-lan-grid{grid-template-columns:1fr}.mvs-lan-qr{max-width:260px;margin:auto}}
+@media(pointer:coarse){
+  button,.side-item,.pill,.btn,input[type=checkbox],input[type=radio]{min-height:44px}
+  input,select,textarea{font-size:16px!important}
+  .wf-port{position:relative}
+  .wf-port::after{content:"";position:absolute;inset:-14px;border-radius:50%}
+  .wf-node button,.wf-topbar button,.wf-leftbar button{min-width:44px}
+  header.top{padding-top:max(10px,env(safe-area-inset-top));
+    padding-left:max(14px,env(safe-area-inset-left));
+    padding-right:max(14px,env(safe-area-inset-right))}
+  main{padding-left:max(10px,env(safe-area-inset-left));
+    padding-right:max(10px,env(safe-area-inset-right));
+    padding-bottom:max(18px,env(safe-area-inset-bottom))}
+  .sidebar{padding-top:max(14px,env(safe-area-inset-top));
+    padding-bottom:max(14px,env(safe-area-inset-bottom))}
+  .wf-viewport{touch-action:none;overscroll-behavior:contain}
+  .ed-timeline,.ed-props,.ed-leftpanel{-webkit-overflow-scrolling:touch}
+}
+
 /* ---------- nâng cấp tool qua GitHub Releases ---------- */
 .side-version{margin:8px 10px 2px;padding:9px 10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;font-size:11px;line-height:1.45;color:var(--side-muted,#aeb6c6)}
 .side-version b{color:var(--side-text,#fff);font-size:11px}
@@ -2899,8 +2951,9 @@ body.side-collapsed .side-version{display:none}
   <button type="button" class="side-item" data-act="nav" data-nav="workflow" title="Tab 4: Workflow node — kéo-thả nối điểm tạo ảnh/video theo ý mình"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.4"/><circle cx="5" cy="18" r="2.4"/><circle cx="19" cy="12" r="2.4"/><path d="M7.2 6.8C11 8 13 9.6 16.6 11M7.2 17.2C11 16 13 14.4 16.6 13"/></svg><span class="side-label">Workflow node</span><span class="side-sub">Tab 4</span></button>
   <div class="side-foot">
     <button type="button" class="side-item" data-act="side-settings" title="Cài đặt hiển thị và vận hành"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span class="side-label">Cài đặt</span></button>
+    <button type="button" class="side-item" id="mvsLanBtn" title="Dùng MV Whisk Studio trên iPhone cùng WiFi với PC"><span aria-hidden="true" style="font-size:17px">📱</span><span class="side-label">iPhone cùng WiFi</span></button>
     <div class="side-version" id="mvsVersionBox">
-      <div>Phiên bản <b id="mvsVersionText">v1.0.6</b></div>
+      <div>Phiên bản <b id="mvsVersionText">v1.1.0</b></div>
       <button type="button" id="mvsUpdateBtn">⬆ Kiểm tra nâng cấp</button>
     </div>
     <button type="button" class="side-status" data-act="nav" data-nav="api" title="Trạng thái kết nối API — bấm để mở Login API">
@@ -3090,8 +3143,27 @@ function copyText(text,btn){
 }
 function fallbackCopy(text){var ta=document.createElement("textarea");ta.value=text;ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove()}
 function downloadBlob(blob,filename){
-  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;
-  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800);
+  function fallback(){
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800);
+  }
+  /* iPhone Safari: bang Chia se -> Luu vao Tep / Luu anh-video dang tin cay
+     hon download thuong, nhat la file MP4 xuat tu PC qua LAN. */
+  var isIphone=/iPhone|iPad|iPod/i.test(navigator.userAgent||"")
+    ||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(isIphone&&navigator.share&&navigator.canShare&&typeof File!=="undefined"){
+    try{
+      var file=new File([blob],filename,{type:blob.type||"application/octet-stream"});
+      if(navigator.canShare({files:[file]})){
+        navigator.share({files:[file],title:filename}).catch(function(e){
+          if(!e||e.name!=="AbortError")fallback();
+        });
+        return;
+      }
+    }catch(e){}
+  }
+  fallback();
 }
 function downloadUrl(url,filename){
   if(url.indexOf("data:")===0){var parts=url.split(",");var mime=(parts[0].match(/:(.*?);/)||[])[1]||"image/png";
@@ -6743,7 +6815,20 @@ if(["api","gpm","thumb","song","editor","workflow"].indexOf(activeTab)<0)activeT
 var lastContentTab=(activeTab!=="editor"&&activeTab!=="workflow")?activeTab:"song";
 
 /* ================= gọi API ================= */
-function baseUrl(){return (api.baseUrl||"http://127.0.0.1:18610/v1").trim().replace(/\/+$/,"")}
+function mvsIsLanClient(){
+  return !!(window.__MVS_NATIVE__&&window.__MVS_NATIVE__.lanClient)
+    ||(/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)
+      &&location.port==="8765");
+}
+function baseUrl(){
+  var configured=(api.baseUrl||"http://127.0.0.1:18610/v1").trim().replace(/\/+$/,"");
+  /* iPhone khong goi duoc 127.0.0.1 cua PC: di qua proxy same-origin tren
+     PC toi dung API local 127.0.0.1:18610/v1. PC localhost giu goi truc tiep. */
+  if(mvsIsLanClient()
+      &&/^http:\/\/(127\.0\.0\.1|localhost):18610\/v1$/i.test(configured))
+    return location.origin+"/api-proxy/v1";
+  return configured;
+}
 function authHeaders(){var h={"Content-Type":"application/json"};if(apiKey)h["Authorization"]="Bearer "+apiKey;return h}
 function requireKey(){
   if(apiKey)return true;
@@ -6756,7 +6841,9 @@ function requireKey(){
 function friendlyNet(err,url){
   var msg=(err&&err.message)?err.message:String(err);
   if(/failed to fetch|networkerror|load failed/i.test(msg))
-    return "Không gọi được tới "+url+". Kiểm tra: (1) server API đang chạy chưa, (2) mở tool trên cùng máy với server nếu dùng 127.0.0.1, (3) server đã bật CORS cho trình duyệt chưa.";
+    return "Không gọi được tới "+url+(mvsIsLanClient()
+      ?". Trên iPhone, API đi qua PC cùng WiFi: kiểm tra PC còn mở MV Whisk Studio + API local 127.0.0.1:18610, iPhone còn cùng WiFi và chưa bị thu hồi ghép nối."
+      :". Kiểm tra: (1) server API đang chạy chưa, (2) mở tool trên cùng máy với server nếu dùng 127.0.0.1, (3) server đã bật CORS cho trình duyệt chưa.");
   return msg;
 }
 function shortBody(text){text=String(text||"").replace(/\s+/g," ").trim();return text.length>280?text.slice(0,280)+"…":text}
@@ -6776,6 +6863,10 @@ function responseExcerpt(data){
 function resolveMediaUrl(u){
   u=String(u||"").trim();if(!u)return "";
   if(/^(data:|blob:)/i.test(u))return u;
+  if(mvsIsLanClient()){
+    var local=u.match(/^https?:\/\/(?:127\.0\.0\.1|localhost):18610(\/v1\/.*)$/i);
+    if(local)return location.origin+"/api-proxy"+local[1];
+  }
   try{return new URL(u,baseUrl()+"/").href}catch(e){return u}
 }
 function b64ToDataUrl(b64){
@@ -10294,8 +10385,10 @@ function renderApiBar(){
     +'<button type="button" class="btn amber big" id="testApi">'+ICON.sync+"Kiểm tra kết nối</button>"
     +'<label class="toggleline"><input type="checkbox" id="rememberKey"'+(api.remember?" checked":"")
     +">Nhớ key trên máy này</label>"
-    +'<p class="note">Mở tool trên <b>cùng máy</b> đang chạy API local (127.0.0.1) và server cần bật '
-    +'<b>CORS</b> cho trình duyệt. Key chỉ giữ trong phiên, trừ khi tick “Nhớ key”.</p>'
+    +(mvsIsLanClient()
+      ?'<p class="note">📱 Đang dùng trên iPhone cùng WiFi: Base URL local <b>127.0.0.1:18610/v1</b> tự đi qua proxy trên PC, không cần API bật CORS. Hãy nhập API key trên iPhone này. Dự án iPhone lưu riêng, chưa tự đồng bộ PC.</p>'
+      :'<p class="note">Mở tool trên <b>cùng máy</b> đang chạy API local (127.0.0.1) và server cần bật '
+        +'<b>CORS</b> cho trình duyệt. Key chỉ giữ trong phiên, trừ khi tick “Nhớ key”.</p>')
     +"</div></div>"
     +'<div class="card"><div class="cardhead"><div class="left">'+ICON.bot
     +'<div><h2>Model</h2><p class="sub">Tên model chat / ảnh / video mà server API cung cấp.</p></div></div></div>'
@@ -16629,7 +16722,18 @@ function startMvsHeartbeat(){
     +Math.random().toString(36).slice(2,10);
   var beat=function(){
     nativeApi("/api/heartbeat",{method:"POST",json:{clientId:clientId}})
-      .catch(function(){});
+      .catch(function(e){
+        /* Server khoi dong lai (bat/tat LAN, nang cap) doi token: tai lai
+           trang mot lan de nhan token moi, cookie ghep noi iPhone giu nguyen. */
+        if(mvsIsLanClient()&&e&&/phiên helper đã đổi/.test(e.message||"")){
+          var last=0;
+          try{last=Number(sessionStorage.getItem("mvs-token-reload")||0)}catch(err){}
+          if(Date.now()-last>60000){
+            try{sessionStorage.setItem("mvs-token-reload",String(Date.now()))}catch(err){}
+            location.reload();
+          }
+        }
+      });
   };
   beat();
   mvsHeartbeatTimer=setInterval(beat,4000);
@@ -48215,8 +48319,15 @@ function wfOpenImageLightbox(items,index){
       }
     });
     function lbUp(e){
+      var wasDrag=dragLb;
       delete pointers[e.pointerId];
-      if(!Object.keys(pointers).length){dragLb=null;pinchD=0}
+      if(!Object.keys(pointers).length){
+        if(wasDrag&&wfLbState&&wfLbState.scale<=1.01
+            &&Math.abs(e.clientX-wasDrag.x)>56
+            &&Math.abs(e.clientY-wasDrag.y)<70)
+          wfLbStep(e.clientX<wasDrag.x?1:-1);
+        dragLb=null;pinchD=0;
+      }
     }
     lb.addEventListener("pointerup",lbUp);
     lb.addEventListener("pointercancel",lbUp);
@@ -48948,7 +49059,7 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
    Mở file:// chỉ hiện phiên bản và hướng dẫn cài bản Setup. */
 (function(){
   "use strict";
-  var FALLBACK_VERSION="1.0.5";
+  var FALLBACK_VERSION="1.1.0";
   var boot=window.__MVS_NATIVE__||{};
   var currentVersion=String(boot.version||FALLBACK_VERSION);
   var latestInfo=null;
@@ -49061,7 +49172,11 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
   }
   function init(){
     var vt=$("mvsVersionText");if(vt)vt.textContent="v"+currentVersion;
-    var btn=$("mvsUpdateBtn");if(btn)btn.addEventListener("click",checkUpdate);
+    var btn=$("mvsUpdateBtn");
+    if(boot.lanClient&&btn){
+      btn.disabled=true;btn.textContent="Nâng cấp trên PC";
+      btn.title="Phiên iPhone không được nâng cấp phần mềm. Hãy bấm Kiểm tra nâng cấp trên PC.";
+    }else if(btn)btn.addEventListener("click",checkUpdate);
     if(isInstalled()){
       fetch("/api/update/version",{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(v){
         if(v&&v.version){currentVersion=String(v.version);if(vt)vt.textContent="v"+currentVersion}
@@ -49069,6 +49184,277 @@ safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
     }
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+<script src="/lib/mvs-qr.js"></script>
+<script>
+/* iPhone cùng WiFi: PC bật/tắt + QR/mã ghép nối; iPhone chỉ xem trạng thái.
+   Mọi quyền thật nằm phía server (loopback mới điều khiển được, phiên LAN
+   không nâng cấp/đổi cài đặt server được). */
+(function(){
+  "use strict";
+  var boot=window.__MVS_NATIVE__||{};
+  var isLan=!!boot.lanClient;
+  var pollTimer=null;
+  function $(id){return document.getElementById(id)}
+  function esc(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){
+    return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  function api(path,opts){
+    opts=opts||{};
+    opts.headers=Object.assign({"X-MVS-Token":boot.token||""},opts.headers||{});
+    if(opts.json){opts.headers["Content-Type"]="application/json";
+      opts.body=JSON.stringify(opts.json);delete opts.json}
+    return fetch(path,opts).then(function(r){
+      return r.text().then(function(t){
+        var d={};try{d=t?JSON.parse(t):{}}catch(e){d={error:t}}
+        if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
+        return d;
+      });
+    });
+  }
+  function close(){
+    var el=$("mvsLanBackdrop");if(el)el.remove();
+    if(pollTimer){clearInterval(pollTimer);pollTimer=null}
+  }
+  function shell(body){
+    close();
+    var wrap=document.createElement("div");
+    wrap.className="mvs-lan-backdrop";wrap.id="mvsLanBackdrop";
+    wrap.innerHTML='<div class="mvs-lan-modal" role="dialog" aria-modal="true" '
+      +'aria-label="iPhone cùng WiFi">'+body+'</div>';
+    document.body.appendChild(wrap);
+    wrap.addEventListener("click",function(e){if(e.target===wrap)close()});
+    return wrap;
+  }
+  function copyText(text,btn){
+    function done(){if(btn){var o=btn.textContent;btn.textContent="Đã copy ✓";
+      setTimeout(function(){btn.textContent=o},1400)}}
+    if(navigator.clipboard&&navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text).then(done).catch(function(){fallback()});
+    else fallback();
+    function fallback(){
+      var ta=document.createElement("textarea");ta.value=text;
+      ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);
+      ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();done();
+    }
+  }
+  function renderLanClient(st){
+    shell('<h2>📱 iPhone cùng WiFi</h2>'
+      +'<p>Đang kết nối tới PC <b>'+esc(st.ip||location.hostname)+':'+esc(st.port||location.port)
+      +'</b>. Tạo ảnh/video đi qua API local trên PC, xuất video chạy FFmpeg native trên PC '
+      +'rồi tải về iPhone này.</p>'
+      +'<div class="mvs-lan-note"><b>Thêm vào Màn hình chính:</b> Safari → nút Chia sẻ '
+      +'→ <b>Thêm vào Màn hình chính</b>. Địa chỉ LAN là HTTP trong mạng nhà nên iOS có thể '
+      +'không coi đây là PWA/service worker chuẩn, nhưng biểu tượng mở nhanh vẫn dùng được '
+      +'khi PC đang mở tool và iPhone cùng WiFi.</div>'
+      +'<div class="mvs-lan-note">Dự án, workflow và API key trên iPhone lưu riêng theo địa chỉ LAN, '
+      +'<b>chưa tự đồng bộ với PC</b>. Muốn chuyển dự án, dùng Xuất/Nhập JSON. '
+      +'Nâng cấp phần mềm và bật/tắt LAN chỉ làm trên PC.</div>'
+      +'<div class="mvs-lan-actions"><button type="button" class="primary" data-lan="close">Đóng</button></div>');
+    bindCommon();
+  }
+  function renderPc(st,message){
+    var on=!!st.enabled,bound=!!st.bound;
+    var qrHtml='<div class="mvs-lan-qr">Bật iPhone cùng WiFi để hiện mã QR</div>';
+    if(on&&bound&&st.pairUrl){
+      qrHtml='<div class="mvs-lan-qr" id="mvsLanQr" aria-label="Mã QR ghép nối"></div>';
+    }else if(on&&!bound){
+      qrHtml='<div class="mvs-lan-qr">Chưa mở được cổng LAN.<br>Xem hướng dẫn cấp quyền Windows bên dưới.</div>';
+    }else if(on&&bound&&!st.pairUrl){
+      qrHtml='<div class="mvs-lan-qr">Mã ghép đã dùng/hết hạn.<br>Bấm “Tạo mã mới” cho thiết bị tiếp theo.</div>';
+    }
+    var expires=st.pairExpiresUtc
+      ?new Date(st.pairExpiresUtc).toLocaleTimeString("vi-VN"):"";
+    var body='<h2>📱 iPhone cùng WiFi</h2>'
+      +'<p>Mặc định tool chỉ nghe trên PC (<b>localhost</b>). Bật mục này mới mở địa chỉ mạng nhà '
+      +'cho iPhone quét QR ghép nối. Thiết bị chưa ghép chỉ thấy trang nhập mã, không thấy dự án/API key. '
+      +'PC phải mở MV Whisk Studio + API local, iPhone cùng WiFi nhà (không dùng WiFi khách cách ly).</p>'
+      +(message?'<div class="mvs-lan-note">'+esc(message)+'</div>':"")
+      +'<div class="mvs-lan-actions" style="margin-top:6px">'
+      +'<button type="button" class="mvs-lan-toggle'+(on?" on":"")+'" data-lan="toggle" aria-pressed="'+on+'">'
+      +(on?"● Đang bật — bấm để tắt và thu hồi iPhone":"○ Bật iPhone cùng WiFi")+'</button></div>'
+      +'<p>Trạng thái: <b>'+(!on?"Đang tắt (chỉ PC)":bound
+        ?"Đang mở tại "+esc(st.lanUrl||("http://"+st.ip+":"+st.port+"/"))
+        :"Đã bật nhưng Windows chưa cho mở cổng LAN")
+      +'</b> · Thiết bị đã ghép: <b>'+esc(st.devices||0)+'</b></p>';
+    if(on){
+      body+='<div class="mvs-lan-grid">'+qrHtml+'<div>'
+        +'<div>Mã nhập tay trên iPhone</div>'
+        +'<div class="mvs-lan-code">'+esc(st.pairCode||"------")+'</div>'
+        +(expires?'<p>Mã/QR dùng một lần, hết hạn lúc '+esc(expires)+'.</p>':"")
+        +'<p>Địa chỉ LAN</p><div class="mvs-lan-url">'+esc(st.lanUrl||"Chưa dò được IP mạng nhà")+'</div>'
+        +(st.pairUrl?'<p>Link ghép nối (chứa mã một lần, đừng chia sẻ ra ngoài nhà):</p>'
+          +'<div class="mvs-lan-url">'+esc(st.pairUrl)+'</div>':"")
+        +'</div></div>';
+    }
+    if(on&&!bound){
+      body+='<div class="mvs-lan-error"><b>Windows chưa cho server mở cổng mạng nhà.</b> '
+        +'Bấm <b>Cấp quyền Windows</b> bên dưới và chọn <b>Yes</b> ở hộp thoại UAC, chờ vài giây '
+        +'rồi tắt/bật lại mục này. Nếu Windows Defender hỏi, chọn mạng <b>Private</b> và <b>Allow access</b>.'
+        +(st.bindError?'<br><small>'+esc(st.bindError)+'</small>':"")
+        +'<br><br>Lệnh thủ công nếu cần:<br><code>'+esc(st.firewallCommand||"")+'</code>'
+        +'<br><code>'+esc(st.urlAclCommand||"")+'</code></div>';
+    }else if(st.firewallError){
+      body+='<div class="mvs-lan-note">Chưa tự tạo được rule Windows Firewall ('+esc(st.firewallError)
+        +'). Nếu iPhone không vào được, khi Windows hỏi hãy chọn <b>Private → Allow access</b>, '
+        +'hoặc bấm Cấp quyền Windows.</div>';
+    }
+    body+='<div class="mvs-lan-note"><b>Trên iPhone:</b> cùng WiFi → quét QR → nhập API key ở Login API '
+      +'→ Safari Chia sẻ → <b>Thêm vào Màn hình chính</b>. Dự án iPhone lưu riêng, chưa tự đồng bộ PC; '
+      +'dùng Xuất/Nhập JSON để chuyển. Đóng hết tab PC + iPhone thì server tự tắt và LAN tắt theo; '
+      +'lần sau bật lại, quét mã mới.</div>'
+      +'<div class="mvs-lan-actions">'
+      +(on?'<button type="button" data-lan="rotate">↻ Tạo mã mới</button>'
+        +'<button type="button" data-lan="revoke">Thu hồi mọi iPhone</button>'
+        +'<button type="button" data-lan="grant">Cấp quyền Windows</button>'
+        +(st.pairUrl?'<button type="button" data-lan="copy-pair">Copy link ghép</button>':"")
+        +(st.firewallCommand?'<button type="button" data-lan="copy-fw">Copy lệnh Firewall</button>':"")
+        :"")
+      +'<button type="button" class="primary" data-lan="close">Đóng</button></div>';
+    shell(body);
+    bindCommon(st);
+    var qrBox=$("mvsLanQr");
+    if(qrBox&&st.pairUrl){
+      try{
+        if(!window.MvsQr)throw new Error("thiếu bộ tạo QR local");
+        qrBox.innerHTML=window.MvsQr.toSvg(st.pairUrl,6);
+      }catch(e){
+        qrBox.textContent="Không vẽ được QR ("+(e.message||e)+"). Hãy nhập mã 6 số trên iPhone.";
+      }
+    }
+  }
+  function refresh(message){
+    return api("/api/lan/status").then(function(st){
+      if(isLan)renderLanClient(st);else renderPc(st,message);
+      return st;
+    }).catch(function(e){
+      shell('<h2>📱 iPhone cùng WiFi</h2><div class="mvs-lan-error">'
+        +esc(e.message||String(e))
+        +'</div><p>Hãy mở tool bằng shortcut MV Whisk Studio trên PC (server local), '
+        +'không mở file HTML trực tiếp.</p>'
+        +'<div class="mvs-lan-actions"><button type="button" class="primary" data-lan="close">Đóng</button></div>');
+      bindCommon();
+    });
+  }
+  function waitRestart(message){
+    shell('<h2>📱 iPhone cùng WiFi</h2><p>'+esc(message)+'</p>'
+      +'<p>Server đang khởi động lại ẩn trên PC. Trang PC sẽ tự tải lại để nhận phiên mới '
+      +'rồi mở lại mục này kèm QR/mã ghép nối. Đừng đóng tab PC.</p>');
+    var tries=0;
+    pollTimer=setInterval(function(){
+      tries++;
+      /* Server moi sinh token moi: status bang token cu tra 403 la dau hieu
+         ban moi da len. 200 la server cu chua tat, loi mang la dang chuyen. */
+      fetch("/api/lan/status",{headers:{"X-MVS-Token":boot.token||""},
+        cache:"no-store"}).then(function(r){
+        if(r.status===403){
+          clearInterval(pollTimer);pollTimer=null;
+          try{sessionStorage.setItem("mvs-lan-reopen","1")}catch(e){}
+          location.reload();
+        }
+      }).catch(function(){});
+      if(tries>30){clearInterval(pollTimer);pollTimer=null;
+        shell('<h2>📱 iPhone cùng WiFi</h2><div class="mvs-lan-error">'
+          +'Server chưa lên lại sau 60 giây. Mở lại shortcut MV Whisk Studio trên PC; '
+          +'nhật ký ở server.log trong thư mục cài đặt.</div>'
+          +'<div class="mvs-lan-actions"><button type="button" class="primary" data-lan="close">Đóng</button></div>');
+        bindCommon();}
+    },2000);
+  }
+  function bindCommon(st){
+    var wrap=$("mvsLanBackdrop");if(!wrap)return;
+    wrap.querySelectorAll("[data-lan]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        var act=btn.dataset.lan;
+        if(act==="close"){close();return}
+        if(act==="copy-pair"&&st){copyText(st.pairUrl||"",btn);return}
+        if(act==="copy-fw"&&st){
+          copyText((st.firewallCommand||"")+"\n"+(st.urlAclCommand||""),btn);return}
+        btn.disabled=true;
+        var path=act==="toggle"?(st&&st.enabled?"/api/lan/disable":"/api/lan/enable")
+          :act==="rotate"?"/api/lan/rotate"
+          :act==="revoke"?"/api/lan/revoke"
+          :act==="grant"?"/api/lan/grant":"";
+        if(!path){btn.disabled=false;return}
+        api(path,{method:"POST",json:{}}).then(function(d){
+          if(d&&d.restarting){
+            waitRestart(act==="toggle"&&st&&st.enabled
+              ?"Đang tắt LAN, thu hồi mọi phiên iPhone và quay về chỉ localhost…"
+              :"Đang bật LAN và khởi động lại server để mở địa chỉ mạng nhà…");
+          }else if(act==="grant"){
+            refresh(d.message||"Đã mở hộp thoại cấp quyền Windows. Bấm Yes rồi tắt/bật lại LAN.");
+          }else if(act==="revoke"){
+            refresh("Đã thu hồi mọi iPhone. Thiết bị muốn dùng lại phải quét QR/mã mới.");
+          }else if(act==="rotate"){
+            refresh("Đã tạo QR/mã mới. Mã cũ không dùng được nữa.");
+          }else refresh("");
+        }).catch(function(e){
+          btn.disabled=false;
+          refresh("Không làm được: "+(e.message||String(e)));
+        });
+      });
+    });
+  }
+  function openLan(){refresh("")}
+  var btn=$("mvsLanBtn");
+  if(btn)btn.addEventListener("click",openLan);
+  try{
+    if(!isLan&&sessionStorage.getItem("mvs-lan-reopen")==="1"){
+      sessionStorage.removeItem("mvs-lan-reopen");
+      setTimeout(openLan,350);
+    }
+  }catch(e){}
+  if(isLan){
+    document.body.classList.add("mvs-lan-client");
+    /* GPMlogin chạy trên PC, iPhone không gọi được localhost:9495 của PC
+       qua đường này; ẩn để tránh bấm nhầm, API vẫn dùng bình thường. */
+    document.querySelectorAll('[data-nav="gpm"],[data-mode="gpm"]').forEach(function(el){
+      el.style.display="none";
+    });
+  }
+  /* Workflow cảm ứng: chụm 2 ngón zoom canvas. Ngón đầu vẫn kéo node/dây/pan
+     bằng pointer events sẵn có; ngón thứ hai hủy kéo hiện tại rồi pinch. */
+  var pane=$("pane-workflow");
+  if(pane){
+    var touches={},pinchDist=0,pinching=false;
+    pane.addEventListener("pointerdown",function(e){
+      if(e.pointerType!=="touch")return;
+      var vp=$("wfViewport");
+      if(!vp||!vp.contains(e.target))return;
+      touches[e.pointerId]={x:e.clientX,y:e.clientY};
+      var ids=Object.keys(touches);
+      if(ids.length===2){
+        pinching=true;
+        var a=touches[ids[0]],b=touches[ids[1]];
+        pinchDist=Math.hypot(a.x-b.x,a.y-b.y);
+        e.preventDefault();e.stopPropagation();
+        pane.dispatchEvent(new PointerEvent("pointercancel",
+          {pointerId:e.pointerId,pointerType:"touch",bubbles:true}));
+      }
+    },true);
+    pane.addEventListener("pointermove",function(e){
+      if(e.pointerType!=="touch"||!touches[e.pointerId])return;
+      touches[e.pointerId]={x:e.clientX,y:e.clientY};
+      var ids=Object.keys(touches);
+      if(pinching&&ids.length>=2){
+        e.preventDefault();e.stopPropagation();
+        var a=touches[ids[0]],b=touches[ids[1]];
+        var dist=Math.hypot(a.x-b.x,a.y-b.y);
+        if(pinchDist>0&&dist>0&&typeof wfZoomBy==="function"){
+          wfZoomBy(dist/pinchDist,
+            {x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+        }
+        pinchDist=dist;
+      }
+    },true);
+    function touchEnd(e){
+      if(e.pointerType!=="touch")return;
+      delete touches[e.pointerId];
+      if(Object.keys(touches).length<2){pinching=false;pinchDist=0}
+    }
+    pane.addEventListener("pointerup",touchEnd,true);
+    pane.addEventListener("pointercancel",touchEnd,true);
+  }
 })();
 </script>
 </body>

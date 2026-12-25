@@ -1,4 +1,4 @@
-﻿param([int]$PreferredPort = 8765, [switch]$NoBrowser)
+﻿param([int]$PreferredPort = 8765, [switch]$NoBrowser, [switch]$LanRestart)
 # MV Whisk Studio - server local + helper xuat video NATIVE + kiem tra nang cap
 # Chi bind loopback (localhost/127.0.0.1), token ngau nhien moi lan chay.
 # Helper chi chay Main\ffmpeg-native\ffmpeg.exe dong goi, file nam trong
@@ -16,6 +16,23 @@ $script:ServerStartedAt = Get-Date
 $script:HeartbeatClients = @{}
 $script:EverHeartbeat = $false
 $script:ServerLogFile = Join-Path $root 'server.log'
+$script:LanDataDir = if ($env:LOCALAPPDATA) {
+  Join-Path $env:LOCALAPPDATA 'MV Whisk Studio'
+} else { Join-Path $root '.mvs-data' }
+try { New-Item -ItemType Directory -Path $script:LanDataDir -Force | Out-Null } catch {}
+$script:LanStateFile = Join-Path $script:LanDataDir 'lan-state.json'
+$script:LanState = @{ enabled = $false; pairHash = ''; codeHash = '';
+  pairExpiresUtc = ''; sessions = (New-Object System.Collections.ArrayList);
+  lastBindError = ''; lastFirewallError = '' }
+$script:LanPairToken = ''
+$script:LanPairCode = ''
+$script:LanBound = $false
+$script:LanIp = ''
+$script:LanBindError = ''
+$script:PairAttempts = @{}
+$script:JobOwners = @{}
+$script:ProxyTasks = New-Object System.Collections.ArrayList
+$script:LastActivityAt = Get-Date
 function Write-ServerLog([string]$msg) {
   try {
     $line = '[{0}] {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $msg
@@ -228,7 +245,7 @@ function Get-EncoderInfo {
 
 function Get-AppVersionInfo {
   $file = Join-Path $root 'version.json'
-  $info = @{ version = '1.0.6'; repository = 'OWNER/mv-whisk-studio'; channel = 'stable' }
+  $info = @{ version = '1.1.0'; repository = 'OWNER/mv-whisk-studio'; channel = 'stable' }
   try {
     if (Test-Path $file -PathType Leaf) {
       $raw = [IO.File]::ReadAllText($file, [Text.Encoding]::UTF8) | ConvertFrom-Json
@@ -283,6 +300,396 @@ function Get-UpdateCheck {
     size = if ($zipAsset) { [long]$zipAsset.size } else { 0 }
     assetName = 'MV-Whisk-Studio-Update.zip'
   }
+}
+
+
+# ===== iPhone cung WiFi (LAN): ghep noi QR/ma 6 so, phien cookie, proxy API =====
+# Mac dinh TAT: server chi nghe localhost. Chi khi lee bat trong giao dien
+# PC moi bind them dia chi LAN; thiet bi LAN chua ghep chi thay trang ghep
+# noi, khong thay app/API key/du an. Phien LAN khong duoc nang cap phan mem,
+# doi cai dat server hay tat server (chan phia server theo IP + phien).
+function Get-Sha256Hex([string]$text) {
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try {
+    $bytes = [Text.Encoding]::UTF8.GetBytes([string]$text)
+    return ([BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-','').ToLower()
+  } finally { $sha.Dispose() }
+}
+function New-RandomHex([int]$byteCount) {
+  $bytes = New-Object byte[] $byteCount
+  $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+  try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+  return ([BitConverter]::ToString($bytes) -replace '-','').ToLower()
+}
+function Save-LanState {
+  try {
+    $tmp = $script:LanStateFile + '.tmp'
+    $script:LanState | ConvertTo-Json -Compress -Depth 6 |
+      Set-Content -Path $tmp -Encoding UTF8
+    Move-Item $tmp $script:LanStateFile -Force
+  } catch { Write-ServerLog "Khong luu duoc trang thai LAN: $($_.Exception.Message)" }
+}
+function Load-LanState {
+  try {
+    if (-not (Test-Path $script:LanStateFile -PathType Leaf)) { return }
+    $raw = [IO.File]::ReadAllText($script:LanStateFile, [Text.Encoding]::UTF8) |
+      ConvertFrom-Json
+    $script:LanState.enabled = [bool]$raw.enabled
+    $script:LanState.pairHash = [string]$raw.pairHash
+    $script:LanState.codeHash = [string]$raw.codeHash
+    $script:LanState.pairExpiresUtc = [string]$raw.pairExpiresUtc
+    $script:LanState.lastBindError = [string]$raw.lastBindError
+    $script:LanState.lastFirewallError = [string]$raw.lastFirewallError
+    $sessions = New-Object System.Collections.ArrayList
+    $now = [DateTime]::UtcNow
+    foreach ($item in @($raw.sessions)) {
+      if (-not $item -or -not $item.hash) { continue }
+      $exp = [DateTime]::MinValue
+      if ([DateTime]::TryParse([string]$item.expiresUtc, [ref]$exp) -and
+          $exp.ToUniversalTime() -gt $now) {
+        [void]$sessions.Add(@{ hash = [string]$item.hash;
+          createdUtc = [string]$item.createdUtc;
+          expiresUtc = [string]$item.expiresUtc; ip = [string]$item.ip })
+      }
+    }
+    $script:LanState.sessions = $sessions
+  } catch { Write-ServerLog "Khong doc duoc trang thai LAN: $($_.Exception.Message)" }
+}
+function New-LanPairing {
+  $script:LanPairToken = New-RandomHex 24
+  $n = [Convert]::ToInt32((New-RandomHex 3), 16) % 1000000
+  $script:LanPairCode = $n.ToString('000000')
+  $script:LanState.pairHash = Get-Sha256Hex $script:LanPairToken
+  $script:LanState.codeHash = Get-Sha256Hex $script:LanPairCode
+  $script:LanState.pairExpiresUtc =
+    [DateTime]::UtcNow.AddMinutes(10).ToString('o')
+  $script:PairAttempts = @{}
+  Save-LanState
+}
+function Clear-LanPairing {
+  $script:LanPairToken = ''; $script:LanPairCode = ''
+  $script:LanState.pairHash = ''; $script:LanState.codeHash = ''
+  $script:LanState.pairExpiresUtc = ''
+}
+function Test-PrivateIPv4([string]$ip) {
+  $parts = @($ip -split '\.')
+  if ($parts.Count -ne 4) { return $false }
+  $nums = @()
+  foreach ($part in $parts) {
+    $v = 0
+    if (-not [int]::TryParse($part, [ref]$v) -or $v -lt 0 -or $v -gt 255) {
+      return $false
+    }
+    $nums += $v
+  }
+  if ($nums[0] -eq 10) { return $true }
+  if ($nums[0] -eq 172 -and $nums[1] -ge 16 -and $nums[1] -le 31) { return $true }
+  if ($nums[0] -eq 192 -and $nums[1] -eq 168) { return $true }
+  return $false
+}
+function Get-LanCandidates {
+  $found = @{}
+  try {
+    if (Get-Command Get-NetIPConfiguration -ErrorAction SilentlyContinue) {
+      foreach ($cfg in @(Get-NetIPConfiguration -ErrorAction SilentlyContinue)) {
+        $alias = [string]$cfg.InterfaceAlias
+        $hasGateway = $null -ne $cfg.IPv4DefaultGateway
+        foreach ($addr in @($cfg.IPv4Address)) {
+          $ip = [string]$addr.IPAddress
+          if (-not (Test-PrivateIPv4 $ip)) { continue }
+          $score = 100
+          if ($hasGateway) { $score += 60 }
+          if ($alias -match '(?i)wi-?fi|wlan|ethernet') { $score += 25 }
+          if ($alias -match '(?i)vmware|hyper-v|virtualbox|vethernet|docker|wsl|loopback|tailscale|vpn') {
+            $score -= 80
+          }
+          if (-not $found.ContainsKey($ip) -or $found[$ip].score -lt $score) {
+            $found[$ip] = @{ ip = $ip; alias = $alias; gateway = [bool]$hasGateway;
+              score = $score }
+          }
+        }
+      }
+    }
+  } catch {}
+  if ($found.Count -eq 0) {
+    try {
+      foreach ($addr in [Net.Dns]::GetHostAddresses([Net.Dns]::GetHostName())) {
+        $ip = $addr.ToString()
+        if ($addr.AddressFamily -eq [Net.Sockets.AddressFamily]::InterNetwork -and
+            (Test-PrivateIPv4 $ip)) {
+          $found[$ip] = @{ ip = $ip; alias = ''; gateway = $false; score = 50 }
+        }
+      }
+    } catch {}
+  }
+  return @($found.Values | Sort-Object @{ Expression = 'score'; Descending = $true })
+}
+function Get-PrimaryLanIp {
+  $c = @(Get-LanCandidates)
+  if ($c.Count -gt 0) { return [string]$c[0].ip }
+  return ''
+}
+function Get-RemoteIp($ctx) {
+  try {
+    if ($ctx.Request.RemoteEndPoint -and $ctx.Request.RemoteEndPoint.Address) {
+      return $ctx.Request.RemoteEndPoint.Address.ToString()
+    }
+  } catch {}
+  return ''
+}
+function Test-LoopbackIp([string]$ip) {
+  return ($ip -eq '127.0.0.1' -or $ip -eq '::1' -or
+    $ip -eq '0:0:0:0:0:0:0:1' -or $ip -like '::ffff:127.*')
+}
+function Get-CookieValue($ctx, [string]$name) {
+  $header = [string]$ctx.Request.Headers['Cookie']
+  foreach ($part in @($header -split ';')) {
+    $kv = @($part.Trim() -split '=', 2)
+    if ($kv.Count -eq 2 -and $kv[0] -eq $name) {
+      return [Uri]::UnescapeDataString($kv[1])
+    }
+  }
+  return ''
+}
+function Get-LanSession($ctx) {
+  if (-not $script:LanState.enabled) { return $null }
+  $raw = Get-CookieValue $ctx 'mvs_lan'
+  if (-not $raw -or $raw.Length -lt 32) { return $null }
+  $hash = Get-Sha256Hex $raw
+  $now = [DateTime]::UtcNow
+  foreach ($session in @($script:LanState.sessions)) {
+    if ([string]$session.hash -ne $hash) { continue }
+    $exp = [DateTime]::MinValue
+    if (-not [DateTime]::TryParse([string]$session.expiresUtc, [ref]$exp) -or
+        $exp.ToUniversalTime() -le $now) { return $null }
+    $session.ip = Get-RemoteIp $ctx
+    return $session
+  }
+  return $null
+}
+function Test-OriginAllowed($ctx, [int]$serverPort) {
+  $origin = [string]$ctx.Request.Headers['Origin']
+  if (-not $origin) { return $true }
+  try {
+    $uri = [Uri]$origin
+    if ($uri.Scheme -ne 'http' -or $uri.Port -ne $serverPort) { return $false }
+    $hostHeader = [string]$ctx.Request.Headers['Host']
+    return ($uri.Authority -eq $hostHeader)
+  } catch { return $false }
+}
+function Get-LanPairUrl([int]$serverPort) {
+  if (-not $script:LanIp -or -not $script:LanPairToken) { return '' }
+  return "http://$($script:LanIp):$serverPort/pair#t=$($script:LanPairToken)"
+}
+function Get-LanStatusObject([int]$serverPort, [bool]$full) {
+  $candidates = @(Get-LanCandidates | ForEach-Object {
+    @{ ip = [string]$_.ip; alias = [string]$_.alias;
+       gateway = [bool]$_.gateway } })
+  $obj = @{ ok = $true; enabled = [bool]$script:LanState.enabled;
+    bound = [bool]$script:LanBound; ip = [string]$script:LanIp;
+    port = $serverPort; candidates = $candidates;
+    devices = @($script:LanState.sessions).Count;
+    bindError = [string]$script:LanBindError;
+    firewallError = [string]$script:LanState.lastFirewallError;
+    projectNote = 'Du an tren iPhone luu rieng theo dia chi LAN, chua tu dong bo voi PC. Dung xuat/nhap JSON de chuyen du an.' }
+  if ($full) {
+    $obj.pairUrl = Get-LanPairUrl $serverPort
+    $obj.pairCode = [string]$script:LanPairCode
+    $obj.pairExpiresUtc = [string]$script:LanState.pairExpiresUtc
+    $obj.lanUrl = if ($script:LanIp) { "http://$($script:LanIp):$serverPort/" } else { '' }
+    $obj.firewallCommand = "netsh advfirewall firewall add rule name=`"MV Whisk Studio LAN`" dir=in action=allow protocol=TCP localport=$serverPort profile=private"
+    $obj.urlAclCommand = "netsh http add urlacl url=http://+:$serverPort/ user=`"$env:USERDOMAIN\$env:USERNAME`""
+  }
+  return $obj
+}
+function Restart-ServerProcess([int]$serverPort) {
+  $serverScript = Join-Path $root 'server.ps1'
+  $argList = @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden',
+    '-File', $serverScript, '-PreferredPort', [string]$serverPort,
+    '-NoBrowser','-LanRestart')
+  Start-Process -FilePath 'powershell.exe' -ArgumentList (Join-Args $argList) `
+    -WorkingDirectory $root -WindowStyle Hidden | Out-Null
+}
+function Try-AddLanFirewallRule([int]$serverPort) {
+  try {
+    if (-not (Get-Command New-NetFirewallRule -ErrorAction SilentlyContinue)) {
+      throw 'Windows Firewall cmdlet khong san sang'
+    }
+    $existing = Get-NetFirewallRule -DisplayName 'MV Whisk Studio LAN' `
+      -ErrorAction SilentlyContinue
+    if (-not $existing) {
+      New-NetFirewallRule -DisplayName 'MV Whisk Studio LAN' -Direction Inbound `
+        -Protocol TCP -LocalPort $serverPort -Profile Private -Action Allow `
+        -ErrorAction Stop | Out-Null
+    }
+    $script:LanState.lastFirewallError = ''
+  } catch {
+    $script:LanState.lastFirewallError = [string]$_.Exception.Message
+  }
+  Save-LanState
+}
+function Start-LanGrant([int]$serverPort) {
+  $user = "$env:USERDOMAIN\$env:USERNAME"
+  $grantFile = Join-Path $script:LanDataDir 'grant-lan.ps1'
+  $content = @"
+netsh advfirewall firewall add rule name="MV Whisk Studio LAN" dir=in action=allow protocol=TCP localport=$serverPort profile=private
+netsh http add urlacl url=http://+:$serverPort/ user="$user"
+"@
+  [IO.File]::WriteAllText($grantFile, $content, [Text.Encoding]::UTF8)
+  Start-Process -FilePath 'powershell.exe' -Verb RunAs -WindowStyle Hidden `
+    -ArgumentList (Join-Args @('-NoProfile','-ExecutionPolicy','Bypass',
+      '-File', $grantFile)) | Out-Null
+}
+function Send-PairPage($ctx, [int]$status) {
+  $html = @'
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MV Whisk">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<title>Ghép nối MV Whisk Studio</title>
+<style>body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#0f0f12;color:#f4f4f5;
+padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
+.card{max-width:430px;margin:8vh auto;background:#1b1b21;border:1px solid #333;border-radius:20px;padding:24px}
+h1{font-size:24px;margin:0 0 10px}p{line-height:1.55;color:#c9c9d1}label{display:block;margin:18px 0 8px;font-weight:600}
+input{width:100%;box-sizing:border-box;font-size:22px;letter-spacing:6px;text-align:center;padding:14px;
+border-radius:12px;border:1px solid #444;background:#111;color:#fff}button{width:100%;min-height:52px;margin-top:14px;
+border:0;border-radius:12px;background:#f97316;color:#fff;font-size:17px;font-weight:700}
+#msg{min-height:24px;color:#fca5a5}.note{font-size:14px}</style></head>
+<body><main class="card"><h1>📱 Ghép nối iPhone</h1>
+<p>Quét mã QR trên PC sẽ tự ghép nối. Nếu nhập tay, gõ mã 6 số đang hiện trong mục
+<b>iPhone cùng WiFi</b> trên PC. Mã chỉ dùng một lần và hết hạn sau 10 phút.</p>
+<label for="code">Mã ghép nối 6 số</label>
+<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+<button id="go" type="button">Ghép nối</button><p id="msg" role="alert"></p>
+<p class="note">PC phải đang mở MV Whisk Studio và API local. Dự án trên iPhone lưu riêng,
+chưa tự đồng bộ với PC.</p></main>
+<script>
+var msg=document.getElementById('msg');
+function pair(payload){
+  msg.textContent='Đang ghép nối…';
+  fetch('/api/lan/pair',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload)}).then(function(r){return r.json().then(function(d){
+      if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d})})
+  .then(function(){history.replaceState(null,'','/');location.replace('/')})
+  .catch(function(e){msg.textContent=e.message||String(e)});
+}
+document.getElementById('go').addEventListener('click',function(){
+  var code=document.getElementById('code').value.replace(/\D/g,'');
+  if(code.length!==6){msg.textContent='Hãy nhập đủ mã 6 số trên PC.';return}
+  pair({code:code});
+});
+var m=location.hash.match(/[#&]t=([A-Za-z0-9_-]+)/);
+if(m){history.replaceState(null,'','/pair');pair({token:m[1]})}
+</script></body></html>
+'@
+  Send-Bytes $ctx $status 'text/html; charset=utf-8' `
+    ([Text.Encoding]::UTF8.GetBytes($html))
+}
+function Test-ApiProxyPath([string]$path) {
+  if ($path -notmatch '^/api-proxy/v1(/[A-Za-z0-9._~!$&''()*+,;=:@%/-]*)?$') {
+    return $false
+  }
+  $lower = $path.ToLower()
+  if ($lower.Contains('..') -or $lower.Contains('%2e') -or
+      $lower.Contains('%2f') -or $lower.Contains('%5c') -or
+      $lower.Contains('\')) { return $false }
+  return $true
+}
+$script:ApiProxyCode = @'
+function Invoke-ApiProxy($ctx, [string]$target) {
+  try {
+    $req = [Net.HttpWebRequest]::Create($target)
+    $req.Method = $ctx.Request.HttpMethod
+    $req.AllowAutoRedirect = $false
+    $req.Timeout = 900000
+    $req.ReadWriteTimeout = 900000
+    $req.KeepAlive = $false
+    $auth = $ctx.Request.Headers['Authorization']
+    if ($auth) { $req.Headers['Authorization'] = $auth }
+    $accept = $ctx.Request.Headers['Accept']
+    if ($accept) { $req.Accept = $accept }
+    $ua = $ctx.Request.Headers['User-Agent']
+    if ($ua) { $req.UserAgent = $ua }
+    if ($ctx.Request.ContentType) { $req.ContentType = $ctx.Request.ContentType }
+    if ($ctx.Request.HasEntityBody) {
+      if ($ctx.Request.ContentLength64 -ge 0) {
+        $req.ContentLength = $ctx.Request.ContentLength64
+      } else { $req.SendChunked = $true }
+      $out = $req.GetRequestStream()
+      try { $ctx.Request.InputStream.CopyTo($out, 65536) }
+      finally { $out.Dispose() }
+    }
+    $resp = $null
+    try { $resp = $req.GetResponse() }
+    catch [Net.WebException] {
+      if ($_.Exception.Response) { $resp = $_.Exception.Response }
+      else { throw }
+    }
+    try {
+      $ctx.Response.StatusCode = [int]$resp.StatusCode
+      if ($resp.ContentType) { $ctx.Response.ContentType = $resp.ContentType }
+      $ctx.Response.Headers.Add('Cache-Control','no-cache')
+      $location = $resp.Headers['Location']
+      if ($location) {
+        if ($location -match '^https?://(127\.0\.0\.1|localhost):18610(/v1/.*)$') {
+          $location = '/api-proxy' + $Matches[2]
+        }
+        $ctx.Response.Headers.Add('Location', $location)
+      }
+      $disposition = $resp.Headers['Content-Disposition']
+      if ($disposition) {
+        $ctx.Response.Headers.Add('Content-Disposition', $disposition)
+      }
+      $stream = $resp.GetResponseStream()
+      if ($stream) {
+        $buf = New-Object byte[] 65536
+        while (($n = $stream.Read($buf, 0, $buf.Length)) -gt 0) {
+          $ctx.Response.OutputStream.Write($buf, 0, $n)
+          $ctx.Response.OutputStream.Flush()
+        }
+        $stream.Dispose()
+      }
+    } finally { $resp.Close() }
+  } catch {
+    try {
+      $msg = 'Khong goi duoc API local tren PC (127.0.0.1:18610). ' +
+        'Hay kiem tra PC dang mo API va dung cong 18610, roi thu lai.'
+      $json = @{ ok = $false; error = $msg } | ConvertTo-Json -Compress
+      $bytes = [Text.Encoding]::UTF8.GetBytes($json)
+      $ctx.Response.StatusCode = 502
+      $ctx.Response.ContentType = 'application/json; charset=utf-8'
+      $ctx.Response.ContentLength64 = $bytes.Length
+      $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+    } catch {}
+  } finally {
+    try { $ctx.Response.OutputStream.Close() } catch {}
+  }
+}
+'@
+Invoke-Expression $script:ApiProxyCode
+function Start-ApiProxyAsync($ctx, [string]$target) {
+  # Proxy chay runspace rieng de tao anh/chat stream dai khong chan
+  # heartbeat, trang thai xuat native va cac tab khac.
+  for ($i = $script:ProxyTasks.Count - 1; $i -ge 0; $i--) {
+    if ($script:ProxyTasks[$i].Handle.IsCompleted) {
+      try { $script:ProxyTasks[$i].PowerShell.EndInvoke($script:ProxyTasks[$i].Handle) } catch {}
+      try { $script:ProxyTasks[$i].PowerShell.Dispose() } catch {}
+      $script:ProxyTasks.RemoveAt($i)
+    }
+  }
+  $ps = [powershell]::Create()
+  [void]$ps.AddScript($script:ApiProxyCode + "`nInvoke-ApiProxy `$args[0] `$args[1]")
+  [void]$ps.AddArgument($ctx)
+  [void]$ps.AddArgument($target)
+  $handle = $ps.BeginInvoke()
+  [void]$script:ProxyTasks.Add(@{ PowerShell = $ps; Handle = $handle })
+}
+Load-LanState
+if ($script:LanState.enabled -and -not $script:LanPairToken) {
+  # Token ghep noi chi giu trong RAM; khoi dong lai thi cap QR/ma moi,
+  # phien iPhone da ghep (hash trong file trang thai) van dung duoc.
+  New-LanPairing
 }
 
 function Stop-JobProcess($job) {
@@ -381,14 +788,16 @@ function Test-HeartbeatShutdown {
     foreach ($seen in @($script:HeartbeatClients.Values)) {
       if (($now - $seen).TotalSeconds -le 15) { $alive = $true; break }
     }
-    return (-not $alive)
+    if ($alive) { return $false }
+    # Request dai (proxy tao anh) vua xong thi cho heartbeat noi lai.
+    return (((Get-Date) - $script:LastActivityAt).TotalSeconds -gt 15)
   }
   # Chua tab nao ket noi: an han 2 phut cho trinh duyet mo/cap nhat reload.
   return (($now - $script:ServerStartedAt).TotalSeconds -gt 120)
 }
 # Bam shortcut nhieu lan khong sinh them server an: neu cong uu tien da co
 # MV Whisk Studio phuc vu thi chi mo lai trinh duyet toi ban dang chay.
-if (-not $NoBrowser) {
+if (-not $NoBrowser -and -not $LanRestart) {
   try {
     $existing = Invoke-RestMethod -Uri "http://localhost:$PreferredPort/api/update/version" -TimeoutSec 2 -Method Get
     if ($existing -and $existing.ok -and $existing.version) {
@@ -400,20 +809,54 @@ if (-not $NoBrowser) {
 }
 $port = 8765
 $listener = $null
-foreach ($tryPort in @($PreferredPort, 8765, 8766, 8767) | Select-Object -Unique) {
-  try {
-    $listener = New-Object System.Net.HttpListener
-    $listener.Prefixes.Add("http://localhost:$tryPort/")
-    $listener.Prefixes.Add("http://127.0.0.1:$tryPort/")
-    $listener.Start()
-    $port = $tryPort
-    break
-  } catch {
-    Write-Host "Cong $tryPort dang ban, thu cong khac..."
-    $listener = $null
+$script:LanIp = Get-PrimaryLanIp
+$bindDeadline = if ($LanRestart) { (Get-Date).AddSeconds(25) } else { Get-Date }
+do {
+  foreach ($tryPort in @($PreferredPort, 8765, 8766, 8767) | Select-Object -Unique) {
+    if ($LanRestart -and $tryPort -ne $PreferredPort) { continue }
+    $wantLan = [bool]($script:LanState.enabled -and $script:LanIp)
+    if ($wantLan) {
+      try {
+        $candidate = New-Object System.Net.HttpListener
+        $candidate.Prefixes.Add("http://localhost:$tryPort/")
+        $candidate.Prefixes.Add("http://127.0.0.1:$tryPort/")
+        $candidate.Prefixes.Add("http://$($script:LanIp):$tryPort/")
+        $candidate.Start()
+        $listener = $candidate; $port = $tryPort; $script:LanBound = $true
+        $script:LanBindError = ''
+        break
+      } catch {
+        $script:LanBindError = [string]$_.Exception.Message
+        Write-ServerLog "Chua bind duoc LAN $($script:LanIp):$tryPort - $($script:LanBindError)"
+        try { $candidate.Close() } catch {}
+      }
+    }
+    try {
+      $candidate = New-Object System.Net.HttpListener
+      $candidate.Prefixes.Add("http://localhost:$tryPort/")
+      $candidate.Prefixes.Add("http://127.0.0.1:$tryPort/")
+      $candidate.Start()
+      $listener = $candidate; $port = $tryPort; $script:LanBound = $false
+      break
+    } catch {
+      try { $candidate.Close() } catch {}
+      $listener = $null
+    }
+  }
+  if (-not $listener -and $LanRestart -and (Get-Date) -lt $bindDeadline) {
+    Start-Sleep -Milliseconds 400
+  }
+} while (-not $listener -and $LanRestart -and (Get-Date) -lt $bindDeadline)
+if (-not $listener) { throw 'Khong mo duoc cong localhost 8765-8767' }
+if ($script:LanState.enabled) {
+  $script:LanState.lastBindError = [string]$script:LanBindError
+  Save-LanState
+  if ($script:LanBound) {
+    Write-ServerLog "iPhone cung WiFi dang bat tai http://$($script:LanIp):$port/ (can ghep noi QR/ma)."
+  } else {
+    Write-ServerLog 'iPhone cung WiFi da bat nhung chua bind duoc LAN; xem huong dan cap quyen Windows trong giao dien.'
   }
 }
-if (-not $listener) { throw 'Khong mo duoc cong localhost 8765-8767' }
 $prefix = "http://localhost:$port/"
 Write-Host "MV Whisk Studio dang chay tai $prefix"
 if (Test-Path $ffmpegExe -PathType Leaf) {
@@ -428,13 +871,22 @@ $mime = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript; charset=u
   '.wasm'='application/wasm'; '.css'='text/css'; '.json'='application/json';
   '.png'='image/png'; '.jpg'='image/jpeg'; '.jpeg'='image/jpeg'; '.webp'='image/webp';
   '.svg'='image/svg+xml'; '.ico'='image/x-icon'; '.txt'='text/plain; charset=utf-8';
-  '.mp4'='video/mp4'; '.mp3'='audio/mpeg'; '.wav'='audio/wav' }
+  '.mp4'='video/mp4'; '.mp3'='audio/mpeg'; '.wav'='audio/wav';
+  '.webmanifest'='application/manifest+json; charset=utf-8' }
 
 while ($listener.IsListening) {
   $async = $listener.BeginGetContext($null, $null)
   while (-not $async.AsyncWaitHandle.WaitOne(500)) {
     if (Test-HeartbeatShutdown) {
       Write-ServerLog 'Khong con tab tool nao (heartbeat het han); dung job va tat server.'
+      if ($script:LanState.enabled) {
+        # Tat sach thi lan mo sau lai chi localhost; muon dung iPhone thi
+        # bat lai va ghep noi QR/ma moi. Nang cap phan mem khong qua nhanh nay.
+        $script:LanState.enabled = $false
+        $script:LanState.sessions.Clear()
+        Clear-LanPairing
+        Save-LanState
+      }
       Stop-AllNativeJobs
       try { $listener.Stop() } catch {}
       return
@@ -442,14 +894,219 @@ while ($listener.IsListening) {
   }
   try { $ctx = $listener.EndGetContext($async) }
   catch { if (-not $listener.IsListening) { break } else { throw } }
+  $asyncResponse = $false
   try {
     $method = $ctx.Request.HttpMethod
     $path = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath)
+    $script:LastActivityAt = Get-Date
+    $remoteIp = Get-RemoteIp $ctx
+    $isLoopback = Test-LoopbackIp $remoteIp
+    $lanSession = if ($isLoopback) { $null } else { Get-LanSession $ctx }
+
+    # Trang/endpoint ghep noi: noi duy nhat thiet bi LAN chua ghep duoc vao.
+    if ($path -eq '/pair' -and $method -eq 'GET') {
+      if ($lanSession) {
+        $ctx.Response.StatusCode = 302
+        $ctx.Response.Headers.Add('Location','/')
+        $ctx.Response.ContentLength64 = 0
+      } elseif (-not $script:LanState.enabled -or -not $script:LanBound) {
+        Send-PairPage $ctx 403
+      } else { Send-PairPage $ctx 200 }
+      continue
+    }
+    if ($path -eq '/api/lan/pair' -and $method -eq 'POST') {
+      if ($isLoopback) { Send-Error $ctx 400 'Hay ghep noi tren iPhone cung WiFi.'; continue }
+      if (-not $script:LanState.enabled -or -not $script:LanBound) {
+        Send-Error $ctx 403 'iPhone cung WiFi dang tat tren PC.'; continue
+      }
+      if (-not (Test-OriginAllowed $ctx $port)) {
+        Send-Error $ctx 403 'origin khong hop le'; continue
+      }
+      $now = Get-Date
+      $attempts = @()
+      if ($script:PairAttempts.ContainsKey($remoteIp)) {
+        $attempts = @($script:PairAttempts[$remoteIp] |
+          Where-Object { ($now - $_).TotalMinutes -lt 10 })
+      }
+      if ($attempts.Count -ge 5) {
+        Send-Error $ctx 429 'Thu sai qua nhieu lan. Cho 10 phut hoac tao ma moi tren PC.'
+        continue
+      }
+      $body = Read-BodyBytes $ctx 4096
+      $payload = $null
+      try { $payload = [Text.Encoding]::UTF8.GetString($body) | ConvertFrom-Json } catch {}
+      $givenToken = if ($payload) { [string]$payload.token } else { '' }
+      $givenCode = if ($payload) { ([string]$payload.code) -replace '\D','' } else { '' }
+      $exp = [DateTime]::MinValue
+      $notExpired = [DateTime]::TryParse(
+        [string]$script:LanState.pairExpiresUtc, [ref]$exp) -and
+        $exp.ToUniversalTime() -gt [DateTime]::UtcNow
+      $okPair = $false
+      if ($notExpired -and $givenToken -and $script:LanState.pairHash -and
+          (Get-Sha256Hex $givenToken) -eq [string]$script:LanState.pairHash) {
+        $okPair = $true
+      }
+      if ($notExpired -and $givenCode.Length -eq 6 -and $script:LanState.codeHash -and
+          (Get-Sha256Hex $givenCode) -eq [string]$script:LanState.codeHash) {
+        $okPair = $true
+      }
+      if (-not $okPair) {
+        $attempts += $now
+        $script:PairAttempts[$remoteIp] = $attempts
+        Send-Error $ctx 401 'Ma ghep noi sai hoac da het han. Tao ma moi tren PC roi thu lai.'
+        continue
+      }
+      $sessionToken = New-RandomHex 32
+      [void]$script:LanState.sessions.Add(@{
+        hash = Get-Sha256Hex $sessionToken
+        createdUtc = [DateTime]::UtcNow.ToString('o')
+        expiresUtc = [DateTime]::UtcNow.AddDays(30).ToString('o')
+        ip = $remoteIp })
+      Clear-LanPairing
+      Save-LanState
+      $ctx.Response.Headers.Add('Set-Cookie',
+        "mvs_lan=$sessionToken; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000")
+      Write-ServerLog "Da ghep noi mot thiet bi LAN ($remoteIp)."
+      Send-Json $ctx 200 @{ ok = $true; redirect = '/' }
+      continue
+    }
+
+    # Cong bao mat LAN: chua ghep thi khong vao app/API/native/update.
+    if (-not $isLoopback) {
+      $publicAsset = ($path -eq '/manifest.webmanifest' -or
+        $path -eq '/icons/apple-touch-icon.png' -or
+        $path -eq '/icons/icon-192.png' -or $path -eq '/icons/icon-512.png')
+      if (-not $script:LanState.enabled -or -not $script:LanBound) {
+        if ($publicAsset) { Send-Error $ctx 403 'iPhone cung WiFi dang tat.' }
+        else { Send-PairPage $ctx 403 }
+        continue
+      }
+      if (-not $lanSession -and -not $publicAsset) {
+        if ($method -eq 'GET' -and ($path -eq '/' -or $path -eq '/index.html')) {
+          Send-PairPage $ctx 401
+        } else {
+          Send-Error $ctx 401 'Chua ghep noi. Hay quet QR hoac nhap ma 6 so tren PC.'
+        }
+        continue
+      }
+      if ($lanSession -and ($path.StartsWith('/api/update/') -or
+          ($path.StartsWith('/api/lan/') -and $path -ne '/api/lan/status'))) {
+        Send-Error $ctx 403 'Phien iPhone khong duoc nang cap phan mem hay doi cai dat server. Hay lam tren PC.'
+        continue
+      }
+    }
+
+    # Dieu khien LAN chi tu PC loopback + token native.
+    if ($path.StartsWith('/api/lan/')) {
+      if (-not (Test-OriginAllowed $ctx $port)) {
+        Send-Error $ctx 403 'origin khong hop le'; continue
+      }
+      if ($path -eq '/api/lan/status' -and $method -eq 'GET') {
+        if ($isLoopback) {
+          if ($ctx.Request.Headers['X-MVS-Token'] -ne $token) {
+            Send-Error $ctx 403 'token khong hop le'; continue
+          }
+          Send-Json $ctx 200 (Get-LanStatusObject $port $true)
+        } else {
+          Send-Json $ctx 200 (Get-LanStatusObject $port $false)
+        }
+        continue
+      }
+      if (-not $isLoopback -or $ctx.Request.Headers['X-MVS-Token'] -ne $token) {
+        Send-Error $ctx 403 'Chi dieu khien iPhone cung WiFi tren PC.'; continue
+      }
+      if ($path -eq '/api/lan/enable' -and $method -eq 'POST') {
+        $script:LanIp = Get-PrimaryLanIp
+        if (-not $script:LanIp) {
+          Send-Error $ctx 409 'Khong tim thay dia chi IPv4 mang nha (192.168/10/172.16-31). Kiem tra PC da noi WiFi/Ethernet chua.'
+          continue
+        }
+        $wasBound = [bool]$script:LanBound
+        $script:LanState.enabled = $true
+        New-LanPairing
+        Try-AddLanFirewallRule $port
+        Save-LanState
+        if ($wasBound) {
+          Send-Json $ctx 200 (Get-LanStatusObject $port $true)
+        } else {
+          Restart-ServerProcess $port
+          Send-Json $ctx 200 @{ ok = $true; restarting = $true;
+            ip = [string]$script:LanIp; port = $port }
+          $script:ShutdownAfterResponse = $true
+        }
+        continue
+      }
+      if ($path -eq '/api/lan/disable' -and $method -eq 'POST') {
+        $wasBound = [bool]$script:LanBound
+        $script:LanState.enabled = $false
+        $script:LanState.sessions.Clear()
+        Clear-LanPairing
+        Save-LanState
+        if ($wasBound) {
+          Restart-ServerProcess $port
+          Send-Json $ctx 200 @{ ok = $true; restarting = $true }
+          $script:ShutdownAfterResponse = $true
+        } else {
+          Send-Json $ctx 200 (Get-LanStatusObject $port $true)
+        }
+        continue
+      }
+      if ($path -eq '/api/lan/rotate' -and $method -eq 'POST') {
+        if (-not $script:LanState.enabled) {
+          Send-Error $ctx 409 'iPhone cung WiFi dang tat.'; continue
+        }
+        New-LanPairing
+        Send-Json $ctx 200 (Get-LanStatusObject $port $true)
+        continue
+      }
+      if ($path -eq '/api/lan/revoke' -and $method -eq 'POST') {
+        $script:LanState.sessions.Clear()
+        if ($script:LanState.enabled) { New-LanPairing } else { Save-LanState }
+        Send-Json $ctx 200 (Get-LanStatusObject $port $true)
+        continue
+      }
+      if ($path -eq '/api/lan/grant' -and $method -eq 'POST') {
+        try {
+          Start-LanGrant $port
+          Send-Json $ctx 200 @{ ok = $true;
+            message = 'Da mo hop thoai cap quyen Windows (UAC). Bam Yes, doi vai giay roi bam Bat lai iPhone cung WiFi.' }
+        } catch {
+          Send-Error $ctx 500 ('Khong mo duoc hop thoai cap quyen: ' + $_.Exception.Message)
+        }
+        continue
+      }
+      Send-Error $ctx 404 'endpoint LAN khong hop le'; continue
+    }
+
+    # Proxy API local cho iPhone: chi dung dich co dinh 127.0.0.1:18610/v1,
+    # khong nhan host/port tu client (chong SSRF), khong luu/log API key.
+    if ($path.StartsWith('/api-proxy/')) {
+      if (-not (Test-OriginAllowed $ctx $port)) {
+        Send-Error $ctx 403 'origin khong hop le'; continue
+      }
+      if (-not (Test-ApiProxyPath $path)) {
+        Send-Error $ctx 400 'Duong dan API proxy khong hop le. Chi cho phep /api-proxy/v1/...'
+        continue
+      }
+      $auth = [string]$ctx.Request.Headers['Authorization']
+      if ($auth -notmatch '^Bearer\s+\S+') {
+        Send-Error $ctx 401 'Thieu API key. Nhap API key trong Login API tren iPhone.'
+        continue
+      }
+      $suffix = $path.Substring('/api-proxy'.Length)
+      $query = ''
+      $rawUrl = [string]$ctx.Request.RawUrl
+      $qIndex = $rawUrl.IndexOf('?')
+      if ($qIndex -ge 0) { $query = $rawUrl.Substring($qIndex) }
+      $target = 'http://127.0.0.1:18610' + $suffix + $query
+      Start-ApiProxyAsync $ctx $target
+      $asyncResponse = $true
+      continue
+    }
 
 
     if ($path -eq '/api/heartbeat' -and $method -eq 'POST') {
-      $origin = $ctx.Request.Headers['Origin']
-      if ($origin -and $origin -ne "http://localhost:$port" -and $origin -ne "http://127.0.0.1:$port") {
+      if (-not (Test-OriginAllowed $ctx $port)) {
         Send-Error $ctx 403 'origin khong hop le'; continue
       }
       if ($ctx.Request.Headers['X-MVS-Token'] -ne $token) {
@@ -473,8 +1130,7 @@ while ($listener.IsListening) {
     }
 
     if ($path.StartsWith('/api/update/')) {
-      $origin = $ctx.Request.Headers['Origin']
-      if ($origin -and $origin -ne "http://localhost:$port" -and $origin -ne "http://127.0.0.1:$port") {
+      if (-not (Test-OriginAllowed $ctx $port)) {
         Send-Error $ctx 403 'origin khong hop le'; continue
       }
       if ($path -eq '/api/update/version' -and $method -eq 'GET') {
@@ -524,8 +1180,7 @@ while ($listener.IsListening) {
     }
 
     if ($path.StartsWith('/api/native/')) {
-      $origin = $ctx.Request.Headers['Origin']
-      if ($origin -and $origin -ne "http://localhost:$port" -and $origin -ne "http://127.0.0.1:$port") {
+      if (-not (Test-OriginAllowed $ctx $port)) {
         Send-Error $ctx 403 'origin khong hop le'; continue
       }
       if ($ctx.Request.Headers['X-MVS-Token'] -ne $token) {
@@ -540,6 +1195,8 @@ while ($listener.IsListening) {
         New-Item -ItemType Directory -Path $dir | Out-Null
         $script:Jobs[$jobId] = @{ Dir = $dir; Proc = $null; State = 'idle';
           ExitCode = $null; Error = ''; Step = 0; LogFile = ''; OutputName = '' }
+        $script:JobOwners[$jobId] = if ($isLoopback) { 'loopback' }
+          else { [string]$lanSession.hash }
         Send-Json $ctx 200 @{ ok = $true; jobId = $jobId }; continue
       }
       $m = [regex]::Match($path, '^/api/native/jobs/([a-f0-9]{16})(/.*)?$')
@@ -556,6 +1213,13 @@ while ($listener.IsListening) {
           $script:Jobs[$jobId] = $job
         } else { Send-Error $ctx 404 'khong thay job'; continue }
       }
+      if (-not $isLoopback) {
+        $owner = [string]$script:JobOwners[$jobId]
+        if (-not $owner -or $owner -ne [string]$lanSession.hash) {
+          Send-Error $ctx 403 'Job xuat nay khong thuoc phien iPhone hien tai.'
+          continue
+        }
+      }
       if ($rest -eq '/status' -and $method -eq 'GET') {
         Send-Json $ctx 200 (Get-JobStatus $job); continue
       }
@@ -567,6 +1231,7 @@ while ($listener.IsListening) {
       if (($rest -eq '' -or $null -eq $rest) -and $method -eq 'DELETE') {
         Stop-JobProcess $job
         $script:Jobs.Remove($jobId)
+        $script:JobOwners.Remove($jobId)
         $full = [IO.Path]::GetFullPath($job.Dir)
         if ($full.StartsWith([IO.Path]::GetFullPath($jobsRoot))) {
           Remove-Item $full -Recurse -Force -ErrorAction SilentlyContinue
@@ -681,6 +1346,8 @@ while ($listener.IsListening) {
         $full -eq [IO.Path]::GetFullPath((Join-Path $root 'updater.ps1')) -or
         $full -eq [IO.Path]::GetFullPath((Join-Path $root 'update.log')) -or
         $full -eq [IO.Path]::GetFullPath((Join-Path $root 'server.log')) -or
+        $full -eq [IO.Path]::GetFullPath((Join-Path $root 'server.ps1')) -or
+        $full.StartsWith([IO.Path]::GetFullPath((Join-Path $root '.mvs-data'))) -or
         $full.StartsWith([IO.Path]::GetFullPath((Join-Path $root 'ffmpeg-native')))) {
       Send-Error $ctx 404 'Not found'; continue
     }
@@ -690,7 +1357,8 @@ while ($listener.IsListening) {
         $html = [IO.File]::ReadAllText($full, [Text.Encoding]::UTF8)
         $vinfo = Get-AppVersionInfo
         $safeVersion = ([string]$vinfo.version) -replace '[^0-9.]',''
-        $boot = "window.__MVS_NATIVE__={token:'$token',version:'$safeVersion'};"
+        $lanFlag = if ($isLoopback) { 'false' } else { 'true' }
+        $boot = "window.__MVS_NATIVE__={token:'$token',version:'$safeVersion',lanClient:$lanFlag};"
         if ($html.Contains('/*__MVS_NATIVE_BOOT__*/')) {
           $html = $html.Replace('/*__MVS_NATIVE_BOOT__*/', $boot)
         }
@@ -706,7 +1374,10 @@ while ($listener.IsListening) {
   } catch {
     try { Send-Error $ctx 500 ([string]$_.Exception.Message) } catch {}
   } finally {
-    try { $ctx.Response.OutputStream.Close() } catch {}
+    $script:LastActivityAt = Get-Date
+    if (-not $asyncResponse) {
+      try { $ctx.Response.OutputStream.Close() } catch {}
+    }
   }
   if ($script:ShutdownAfterResponse) {
     Write-ServerLog 'Dang tat server de nang cap MV Whisk Studio...'
