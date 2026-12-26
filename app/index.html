@@ -9724,9 +9724,59 @@ function filmPromptTemplate(ch,kind){
     +", no necklace unless the personality explicitly specifies a signature high choker with a tiny 2-3 cm coin-size pendant at the hollow of the throat (never hanging to the chest, never large); no waist pendants, gourds or coins in clusters."
     +perTxt+" Plain warm grey studio background, soft cinematic light, live-action photorealistic, real actor, natural skin and fabric texture. No text, no logo, no modern objects, no 3D render, no anime, no necklace unless scripted as a tiny choker pendant.";
 }
-function ensureFilmPrompts(ch){
-  /* v1.4.2 (lee): KHÔNG tự điền sẵn prompt nhân vật. Prompt chỉ đến từ ô
-     prompt tổng + nút Gán, hoặc lee tự nhập. Dữ liệu prompt cũ đã có thì giữ. */
+/* v1.6.3 lee: nhân vật chỉ có prompt Full (vd Hồng Nương) thì tool chặn
+   tạo Avatar. Từ nay prompt thiếu tự suy từ prompt còn lại + cá tính +
+   khuôn mặt riêng + khóa phong cách; ngược lại thiếu Full suy từ Avatar.
+   Không còn lỗi "Chưa có prompt Avatar" làm kẹt Tạo all. */
+function deriveFilmPromptPair(ch,styleLock,force){
+  if(!ch)return ch;
+  var name=String(ch.name||"Nhân vật").trim()||"Nhân vật";
+  var female=(ch.gender==="female")||(typeof detectGender==="function"&&detectGender(name)==="female");
+  var who=female?"woman":"man",age=ch.ageYoung||25;
+  var per=String(ch.personality||"").trim();
+  var avatar=String(ch.avatarPrompt||"").trim(),full=String(ch.fullPrompt||"").trim();
+  var hasSource=!!(avatar||full||per);
+  if(!hasSource&&!force)return ch;
+  var wearer=(name==="Cố Hành Chu"||name==="Diệp Thanh Yến");
+  var neck=wearer
+    ?"Necklace: high antique choker snug at the base of the neck, TINY 2-3 cm coin-size pendant in the hollow of the throat, never hanging to the chest, never large, exactly one tiny pendant."
+    :"Necklace: NO necklace, NO pendant, bare neckline (only Cố Hành Chu and Diệp Thanh Yến wear a tiny choker in this series); no extra waist pendants, gourds or coins in clusters.";
+  var hay=name+" "+per+" "+avatar+" "+full;
+  var mark=(/Bùi Tịch/i.test(name)||/chấm đỏ|mắt thứ ba|third[- ]eye|forehead mark|vermilion/i.test(hay))
+    ?" Forehead mark: clearly visible small vermilion-red flame-shaped mark at the exact center of the forehead like a third eye, forehead never bare."
+    :"";
+  var distinct=" Distinct face for "+name+" ONLY (không giống bất kỳ nhân vật nào khác, kể cả na ná): "+filmDistinctFaceOf(ch)+".";
+  var style=String(styleLock||"").trim();
+  var styleTxt=style?(" Style lock: "+style):"";
+  var perTxt=per?(" Personality/style: "+per+"."):"";
+  if(!avatar){
+    ch.avatarPrompt="Close-up photographic portrait of "+name+", "+age+"-year-old East Asian "+who
+      +", face and upper chest only, single person, looking slightly off camera. "
+      +(full?("Same face, hairstyle and costume identity as this Full description (ignore its three-view/full-body framing, keep only identity, hair and outfit): "+full+" ")
+            :"Ancient Chinese gufeng cinematic costume with a moderate open V collar. ")
+      +neck+mark+distinct+perTxt
+      +" Natural skin texture with visible pores, cinematic soft light, shallow depth of field, plain warm grey studio background, live-action photorealistic real actor. No text, no logo, no modern objects, no 3D render, no anime, no plastic skin."
+      +styleTxt;
+    ch.derivedAvatarPrompt=true;
+  }
+  if(!full){
+    var av=String(ch.avatarPrompt||"").trim();
+    ch.fullPrompt="Photographic studio portrait of the same East Asian "+who
+      +" in three full-body views side by side: front view, left profile view, right profile view, identical face, hairstyle, body and outfit in all three views. "
+      +name+", "+age+" years old. "
+      +(av?("Same face, hairstyle and costume identity as this Avatar description: "+av+" ")
+          :"Ancient Chinese gufeng cinematic costume with a moderate open V collar. ")
+      +neck+mark+distinct+perTxt
+      +" Plain warm grey studio background, soft cinematic light, live-action photorealistic, real actor, natural skin and fabric texture. No text, no logo, no modern objects, no 3D render, no anime."
+      +styleTxt;
+    ch.derivedFullPrompt=true;
+  }
+  return ch;
+}
+function ensureFilmPrompts(ch,opts){
+  /* v1.4.2 (lee): KHÔNG tự điền sẵn prompt nhân vật trống hoàn toàn.
+     v1.6.3: đã có Full/Avatar/cá tính thì prompt còn thiếu tự suy ra;
+     lúc bấm tạo ảnh (force) luôn suy được, không chặn/kẹt Tạo all. */
   if(!ch)return ch;
   ch.avatarPrompt=String(ch.avatarPrompt||"");
   ch.fullPrompt=String(ch.fullPrompt||"");
@@ -9772,6 +9822,7 @@ function ensureFilmPrompts(ch){
     if(ch.personality)ch.personality=fix(ch.personality);
     if(ch.outfitNote)ch.outfitNote=fix(ch.outfitNote);
   }
+  deriveFilmPromptPair(ch,(typeof filmStyleLockOf==="function"?filmStyleLockOf():""),!!(opts&&opts.force));
   return ch;
 }
 /* ===== Parser prompt tổng: mọi thể loại phim/kịch bản =====
@@ -9943,6 +9994,8 @@ function parseMasterPrompt(text){
     if(entry.youngVariantAge&&entry.personality.indexOf(entry.youngVariantAge+" tuổi")<0)
       entry.personality+="; flashback "+entry.youngVariantAge+" tuổi cùng khuôn mặt";
   });
+  /* v1.6.3: thiếu Avatar suy từ Full, thiếu Full suy từ Avatar (Hồng Nương). */
+  out.characters.forEach(function(c){deriveFilmPromptPair(c,out.styleLock,false)});
   return out;
 }
 var filmMasterPreview=null;
@@ -9979,6 +10032,7 @@ function applyMasterPrompt(parsed){
     if(pc.fullPrompt)ch.fullPrompt=pc.fullPrompt;
     if(pc.fullPromptYoung)ch.fullPromptYoung=pc.fullPromptYoung;
     normalizeFilmAgeChar(ch);
+    ensureFilmPrompts(ch); /* v1.6.3: thẻ cũ trống Avatar/Full tự suy khi Gán */
   });
   return{added:added,updated:updated};
 }
@@ -19337,9 +19391,8 @@ function songFullReasons(ch){
     /* Tab 2 nhân vật đi trước kịch bản: tạo Avatar/Full không cần tên tập
        hay kịch bản, chỉ cần ảnh tham chiếu hoặc avatar đã tạo. */
     var rf=[];
-    if(ch){normalizeFilmAgeChar(ch);ensureFilmPrompts(ch);
-      if(!String(ch.fullPrompt||"").trim())
-        rf.push("nhập prompt ảnh Full ba góc cho nhân vật \u201c"+(ch.name||"")+"\u201d ở Tab 2");}
+    if(ch){normalizeFilmAgeChar(ch);ensureFilmPrompts(ch,{force:true});
+      /* v1.6.3: thiếu Full tự suy từ Avatar/cá tính, không chặn tạo Full */}
     return rf;
   }
   var r=songMissing(["title","style","lyrics"]);
@@ -19466,7 +19519,7 @@ function filmMasterPreviewHtml(){
     return '<tr><td style="color:'+(pc.gender==="female"?"#d7a0b8":"#c9a86a")+';font-weight:700">'+esc(pc.name)+'</td>'
       +'<td><span style="color:'+(pc.gender==="female"?"#d7a0b8":"#c9a86a")+'">🔒</span> '+(pc.gender==="female"?"Nữ":"Nam")+'</td>'
       +'<td>'+(pc.ageYoung?pc.ageYoung+" tuổi":"—")+(pc.ageOld?" / già "+pc.ageOld:"")+'</td>'
-      +'<td>'+(pc.avatarPrompt?"✓ Avatar":"—")+'</td><td>'+(pc.fullPrompt?"✓ Full":"—")+'</td>'
+      +'<td>'+(pc.avatarPrompt?(pc.derivedAvatarPrompt?"✓ Avatar (tự suy từ Full)":"✓ Avatar"):"—")+'</td><td>'+(pc.fullPrompt?(pc.derivedFullPrompt?"✓ Full (tự suy từ Avatar)":"✓ Full"):"—")+'</td>'
       +'<td>'+esc(pc.faction||"")+' · '+esc(pc.part||"")+'</td>'
       +'<td>'+(pc.personality?"✓ Cá tính":"—")+'</td>'
       +'<td>'+(exists?"Cập nhật thẻ cũ":"Thêm thẻ mới")+'</td></tr>';}).join("");
@@ -23130,10 +23183,7 @@ async function genFilmAvatar(charId,variant,opts){
   var ch=songChar(charId);if(!ch)return;
   normalizeFilmAgeChar(ch);normalizeHairCharacter(ch);
   if(!requireKey())return;
-  ensureFilmPrompts(ch);
-  if(!String(ch.avatarPrompt||"").trim()){
-    full3Err[charId]="Chưa có prompt Avatar cho "+ch.name+" — dán prompt tổng ở đầu Tab 2 rồi bấm Gán, hoặc tự nhập prompt Avatar vào thẻ nhé.";
-    renderSong();return false;}
+  ensureFilmPrompts(ch,{force:true}); /* v1.6.3: thiếu prompt Avatar tự suy từ Full/cá tính, không chặn tạo ảnh */
   var key=charId+":"+variant;
   if(filmAvatarBusy[key])return false;
   filmAvatarBusy[key]=true;full3Err[charId]="";renderSong();
