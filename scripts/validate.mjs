@@ -406,6 +406,38 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("thieu "+needle);
     ok("v1.9.8 intro dai chi tap 1, tap sau chi the Tap tiep theo... Tap X");
     ok("v1.9.7 gioi thieu dau tap 3 canh dan chuyen + the tieu de, QC + auto-edit + tat duoc");
+    // v1.9.9: bao cao QC gon, canh bi chan + ly do NGAY DAU,
+    // ghi chu tu sua gom nhom dem so canh, chi tiet thu gon.
+    const scenes63=Array.from({length:63},(_,i)=>({id:"q"+i,index:i+1,
+      startTime:i*10,endTime:i*10+10,
+      lyricSegment:"Bà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!",
+      dialogueSpeaker:"Bà Chu",location:"Miếu hoang, đêm mưa",
+      visualPrompt:"Ba Chu kneeling frame-right in the rainy shrine,\nBui Tich opposite with lantern, vermilion forehead mark, eyeline matched, medium shot.",
+      motionPrompt:"Ba Chu speaks,\nBui Tich listens, eyeline lock, PHYSICAL REALISM LOCK, SOUND DESIGN LOCK.",
+      camera:"medium shot "+(i%2?"left":"right")+", eye level, slow dolly in",
+      ageVariants:[{charId:"d1",name:"Bùi Tịch",age:28},{charId:"d2",name:"Bà Chu",age:45}]}));
+    scenes63[30]={...scenes63[30],lyricSegment:"Bà Chu: "+"con gái tôi mất tích ba hôm rồi đại nhân ơi xin hãy cứu ".repeat(6)};
+    const proj63={projectKind:"film",clipDuration:10,filmIntroEnabled:false,
+      songTitle:"Thám tử Bùi Tịch — Tập 2: Nửa Đồng Xu",
+      lyrics:"Cảnh 31. Bà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!",
+      characters:proj2.characters,scenes:scenes63};
+    sandbox.song=proj63;
+    const html63=sandbox.filmPreVideoQcHtml();
+    const epGroup={scenes:Array.from({length:63})};
+    if(!/ép prompt một đoạn[^<]*\(63 cảnh/.test(html63))fail("ghi chu ep mot doan phai gom nhom dem 63 canh");
+    const iBlocked=html63.indexOf("Cảnh bị chặn"),iGrouped=html63.indexOf("Tool đã tự sửa"),
+      iDetails=html63.indexOf("<details"),iChecklist=html63.indexOf("Checklist:");
+    if(!(iBlocked>0&&iBlocked<iGrouped&&iGrouped<iDetails&&iDetails<iChecklist))
+      fail("thu tu QC phai: chan truoc, gom nhom, chi tiet thu gon sau");
+    if(!/#31:/.test(html63.slice(iBlocked,iGrouped)))fail("canh bi chan #31 + ly do phai o dau bao cao");
+    const head63=html63.slice(0,iDetails);
+    if((head63.match(/ép prompt một đoạn/g)||[]).length!==1)
+      fail("phan dau bao cao chi duoc co 1 dong gom nhom ep mot doan");
+    if(head63.length>4000)fail("dau bao cao QC van qua dai: "+head63.length);
+    for(const needle of ["filmQcGroupedNotes","Cảnh bị chặn (","Tool đã tự sửa",
+        "Chi tiết checklist QC + ghi chú từng cảnh","đã tự bổ sung nhạc nền/mood"])
+      if(!html.includes(needle))fail("thieu "+needle);
+    ok("v1.9.9 QC gon: chan #31 dau bao cao, gom nhom "+epGroup.scenes.length+" canh ep mot doan, chi tiet thu gon");
   } catch(e){ fail("fixture nguoi noi Me loi: "+(e&&e.stack||e)); }
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);

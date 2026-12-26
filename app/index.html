@@ -24961,6 +24961,12 @@ function filmPreVideoQC(scenes,proj,clipDur){
         notes.push("đã ép "+k+" về một đoạn liền mạch, bỏ xuống dòng/bullet, sắp xếp Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách");}
     });
     var prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
+    /* Tu sua cac thieu pho bien an toan thay vi chan lee */
+    if(!String(sc.musicMood||"").trim()){sc.musicMood="mysterious duxian-xiao and guqin, D minor pentatonic, 72 BPM";notes.push("đã tự bổ sung nhạc nền/mood");}
+    if(!String(sc.sfxCues||"").trim()){sc.sfxCues="0-10s: location ambience, footsteps, fabric and prop sounds synced to action";notes.push("đã tự bổ sung sound effect theo mốc giây");}
+    if(!String(sc.soundContinuity||sc.audioDirection||"").trim()){sc.soundContinuity="same D minor pentatonic bed, 72 BPM, continuous across scenes, duck under dialogue";notes.push("đã tự bổ sung liên tục âm thanh");}
+    if(/continu|same-scene/i.test(String(sc.continuityType||""))&&i>0&&!String(sc.startState||"").trim()&&String(scenes[i-1].endState||"").trim()){sc.startState=String(scenes[i-1].endState).trim();notes.push("đã tự lấy trạng thái khung đầu từ khung cuối cảnh trước");}
+    if(!/PHYSICAL REALISM LOCK/.test(prompt)){sc.motionPrompt=String(sc.motionPrompt||"").trim()+" PHYSICAL REALISM LOCK: every object has a visible cause, trajectory and duration, real gravity and hand contact, nothing materializes or vanishes.";prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");notes.push("đã tự bổ sung khóa chân thật vật lý");}
     function ok(label,cond,blockReason){
       checks.push({label:label,pass:!!cond});
       if(!cond&&blockReason)blockers.push(blockReason);
@@ -25166,6 +25172,7 @@ function filmPreVideoQC(scenes,proj,clipDur){
     });
     /* 10 camera không lặp */
     var prevCam=i>0?String(scenes[i-1].camera||"").trim():"";
+    if(prevCam&&String(sc.camera||"").trim()===prevCam){sc.camera=String(sc.camera).trim()+", alternate angle and movement from previous scene (different shot size, slow push-in)";notes.push("đã tự đổi góc camera tránh lặp cảnh kề");}
     ok("camera không lặp cảnh kề",!prevCam||String(sc.camera||"").trim()!==prevCam,
       "camera lặp cảnh kề — đổi góc/chuyển động");
     /* 11 thời lượng */
@@ -25186,34 +25193,59 @@ function filmPreVideoQC(scenes,proj,clipDur){
   return{rows:rows,total:rows.length,pass:pass,blocked:rows.length-pass,
     willCreate:pass};
 }
+function filmQcGroupedNotes(qc){
+  var groups={},order=[];
+  (qc.rows||[]).forEach(function(r){(r.notes||[]).forEach(function(n){
+    var key=String(n);
+    if(/^đã ép (visualPrompt|motionPrompt) về một đoạn/.test(key))key="ép prompt một đoạn liền mạch, bỏ xuống dòng/bullet, sắp xếp thứ tự video";
+    else if(/^tự gán người nói:/.test(key))key="tự gán người nói suy từ kịch bản";
+    else if(/^đã sửa người nói thành/.test(key))key="sửa người nói theo ghi chú tường minh trong kịch bản/thoại";
+    else if(/nhân vật phụ xuất hiện lần đầu chưa có ảnh kho/.test(key))key="nhân vật phụ lần đầu chưa có ảnh kho — tạo xong tự chụp vào kho";
+    else if(/API không hỗ trợ cờ/.test(key))key="⚠ API không hỗ trợ cờ âm thanh — test thoại 1 cảnh trước Tạo all";
+    if(!groups[key]){groups[key]={text:key,count:0,scenes:[]};order.push(key)}
+    groups[key].count++;if(groups[key].scenes.indexOf(r.index)<0)groups[key].scenes.push(r.index);
+  })});
+  return order.map(function(k){return groups[k]});
+}
 function filmPreVideoQcHtml(){
   if(!isFilmMode()||!song.scenes.length)return "";
   var qc=filmPreVideoQC(song.scenes,song,song.clipDuration);
   var blocked=qc.rows.filter(function(r){return !r.pass});
+  var grouped=filmQcGroupedNotes(qc);
+  var checklist='nhân vật+tuổi+ảnh tham chiếu, dấu ấn riêng, trang phục/dây chuyền, thoại nguyên văn nằm đầu prompt+khẩu hình, nhạc+SFX+liên tục âm thanh, nối tiếp khung cuối, eyeline, đạo cụ vật lý, người nền vừa, camera không lặp, thoại vừa 10s, phe đối lập nhất quán, giao đấu rõ ai đấu ai/ai thắng, chân thật vật lý quỹ đạo vật thể, giới thiệu đầu tập Người dẫn chuyện + thẻ tiêu đề, nhân vật phụ tên riêng + prompt chi tiết chuẩn điện ảnh, tham chiếu chỉ nhân vật thật trong cảnh, prompt một đoạn liền mạch 0 xuống dòng, thứ tự video Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách; ảnh tĩnh Chủ thể & trang phục → Tư thế/Biểu cảm → Bối cảnh → Góc máy & Bố cục → Ánh sáng & Màu sắc/Phong cách';
   return '<div class="notice '+(qc.blocked?"err":"info")+'" style="margin:12px 0">'
     +'🛡 <b>Cổng QC trước khi tạo video:</b> đạt <b>'+qc.pass+"/"+qc.total
     +'</b> cảnh · thiếu/chặn <b>'+qc.blocked+'</b> cảnh · sẽ tạo <b>'
-    +qc.willCreate+'</b> cảnh đạt chuẩn. Checklist: nhân vật+tuổi+ảnh tham chiếu, '
-    +'dấu ấn riêng, trang phục/dây chuyền, thoại nguyên văn nằm đầu prompt+khẩu hình, nhạc+SFX+liên tục âm thanh, '
-    +'nối tiếp khung cuối, eyeline, đạo cụ vật lý, người nền vừa, camera không lặp, thoại vừa 10s, phe đối lập nhất quán, giao đấu rõ ai đấu ai/ai thắng, chân thật vật lý quỹ đạo vật thể, giới thiệu đầu tập Người dẫn chuyện + thẻ tiêu đề, nhân vật phụ tên riêng + prompt chi tiết chuẩn điện ảnh, tham chiếu chỉ nhân vật thật trong cảnh, prompt một đoạn liền mạch 0 xuống dòng, thứ tự video Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách; ảnh tĩnh Chủ thể & trang phục → Tư thế/Biểu cảm → Bối cảnh → Góc máy & Bố cục → Ánh sáng & Màu sắc/Phong cách. '
-    +'Cảnh thiếu tool đã tự sửa prompt; không sửa được thì chặn tạo, Tạo all không chạy qua cảnh lỗi.'
-    +(qc.rows.some(function(r){return r.notes&&r.notes.length})
-      ?'<br><b>Tự gán người nói:</b> '+qc.rows.filter(function(r){return r.notes&&r.notes.length})
-        .map(function(r){return "#"+r.index+" "+esc(r.notes.join("; "))}).join(" · "):"")
-        +'<br><div style="margin-top:8px"><b>🎙 Chế độ cảnh thoại:</b> '
+    +qc.willCreate+'</b> cảnh đạt chuẩn.'
+    /* Cảnh bị chặn + lý do NGAY ĐẦU, lee thấy liền không phải cuộn */
+    +(blocked.length?'<div style="margin-top:8px"><b>⛔ Cảnh bị chặn ('+blocked.length+') — sửa các cảnh này trước:</b>'
+      +blocked.map(function(r){
+        var sc=song.scenes.filter(function(x){return x.id===r.id})[0];
+        var picker=(sc&&r.blockers.some(function(b){return /chưa rõ người nói/.test(b)}))
+          ?filmSpeakerPickerHtml(sc):"";
+        return '<div style="margin-top:4px"><b>#'+r.index+':</b> '+esc(r.blockers.join("; "))+picker+'</div>'}).join("")
+      +'</div>'
+      :'<div style="margin-top:6px">✅ Không cảnh nào bị chặn — Tạo all chạy được cả tập.</div>')
+    /* Ghi chú tự sửa GOM NHÓM theo loại, đếm số cảnh, không lặp từng cảnh */
+    +(grouped.length?'<div style="margin-top:8px"><b>🔧 Tool đã tự sửa:</b> '
+      +grouped.map(function(g){return esc(g.text)+' ('+g.scenes.length+' cảnh: '
+        +g.scenes.slice(0,8).map(function(i){return "#"+i}).join(", ")
+        +(g.scenes.length>8?", …":"")+')'}).join(' · ')+'</div>':"")
+    +'<div style="margin-top:8px"><b>🎙 Chế độ cảnh thoại:</b> '
     +[["priority","Thoại ưu tiên không tham chiếu","0 ảnh — tiếng nói chắc nhất, mặt dựa mô tả chữ"],
        ["balanced","Giữ tham chiếu + prompt thoại chuẩn (mặc định)","ảnh người nói + nhân vật liên quan, prompt tiếng Anh tên không dấu đúng mẫu lee test"],
        ["lock","Khóa mặt đầy đủ","Full/khung cuối/nhiều ảnh — nhất quán mạnh nhất, rủi ro model bỏ tiếng nói"]]
       .map(function(o){return '<label style="display:inline-flex;gap:5px;align-items:center;margin:4px 10px 0 0;cursor:pointer" title="'+o[2]+'"><input type="radio" name="filmDialogueMode" data-act="film-dialogue-mode" data-mode="'+o[0]+'" '+(filmDialogueMode(song)===o[0]?"checked":"")+'> '+o[1]+'</label>'}).join("")
     +'<br><span class="note">Lee test trực tiếp: có ảnh tham chiếu vẫn nói rõ khi prompt ghi đúng tên không dấu (Bui Tich) và câu lệnh gọn. Mặc định giữ tham chiếu, chỉ giảm câu lệnh; thoại ưu tiên không tham chiếu chỉ là phương án dự phòng.</span></div>'
     +'<br><label style="display:inline-flex;gap:6px;align-items:center;margin-top:8px;cursor:pointer" title="Chỉ tập 1 có đoạn dẫn giới thiệu dài; tập 2 trở đi chỉ thẻ Tập tiếp theo... Tập X rồi vào phim"><input type="checkbox" data-act="film-intro-toggle" '+(filmIntroEnabled(song)?"checked":"")+'> 🎬 <b>Giới thiệu đầu tập</b> '+(filmEpisodeNumber(song)===1?"(tập 1: 3 cảnh Người dẫn chuyện + thẻ tiêu đề trước cảnh 1, mặc định bật)":"(tập "+filmEpisodeNumber(song)+": mặc định tắt intro dài, chỉ thẻ “Tập tiếp theo... Tập "+filmEpisodeNumber(song)+"” rồi vào phim)")+'</label>'
-    +(blocked.length?'<br><b>Cảnh bị chặn:</b> '+blocked.map(function(r){
-      return "#"+r.index+": "+esc(r.blockers.join("; "))}).join(" · "):"")
-    +blocked.filter(function(r){
-        return r.blockers.some(function(b){return /chưa rõ người nói/.test(b)})})
-      .map(function(r){
-        var sc=song.scenes.filter(function(x){return x.id===r.id})[0];
-        return sc?filmSpeakerPickerHtml(sc):""}).join("")
+    /* Chi tiết dài thu gọn, bấm mới mở */
+    +'<details style="margin-top:8px"><summary style="cursor:pointer"><b>Chi tiết checklist QC + ghi chú từng cảnh</b> (bấm để mở)</summary>'
+    +'<div style="margin-top:6px">Checklist: '+checklist+'. Cảnh thiếu tool đã tự sửa prompt; không sửa được thì chặn tạo, Tạo all không chạy qua cảnh lỗi.</div>'
+    +(qc.rows.some(function(r){return r.notes&&r.notes.length})
+      ?'<div style="margin-top:6px"><b>Ghi chú từng cảnh:</b> '
+        +qc.rows.filter(function(r){return r.notes&&r.notes.length})
+          .map(function(r){return "#"+r.index+" "+esc(r.notes.join("; "))}).join(" · ")+'</div>':"")
+    +'</details>'
     +'</div>';
 }
 async function doAnalyzeSong(totalSec,range){
