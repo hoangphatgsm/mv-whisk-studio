@@ -706,6 +706,33 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("thieu "+needle);
     ok("v2.0.7 moi nhan vat chinh/doi lap/phu vao Tab 2 full ho so Avatar+Full");
 
+    // v2.0.8 Nguoi dan chuyen voice-only, khong the/Avatar/Full/tham chieu
+    const nProj={projectKind:"film",filmPart:"Phần 1",characters:[
+      {id:"n1",name:"Người dẫn chuyện",faction:"Nhân vật phụ",supportingVault:true,
+       voiceProfile:"speaking in a deep, warm, cinematic adult male Vietnamese narrator baritone voice, slow and impressive pace",
+       avatarYoung:"data:image/jpeg;base64,NARR",fullYoung:"data:image/jpeg;base64,NARRF"},
+      {id:"n2",name:"Bùi Tịch",faction:"Team chính",gender:"male",ageYoung:28}],
+      scenes:[{index:1,isFilmIntro:true,dialogueSpeaker:"Người dẫn chuyện",
+        characterRef:"Người dẫn chuyện, Bùi Tịch",
+        ageVariants:[{charId:"n1",name:"Người dẫn chuyện",age:40,variant:"young"},
+                     {charId:"n2",name:"Bùi Tịch",age:28,variant:"young"}]}]};
+    sandbox.song=nProj;
+    if(sandbox.filmStripNarratorCharacter(nProj)!==1)fail("v2.0.8 phai xoa the nguoi dan");
+    if(nProj.characters.some(c=>/Người dẫn/.test(c.name)))fail("v2.0.8 con the nguoi dan Tab 2");
+    if(nProj.scenes[0].ageVariants.some(av=>/Người dẫn/.test(av.name)))fail("v2.0.8 con o tham chieu nguoi dan");
+    if(!/deep, warm, cinematic/.test(nProj.narratorVoiceProfile))fail("v2.0.8 mat khoa giong dan");
+    if(sandbox.filmVoiceProfileOf("Người dẫn chuyện",null,nProj)!==nProj.narratorVoiceProfile)
+      fail("v2.0.8 giong dan toan cuc khong on dinh");
+    const nChars=[];const nVoices=sandbox.filmGoldenApplyVoiceAnchors(nChars,[
+      ["Người dẫn chuyện","Voiceover","Trầm","An unseen male narrator speaks in a deep, resonant, calm cinematic male voiceover at a slow measured pace","","Intro"]],nProj);
+    if(nChars.length||nVoices!==1||!/deep, resonant/.test(nProj.narratorVoiceProfile))
+      fail("v2.0.8 Excel voice anchor tao the nguoi dan");
+    if(sandbox.filmAllMissingAvatarFull(nProj).some(c=>/Người dẫn/.test(c.name)))
+      fail("v2.0.8 nguoi dan lot danh sach tao Avatar/Full");
+    for(const needle of ["filmStripNarratorCharacter","voice-only","không ô tham chiếu"])
+      if(!html.includes(needle))fail("thieu "+needle);
+    ok("v2.0.8 Nguoi dan chuyen voice-only xoa the/Avatar/Full/tham chieu giu khoa giong");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);

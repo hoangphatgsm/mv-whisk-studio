@@ -15803,9 +15803,48 @@ function filmVoiceSeed(){return {
  "Thẩm Mộ Bạch":"speaking in a sharp, proud, clear young male tenor voice, brisk and arrogant pace",
  "Sư phụ":"speaking in a deep, weathered, wise elderly male bass voice, slow and steady pace",
  "Người dẫn chuyện":"speaking in a deep, warm, cinematic adult male Vietnamese narrator baritone voice, slow and impressive pace"}}
+/* v2.0.8 (lee): Nguoi dan chuyen CHI la giong doc, khong xuat hien
+   khuon mat: khong the Tab 2, khong Avatar/Full, khong o tham chieu.
+   Chi giu khoa giong toan cuc xuyen suot, khong lech giong. */
+function filmIsNarratorName(name){
+  return /^(người dẫn chuyện|người dẫn|dẫn chuyện|narrator|voiceover)$/i
+    .test(String(name||"").replace(/\s*\(\d+t.*$/,"").trim());
+}
+function filmNarratorVoiceProfile(proj){
+  proj=proj||song;
+  var v=String((proj&&proj.narratorVoiceProfile)||"").trim();
+  if(v)return v;
+  var card=((proj&&proj.characters)||[]).filter(function(c){
+    return filmIsNarratorName(c&&c.name)})[0];
+  if(card){
+    v=String(card.voiceProfile||"").trim()
+      ||(card.goldenVoiceAnchor&&typeof filmGoldenVoiceProfile==="function"
+        ?filmGoldenVoiceProfile(card.goldenVoiceAnchor):"");
+    if(v){proj.narratorVoiceProfile=v;return v}
+  }
+  return filmVoiceSeed()["Người dẫn chuyện"];
+}
+function filmStripNarratorCharacter(proj){
+  proj=proj||song;if(!proj)return 0;
+  var before=((proj.characters)||[]).length;
+  var voice=filmNarratorVoiceProfile(proj);
+  proj.narratorVoiceProfile=voice;
+  proj.narratorVoiceOnly=true;
+  proj.characters=((proj.characters)||[]).filter(function(c){
+    return !filmIsNarratorName(c&&c.name)});
+  (proj.scenes||[]).forEach(function(sc){
+    if(sc.ageVariants)sc.ageVariants=sc.ageVariants.filter(function(av){
+      return !filmIsNarratorName(av&&av.name)});
+    if(sc.characterRef)sc.characterRef=String(sc.characterRef).split(",")
+      .map(function(x){return x.trim()})
+      .filter(function(x){return x&&!filmIsNarratorName(x)}).join(", ");
+  });
+  return before-proj.characters.length;
+}
 function filmVoiceProfileOf(name,c,proj){
   var FILM_VOICE_SEED=filmVoiceSeed();
   name=String(name||"").trim();
+  if(filmIsNarratorName(name))return filmNarratorVoiceProfile(proj||song);
   if(FILM_VOICE_SEED[name]){if(c)c.voiceProfile=FILM_VOICE_SEED[name];return FILM_VOICE_SEED[name]}
   var female=(c&&c.gender==="female")||/^Bà |^Cô |^Chị |Nương/.test(name);
   var vctx=((c&&[c.roleDescriptor,c.goldenAppearanceAnchor,c.personality].join(" "))||"").toLowerCase()
@@ -15838,7 +15877,8 @@ function filmVoiceProfileOf(name,c,proj){
   return phrase;
 }
 function filmEnsureVoiceProfiles(proj){
-  proj=proj||song;(proj.characters||[]).forEach(function(c){
+  proj=proj||song;filmStripNarratorCharacter(proj);
+  (proj.characters||[]).forEach(function(c){
     if(c&&c.name)filmVoiceProfileOf(c.name,c,proj)});return proj;
 }
 function filmSimpleDialoguePrompt(sc,proj,opts){
@@ -15860,7 +15900,7 @@ function filmSimpleDialoguePrompt(sc,proj,opts){
   if(sc.isFilmIntro||sc.sceneKind==="film-intro"){
     var introBody=String((parsed.lines[0]&&parsed.lines[0].body)||"")
       .replace(/^["“]|["”]$/g,"").trim();
-    return orderVideoPrompt("Bui Tich, the ancient Chinese detective in the deep teal-blue embroidered robe with a small vermilion-red flame mark at the center of his forehead, stands silently in the rain before an ancient shrine and slowly lifts his gaze toward the distant gate. Nguoi Dan Chuyen ("+filmVoiceProfileOf("Người dẫn chuyện",null,proj)+") narrator voiceover speaks clearly and naturally in Vietnamese, saying ONLY once: \""+introBody+"\" No character on screen lip-syncs or speaks; every mouth stays closed while the narrator voice carries the introduction, then the voice stops completely and only rain, xiao flute and guqin remain. Consistent vocal timbre throughout, natural lip-syncing only for the narrator voiceover, cinematic lighting. Rain streaks through lantern light, wet stone reflects teal and amber, the team silhouettes wait in layered depth without revealing any culprit or ending. Slow cinematic dolly in from wide to medium, shallow depth of field, live-action photorealistic gufeng cinema, natural skin and fabric, exact character consistency and filmic realism.")
+    return orderVideoPrompt("Bui Tich, the ancient Chinese detective in the deep teal-blue embroidered robe with a small vermilion-red flame mark at the center of his forehead, stands silently in the rain before an ancient shrine and slowly lifts his gaze toward the distant gate. Nguoi Dan Chuyen ("+filmVoiceProfileOf("Người dẫn chuyện",null,proj)+") unseen narrator voiceover only, the narrator never appears on screen and has no face or reference image, speaks clearly and naturally in Vietnamese, saying ONLY once: \""+introBody+"\" No character on screen lip-syncs or speaks; every mouth stays closed while the narrator voice carries the introduction, then the voice stops completely and only rain, xiao flute and guqin remain. Consistent vocal timbre throughout, no lip-syncing for the unseen narrator voiceover, cinematic lighting. Rain streaks through lantern light, wet stone reflects teal and amber, the team silhouettes wait in layered depth without revealing any culprit or ending. Slow cinematic dolly in from wide to medium, shallow depth of field, live-action photorealistic gufeng cinema, natural skin and fabric, exact character consistency and filmic realism.")
       .replace(/\s+/g," ").slice(0,1500);
   }
   var spoken=parsed.lines.map(function(l,li){
@@ -20317,12 +20357,14 @@ async function filmCreateAllRun(){
 }
 function renderFilmChar(){
   bindSongProject("film");
-  try{if(filmAutoFillSupporting(song).length)saveSong()}catch(e){}
+  try{var strippedNarrator=filmStripNarratorCharacter(song);
+    if(strippedNarrator||filmAutoFillSupporting(song).length)saveSong()}catch(e){}
   var h='<div class="notice info" style="margin:0 0 14px">👤 <b>LÀM PHIM Tab 2 — Tạo nhân vật nhất quán</b>: '
     +'tạo <b>Avatar</b> trước (tự gán làm tham chiếu mặt), rồi <b>Tạo Full 3 góc trẻ/già</b> (tự gán vào ảnh tham chiếu nhân vật bên <b>Tab 3 Tạo phim từ kịch bản</b> đúng ô tuổi). '
     +'<b>Không cần ảnh tham chiếu ban đầu</b> — nhân vật tạo từ prompt mô tả: khóa phong cách chung nhập 1 lần áp mọi nhân vật, mỗi người có prompt Avatar + prompt Full riêng. '
     +'Nhân vật, cá tính và tuổi dùng chung một nguồn dữ liệu với Tab 3 — sửa ở đâu cũng đồng bộ, không nhập lại. '
     +'Mọi ảnh đều có <b>↻ Tạo lại</b> nếu chưa ưng, <b>⬇ Tải về</b> JPG/PNG thật và <b>⬆ Tải lên từ PC</b> thay thế (tự gán theo luồng Avatar → Full → Tab 3); ảnh cũ giữ nguyên tới khi ảnh mới thành công. '
+    +'🎙 <b>Người dẫn chuyện chỉ là giọng đọc</b> ở đoạn giới thiệu: không xuất hiện khuôn mặt, không thẻ nhân vật nhất quán, không Avatar/Full, không ô tham chiếu — tool chỉ giữ khóa giọng xuyên suốt không lệch giọng. '
     +'Cổ áo mở chữ V, chỉ Hành Chu/Thanh Yến đeo choker mặt dây siêu nhỏ 2-3cm sát hõm cổ, nữ hở nhẹ vòng 1 thanh lịch, màu trang phục phân biệt từng người.</div>'
     +'<div class="card"><div class="stephead"><span class="num">2</span><div>'
     +'<h2>Nhân vật nhất quán — Avatar + Full 3 góc trẻ/già</h2>'
@@ -24235,7 +24277,7 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
 +"\nSTEP 11 — DIALOGUE LOCK (every scene with dialogue, no exceptions): the scene prompt (motionPrompt) MUST contain the dialogue explicitly — named speaker + EXACT verbatim Vietnamese line in quotes + speaking time window inside the "+clipDur+"s clip (e.g. speaks at 1.0-5.5s) + lip-sync mouth shapes matching the Vietnamese words + the listener reaction/eyeline while listening + no overlapping speech unless the script says so. lyricSegment MUST hold the exact dialogue line with speaker for every dialogue scene, and dialogue fields must never be dropped. Dialogue video prompt format (lee-tested on the API WITH reference images): English, unaccented character name (Bui Tich, Co Hanh Chu, Diep Thanh Yen, Hua Nghien), short costume descriptor, gaze/action, then: speaks clearly and naturally in Vietnamese, saying ONLY once: \"exact line\" Immediately after finishing this single sentence, closes mouth, stops speaking completely, silently holds expression. Subtle natural lip-syncing, realistic blinking, gentle breathing, exact character consistency and filmic realism. Keep reference images; reduce other commands instead of dropping references. Dialogue is never only in lyricSegment metadata: if it is not written in the prompt, the video model will not speak it. Keep script dialogue verbatim, never paraphrase, never invent replacement lines. If a line is too long for "+clipDur+"s (over about "+dlgWords+" words), split it across CONTINUING scenes at a clause boundary keeping the full sentence intact across the join, reaction shot on the listener between parts."
 +"\nSTEP 12 — COMBAT CHOREOGRAPHY LOCK (every fight/duel/ambush/chase-combat scene, no exceptions): name WHO fights WHOM exactly as Name (NN tuổi) for every fighter, each fighter weapon, starting distance in steps/metres and frame positions (frame-left/right/deep background), and WHO WINS or the exact cliffhanger/restraint/capture outcome of THIS scene. Choreograph beat-by-beat TIMED inside the "+clipDur+"s clip: 0-2s stance/distance/eyelines locked, 2-4s first strike with named attacker, target line and weapon trajectory, 4-6s block/parry/dodge with named defender and footwork, 6-8s counter and who gains advantage and why, 8-"+clipDur+"s outcome beat (disarm, restrain, capture alive, wound, retreat or cliffhanger) held readable, never slaughter unless scripted. Contact physics: blades meet with sparks only at real contact, bodies react to impact direction, no teleporting weapons, no intersecting limbs, no impossible flips, weapons stay in the correct hand/back/waist state before and after. Camera wide or medium readable for the whole exchange, never so close the audience cannot tell who hit whom; extras react and clear the fighting space; scripted dialogue during the fight keeps speaker, verbatim line and timing between strikes; SFX hits synced to each contact (blade clash, cloth tear, grunt, footsteps) under dialogue ducking. A fight scene without opponent, beats or outcome is a FAILED scene."
 +"\nSTEP 13 — PHYSICAL REALISM LOCK (every scene, cinematic truth, no fake inserted effects): every action and object is REAL with visible cause, trajectory and readable duration. Objects ENTER the frame visibly: a falling leaf is seen detaching from the branch above, fluttering and spiralling down through the frame for several seconds, and only then the hand rises to meet and catch it — the audience must see the leaf falling BEFORE it lands in the hand, never so fast it looks conjured, never appearing in the palm. Same for thrown/caught/dropped/handed objects, rain, dust, papers, coins: source visible or established, gravity and wind consistent, trajectory continuous, hand-object contact shown (reach, grip, weight, withdraw), object permanence before and after. Key actions are never too fast to read: the action STARTS visible, develops, HOLDS a readable beat, then completes inside the clip. No conjured/appearing/vanishing objects, no fake glow or particle effects; the ONLY permitted supernatural sign is Bùi Tịch vermilion-red forehead mark glowing faintly with the soft sixth-sense chime. Hair, cloth, sleeves and tassels move with the same wind and body motion; feet keep ground contact and weight."
-+"\nSTEP 11B — VOICE LOCK (mandatory, lee rule): never write generic male voice/female voice (the model randomizes a new voice each scene). Lock THREE elements per character — gender + age/timbre + tone/pace — as one fixed English phrase attached to the unaccented name, copied VERBATIM in every scene, e.g. Bui Tich (speaking in a deep, warm, slightly raspy young male baritone voice, calm and measured pace), Diep Thanh Yen (speaking in a soft, clear, gentle young female alto voice, tender and natural pace). Two speakers in one scene, one single line in order: voice descriptor with name -> exact dialogue -> silence order for whoever is not speaking (closes mouth, stays completely silent, mouth closed) so voices never swap mouths. Single speaker: copy the exact same voice phrase unchanged into the new prompt, never reword it. End with consistent vocal timbre throughout, natural lip-syncing, cinematic lighting. Every main, antagonist, satellite, supporting-vault character and the narrator has their own distinct stored voice profile."
++"\nSTEP 11B — VOICE LOCK (mandatory, lee rule): never write generic male voice/female voice (the model randomizes a new voice each scene). Lock THREE elements per character — gender + age/timbre + tone/pace — as one fixed English phrase attached to the unaccented name, copied VERBATIM in every scene, e.g. Bui Tich (speaking in a deep, warm, slightly raspy young male baritone voice, calm and measured pace), Diep Thanh Yen (speaking in a soft, clear, gentle young female alto voice, tender and natural pace). Two speakers in one scene, one single line in order: voice descriptor with name -> exact dialogue -> silence order for whoever is not speaking (closes mouth, stays completely silent, mouth closed) so voices never swap mouths. Single speaker: copy the exact same voice phrase unchanged into the new prompt, never reword it. End with consistent vocal timbre throughout, natural lip-syncing, cinematic lighting. Every main, antagonist, satellite and supporting-vault character has their own distinct stored voice profile. The narrator is VOICE-ONLY: unseen voiceover, never appears on screen, no face, no consistent-character card, no Avatar/Full, no reference image slot; only the global narrator voice lock is kept verbatim across episodes."
 +"\nSTEP 12 — SUPPORTING CHARACTER PROMPT QUALITY (mandatory, main-cast parity): every supporting/minor character who speaks or is named in a scene MUST first receive a PROPER PERSONAL NAME fitting era/role/status (e.g. Bà Chu, mother of the missing daughter Chu Linh) — NEVER a bare role label like Mẹ/Bà lão/Người phụ nữ/Thiếu nữ/Sát thủ as the character name or dialogue speaker, because nobody knows whose mother she is; the role stays only as a descriptor after the name, e.g. Bà Chu (mẹ của Chu Linh), and dialogue attribution/subtitles/prompts all use the proper name (Ba Chu unaccented in sent video prompts). She MUST also receive a full detailed identity prompt written by YOU in visualPrompt, never a rough generic extra: name + estimated age + gender, unique face geometry not resembling any main/antagonist character, hairstyle, natural skin texture with pores and age-true lines, expression and aura fitting the exact script moment, body/build/posture, neat proper period costume fitting role/status/weather/scene with real fabric texture (tươm tất đàng hoàng, same care as main cast, never rags unless scripted poverty), justified signature prop with hand contact, personality. Acting realism: blinking, breathing, micro-expressions, weight shifts — never stiff mannequin, doll face, plastic skin or obvious AI look. The SAME detailed identity must repeat verbatim in every later scene/episode of the part (supporting vault consistency)."
   +"\nSTEP 14 — SINGLE-PARAGRAPH VIDEO PROMPT (CRITICAL, API rule): visualPrompt and motionPrompt must each be ONE continuous paragraph with ZERO line breaks, no bullet lists, no headings, no blank lines — the video API splits a prompt into separate scenes at every newline, so a line break destroys the scene. Write flowing sentences joined by spaces only; dialogue quotes stay verbatim inside the paragraph."
   +"\nSTEP 15 — PROMPT ORDER FORMULA (CRITICAL, parser rule): one prose paragraph is read as ONE linked shot; separate ideas risk being read as a new cut or truncated. Order every visualPrompt and motionPrompt by priority: SUBJECT first (named character, unaccented name in the sent video prompt, short costume descriptor) -> ACTION / DIALOGUE next (what the subject does, exact verbatim line with saying ONLY once) -> EXPRESSION / SECONDARY DETAILS (micro-expression, lip-sync, blinking, breathing, props, setting, ambience) -> CAMERA MOVEMENT (shot size, movement, lens) -> LIGHTING & STYLE last. Dialogue carries its stop command (closes mouth, stops speaking completely, holds expression); timed beats and continuous camera/body motion fill the whole clip so nothing freezes and the model invents no new scene or cut. STILL IMAGE prompts (Avatar/Full/thumbnail) use: SUBJECT & COSTUME -> POSE/EXPRESSION -> SETTING -> CAMERA & COMPOSITION -> LIGHTING & COLOR/STYLE. Never open with camera or lighting, never bury dialogue after camera/lighting sentences."
@@ -24847,7 +24889,7 @@ function filmIntroSceneObjects(proj,clipDur,startAt){
       ageVariants:bt?[{charId:bt.id,name:"Bùi Tịch",age:bt.ageYoung||28,variant:"young"}]:[],
       taskAssignment:"Người dẫn chuyện giới thiệu phim/tập; Bùi Tịch và đội chỉ hiện diện im lặng trong montage, không lộ hung thủ/kết cục",
       visualPrompt:visuals[i]+" Live-action photorealistic gufeng cinema, real human actors, natural skin and fabric, muted teal-and-amber grade, 16:9, no on-screen text, no watermark, no culprit, no spoiler.",
-      motionPrompt:visuals[i]+" Nguoi Dan Chuyen (speaking in a deep, warm, cinematic adult male Vietnamese narrator baritone voice, slow and impressive pace) narrator voiceover speaks clearly and naturally in Vietnamese, saying ONLY once: \""+line+"\" No character on screen lip-syncs or speaks, every mouth stays closed, rain and cloth keep moving, camera movement fills the whole clip, then the narrator voice stops completely and only rain, xiao flute and guqin remain. Eyeline lock: Bui Tich looks at the trace and gate, never at camera. Prop physics: lantern held in hand with real support, nothing floats or vanishes. PHYSICAL REALISM LOCK: rain, cloth and footsteps have visible cause and trajectory, nothing conjured, only the vermilion-red forehead mark glows faintly.",
+      motionPrompt:visuals[i]+" Nguoi Dan Chuyen (speaking in a deep, warm, cinematic adult male Vietnamese narrator baritone voice, slow and impressive pace) unseen narrator voiceover only, the narrator never appears on screen and has no face or reference image, speaks clearly and naturally in Vietnamese, saying ONLY once: \""+line+"\" No character on screen lip-syncs or speaks, every mouth stays closed, rain and cloth keep moving, camera movement fills the whole clip, then the narrator voice stops completely and only rain, xiao flute and guqin remain. Eyeline lock: Bui Tich looks at the trace and gate, never at camera. Prop physics: lantern held in hand with real support, nothing floats or vanishes. PHYSICAL REALISM LOCK: rain, cloth and footsteps have visible cause and trajectory, nothing conjured, only the vermilion-red forehead mark glows faintly.",
       startState:visuals[i],endState:visuals[i],
       propsStart:"lantern lit in Bui Tich right hand, supported by hand",
       propsEnd:"lantern lit in Bui Tich right hand, supported by hand",
@@ -25138,12 +25180,17 @@ function filmGoldenVoiceProfile(anchor){
   if(m)return "speaking in "+m[1].replace(/\s+saying ONLY once.*$/i,"").trim();
   return a;
 }
-function filmGoldenApplyVoiceAnchors(chars,sheetRows){
+function filmGoldenApplyVoiceAnchors(chars,sheetRows,proj){
   var applied=0;
   (sheetRows||[]).forEach(function(r){
     var name=String(r[0]||"").replace(/\s*\(\d+t.*$/,"").trim();
     var anchor=String(r[3]||"").trim();
     if(!name||!/speaks in|shouts in|voiceover/i.test(anchor))return;
+    if(filmIsNarratorName(name)){
+      if(proj){proj.narratorVoiceProfile=filmGoldenVoiceProfile(anchor);
+        proj.narratorGoldenVoiceAnchor=anchor;proj.narratorVoiceOnly=true;}
+      applied++;return;
+    }
     var c=(chars||[]).filter(function(x){return x.name===name})[0];
     if(!c){c={id:(typeof uid==="function"?uid("char"):"char"+Math.random().toString(36).slice(2,8)),
       name:name,faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",ageYoung:25};
@@ -25172,6 +25219,7 @@ function filmGoldenApplyCharacterSheet(chars,sheetRows){
     }
     var name=String(r[0]||"").replace(/\s*\(\d+t.*$/,"").trim();
     if(!name||name.length>40||/^(\d+\.|Tên Nhân Vật|Nhân Vật|HỒ SƠ|Trưởng thôn Lão Ngô$)/.test(name)&&name!=="Trưởng thôn Lão Ngô")return;
+    if(filmIsNarratorName(name))return;
     if(name==="Trưởng thôn Lão Ngô")name="Lão Ngô";
     if(/^(Tên|Nhân|HỒ|\d)/.test(name))return;
     var anchor=String(r[4]||"").trim();
@@ -25227,6 +25275,7 @@ function filmGoldenRowsToScenes(rows,proj){
     if(!noDlg){var sm=dlg.match(/^([^:：]{1,45})[:：]/);if(sm)speaker=sm[1].trim()}
     var refText=cell(r,7);
     var ageVariants=[];
+    chars=chars.filter(function(c){return !filmIsNarratorName(c&&c.name)});
     chars.forEach(function(c){
       if(c.name&&refText.indexOf(c.name)>=0)
         ageVariants.push({charId:c.id,name:c.name,age:c.ageYoung||25,variant:"young"});
@@ -25277,10 +25326,13 @@ function filmGoldenImportData(sheetsOrRows,proj){
     if(charSheet)voiceRows=sheetsOrRows[charSheet]||[];
   }
   var preChars=JSON.parse(JSON.stringify((proj&&proj.characters)||[]));
+  filmStripNarratorCharacter(Object.assign({},proj,{characters:preChars}));
+  preChars=preChars.filter(function(c){return !filmIsNarratorName(c&&c.name)});
   filmGoldenApplyCharacterSheet(preChars,voiceRows);
-  var voices=filmGoldenApplyVoiceAnchors(preChars,voiceRows);
+  var voices=filmGoldenApplyVoiceAnchors(preChars,voiceRows,proj);
   var built=filmGoldenRowsToScenes(rows,Object.assign({},proj,{characters:preChars}));
-  filmGoldenApplyVoiceAnchors(built.characters,voiceRows);
+  filmGoldenApplyVoiceAnchors(built.characters,voiceRows,proj);
+  built.characters=built.characters.filter(function(c){return !filmIsNarratorName(c&&c.name)});
   filmAutoFillSupporting({projectKind:"film",filmPart:(proj&&proj.filmPart)||"Phần 1",characters:built.characters,scenes:built.scenes});
   var cand=Object.assign({},proj,{characters:built.characters});
   var intro=built.scenes.filter(function(s){return s.isFilmIntro}).length;
@@ -25368,9 +25420,10 @@ async function filmGoldenExportXlsx(){
       .concat(filmGoldenRowsFromScenes(song));
     var chars=[["HỒ SƠ NHÂN VẬT, KHÓA GIỌNG NÓI (VOICE ANCHOR) & QUY CHUẨN ĐIỆN ẢNH"],[],
       ["Nhân Vật","Vai Trò","Tông Giọng","Cụm Voice Anchor Tiếng Anh (Không Đổi Từ Đồng Nghĩa)","Nhịp Đọc / Cảm Xúc","Ghi Chú","Giới Tính","Tuổi","Cá Tính / Phong Cách","Prompt Avatar","Prompt Full Ba Góc"]]
-      .concat((song.characters||[]).map(function(c){
+      .concat((song.characters||[]).filter(function(c){return !filmIsNarratorName(c.name)}).map(function(c){
         return[c.name,filmFactionOf(c),"",c.goldenVoiceAnchor||(filmUnaccentedName(c.name)+" ("+filmVoiceProfileOf(c.name,c,song)+")"),"",c.roleDescriptor||"",
-          c.gender==="female"?"Nữ":c.gender==="male"?"Nam":"",c.ageYoung||"",c.personality||"",c.avatarPrompt||"",c.fullPrompt||""];}));
+          c.gender==="female"?"Nữ":c.gender==="male"?"Nam":"",c.ageYoung||"",c.personality||"",c.avatarPrompt||"",c.fullPrompt||""];}))
+      .concat([["Người dẫn chuyện","Giọng đọc giới thiệu (voice-only, không xuất hiện khuôn mặt)","","Nguoi Dan Chuyen ("+filmNarratorVoiceProfile(song)+")","","Chỉ giữ khóa giọng xuyên suốt; không thẻ nhân vật nhất quán, không Avatar/Full, không ô tham chiếu","","","","",""]]);
     zip.file("[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
     zip.file("_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
     zip.file("xl/workbook.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Tong_Quan_Dashboard" sheetId="1" r:id="rId1"/><sheet name="Phan_Canh_63_Prompts" sheetId="2" r:id="rId2"/><sheet name="Nhan_Vat_Ky_Thuat" sheetId="3" r:id="rId3"/></sheets></workbook>');
@@ -25571,6 +25624,7 @@ function filmQcSummaryText(qc){
    chạy qua cảnh lỗi. */
 function filmPreVideoQC(scenes,proj,clipDur){
   proj=proj||song;clipDur=clipDur||proj.clipDuration||10;
+  filmStripNarratorCharacter(proj);
   /* Lượt tự sửa trước: âm thanh, thoại, dấu ấn, camera, bối cảnh */
   try{filmAnalysisQC(scenes,scenes.length*clipDur,clipDur)}catch(e){}
   var rows=scenes.map(function(sc,i){
@@ -25595,6 +25649,8 @@ function filmPreVideoQC(scenes,proj,clipDur){
         var gbody=gparsed?gparsed.body.replace(/["“”]/g,"").trim():"";
         if(gbody&&gprompt.indexOf(gbody.slice(0,40))<0)blockers.push("prompt chuẩn vàng thiếu nguyên văn thoại");
         if(gparsed&&gparsed.speakers.some(function(n){return filmIsGenericRoleName(n)}))blockers.push("người nói còn là nhãn vai chung chung");}
+      if(sc.isFilmIntro&&!(sc.ageVariants||[]).some(function(av){return filmIsNarratorName(av.name)}))
+        notes.push("Người dẫn chuyện voice-only: không thẻ/Avatar/Full/ô tham chiếu, chỉ khóa giọng xuyên suốt");
       checks.push({label:"storyboard chuẩn vàng nguyên văn (prompt/thoại/khóa giọng/SFX/nhạc)",pass:!blockers.length});
       return{index:sc.index,pass:!blockers.length,blockers:blockers,checks:checks,notes:notes};
     }
@@ -25727,7 +25783,7 @@ function filmPreVideoQC(scenes,proj,clipDur){
         var phrase=filmUnaccentedName(n)+" ("+filmVoiceProfileOf(n,cc2,proj)+")";
         if(String(sc.motionPrompt||"").indexOf(phrase)<0){
           sc.motionPrompt=String(sc.motionPrompt||"").trim()+" "+phrase
-            +(sc.isFilmIntro?" narrator voiceover speaks clearly and naturally in Vietnamese, saying ONLY once, no character on screen lip-syncs or speaks, every mouth stays closed."
+            +(sc.isFilmIntro?" unseen narrator voiceover only, the narrator never appears on screen and has no face or reference image, speaks clearly and naturally in Vietnamese, saying ONLY once, no character on screen lip-syncs or speaks, every mouth stays closed."
               :" speaks clearly and naturally in Vietnamese, saying ONLY once, then closes mouth and stays completely silent while anyone else speaks; listeners listening in complete silence, mouth closed.")
             +" Consistent vocal timbre throughout, natural lip-syncing, cinematic lighting.";
           prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
@@ -25761,7 +25817,7 @@ function filmPreVideoQC(scenes,proj,clipDur){
         sc.dialogueSpeaker==="Người dẫn chuyện"&&hasDlg
           &&/Người dẫn chuyện/.test(line),
         "cảnh giới thiệu thiếu Người dẫn chuyện/lời dẫn nguyên văn");
-      ok("giới thiệu đầu tập: giọng dẫn nhất quán, không khẩu hình nhân vật, không lộ kết",
+      ok("giới thiệu đầu tập: giọng dẫn voice-only nhất quán, không khuôn mặt/tham chiếu người dẫn, không khẩu hình nhân vật, không lộ kết",
         /Nguoi Dan Chuyen \(speaking in a deep, warm, cinematic adult male Vietnamese narrator baritone voice, slow and impressive pace\)|consistent deep warm cinematic male Vietnamese narrator/i.test(prompt)
           &&/no character on screen lip-syncs|every mouth stays closed/i.test(prompt)
           &&!/hung thủ là|kết cục là|culprit is/i.test(prompt),
