@@ -1,3 +1,11 @@
+# MV Whisk Studio v1.8.2 — Prompt nhân vật phụ chuẩn điện ảnh ngang nhân vật chính
+
+- **Nhân vật phụ hết thô cứng kiểu AI**: nhân vật phụ xuất hiện lần đầu / vào Kho nhân vật phụ được tool tự viết prompt danh tính đầy đủ chi tiết — tên, tuổi ước tính, giới tính, hình học khuôn mặt riêng không giống dàn chính/phe đối lập, kiểu tóc, da thật có lỗ chân lông và nếp tuổi, biểu cảm/thần thái hợp đúng thời điểm kịch bản, vóc dáng/tư thế, trang phục tươm tất đàng hoàng hợp vai trò/thân phận/thời tiết/bối cảnh với chất vải thật, đạo cụ có lý do và tay chạm thật, cá tính rõ ràng.
+- **Diễn xuất thật**: chớp mắt, thở, chuyển trọng lượng, vi biểu cảm phản ứng người đối diện, tóc/vải chuyển động theo gió và cơ thể; negative cấm mặt búp bê, da nhựa, mannequin cứng, mặt phụ generic, nhìn là biết AI.
+- **AI phân tích cũng phải viết**: protocol đạo diễn thêm STEP 12 bắt AI viết prompt chi tiết cho mọi nhân vật phụ có tên/có thoại ngay trong prompt cảnh và lặp nguyên văn ở cảnh/tập sau trong Phần; thiếu thì tool tự suy template giàu chi tiết từ ngữ cảnh kịch bản (vd Mẹ 45 tuổi, mẹ của thiếu nữ mất tích, áo nâu mận tươm tất, gấu áo sẫm mưa đêm, khăn tay nắm hai tay).
+- **Lưu kho + dùng lại mọi cảnh**: prompt chi tiết lưu trong Kho nhân vật phụ, tự gắn vào Avatar/Full và mọi cảnh sau; nhân vật phụ cũ prompt thô tự được nâng cấp. Cổng QC kiểm tra mục nhân vật phụ prompt chi tiết chuẩn điện ảnh, thiếu thì tự sửa trước khi tạo video.
+- Tab 2 kho nhân vật phụ hiện dấu ✓ Prompt chi tiết chuẩn điện ảnh đã tự viết.
+
 # MV Whisk Studio v1.8.1 — Xuất phụ đề .srt tải về PC
 
 - Nút **⬇ Xuất SRT** ở **LÀM PHIM Tab 3** (cạnh Tự biên tập phim) và trong **editor tự biên tập** (cạnh Xuất video).
