@@ -1,3 +1,8 @@
+# MV Whisk Studio v1.5.2 — Gán cá tính/phong cách từ prompt tổng, icon khóa giới tính
+
+- Parser Prompt tổng (Tab 2 LÀM PHIM) đọc dòng **Cá tính / phong cách:** của từng nhân vật (markdown và text thuần) gán vào ô Cá tính/phong cách; thiếu dòng này thì suy từ vai + câu khóa + phụ kiện, không để trống.
+- Icon giới tính trở lại hình **ổ khóa**: khóa Nam màu vàng, khóa Nữ màu hồng; vẫn bấm chọn Nam/Nữ sửa được.
+
 # MV Whisk Studio v1.2.7 — Chốt khoảng tuổi trẻ 20–49, Bùi Tịch kết giao 28 tuổi
 
 - Ô **③ Lúc trẻ** nhận **20–49 tuổi** (46–49 vẫn vào ô trẻ), ô

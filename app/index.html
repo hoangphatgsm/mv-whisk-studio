@@ -9738,12 +9738,14 @@ function parseMasterPrompt(text){
       if(lab){mode="full";if(lab[2])full=(full?full+" ":"")+lab[2];return;}
       lab=t.match(/^câu khóa[^\n:：]*[:：]\s*(.*)$/i);
       if(lab){mode="lock";if(lab[1])lock=(lock?lock+" ":"")+lab[1];return;}
-      lab=t.match(/^(cá tính|phong cách nhân vật|personality)\s*[:：]\s*(.*)$/i);
+      lab=t.match(/^(cá tính\s*\/\s*phong cách|cá tính|phong cách nhân vật|phong cách|personality(?:\s*\/\s*style)?|style)\s*[:：]\s*(.*)$/i);
       if(lab){mode="personality";if(lab[2])personality=(personality?personality+" ":"")+lab[2];return;}
       lab=t.match(/^giới tính\s*[:：]\s*(.*)$/i);
       if(lab){genderTxt=lab[1];mode="";return;}
       lab=t.match(/^(tuổi|age)\s*[:：]\s*(.*)$/i);
       if(lab){ageTxt=lab[2];mode="";return;}
+      if(/^close-up\b/i.test(t)&&mode!=="avatar"){avatar=(avatar?avatar+" ":"")+t;mode="avatar";return;}
+      if(/three full-body views|full-body views side by side/i.test(t)&&mode!=="full"){full=(full?full+" ":"")+t;mode="full";return;}
       if(mode==="avatar"){avatar=(avatar?avatar+" ":"")+t;return;}
       if(mode==="full"){full=(full?full+" ":"")+t;return;}
       if(mode==="lock"){lock=(lock?lock+" ":"")+t;return;}
@@ -9892,12 +9894,13 @@ function filmCharCardHtml(ch){
       +(busy?" disabled":"")+'>'+(busy?"Đang tạo…":(img?"↻ Tạo lại Avatar ":"Tạo Avatar ")+(variant==="old"?"già":"trẻ"))+'</button>'
       +filmImgBtns("avatar",ch,variant,img,busy)+'</figure>';
   }
+  var lockIcon=function(color){return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-2px"><rect x="4" y="10" width="16" height="10" rx="2" fill="'+color+'"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="'+color+'" stroke-width="2.4" fill="none"/><circle cx="12" cy="15" r="1.8" fill="#1a1a1a"/></svg>';};
   var accent=gender==="female"?"#ff7eb6":"#f5c542"; /* nam vàng, nữ hồng (lee) */
   ensureFilmPrompts(ch);
   return '<div class="charbox filmchar" style="border-top:3px solid '+accent+'"><div class="charhead">'
     +'<input class="txt song-char-name" data-id="'+ch.id+'" value="'+esc(ch.name)+'" placeholder="Tên nhân vật" aria-label="Tên nhân vật phim" style="color:'+accent+';font-weight:700;border-color:'+accent+'">'
-    +'<span class="genderrow"><button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="male" class="'+(gender==="male"?"on":"")+'" style="color:#f5c542" title="Nam (vàng)">♂ Nam</button>'
-    +'<button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="female" class="'+(gender==="female"?"on":"")+'" style="color:#ff7eb6" title="Nữ (hồng)">♀ Nữ</button></span>'
+    +'<span class="genderrow"><button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="male" class="'+(gender==="male"?"on":"")+'" style="color:#f5c542" title="Nam (khóa vàng)">'+lockIcon("#f5c542")+' Nam</button>'
+    +'<button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="female" class="'+(gender==="female"?"on":"")+'" style="color:#ff7eb6" title="Nữ (khóa hồng)">'+lockIcon("#ff7eb6")+' Nữ</button></span>'
     +'<button type="button" class="btn small rose-soft" data-act="song-del-char" data-id="'+ch.id+'" title="Xóa nhân vật">'+ICON.trash+'</button></div>'
     +'<label class="note" style="display:block;margin-top:7px">Cá tính / phong cách nhân vật'
     +'<textarea class="txt song-film-personality" data-id="'+ch.id+'" rows="3" style="width:100%;margin-top:3px;resize:vertical" '
@@ -19279,7 +19282,7 @@ function filmMasterPreviewHtml(){
     var exists=song.characters.some(function(c){
       return String(c.name||"").trim().toLowerCase()===pc.name.toLowerCase()});
     return '<tr><td style="color:'+(pc.gender==="female"?"#ff7eb6":"#f5c542")+';font-weight:700">'+esc(pc.name)+'</td>'
-      +'<td>'+(pc.gender==="female"?"♀ Nữ":"♂ Nam")+'</td>'
+      +'<td><span style="color:'+(pc.gender==="female"?"#ff7eb6":"#f5c542")+'">🔒</span> '+(pc.gender==="female"?"Nữ":"Nam")+'</td>'
       +'<td>'+(pc.ageYoung?pc.ageYoung+" tuổi":"—")+(pc.ageOld?" / già "+pc.ageOld:"")+'</td>'
       +'<td>'+(pc.avatarPrompt?"✓ Avatar":"—")+'</td><td>'+(pc.fullPrompt?"✓ Full":"—")+'</td>'
       +'<td>'+(pc.personality?"✓ Cá tính":"—")+'</td>'
