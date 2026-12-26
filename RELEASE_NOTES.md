@@ -1,3 +1,10 @@
+## v1.9.2 — Công thức thứ tự prompt: Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Góc máy & Ánh sáng
+
+- Lee giải thích cơ chế parser: một đoạn văn xuôi liền mạch được hiểu là một cảnh quay liên kết chặt chẽ; ý tách riêng dễ bị hiểu thành cảnh mới (cut) hoặc bị cắt bỏ.
+- Mọi prompt video gửi API (phim, MV, workflow, thumbnail, mọi lần retry, kể cả extraPayload) nay tự sắp xếp lại theo công thức ưu tiên: Chủ thể đầu đoạn (tên không dấu + mô tả trang phục ngắn), Hành động/Lời thoại ngay sau (thoại nguyên văn saying ONLY once), Biểu cảm/chi tiết phụ (khẩu hình, chớp mắt, thở, đạo cụ, bối cảnh, ambience), Góc máy & Ánh sáng cuối đoạn; Negative luôn cuối cùng. Giữ nguyên ảnh tham chiếu, tên không dấu, thoại nguyên văn, một đoạn liền mạch 0 xuống dòng; câu beat mốc giây giữ nguyên thứ tự thời gian.
+- Prompt thoại phim theo đúng thứ tự: người nói → thoại → lip-sync/bối cảnh/ambience → ánh sáng cuối. Cổng QC thêm mục kiểm tra thứ tự prompt, tự sắp xếp lại visualPrompt/motionPrompt. Protocol phân tích phim thêm STEP 15, phân tích MV thêm quy tắc thứ tự prompt.
+- Kiểm chứng mock: prompt lộn xộn (ánh sáng/camera trước thoại) tự sắp xếp đúng chỉ số thứ tự chủ thể < thoại < biểu cảm < ánh sáng/camera < Negative, giữ nguyên văn thoại Mẹ, beat 0-3s/3-7s/7-10s không đảo; validate + update-compat PASS.
+
 ## v1.9.1 — Prompt video một đoạn liền mạch, 0 xuống dòng
 
 - Lee chỉ rõ quy tắc API: xuống dòng trong prompt sẽ bị tách thành cảnh riêng, prompt bắt buộc viết liền mạch một đoạn.

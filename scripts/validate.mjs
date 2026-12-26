@@ -118,13 +118,51 @@ else ok("index.html co nut Kiem tra nang cap");
         ["minimal",sandbox.minimalVideoPrompt(multi,400)],
         ["dialogue",prompt]])
       if(/[\r\n]/.test(out)) fail(label+" prompt con xuong dong");
-    if(!html.includes("prompt=singleParagraphVideoPrompt(prompt)"))
+    if(!html.includes("prompt=orderVideoPrompt(prompt)"))
       fail("thieu chot chan cuoi genVideoOnceInner ep mot doan");
-    if(!html.includes("basePayload.prompt=singleParagraphVideoPrompt(basePayload.prompt)"))
+    if(!html.includes("basePayload.prompt=orderVideoPrompt(basePayload.prompt)"))
       fail("extraPayload.prompt chua duoc ep mot doan");
     if(!html.includes("prompt một đoạn liền mạch, 0 xuống dòng"))
       fail("QC thieu muc prompt mot doan lien mach");
     else ok("v1.9.1 prompt video mot doan lien mach, 0 xuong dong, giu nguyen van thoai");
+    // v1.9.2: cong thuc thu tu Chu the -> Hanh dong/Thoai -> Bieu cam/
+    // chi tiet phu -> Goc may & Anh sang, mot doan, giu thoai nguyen van.
+    const messy="Me, the middle-aged ancient Chinese mother in a neat brown robe, tears in her eyes. "
+      +"Cinematic natural lighting, shallow depth of field, background softly blurred. "
+      +"Subtle, natural lip-syncing, realistic blinking, gentle breathing. "
+      +"She speaks clearly and naturally in Vietnamese, saying ONLY once: \"Đại nhân, con gái tôi mất tích ba hôm rồi!\" "
+      +"Slow cinematic camera movement, medium shot. "
+      +"Bui Tich stands opposite listening silently, does NOT say this line. "
+      +"Negative: no on-screen text, no watermark.";
+    const ordered=sandbox.orderVideoPrompt(messy);
+    const idx=(t)=>ordered.indexOf(t);
+    if(!(idx("Me, the middle-aged")===0)) fail("chu the phai dau prompt: "+ordered.slice(0,60));
+    if(!(idx("saying ONLY once")>0&&idx("saying ONLY once")<idx("lip-syncing")))
+      fail("thoai phai som, truoc bieu cam/chi tiet phu: "+ordered);
+    if(!(idx("lip-syncing")<idx("Cinematic natural lighting")))
+      fail("bieu cam phai truoc anh sang: "+ordered);
+    if(!(idx("Cinematic natural lighting")<idx("Negative:")))
+      fail("goc may/anh sang phai cuoi truoc Negative: "+ordered);
+    if(!(idx("Slow cinematic camera")>idx("lip-syncing")))
+      fail("camera phai cuoi doan: "+ordered);
+    if(!ordered.includes('"Đại nhân, con gái tôi mất tích ba hôm rồi!"'))
+      fail("mat nguyen van thoai khi sap xep thu tu");
+    if(/[\r\n]/.test(ordered)) fail("prompt sap xep con xuong dong");
+    if(!sandbox.promptOrderOk(ordered)) fail("promptOrderOk phai dung sau sap xep");
+    if(sandbox.promptOrderOk(messy)) fail("promptOrderOk phai sai voi prompt lo thu tu");
+    // prompt thoai phim that: chu the Me dau, thoai truoc lip-sync, anh sang cuoi
+    if(!(prompt.indexOf("saying ONLY once")<prompt.indexOf("lip-syncing")
+        &&prompt.indexOf("lip-syncing")<prompt.indexOf("Cinematic natural lighting")))
+      fail("prompt thoai phim sai thu tu: "+prompt);
+    // beat moc giay giu nguyen thu tu thoi gian
+    const beats=sandbox.orderVideoPrompt("Bui Tich, the detective in the deep teal robe. 0-3s he steps into the shrine. 3-7s he reaches for the torn sleeve. 7-10s he holds the sleeve and looks at Me. Slow cinematic camera movement.");
+    if(!(beats.indexOf("0-3s")<beats.indexOf("3-7s")&&beats.indexOf("3-7s")<beats.indexOf("7-10s")))
+      fail("beat moc giay bi dao thu tu: "+beats);
+    for(const needle of ["orderVideoPrompt(prompt)","orderVideoPrompt(basePayload.prompt)",
+        "STEP 15 — PROMPT ORDER FORMULA","PROMPT ORDER FORMULA (CRITICAL)",
+        "thứ tự prompt Chủ thể"])
+      if(!html.includes(needle)) fail("thieu "+needle);
+    ok("v1.9.2 thu tu prompt Chu the -> Hanh dong/Thoai -> Bieu cam -> Goc may & Anh sang");
   } catch(e){ fail("fixture nguoi noi Me loi: "+(e&&e.stack||e)); }
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
