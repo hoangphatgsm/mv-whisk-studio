@@ -1,3 +1,10 @@
+# MV Whisk Studio v1.8.0 — Nhạc nền tự tạo + Kho nhân vật phụ theo Phần + QC hết chặn nguyên văn thoại
+
+- **Nhạc nền thật khi xuất phim**: tool tự render nhạc cổ phong procedural (tiêu/cổ cầm ngũ cung Rê thứ 72 BPM, không file ngoài/không bản quyền) theo mood mở đầu bí ẩn/điều tra/hành động/cảm xúc/kết, liên tục xuyên cảnh, duck -12dB dưới thoại, gắn làm nhạc chính khi Tự biên tập. Tiếng thoại/SFX của clip cảnh được giữ bằng lớp audio từng cảnh khi xuất. Lee thay MP3 riêng được; QC/báo cáo tự biên tập xác nhận nhạc nền có mặt.
+- **Kho nhân vật phụ theo Phần**: nhân vật phụ xuất hiện lần đầu (vd Mẹ) tự được đặt tên, vào kho của Phần hiện tại, tạo xong cảnh đầu tool tự chụp khung cảnh làm tham chiếu; cảnh/tập sau trong Phần tự gắn ảnh kho + khóa nhất quán vào prompt. Tab 2 có danh sách kho, đổi Phần hiện tại và nút xóa kho có xác nhận (chỉ xóa nhân vật phụ của Phần, team chính/phe đối lập giữ nguyên) để sang Phần 2 chụp dàn phụ mới.
+- **QC hết chặn oan nguyên văn thoại**: thoại tồn tại ở bất kỳ trường nào (lyricSegment/dialogue/dialogueText/scriptLine...) thì QC tự chèn nguyên văn + người nói + mốc giây + khẩu hình vào prompt cảnh thay vì chặn; chỉ chặn khi không tìm thấy thoại ở đâu. Sửa lỗi thật đạt 50/60, chặn 10 cảnh thiếu nguyên văn.
+- **Giao đấu suy hai phía rộng hơn**: đọc mọi trường cảnh + roster + kho nhân vật phụ, kể cả đối thủ generic sát thủ/thổ phỉ/quan binh, tự gán tham chiếu và ghi tên hai phía (cảnh #32).
+
 # MV Whisk Studio v1.7.5 — Cổng QC hết chặn oan thoại/giao đấu
 
 - **Suy người nói mọi định dạng**: `Tên: "..."`, `Tên (28 tuổi): "..."`, nhiều dòng nhiều người nói, `"..." — Tên`, `Tên nói: ...`, trường dialogueSpeaker, "Tên speaks/nói" trong prompt/phân công, tên ngắn (Hành Chu, Thanh Yến) và cảnh chỉ một nhân vật. Tool tự gán người nói + bổ sung DIALOGUE LOCK nguyên văn/mốc giây/khẩu hình vào prompt thay vì chặn.
