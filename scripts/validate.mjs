@@ -582,6 +582,67 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("thieu "+needle);
     ok("v2.0.3 preflight sua mau CSV lee: dan khong lap, tieu de khong thanh thoai, placeholder sach, dung nguoi noi");
 
+
+    // v2.0.4 golden storyboard import/export (lee 63-scene workbook)
+    const gProj={projectKind:"film",filmPart:"Phần 1",filmIntroEnabled:true,
+      songTitle:"Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc",lyrics:"",
+      characters:[{id:"bt",name:"Bùi Tịch",ageYoung:28,refYoung:"data:image/jpeg;base64,BT"}]};
+    const gRows=[["KỊCH BẢN & PROMPT"],[],sandbox.filmGoldenHeaders()];
+    const gDlg=[
+      'Người dẫn chuyện: "Một thiếu nữ biến mất trong đêm mưa, và dấu vết duy nhất còn lại có thể đang nói dối."',
+      'Người dẫn chuyện: "Bùi Tịch, người mang chấm đỏ giác quan thứ sáu, phải tìm sự thật sau những dấu vết biết nói dối."',
+      'Người dẫn chuyện: "Thám tử Bùi Tịch. Khi mọi chứng cứ chỉ về một hướng, hướng đó có thể là cái bẫy."',
+      '(Không thoại)',
+      'Bà Chu: "Đại nhân, con gái tôi mất tích ba hôm rồi!"'];
+    for(let i=0;i<63;i++){
+      const dlg=i<5?gDlg[i]:"(Không thoại)";
+      const body=dlg.replace(/^[^:]+:\s*"/,"").replace(/"$/,"");
+      const prompt="Live-action Chinese historical mystery cinema, 16:9 widescreen, 10-second shot. Bui Tich in the deep teal robe stands in the rainy shrine, vermilion flame mark on forehead. "
+        +(i<3?('An unseen male narrator speaks in a deep, resonant, calm cinematic male voiceover at a slow measured pace, saying ONLY once: "'+body+'" Immediately after finishing, narration stops completely.')
+          :i===4?('Mrs. Chu speaks in a trembling, tearful middle-aged female voice, saying ONLY once: "'+body+'" Immediately after finishing this single sentence, she closes her mouth and stops speaking completely.')
+          :"No spoken dialogue. Ma Tam fights Bui Tich, Bui Tich restrains and captures him alive.")
+        +" SFX: rain on tiles. Music: low guqin. Photorealistic cinematic lighting, natural lip-syncing.";
+      gRows.push([i+1,i<3?("Intro "+(i+1)):("Cảnh "+String(i-2).padStart(2,"0")),"Cụm","",10,
+        i<3?"Voiceover":(i===4?"Có thoại":"Không thoại"),"MS 50mm push-in",
+        i===4?"Bà Chu, Bùi Tịch (Bùi_Tịch_FullTre.jpg)":"Bùi Tịch (Bùi_Tịch_FullTre.jpg)",
+        "Miếu hoang đêm mưa, diễn xuất thật.",dlg,prompt,
+        "SFX: Mưa rơi. | Score: Cổ cầm trầm.","Chưa render"]);
+    }
+    const gVoice=[["Nhân Vật","Vai","Tông","Cụm Voice Anchor","Nhịp","Thoại"],
+      ["Bùi Tịch (28t)","Nam chính","Baritone","Bui Tich speaks in a deep, warm, slightly raspy young male baritone voice at a calm, measured pace","",""],
+      ["Bà Chu","Mẹ Chu Linh","Run rẩy","Mrs. Chu speaks in a trembling, tearful middle-aged female voice","",""]];
+    sandbox.song=gProj;
+    const gRes=sandbox.filmGoldenImportData(
+      {Tong_Quan_Dashboard:[["dashboard"]],Phan_Canh_63_Prompts:gRows,Nhan_Vat_Ky_Thuat:gVoice},gProj);
+    if(!gRes.preflight.ok)fail("golden 63 preflight phai dat: "+gRes.preflight.blockers.join("; "));
+    if(gRes.preflight.scenes.length!==63)fail("golden phai 63 canh: "+gRes.preflight.scenes.length);
+    if(gRes.voices!==2)fail("golden voice anchors phai 2: "+gRes.voices);
+    const g5=gRes.preflight.scenes[4];
+    if(g5.goldenPrompt!==gRows[7][10])fail("golden prompt canh 5 phai nguyen van");
+    if(g5.lyricSegment!==gDlg[4])fail("golden thoai canh 5 nguyen van: "+g5.lyricSegment);
+    if(g5.dialogueSpeaker!=="Bà Chu")fail("golden nguoi noi Ba Chu");
+    const gBt=gRes.preflight.characters.filter(c=>c.name==="Bùi Tịch")[0];
+    if(!gBt.goldenVoiceAnchor.includes("deep, warm, slightly raspy"))fail("voice anchor Bui Tich");
+    if(sandbox.filmSimpleDialoguePrompt(g5,{...gProj,characters:gRes.preflight.characters})!==g5.goldenPrompt)
+      fail("tao video phai dung golden prompt nguyen van");
+    const gCsv=sandbox.filmGoldenCsvText({...gProj,scenes:gRes.preflight.scenes,characters:gRes.preflight.characters});
+    const gRound=sandbox.filmGoldenParseCsv(gCsv);
+    if(gRound.length!==64)fail("CSV chuan vang phai header+63: "+gRound.length);
+    const gRe=sandbox.filmGoldenImportData(gRound,gProj);
+    if(!gRe.preflight.ok||gRe.preflight.scenes.length!==63)
+      fail("CSV roundtrip preflight: "+gRe.preflight.blockers.join("; "));
+    const gXml=sandbox.filmGoldenSheetXml([sandbox.filmGoldenHeaders(),gRows[3]]);
+    const gParsed=sandbox.filmGoldenSheetRows(gXml,[]);
+    if(gParsed[1][10]!==gRows[3][10])fail("XLSX sheet XML roundtrip prompt");
+    const gQc=sandbox.filmPreVideoQC(gRes.preflight.scenes,
+      {...gProj,characters:gRes.preflight.characters},10);
+    if(gQc.rows.some(r=>!r.pass))fail("QC golden khong duoc chan oan: "
+      +gQc.rows.filter(r=>!r.pass).map(r=>"#"+r.index+" "+r.blockers.join(",")).join("; "));
+    for(const needle of ["GOLDEN STORYBOARD FORMAT","filmGoldenImportData",
+        "Nhập storyboard chuẩn vàng","Xuất Excel chuẩn vàng","Phan_Canh_63_Prompts"])
+      if(!html.includes(needle))fail("thieu "+needle);
+    ok("v2.0.4 golden storyboard 63 canh import/preflight/exact prompt/voice/CSV+XLSX roundtrip/QC");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);

@@ -1,3 +1,11 @@
+## v2.0.4 — Storyboard chuẩn vàng Excel/CSV (bộ 63 cảnh của lee)
+
+- Lee gửi bộ prompt chuẩn Tham_Tu_Bui_Tich_Tap_1_Prompts.xlsx: 3 sheet Tong_Quan_Dashboard, Phan_Canh_63_Prompts (63 cảnh, 13 cột), Nhan_Vat_Ky_Thuat (ngoại hình + khóa giọng). Đây là chuẩn phân tích/viết kịch bản của tool.
+- LÀM PHIM Tab 3 bước 5 thêm: Nhập storyboard chuẩn vàng (Excel/CSV), Xuất Excel chuẩn vàng 3 sheet, Xuất CSV chuẩn vàng 13 cột. Nhập qua cổng preflight trước, đạt mới nạp, lỗi thì phân cảnh cũ giữ nguyên.
+- Giữ nguyên văn prompt tiếng Anh 1 dòng, thoại gốc, người nói, SFX/Score, voice anchor từng nhân vật; tạo video dùng đúng golden prompt nguyên văn (cảnh nối tiếp thêm câu bắt đầu đúng khung đầu IMAGE 1). Cảnh đặc tả đạo cụ/bối cảnh không bị QC chặn oan; nhân vật chính thiếu ảnh tham chiếu vẫn chặn đúng để tránh tốn tiền sai mặt.
+- Protocol phân tích thêm STEP 19 GOLDEN STORYBOARD FORMAT: AI phân tích tập sau ra đúng cấu trúc 13 cột chuẩn vàng.
+- Kiểm chứng file thật của lee: parse 3 sheet, nạp 63 cảnh, preflight đạt, 8 voice anchor, cảnh 6 Bà Chu đúng thoại/người nói. Mock validate: 63 cảnh import/preflight/exact prompt/voice/CSV+XLSX roundtrip/QC, validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v2.0.3 — Cổng kiểm tra phân tích trước khi nạp vào tool (preflight)
 
 - Lee gửi CSV thật: lời dẫn giới thiệu bị lặp tới cảnh 5/8/11, cảnh 4 "Bùi Tịch: Đêm Đi Lạc", cảnh 12 tiêu đề thành thoại, nhiều placeholder [Nhạc / lời đoạn này]. Lee yêu cầu nhận bản phân tích, kiểm tra trước, chưa đạt thì sửa hoàn hảo rồi mới đưa vào tool.
