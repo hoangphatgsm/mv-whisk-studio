@@ -1,3 +1,10 @@
+## v2.0.1 — Thẻ tiêu đề sau đoạn dẫn: Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc
+
+- Lee chốt: dẫn truyện xong mới hiện thẻ "Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc" rồi bắt đầu vào phim. Thẻ tiêu đề tự biên tập chuyển từ 3 giây cuối đoạn giới thiệu sang ngay sau khi đoạn dẫn kết thúc (intro 30s thì thẻ 30-33s, phủ đầu cảnh phim, phụ đề thoại cảnh 1 lùi sau thẻ).
+- Định dạng thẻ chuẩn hoá mọi tập: "Series | Tập X - Tên tập", tự đọc tên series/số tập/tên tập từ tiêu đề dự án hoặc dòng đầu kịch bản (kể cả viết "Thám Tử Bùi Tịch Tập 1 - Đêm Đi Lạc" không dấu gạch đứng).
+- Tập 2 trở đi: thẻ "Tập tiếp theo... Tập X" 0-3s, rồi thẻ "Thám Tử Bùi Tịch | Tập X - Tên tập" 3-6s, rồi vào phim. Cổng QC kiểm tra thẻ đúng định dạng sau đoạn dẫn.
+- Kiểm chứng mock: tập 1 thẻ đúng nguyên văn ở 30-33s sau 3 cảnh dẫn, tập 2 hai thẻ nối tiếp 0-3s/3-6s đúng định dạng; validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v2.0.0 — Khóa giọng cố định từng nhân vật
 
 - Lee chốt cấu trúc câu lệnh chuẩn: không ghi chung chung male voice/female voice (mỗi cảnh AI random giọng khác), khóa chặt 3 yếu tố Giới tính + Độ tuổi/Âm sắc + Tông giọng/Nhịp độ, gán thẳng vào tên không dấu, nguyên văn mọi cảnh. Bùi Tịch: Bui Tich (speaking in a deep, warm, slightly raspy young male baritone voice, calm and measured pace). Diệp Thanh Yến: Diep Thanh Yen (speaking in a soft, clear, gentle young female alto voice, tender and natural pace).

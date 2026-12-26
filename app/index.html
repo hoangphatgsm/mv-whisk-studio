@@ -24217,8 +24217,8 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
   +"\nSTEP 14 — SINGLE-PARAGRAPH VIDEO PROMPT (CRITICAL, API rule): visualPrompt and motionPrompt must each be ONE continuous paragraph with ZERO line breaks, no bullet lists, no headings, no blank lines — the video API splits a prompt into separate scenes at every newline, so a line break destroys the scene. Write flowing sentences joined by spaces only; dialogue quotes stay verbatim inside the paragraph."
   +"\nSTEP 15 — PROMPT ORDER FORMULA (CRITICAL, parser rule): one prose paragraph is read as ONE linked shot; separate ideas risk being read as a new cut or truncated. Order every visualPrompt and motionPrompt by priority: SUBJECT first (named character, unaccented name in the sent video prompt, short costume descriptor) -> ACTION / DIALOGUE next (what the subject does, exact verbatim line with saying ONLY once) -> EXPRESSION / SECONDARY DETAILS (micro-expression, lip-sync, blinking, breathing, props, setting, ambience) -> CAMERA MOVEMENT (shot size, movement, lens) -> LIGHTING & STYLE last. Dialogue carries its stop command (closes mouth, stops speaking completely, holds expression); timed beats and continuous camera/body motion fill the whole clip so nothing freezes and the model invents no new scene or cut. STILL IMAGE prompts (Avatar/Full/thumbnail) use: SUBJECT & COSTUME -> POSE/EXPRESSION -> SETTING -> CAMERA & COMPOSITION -> LIGHTING & COLOR/STYLE. Never open with camera or lighting, never bury dialogue after camera/lighting sentences."
   +"\nSTEP 16 — CONVENTION HEADER IS NEVER DIALOGUE (CRITICAL): a script header starting 'Quy ước:' (style/aspect/red-mark/dialogue-verbatim instructions) is direction metadata only. NEVER copy it into lyricSegment/dialogue/dialogueText/subtitle or any dialogue field, and never treat it as a spoken line. The dialogue box holds ONLY exact speaker lines such as 'Bà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!'; scenes without speech leave dialogue empty."
-  +"\nSTEP 17 — EPISODE OPENING INTRODUCTION (mandatory, lee chốt): ONLY EPISODE 1 gets the long introduction — before story scene 1 the tool prepends 2-3 opening introduction scenes (20-30s total) with an impressive narrator/host voiceover that introduces the series and episode 1 stakes, then a title card, then the film begins. EPISODE 2 ONWARD: NO long narrator introduction, only a short title card \"Tập tiếp theo... Tập X\" in auto-edit, then straight into the film. Put the episode hook, central mystery and stakes (NO culprit, NO ending, NO spoiler) into continuityBible.motifs so the narration is written from THIS script. Narration lines are exact, one per intro scene, spoken by Người dẫn chuyện in one consistent deep warm cinematic Vietnamese narrator voice across every episode; on-screen characters never lip-sync the narration. Intro visuals are a montage only: rain, ancient shrine or episode location, Bùi Tịch vermilion-red forehead mark, team silhouettes in depth, evidence traces without answers. The final intro scene carries the title card in auto-edit. Story scenes in the grid start AFTER the introduction; never repeat the introduction inside story scene 1."
-  +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (17) PROPER NAMES + SCENE REFS: every speaking/named supporting character has a proper personal name (Bà Chu, not Mẹ/Bà lão/Người phụ nữ), role only as descriptor, dialogueSpeaker/lyricSegment use the proper name, and each scene lists ONLY characters actually present in that scene as references, never the full roster; (14) SINGLE PARAGRAPH: visualPrompt and motionPrompt contain zero line breaks, no bullets/headings; (16) PROMPT ORDER: subject first, action/dialogue next, expression/secondary details after, camera and lighting last in every prompt; (18) OPENING INTRODUCTION: episode 1 only — continuityBible.motifs carries the hook/stakes without spoilers for the 2-3 scene narrator introduction and title card before story scene 1; episode 2 onward has no long intro, only the \"Tập tiếp theo... Tập X\" title card; (15) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
+  +"\nSTEP 17 — EPISODE OPENING INTRODUCTION (mandatory, lee chốt): ONLY EPISODE 1 gets the long introduction — before story scene 1 the tool prepends 2-3 opening introduction scenes (20-30s total) with an impressive narrator/host voiceover that introduces the series and episode 1 stakes, then AFTER the narration ends a title card exactly \"Series | Tập 1 - Episode Title\" (e.g. \"Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc\"), then the film begins. EPISODE 2 ONWARD: NO long narrator introduction, only a short title card \"Tập tiếp theo... Tập X\" followed by \"Series | Tập X - Episode Title\" in auto-edit, then straight into the film. Put the episode hook, central mystery and stakes (NO culprit, NO ending, NO spoiler) into continuityBible.motifs so the narration is written from THIS script. Narration lines are exact, one per intro scene, spoken by Người dẫn chuyện in one consistent deep warm cinematic Vietnamese narrator voice across every episode; on-screen characters never lip-sync the narration. Intro visuals are a montage only: rain, ancient shrine or episode location, Bùi Tịch vermilion-red forehead mark, team silhouettes in depth, evidence traces without answers. In auto-edit the title card appears immediately AFTER the final narration scene ends, before story scene 1 dialogue. Story scenes in the grid start AFTER the introduction; never repeat the introduction inside story scene 1."
+  +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (17) PROPER NAMES + SCENE REFS: every speaking/named supporting character has a proper personal name (Bà Chu, not Mẹ/Bà lão/Người phụ nữ), role only as descriptor, dialogueSpeaker/lyricSegment use the proper name, and each scene lists ONLY characters actually present in that scene as references, never the full roster; (14) SINGLE PARAGRAPH: visualPrompt and motionPrompt contain zero line breaks, no bullets/headings; (16) PROMPT ORDER: subject first, action/dialogue next, expression/secondary details after, camera and lighting last in every prompt; (18) OPENING INTRODUCTION: episode 1 only — continuityBible.motifs carries the hook/stakes without spoilers for the 2-3 scene narrator introduction and title card before story scene 1; episode 2 onward has no long intro, only \"Tập tiếp theo... Tập X\" then \"Series | Tập X - Episode Title\"; episode 1 title card is \"Series | Tập 1 - Episode Title\" after narration; (15) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
 }
 
 /* ===== SOUND DESIGN phim (lee 2026-12-26) =====
@@ -24710,10 +24710,33 @@ function filmIntroEnabled(proj){
   if(proj&&typeof proj.filmIntroEnabled==="boolean")return proj.filmIntroEnabled;
   return filmEpisodeNumber(proj)===1;
 }
-function filmTitleCardText(proj){
+function filmSeriesTitle(proj){
+  var raw=String((proj&&(proj.seriesTitle||proj.filmSeriesTitle))||"").trim();
+  if(raw)return raw;
+  var hay=String((proj&&proj.songTitle)||"")+" "+String((proj&&proj.lyrics)||"").slice(0,300)+" "+((proj&&proj.characters)||[]).map(function(c){return c&&c.name||""}).join(" ");
+  if(/bùi tịch|bui tich/i.test(hay))return "Thám Tử Bùi Tịch";
+  var head=String((proj&&proj.songTitle)||"").split(/\s*(?:\||—|–|-)\s*(?:tập|tap|episode|ep\.?)/i)[0].trim();
+  return (head&&!/^(tập|tap|episode|ep\.?)\s*\d/i.test(head))?head:"Thám Tử Bùi Tịch";
+}
+function filmEpisodeTitle(proj){
   var ep=filmEpisodeNumber(proj);
-  if(ep>1)return "Tập tiếp theo... Tập "+ep;
-  return String((proj&&proj.songTitle)||"Thám tử Bùi Tịch — Tập 1").trim();
+  var explicit=String((proj&&(proj.episodeTitle||proj.filmEpisodeTitle))||"").trim();
+  if(explicit)return explicit;
+  var sources=[proj&&proj.songTitle,proj&&proj.title,
+    String((proj&&proj.lyrics)||"").split(/\n/)[0]];
+  for(var i=0;i<sources.length;i++){
+    var t=String(sources[i]||"").replace(/^#+\s*/,"").trim();
+    var m=t.match(new RegExp("(?:tập|tap|episode|ep\\.?)\\s*"+ep+"\\s*(?:[-—–:]|\\|)\\s*(.+)$","i"));
+    if(m)return m[1].replace(/\s+/g," ").trim();
+  }
+  return ep===1?"Đêm Đi Lạc":"";
+}
+function filmTitleCardText(proj){
+  var ep=filmEpisodeNumber(proj),epTitle=filmEpisodeTitle(proj);
+  return filmSeriesTitle(proj)+" | Tập "+ep+(epTitle?" - "+epTitle:"");
+}
+function filmNextEpisodeText(proj){
+  return "Tập tiếp theo... Tập "+filmEpisodeNumber(proj);
 }
 function filmIntroNarrationLines(proj){
   var title=String((proj&&proj.songTitle)||"Thám tử Bùi Tịch").trim();
@@ -24750,6 +24773,7 @@ function filmIntroSceneObjects(proj,clipDur,startAt){
     return{id:uid("film_intro"),index:i+1,startTime:start,endTime:start+clipDur,
       sceneKind:"film-intro",isFilmIntro:true,introOrder:i+1,
       titleCard:i===lines.length-1,
+      titleCardText:i===lines.length-1?filmTitleCardText(proj):"",
       lyricSegment:"Người dẫn chuyện: "+line,
       narration:"Người dẫn chuyện: "+line,
       dialogueSpeaker:"Người dẫn chuyện",
@@ -24772,7 +24796,7 @@ function filmIntroSceneObjects(proj,clipDur,startAt){
       audioDirection:"SOUND DESIGN LOCK: haunting xiao flute + guqin opening theme, D minor pentatonic 72 BPM, narrator voice first and dominant, music ducks -12dB under narration, rain ambience low.",
       sfxCues:"0.0s rain on tiles; 4.5s soft sixth-sense chime as red mark glows faintly",
       soundContinuity:i===0?"opening bed starts under the introduction, first beat aligned to intro frame one":"SAME opening music bed/key/tempo continues through the introduction into story scene 1, no restart",
-      videoUrl:"",videoStatus:"idle",videoError:"",note:"🎬 Cảnh giới thiệu đầu tập "+(i+1)+"/3 — Người dẫn chuyện, thẻ tiêu đề ở cảnh giới thiệu cuối",clipDuration:0,videoLog:[]};
+      videoUrl:"",videoStatus:"idle",videoError:"",note:"🎬 Cảnh giới thiệu đầu tập "+(i+1)+"/3 — Người dẫn chuyện"+(i===lines.length-1?"; dẫn xong hiện thẻ \""+filmTitleCardText(proj)+"\" rồi bắt đầu vào phim":""),clipDuration:0,videoLog:[]};
   });
 }
 function filmShiftSceneTimes(scenes,delta){
@@ -25149,13 +25173,14 @@ function filmPreVideoQC(scenes,proj,clipDur){
           &&/no character on screen lip-syncs|every mouth stays closed/i.test(prompt)
           &&!/hung thủ là|kết cục là|culprit is/i.test(prompt),
         "cảnh giới thiệu thiếu khóa giọng dẫn nhất quán/không khẩu hình/không lộ kết");
-      if(sc.introOrder===3)ok("thẻ tiêu đề cuối đoạn giới thiệu",!!sc.titleCard,
-        "cảnh giới thiệu cuối thiếu thẻ tiêu đề");
+      if(sc.introOrder===3)ok("dẫn xong hiện thẻ \""+filmTitleCardText(proj)+"\" rồi vào phim",
+        !!sc.titleCard&&(!sc.titleCardText||sc.titleCardText===filmTitleCardText(proj)),
+        "cảnh giới thiệu cuối thiếu thẻ tiêu đề đúng định dạng Series | Tập X - Tên tập sau đoạn dẫn");
     }else if(i===0&&filmIntroEnabled(proj)){
       ok("giới thiệu đầu tập 1 trước cảnh 1",false,
         "thiếu đoạn giới thiệu đầu tập 1 (2-3 cảnh Người dẫn chuyện + thẻ tiêu đề) trước cảnh 1 — bật Giới thiệu đầu tập ở cổng QC");
     }else if(i===0&&filmEpisodeNumber(proj)>1){
-      ok("tập "+filmEpisodeNumber(proj)+": không intro dài, chỉ thẻ Tập tiếp theo... Tập "+filmEpisodeNumber(proj),true);
+      ok("tập "+filmEpisodeNumber(proj)+": không intro dài, thẻ Tập tiếp theo... rồi \""+filmTitleCardText(proj)+"\"",true);
     }else ok("giới thiệu đầu tập",true);
     /* 5 nhạc + SFX + liên tục âm thanh */
     ok("nhạc nền (tự tạo khi biên tập)",!!String(sc.musicMood||"").trim(),"thiếu nhạc nền/mood");
@@ -34386,10 +34411,19 @@ function filmAutoEditPlan(src){
   var introClips=scenes.filter(function(sc){return sc.isFilmIntro&&sc.videoUrl});
   var introDur=introClips.reduce(function(a,sc){
     return a+(songSceneDur(sc)>0?songSceneDur(sc):(Number(src.clipDuration)||10))},0);
-  var titleStart=introDur>3?Math.round((introDur-3)*10)/10:0;
-  cues.push({start:titleStart,end:titleStart+3,text:filmTitleCardText(src),
-    titleCard:true,introTitleCard:introDur>0,
-    episode:filmEpisodeNumber(src)});
+  var epNum=filmEpisodeNumber(src);
+  var titleStart,titleEnd;
+  if(epNum>1){
+    cues.push({start:0,end:3,text:filmNextEpisodeText(src),
+      titleCard:true,nextEpisodeCard:true,episode:epNum});
+    titleStart=3;titleEnd=6;
+  }else{
+    /* lee chot v2.0.1: dan truyen xong moi hien the tieu de, roi vao phim */
+    titleStart=Math.round(introDur*10)/10;titleEnd=titleStart+3;
+  }
+  cues.push({start:titleStart,end:titleEnd,text:filmTitleCardText(src),
+    titleCard:true,introTitleCard:introDur>0,episodeTitleCard:true,
+    episode:epNum});
   scenes.forEach(function(sc,i){
     if(!sc.videoUrl){missing.push(sc.index||(i+1));return}
     var dur=songSceneDur(sc)>0?songSceneDur(sc):(Number(src.clipDuration)||10);
@@ -34407,7 +34441,7 @@ function filmAutoEditPlan(src){
       var speaker=String(sc.dialogueSpeaker||"").trim();
       var text=(speaker&&line.indexOf(speaker)<0)?speaker+": "+line:line;
       var cs=acc+0.2,ce=acc+dur-0.2;
-      if(done.length===0&&!sc.isFilmIntro&&dur>4)cs=Math.max(cs,3);
+      if(!sc.isFilmIntro&&acc<titleEnd&&dur>4)cs=Math.max(cs,titleEnd+0.2);
       if(ce>cs)cues.push({start:Math.round(cs*10)/10,
         end:Math.round(ce*10)/10,text:text,sceneIndex:sc.index||(i+1)});
     }

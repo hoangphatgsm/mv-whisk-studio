@@ -363,12 +363,14 @@ else ok("index.html co nut Kiem tra nang cap");
     const preIntro=sandbox.filmPreVideoQC(projIntro.scenes,projIntro,10);
     if(preIntro.rows.slice(0,3).some(r=>r.blockers.some(b=>/giới thiệu/.test(b))))
       fail("QC khong duoc chan canh gioi thieu: "+JSON.stringify(preIntro.rows.slice(0,3)));
-    // auto-edit: the tieu de can cuoi doan gioi thieu (27-30s)
+    // v2.0.1 auto-edit: dan xong (30s) moi hien the tieu de 30-33s roi vao phim
     projIntro.scenes.forEach(sc=>{sc.videoUrl="https://example.invalid/"+sc.id+".mp4"});
     const planIntro=sandbox.filmAutoEditPlan(projIntro);
-    const titleCue=planIntro.cues.find(c=>c.titleCard);
-    if(!titleCue||titleCue.start!==27||titleCue.end!==30)
-      fail("the tieu de phai can 27-30s cuoi gioi thieu: "+JSON.stringify(titleCue));
+    const titleCue=planIntro.cues.find(c=>c.episodeTitleCard);
+    if(!titleCue||titleCue.text!=="Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc"||titleCue.start!==30||titleCue.end!==33)
+      fail("the tieu de sau dan phai dung chu+30-33s: "+JSON.stringify(titleCue));
+    if(sandbox.filmTitleCardText({songTitle:"Thám Tử Bùi Tịch Tập 1 - Đêm Đi Lạc"})!=="Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc")
+      fail("filmTitleCardText phai chuan hoa Series | Tap X - Ten tap");
     if(planIntro.introDuration!==30)fail("introDuration phai 30");
     // tat gioi thieu: go 3 canh, canh phim ve 0s
     projIntro.filmIntroEnabled=false;
@@ -394,9 +396,12 @@ else ok("index.html co nut Kiem tra nang cap");
     if(projEp2.scenes.length!==1||projEp2.scenes.some(sc=>sc.isFilmIntro))
       fail("tap 2 khong duoc chen intro dai");
     const planEp2=sandbox.filmAutoEditPlan(projEp2);
-    const cueEp2=planEp2.cues.find(c=>c.titleCard);
+    const cueEp2=planEp2.cues.find(c=>c.nextEpisodeCard);
     if(!cueEp2||cueEp2.text!=="Tập tiếp theo... Tập 2"||cueEp2.start!==0||cueEp2.end!==3)
-      fail("tap 2 chi the Tap tiep theo... Tap 2 o 0-3s: "+JSON.stringify(cueEp2));
+      fail("tap 2 the Tap tiep theo... Tap 2 o 0-3s: "+JSON.stringify(cueEp2));
+    const cueEp2Title=planEp2.cues.find(c=>c.episodeTitleCard);
+    if(!cueEp2Title||cueEp2Title.text!=="Thám Tử Bùi Tịch | Tập 2 - Nửa Đồng Xu"||cueEp2Title.start!==3||cueEp2Title.end!==6)
+      fail("tap 2 sau Tap tiep theo phai the Series | Tap 2 - Ten tap 3-6s: "+JSON.stringify(cueEp2Title));
     if(sandbox.filmEpisodeNumber({songTitle:"Thám tử Bùi Tịch — Tập 1: Đêm Đi Lạc"})!==1)
       fail("phai doc so tap 1");
     if(!sandbox.filmIntroEnabled({songTitle:"Thám tử Bùi Tịch — Tập 1: Đêm Đi Lạc"}))
@@ -405,6 +410,7 @@ else ok("index.html co nut Kiem tra nang cap");
         "Tập tiếp theo... Tập ","filmEpisodeNumber","filmTitleCardText"])
       if(!html.includes(needle))fail("thieu "+needle);
     ok("v1.9.8 intro dai chi tap 1, tap sau chi the Tap tiep theo... Tap X");
+    ok("v2.0.1 the tieu de sau dan: Tham Tu Bui Tich | Tap 1 - Dem Di Lac, tap sau Tap tiep theo roi cung dinh dang");
     ok("v1.9.7 gioi thieu dau tap 3 canh dan chuyen + the tieu de, QC + auto-edit + tat duoc");
     // v1.9.9: bao cao QC gon, canh bi chan + ly do NGAY DAU,
     // ghi chu tu sua gom nhom dem so canh, chi tiet thu gon.
