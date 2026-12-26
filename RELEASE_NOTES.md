@@ -1,3 +1,11 @@
+# MV Whisk Studio v1.7.2 — Thiết kế âm thanh phim + khóa thoại + chấm đỏ Bùi Tịch
+
+- **SOUND DESIGN LOCK từng cảnh phim**: nhạc theo cung bậc tập (mở đầu bí ẩn du dương tiêu + cổ cầm, điều tra căng thẳng, hành động trống + nhị, cảm xúc ấm, kết móc tập sau), cùng tông Rê thứ ngũ cung và tempo nền 72 BPM xuyên tập; cảnh nối tiếp giữ nguyên giường nhạc không khởi động lại, không lệch pha; cảnh độc lập crossfade 0,75s.
+- **SFX theo mốc giây** trong clip 10s: mưa, bước chân, cửa, đao/kiếm, chuông giác quan thứ 6 đúng lúc chấm đỏ Bùi Tịch sáng. Cân bằng thoại 0dB > SFX -6dB > nhạc -18dB, nhạc **duck -12dB** dưới thoại.
+- **DIALOGUE LOCK**: prompt cảnh có thoại ghi rõ người nói + nguyên văn thoại + mốc giây nói + khẩu hình khớp tiếng Việt + phản ứng người nghe, không nói chồng nhau; QC tự bổ sung nếu prompt thiếu thoại, thoại dài chia cảnh nối tiếp giữ nguyên câu. Phụ đề tự biên tập lấy đúng thoại này.
+- **Chấm đỏ Bùi Tịch** và dấu ấn riêng (sẹo/mặt nạ) được QC chèn vào prompt cảnh video nếu thiếu, trán không bao giờ trống.
+- Tự biên tập kèm **cue sheet SFX + đoạn nhạc theo mood + thông số mix** cho editor. Tool không bịa audio: lee gắn MP3 nhạc nền/SFX đúng mốc cue sheet.
+
 # MV Whisk Studio v1.5.8 — Nút Xóa tất cả nhân vật Tab 2
 
 - Thêm nút **🗑 Xóa tất cả nhân vật** ở Tab 2 LÀM PHIM (đầu thẻ nhân vật và cạnh ô Prompt tổng) để dọn rác trước khi nhập prompt mới, tránh xung đột giảm chất lượng.
