@@ -140,7 +140,7 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!(sum.payload.reference_count>=1)) fail("payload balanced phai giu tham chieu");
     else ok("v1.9.0 thoai giu tham chieu, ten khong dau, saying ONLY once, priority 0, lock day du");
     // v1.9.0: phan tich mat thoai -> QC khoi phuc tu kich ban; merge giu dialogue field
-    if(!html.includes("ai.dialogue||ai.dialogueText")) fail("merge lam mat dialogue field");
+    if(!html.includes("filmCleanDialogueValue(ai.dialogue)")) fail("merge lam mat dialogue field");
     if(sandbox.filmUnaccentedName("Bùi Tịch")!=="Bui Tich") fail("ten khong dau sai");
     // v1.9.1: prompt video mot doan lien mach, 0 xuong dong moi che do
     const multi="# Canh 2\n- Me speaks clearly and naturally in Vietnamese, saying ONLY once: \"Đại nhân, con gái tôi mất tích ba hôm rồi!\"\n\n  Bui Tich   listens.\r\nCamera slow push-in.";
@@ -287,6 +287,47 @@ else ok("index.html co nut Kiem tra nang cap");
     if(html.includes("refImages=refImages.concat([lastFrame])")&&!html.includes("refImages=[startFrame].concat"))
       fail("khung cuoi van bi noi cuoi mang");
     ok("v1.9.5 tu chup kho Ba Chu, canh sau gan anh kho, IMAGE 1 khung dau noi tiep");
+    // v1.9.6: khoi "Quy uoc:" o dau kich ban khong phai thoai (lee that:
+    // o thoai hien nguyen quy uoc). Tu lam sach canh cu + khoi phuc thoai
+    // that tu kich ban; QC chan quy uoc trong o thoai.
+    const convention="Quy ước: cổ phong điện ảnh Trung Hoa, người thật, 16:9. Bùi Tịch (28 tuổi) chấm đỏ ngọn lửa giữa trán sáng nhẹ khi giác quan thức tỉnh. Thoại giữ nguyên văn. Mỗi đoạn là một cảnh, AI chia nhỏ theo thời lượng, không tự bịa tình tiết ngoài kịch bản.";
+    if(!sandbox.filmIsConventionText(convention))fail("phai nhan dien khoi Quy uoc");
+    if(sandbox.filmIsConventionText("Bà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!"))
+      fail("thoai that khong duoc coi la quy uoc");
+    if(sandbox.filmCleanDialogueValue(convention)!=="")fail("quy uoc phai bi go khoi truong thoai");
+    if(sandbox.filmCleanDialogueValue(convention+"\nBà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!")
+        !=="Bà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!")
+      fail("chi giu dong thoai that khi dinh quy uoc");
+    const proj3={projectKind:"film",filmPart:"Phần 1",
+      lyrics:convention+"\nCảnh 1. Miếu hoang đêm mưa.\nBà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!",
+      characters:proj2.characters};
+    const scConv={index:1,startTime:0,endTime:10,lyricSegment:convention,
+      dialogue:convention,dialogueSpeaker:"",location:"Miếu hoang, đêm mưa",
+      visualPrompt:"Bà Chu kneeling frame-right in the rainy shrine, Bùi Tịch opposite with lantern, vermilion forehead mark, eyeline matched, medium shot.",
+      motionPrompt:"Ba Chu speaks, Bui Tich listens, eyeline lock, PHYSICAL REALISM LOCK, SOUND DESIGN LOCK.",
+      camera:"medium shot, eye level, slow dolly in",
+      ageVariants:[{charId:"d1",name:"Bùi Tịch",age:28},{charId:"d2",name:"Bà Chu",age:45}]};
+    proj3.scenes=[scConv];
+    sandbox.song=proj3;
+    const qcConv=sandbox.filmAnalysisQC([scConv],10,10);
+    if(scConv.lyricSegment!=="Bà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!")
+      fail("canh cu phai khoi phuc thoai that Ba Chu: "+scConv.lyricSegment);
+    if(sandbox.filmIsConventionText(scConv.dialogue))fail("truong dialogue con quy uoc");
+    if(!qcConv.repairs.some(r=>/Quy ước/.test(r)))fail("QC phai bao da go quy uoc khoi o thoai");
+    const pre=sandbox.filmPreVideoQC([scConv],proj3,10);
+    if(pre.rows[0].blockers.some(b=>/Quy ước/.test(b)))
+      fail("QC khong duoc chan oan sau khi khoi phuc thoai: "+pre.rows[0].blockers.join(";"));
+    // quy uoc khong khoi phuc duoc thoai -> QC chan
+    const scStuck={...scConv,index:2,lyricSegment:convention,dialogue:"",dialogueConventionRemoved:false};
+    const proj4={...proj3,lyrics:convention,scenes:[scStuck]};
+    sandbox.song=proj4;
+    const preStuck=sandbox.filmPreVideoQC([scStuck],proj4,10);
+    if(!preStuck.rows[0].blockers.some(b=>/Quy ước/.test(b)))
+      fail("QC phai chan quy uoc chua khoi phuc duoc thoai");
+    for(const needle of ["STEP 16 — CONVENTION HEADER IS NEVER DIALOGUE",
+        "ô thoại không chứa Quy ước","filmCleanDialogueValue(ai.dialogue)"])
+      if(!html.includes(needle))fail("thieu "+needle);
+    ok("v1.9.6 Quy uoc khong vao o thoai, canh cu tu sach + khoi phuc thoai Ba Chu, QC chan");
   } catch(e){ fail("fixture nguoi noi Me loi: "+(e&&e.stack||e)); }
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);

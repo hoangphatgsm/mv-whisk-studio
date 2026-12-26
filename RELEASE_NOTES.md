@@ -1,3 +1,11 @@
+## v1.9.6 — Khối Quy ước không bao giờ là thoại
+
+- Lee phát hiện ô thoại hiện nguyên khối "Quy ước: cổ phong điện ảnh Trung Hoa, người thật, 16:9... Thoại giữ nguyên văn. Mỗi đoạn là một cảnh..." thay vì lời nhân vật. Đây là chỉ dẫn phong cách ở đầu kịch bản, không phải thoại.
+- Tool nhận diện khối Quy ước/chỉ dẫn phong cách và không bao giờ gán vào lyricSegment/dialogue/subtitle; merge kết quả phân tích chỉ nhận trường thoại thật, protocol thêm STEP 16 bắt AI không chép quy ước vào ô thoại.
+- Cảnh cũ đã dính quy ước tự làm sạch khi mở tool/QC và khôi phục thoại thật nguyên văn từ kịch bản (vd Bà Chu: "Đại nhân, con gái tôi mất tích ba hôm rồi!"); ô thoại chỉ hiện lời nhân vật, cảnh không thoại hiện [Không thoại].
+- Cổng QC chặn cảnh ô thoại còn chứa quy ước hoặc chưa khôi phục được thoại thật.
+- Kiểm chứng mock đúng nguyên văn khối quy ước lee gửi: nhận diện, gỡ khỏi trường thoại, giữ dòng thoại thật khi dính liền, cảnh cũ khôi phục Bà Chu, QC chặn khi không khôi phục được; validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v1.9.4 — Nhân vật phụ phải có tên riêng (Bà Chu, mẹ của Chu Linh)
 
 - Lee chỉ rõ sai sót: thoại ghi "Mẹ:" không rõ mẹ của ai. Nay mọi nhân vật phụ có thoại/có tên đều được đặt tên riêng hợp thời/vai/thân phận (vd Bà Chu), vai chỉ là mô tả sau tên: Bà Chu (mẹ của Chu Linh, thiếu nữ mất tích). Không còn nhãn chung chung Mẹ/Bà lão/Người phụ nữ/Thiếu nữ/Sát thủ làm tên nhân vật hay người nói.

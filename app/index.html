@@ -15433,9 +15433,14 @@ function mergeGridScenes(grid,aiScenes,opts){
     ai=ai||{};
     return{
       index:slot.index,startTime:slot.startTime,endTime:slot.endTime,
-      lyricSegment:opts.lyricAuthoritative?slot.lyricSegment:(ai.lyricSegment||ai.dialogue||ai.dialogueText||ai.dialogueLine||ai.scriptLine||ai.spokenLine||ai.line||ai.subtitle||ai.thoai||slot.lyricSegment||"[Nhạc / lời đoạn này]"),
-      dialogue:ai.dialogue||"",dialogueText:ai.dialogueText||"",dialogueLine:ai.dialogueLine||"",
-      scriptLine:ai.scriptLine||"",spokenLine:ai.spokenLine||"",subtitle:ai.subtitle||"",thoai:ai.thoai||"",
+      lyricSegment:(function(){var cands=opts.lyricAuthoritative?[slot.lyricSegment]
+        :[ai.lyricSegment,ai.dialogue,ai.dialogueText,ai.dialogueLine,ai.scriptLine,
+          ai.spokenLine,ai.line,ai.subtitle,ai.thoai,slot.lyricSegment];
+        for(var ci=0;ci<cands.length;ci++){var cv=filmCleanDialogueValue(cands[ci]);
+          if(cv)return cv;}
+        return "[Nhạc / lời đoạn này]";})(),
+      dialogue:filmCleanDialogueValue(ai.dialogue),dialogueText:filmCleanDialogueValue(ai.dialogueText),dialogueLine:filmCleanDialogueValue(ai.dialogueLine),
+      scriptLine:filmCleanDialogueValue(ai.scriptLine),spokenLine:filmCleanDialogueValue(ai.spokenLine),subtitle:filmCleanDialogueValue(ai.subtitle),thoai:filmCleanDialogueValue(ai.thoai),
       visualPrompt:ai.visualPrompt||(opts.performanceMode==="stage"
         ?"Cinematic concert MV shot: the singer holds a handheld microphone and sings on one fixed stage, seated audience below listening, stage lighting following the "+(opts.style||"")+" MV style"
         :opts.performanceMode==="scenic"
@@ -19391,7 +19396,8 @@ function normalizeSongProject(p){
   out.configStale=normalizeConfigStale(out.configStale);
   if(["none","low","medium","high"].indexOf(out.extrasLevel)<0)out.extrasLevel="medium";
   if(!out.continuityBible||typeof out.continuityBible!=="object")out.continuityBible=null;
-  out.scenes.forEach(function(s){if(s.videoStatus==="generating")s.videoStatus="idle";
+  out.scenes.forEach(function(s){if(out.projectKind==="film")filmCleanSceneDialogueFields(s);
+    if(s.videoStatus==="generating")s.videoStatus="idle";
     if(!Array.isArray(s.videoLog))s.videoLog=[];s.videoTextOnly=!!s.videoTextOnly;
     /* blob URL video tải ngược chỉ sống trong phiên: reload/mở JSON thì gỡ,
        cảnh quay về chờ video để tải ngược lại / khôi phục từ thư mục bài hát */
@@ -20038,7 +20044,7 @@ function songSceneCard(sc,idx){
     +shotBadgeHtml(sc)
     +'</span><span class="time">'+esc(projSceneTimeLabel(song,sc))+" · "+dur.toFixed(1)+'s</span></div>'
     +'<div class="smedia'+(sc.videoUrl?" has-media":"")+'"'+frameAttrs(song.aspectRatio)+">"+media+"</div>"
-    +'<div class="sbody"><p class="lyric">'+esc(sc.lyricSegment||"[Nhạc dạo]")+"</p>"
+    +'<div class="sbody"><p class="lyric">'+esc(isFilmMode()?(filmDialogueSource(sc)||"[Không thoại]"):(sc.lyricSegment||"[Nhạc dạo]"))+"</p>"
     +sceneDetailsHtml("song-"+sc.id,sc,sc.visualPrompt,
       continuityStateHtml(sc)
       +'<div><div class="plabel"><span>Visual prompt — sửa được</span>'
@@ -24149,6 +24155,7 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
 +"\nSTEP 12 — SUPPORTING CHARACTER PROMPT QUALITY (mandatory, main-cast parity): every supporting/minor character who speaks or is named in a scene MUST first receive a PROPER PERSONAL NAME fitting era/role/status (e.g. Bà Chu, mother of the missing daughter Chu Linh) — NEVER a bare role label like Mẹ/Bà lão/Người phụ nữ/Thiếu nữ/Sát thủ as the character name or dialogue speaker, because nobody knows whose mother she is; the role stays only as a descriptor after the name, e.g. Bà Chu (mẹ của Chu Linh), and dialogue attribution/subtitles/prompts all use the proper name (Ba Chu unaccented in sent video prompts). She MUST also receive a full detailed identity prompt written by YOU in visualPrompt, never a rough generic extra: name + estimated age + gender, unique face geometry not resembling any main/antagonist character, hairstyle, natural skin texture with pores and age-true lines, expression and aura fitting the exact script moment, body/build/posture, neat proper period costume fitting role/status/weather/scene with real fabric texture (tươm tất đàng hoàng, same care as main cast, never rags unless scripted poverty), justified signature prop with hand contact, personality. Acting realism: blinking, breathing, micro-expressions, weight shifts — never stiff mannequin, doll face, plastic skin or obvious AI look. The SAME detailed identity must repeat verbatim in every later scene/episode of the part (supporting vault consistency)."
   +"\nSTEP 14 — SINGLE-PARAGRAPH VIDEO PROMPT (CRITICAL, API rule): visualPrompt and motionPrompt must each be ONE continuous paragraph with ZERO line breaks, no bullet lists, no headings, no blank lines — the video API splits a prompt into separate scenes at every newline, so a line break destroys the scene. Write flowing sentences joined by spaces only; dialogue quotes stay verbatim inside the paragraph."
   +"\nSTEP 15 — PROMPT ORDER FORMULA (CRITICAL, parser rule): one prose paragraph is read as ONE linked shot; separate ideas risk being read as a new cut or truncated. Order every visualPrompt and motionPrompt by priority: SUBJECT first (named character, unaccented name in the sent video prompt, short costume descriptor) -> ACTION / DIALOGUE next (what the subject does, exact verbatim line with saying ONLY once) -> EXPRESSION / SECONDARY DETAILS (micro-expression, lip-sync, blinking, breathing, props, setting, ambience) -> CAMERA MOVEMENT (shot size, movement, lens) -> LIGHTING & STYLE last. Dialogue carries its stop command (closes mouth, stops speaking completely, holds expression); timed beats and continuous camera/body motion fill the whole clip so nothing freezes and the model invents no new scene or cut. STILL IMAGE prompts (Avatar/Full/thumbnail) use: SUBJECT & COSTUME -> POSE/EXPRESSION -> SETTING -> CAMERA & COMPOSITION -> LIGHTING & COLOR/STYLE. Never open with camera or lighting, never bury dialogue after camera/lighting sentences."
+  +"\nSTEP 16 — CONVENTION HEADER IS NEVER DIALOGUE (CRITICAL): a script header starting 'Quy ước:' (style/aspect/red-mark/dialogue-verbatim instructions) is direction metadata only. NEVER copy it into lyricSegment/dialogue/dialogueText/subtitle or any dialogue field, and never treat it as a spoken line. The dialogue box holds ONLY exact speaker lines such as 'Bà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!'; scenes without speech leave dialogue empty."
   +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (17) PROPER NAMES + SCENE REFS: every speaking/named supporting character has a proper personal name (Bà Chu, not Mẹ/Bà lão/Người phụ nữ), role only as descriptor, dialogueSpeaker/lyricSegment use the proper name, and each scene lists ONLY characters actually present in that scene as references, never the full roster; (14) SINGLE PARAGRAPH: visualPrompt and motionPrompt contain zero line breaks, no bullets/headings; (16) PROMPT ORDER: subject first, action/dialogue next, expression/secondary details after, camera and lighting last in every prompt; (15) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
 }
 
@@ -24293,13 +24300,56 @@ function filmCleanSpeakerName(raw,proj,sc){
    nhiều dòng nhiều người nói, "..." — Tên, Tên nói: ..., trường
    dialogueSpeaker, "Tên speaks/says/nói" trong prompt/phân công, và cảnh
    chỉ có một nhân vật thì người đó nói. Chỉ rỗng khi thật sự mơ hồ. */
+/* v1.9.6: "Quy ước: cổ phong điện ảnh Trung Hoa, người thật, 16:9...
+   Thoại giữ nguyên văn. Mỗi đoạn là một cảnh..." là chỉ dẫn phong cách
+   ở đầu kịch bản, KHÔNG phải thoại. Lee thật: ô thoại hiện nguyên khối
+   quy ước thay vì lời nhân vật. Quy ước không bao giờ được vào trường
+   thoại/lyric; cảnh cũ tự làm sạch và khôi phục thoại thật từ kịch bản. */
+function filmIsConventionText(text){
+  var t=String(text||"").trim();if(!t)return false;
+  if(/^(quy ước|quy uoc|convention|style lock|chỉ dẫn phong cách|hướng dẫn phong cách|instruction|style instruction)\s*[:：]/i.test(t))return true;
+  var markers=[/cổ phong điện ảnh trung hoa/i,/người thật[^.]{0,30}16:9|16:9[^.]{0,30}người thật/i,
+    /thoại giữ nguyên văn/i,/mỗi đoạn là một cảnh/i,/ai chia nhỏ theo thời lượng/i,
+    /không tự bịa tình tiết ngoài kịch bản/i,/chấm đỏ[^.]{0,60}giác quan thức tỉnh/i,
+    /live-action photorealistic[^.]{0,60}16:9/i];
+  var hits=markers.filter(function(re){return re.test(t)}).length;
+  return hits>=2;
+}
+function filmCleanDialogueValue(value){
+  var t=String(value||"").trim();if(!t)return "";
+  var lines=t.split(/\n+/).map(function(x){return x.trim()}).filter(Boolean)
+    .filter(function(x){return !filmIsConventionText(x)});
+  var out=lines.join("\n").trim();
+  if(out&&filmIsConventionText(out)){
+    /* Quy ước dính liền một đoạn với thoại thật: giữ từ nhãn người nói. */
+    var m=out.match(/([A-ZÀ-Ỹ][\wÀ-ỹ]*(?:\s+[A-ZÀ-Ỹ][\wÀ-ỹ]*){0,3}\s*[:：]\s*[\s\S]+)$/);
+    out=(m&&!filmIsConventionText(m[1]))?m[1].trim():"";
+  }
+  return out;
+}
+function filmCleanSceneDialogueFields(sc){
+  if(!sc)return 0;
+  var fields=["lyricSegment","dialogue","dialogueText","dialogueLine",
+    "scriptLine","spokenLine","line","subtitle","narration","thoai"];
+  var cleaned=0;
+  fields.forEach(function(f){
+    if(typeof sc[f]==="string"&&sc[f].trim()){
+      var v=filmCleanDialogueValue(sc[f]);
+      if(v!==sc[f].trim()){sc[f]=v;cleaned++;
+        if(!v)sc.dialogueConventionRemoved=true;}
+    }
+  });
+  return cleaned;
+}
 function filmDialogueSource(sc){
   var fields=["lyricSegment","dialogue","dialogueText","dialogueLine",
     "scriptLine","spokenLine","line","subtitle","narration","thoai"];
+  filmCleanSceneDialogueFields(sc);
   for(var i=0;i<fields.length;i++){
     var v=String((sc&&sc[fields[i]])||"").trim();
-    if(v&&!/^\[.*\]$/.test(v)){
+    if(v&&!/^\[.*\]$/.test(v)&&!filmIsConventionText(v)){
       if(fields[i]!=="lyricSegment"&&sc)sc.lyricSegment=v;
+      if(sc)sc.dialogueConventionRemoved=false;
       return v;
     }
   }
@@ -24593,6 +24643,8 @@ function filmAnalysisQC(scenes,totalSec,clipDur){
   var total=0,charsUsed={};
   scenes.forEach(function(sc,i){
     var dur=Math.max(1,(sc.endTime||0)-(sc.startTime||0))||clipDur;total+=dur;
+    if(filmCleanSceneDialogueFields(sc)||sc.dialogueConventionRemoved)
+      repairs.push("cảnh "+sc.index+" ô thoại chứa khối Quy ước/chỉ dẫn phong cách — tool đã gỡ khỏi trường thoại, chỉ giữ lời nhân vật thật");
     var pruneRes=filmPruneSceneRefs(sc,song);
     if(pruneRes.pruned.length)
       repairs.push("cảnh "+sc.index+" tham chiếu chỉ giữ nhân vật thật trong cảnh ("+sc.characterRef+"), bỏ "+pruneRes.pruned.join(", ")+" không xuất hiện");
@@ -24683,6 +24735,7 @@ function filmAnalysisQC(scenes,totalSec,clipDur){
       var usedBodies=scenes.map(function(x){return filmNormDialogueText(filmDialogueSource(x))});
       var scriptLines=[];
       scriptText.split(/\n/).forEach(function(ln){
+        if(filmIsConventionText(ln))return;
         var m=ln.trim().match(/^([^:：]{1,45})[:：]\s*["“]?(.{4,}?)["”]?$/);
         if(m&&filmCleanSpeakerName(m[1],song,sc))
           scriptLines.push({speaker:filmCleanSpeakerName(m[1],song,sc),body:m[2].trim()});
@@ -24872,7 +24925,16 @@ function filmPreVideoQC(scenes,proj,clipDur){
         "thoại chưa nằm ở đầu prompt video — model dễ bỏ qua lời nói");
       ok("thoại vừa "+Math.round(dur)+"s",words<=dur*2.2+4,
         "thoại "+words+" từ quá dài cho "+Math.round(dur)+"s — chia câu sang cảnh nối tiếp giữ nguyên văn trước khi tạo");
-    }else ok("thoại (không có thoại)",true);
+      ok("ô thoại không chứa Quy ước/chỉ dẫn phong cách",
+        !filmIsConventionText(line)
+        &&!["lyricSegment","dialogue","dialogueText","dialogueLine","subtitle","thoai"]
+          .some(function(f){return filmIsConventionText(sc[f])}),
+        "ô thoại chứa khối Quy ước/chỉ dẫn phong cách thay vì lời nhân vật — gỡ quy ước, khôi phục thoại thật từ kịch bản trước khi tạo");
+    }else{
+      ok("ô thoại không chứa Quy ước/chỉ dẫn phong cách",!sc.dialogueConventionRemoved,
+        "ô thoại từng chứa khối Quy ước và chưa khôi phục được thoại thật từ kịch bản — ghi lại lời nhân vật (Tên: ...) trước khi tạo");
+      ok("thoại (không có thoại)",!sc.dialogueConventionRemoved);
+    }
     /* 5 nhạc + SFX + liên tục âm thanh */
     ok("nhạc nền (tự tạo khi biên tập)",!!String(sc.musicMood||"").trim(),"thiếu nhạc nền/mood");
     ok("sound effect",!!String(sc.sfxCues||"").trim(),"thiếu sound effect theo mốc giây");
