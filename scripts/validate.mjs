@@ -115,10 +115,10 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!parsed||parsed.speakers[0]!=="Bà Chu")
       fail(`nguoi noi canh 2 phai la Ba Chu, nhan: ${parsed&&parsed.speakers}`);
     const prompt=sandbox.filmSimpleDialoguePrompt(sc,proj);
-    if(!prompt.startsWith("Ba Chu,")) fail(`prompt thoai phai bat dau bang Ba Chu khong dau: ${prompt.slice(0,80)}`);
+    if(!prompt.startsWith("Ba Chu (speaking in a trembling")) fail(`prompt thoai phai bat dau bang Ba Chu khong dau: ${prompt.slice(0,80)}`);
     if(!prompt.includes('speaks clearly and naturally in Vietnamese, saying ONLY once: "Đại nhân, con gái tôi mất tích ba hôm rồi!"'))
       fail("prompt thieu cau truc lee test saying ONLY once nguyen van");
-    if(!prompt.includes("Bui Tich stands opposite listening silently, does NOT say this line"))
+    if(!prompt.includes("Bui Tich stands opposite listening in complete silence, mouth closed, does NOT say this line"))
       fail("prompt thieu Bui Tich la nguoi nghe khong noi");
     if(prompt.startsWith("Bùi Tịch")) fail("prompt van gan thoai cho Bui Tich");
     else ok("v1.8.8/v1.9.4 nguoi noi tuong minh Ba Chu thang dialogueSpeaker cu, Bui Tich chi nghe");
@@ -262,7 +262,7 @@ else ok("index.html co nut Kiem tra nang cap");
       ageVariants:[{charId:"d1",name:"Bùi Tịch",age:28},{charId:"d2",name:"Bà Chu",age:45}]};
     proj2.scenes=[scFirst,scNext];
     const promptCont=sandbox.filmSimpleDialoguePrompt(scNext,proj2,{continuation:true});
-    if(!promptCont.startsWith("Ba Chu,"))fail("prompt noi tiep phai bat dau chu the Ba Chu: "+promptCont.slice(0,80));
+    if(!promptCont.startsWith("Ba Chu (speaking in a trembling"))fail("prompt noi tiep phai bat dau chu the Ba Chu: "+promptCont.slice(0,80));
     if(!promptCont.includes("begins exactly from the provided first frame (IMAGE 1)"))
       fail("prompt noi tiep thieu khung dau IMAGE 1: "+promptCont);
     if(!(promptCont.indexOf("IMAGE 1")<promptCont.indexOf("saying ONLY once")))
@@ -439,6 +439,33 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("thieu "+needle);
     ok("v1.9.9 QC gon: chan #31 dau bao cao, gom nhom "+epGroup.scenes.length+" canh ep mot doan, chi tiet thu gon");
   } catch(e){ fail("fixture nguoi noi Me loi: "+(e&&e.stack||e)); }
+
+    // v2.0.0 khoa giong: Bui Tich + Thanh Yen nguyen van, 2 nguoi thoai 1 dong
+    const projV={projectKind:"film",aspectRatio:"16:9",characters:[
+      {id:"bt",name:"Bùi Tịch",gender:"male",ageYoung:28},
+      {id:"ty",name:"Diệp Thanh Yến",gender:"female",ageYoung:26}],
+      scenes:[]};
+    const scV={index:5,location:"quan tro dem mua",
+      lyricSegment:'Bùi Tịch: "Đi thôi."\nDiệp Thanh Yến: "Vâng, em đi ngay."',
+      dialogueSpeaker:"Bùi Tịch, Diệp Thanh Yến",
+      ageVariants:[{name:"Bùi Tịch",age:28},{name:"Diệp Thanh Yến",age:26}]};
+    const pv=sandbox.filmSimpleDialoguePrompt(scV,projV);
+    for(const needle of [
+      "Bui Tich (speaking in a deep, warm, slightly raspy young male baritone voice, calm and measured pace)",
+      "Diep Thanh Yen (speaking in a soft, clear, gentle young female alto voice, tender and natural pace)",
+      'saying ONLY once: "Đi thôi."','saying ONLY once: "Vâng, em đi ngay."',
+      "staying completely silent while anyone else speaks",
+      "Consistent vocal timbre throughout"])
+      if(!pv.includes(needle))fail("khoa giong thieu: "+needle+" | "+pv.slice(0,300));
+    if(pv.includes("\n"))fail("prompt khoa giong phai 1 dong");
+    if(projV.characters[0].voiceProfile!=="speaking in a deep, warm, slightly raspy young male baritone voice, calm and measured pace")
+      fail("voiceProfile Bui Tich phai luu nguyen van");
+    const pv2=sandbox.filmSimpleDialoguePrompt({...scV,lyricSegment:'Bùi Tịch: "Câu thoại cảnh mới."',dialogueSpeaker:"Bùi Tịch"},projV);
+    if(!pv2.includes("Bui Tich (speaking in a deep, warm, slightly raspy young male baritone voice, calm and measured pace)"))
+      fail("canh sau phai be nguyen cum giong cu");
+    for(const needle of ["STEP 11B — VOICE LOCK","song-film-voice","khóa giọng cố định nguyên văn"])
+      if(!html.includes(needle))fail("thieu "+needle);
+    ok("v2.0.0 khoa giong Bui Tich/Thanh Yen nguyen van, im lang nguoi khong noi, luu profile");
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);

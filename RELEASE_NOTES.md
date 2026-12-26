@@ -1,3 +1,11 @@
+## v2.0.0 — Khóa giọng cố định từng nhân vật
+
+- Lee chốt cấu trúc câu lệnh chuẩn: không ghi chung chung male voice/female voice (mỗi cảnh AI random giọng khác), khóa chặt 3 yếu tố Giới tính + Độ tuổi/Âm sắc + Tông giọng/Nhịp độ, gán thẳng vào tên không dấu, nguyên văn mọi cảnh. Bùi Tịch: Bui Tich (speaking in a deep, warm, slightly raspy young male baritone voice, calm and measured pace). Diệp Thanh Yến: Diep Thanh Yen (speaking in a soft, clear, gentle young female alto voice, tender and natural pace).
+- Mọi nhân vật chính, phe đối lập, vệ tinh, kho nhân vật phụ và Người dẫn chuyện có hồ sơ giọng riêng biệt, tự gán khác nhau, lưu trong thẻ nhân vật (ô 🎙 Khóa giọng cố định, lee sửa được), nhân vật phụ vào kho tự có giọng.
+- Cảnh hai người thoại viết liền một dòng: mô tả giọng gắn tên → lời thoại nguyên văn → lệnh im lặng cho người không nói (đóng miệng, im lặng hoàn toàn) để không nhầm giọng sang miệng người kia; kết consistent vocal timbre throughout, natural lip-syncing, cinematic lighting. Cảnh một người nói bê nguyên cụm giọng cũ sang, không đổi một từ.
+- Protocol phân tích thêm STEP 11B VOICE LOCK; cổng QC kiểm tra cụm khóa giọng nguyên văn gắn tên không dấu + lệnh im lặng trước khi tạo video.
+- Kiểm chứng mock: cảnh Bùi Tịch + Thanh Yến cùng thoại chứa đúng hai cụm giọng lee chốt, thoại nguyên văn, lệnh im lặng, một dòng; cảnh sau bê nguyên cụm giọng Bùi Tịch; validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v1.9.6 — Khối Quy ước không bao giờ là thoại
 
 - Lee phát hiện ô thoại hiện nguyên khối "Quy ước: cổ phong điện ảnh Trung Hoa, người thật, 16:9... Thoại giữ nguyên văn. Mỗi đoạn là một cảnh..." thay vì lời nhân vật. Đây là chỉ dẫn phong cách ở đầu kịch bản, không phải thoại.
