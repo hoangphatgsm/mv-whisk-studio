@@ -1,3 +1,22 @@
+# MV Whisk Studio v1.2.2 — hồ nhiều YouTube API key, tự xoay khi hết quota
+
+- **Nhập nhiều key:** LÀM PHIM → Nghiên cứu thị trường → Cài đặt, dán
+  mỗi dòng một YouTube Data API key. Key cũ đã nhập tự chuyển vào hồ.
+- **Cân bằng tải:** mỗi lượt quét tool chọn key dùng ít quota nhất
+  trong ngày trước, để các key hao đều.
+- **Tự xoay key:** key nào báo hết quota (quotaExceeded) hoặc không
+  hợp lệ thì tool đánh dấu, báo một dòng và tự chuyển sang key kế
+  tiếp ngay trong lượt quét đó, không làm hỏng kết quả đang quét.
+  Key hết quota được bỏ qua tới ngày mới (quota reset nửa đêm giờ
+  Pacific); hết tất cả key thì báo rõ.
+- **Theo dõi từng key:** Cài đặt hiện quota ước tính đã dùng của từng
+  key (chỉ hiện 4 ký tự cuối), trạng thái còn dùng/hết quota/key lỗi,
+  nút kiểm tra tất cả key và đặt lại trạng thái.
+- **Lưu ý quota theo project:** 10.000 đơn vị/ngày tính theo Google
+  Cloud project. Nhiều key cùng một project vẫn dùng chung 10.000;
+  muốn cộng dồn phải lấy key từ các project khác nhau (2 project =
+  20.000/ngày...). Cài đặt trong tool ghi rõ điều này.
+
 # MV Whisk Studio v1.2.1 — menu nhóm xổ/thu, hết chồng Tab 1, tự kiểm tra API
 
 - **Menu nhóm dạng accordion:** bấm nhóm nào (QUẢN LÝ / TẠO MV /

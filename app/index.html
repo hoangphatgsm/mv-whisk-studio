@@ -37200,10 +37200,40 @@ document.addEventListener("dblclick",function(e){
    Dữ liệu thật từ YouTube Data API v3 (key của lee, lưu local), gợi ý tìm kiếm,
    RSS kênh và Google Trends. Điểm số/doanh thu là tính toán/ước tính, ghi rõ căn cứ.
    Không có dữ liệu mẫu trình bày như dữ liệu thật. */
-var NF_STORE_KEY="mvs_research_v1", NF_YT_KEY="mvs_yt_api_key";
+var NF_STORE_KEY="mvs_research_v1", NF_YT_KEY="mvs_yt_api_key", NF_YT_KEYS="mvs_yt_api_keys",
+  NF_YT_STATE="mvs_yt_key_state";
 var nfStore=Object.assign({market:"US",lang:"en",rpmLow:1.5,rpmHigh:7,competitors:[],library:[],ideas:[],
   myChannel:null,customNiches:[],quota:{date:"",units:0}},lsGet(NF_STORE_KEY,{}));
-var nfYtKey="";try{nfYtKey=localStorage.getItem(NF_YT_KEY)||""}catch(e){}
+/* Ho nhieu YouTube API key: moi key 1 dong, can bang tai theo quota da dung,
+   tu xoay sang key khac khi key het quota/loi. Luu y quota tinh theo
+   Google Cloud PROJECT: nhieu key cung 1 project dung chung 10.000/ngay,
+   muon cong don quota thi moi key phai o project khac nhau. */
+var nfYtKeys=[];
+try{nfYtKeys=JSON.parse(localStorage.getItem(NF_YT_KEYS)||"[]")}catch(e){nfYtKeys=[]}
+if(!Array.isArray(nfYtKeys))nfYtKeys=[];
+nfYtKeys=nfYtKeys.map(function(k){return String(k).trim()}).filter(Boolean);
+if(!nfYtKeys.length){try{var _oldKey=localStorage.getItem(NF_YT_KEY)||"";
+  if(_oldKey.trim())nfYtKeys=[_oldKey.trim()]}catch(e){}}
+var nfYtKey=nfYtKeys[0]||"";
+var nfKeyState={date:"",usage:{},exhausted:{}};
+try{Object.assign(nfKeyState,JSON.parse(localStorage.getItem(NF_YT_STATE)||"{}"))}catch(e){}
+function nfKeyId(key){var h=0;for(var i=0;i<key.length;i++)h=((h<<5)-h+key.charCodeAt(i))|0;
+  return "k"+(h>>>0).toString(36)+"_"+key.slice(-4)}
+function nfKeyLabel(key){return "…" + key.slice(-4)}
+function nfSaveKeys(){
+  nfYtKeys=[...new Set(nfYtKeys.map(function(k){return String(k).trim()}).filter(Boolean))];
+  nfYtKey=nfYtKeys[0]||"";
+  try{localStorage.setItem(NF_YT_KEYS,JSON.stringify(nfYtKeys));
+    if(nfYtKey)localStorage.setItem(NF_YT_KEY,nfYtKey);else localStorage.removeItem(NF_YT_KEY)}catch(e){}
+}
+function nfSaveKeyState(){try{localStorage.setItem(NF_YT_STATE,JSON.stringify(nfKeyState))}catch(e){}}
+function nfKeyDayReset(){
+  if(nfKeyState.date!==nfToday()){nfKeyState={date:nfToday(),usage:{},exhausted:{}};nfSaveKeyState()}
+}
+function nfKeyUsage(key){nfKeyDayReset();return nfKeyState.usage[nfKeyId(key)]||0}
+function nfKeyExhausted(key){nfKeyDayReset();return !!nfKeyState.exhausted[nfKeyId(key)]}
+function nfTotalQuotaCapacity(){return nfYtKeys.length*10000}
+function nfTotalQuotaUsed(){return nfYtKeys.reduce(function(sum,k){return sum+nfKeyUsage(k)},0)}
 var nf={view:"overview",busy:false,status:"",error:"",results:[],resultTitle:"",channel:null,channelVideos:[],
   keywordRows:[],related:[],topVideos:[],trend:null,trendKeyword:"",nicheRows:[],ideasOut:[],ideaNote:"",
   ui:{q:"ancient mythology documentary",order:"viewCount",duration:"any",minViews:0,minOutlier:0,sort:"outlier",
@@ -37229,9 +37259,15 @@ var NF_LANGS=[["en","Tiếng Anh"],["vi","Tiếng Việt"],["fr","Tiếng Pháp"
   ["ja","Tiếng Nhật"],["ko","Tiếng Hàn"],["hi","Tiếng Hindi"],["pt","Tiếng Bồ Đào Nha"]];
 
 function nfSave(){lsSet(NF_STORE_KEY,nfStore)}
-function nfToday(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
-function nfAddQuota(u){if(nfStore.quota.date!==nfToday())nfStore.quota={date:nfToday(),units:0};
-  nfStore.quota.units+=u;nfSave()}
+function nfToday(){try{return new Intl.DateTimeFormat("en-CA",
+  {timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())}
+  catch(e){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}}
+function nfAddQuota(u,key){
+  if(nfStore.quota.date!==nfToday())nfStore.quota={date:nfToday(),units:0};
+  nfStore.quota.units+=u;nfSave();
+  if(key){nfKeyDayReset();var id=nfKeyId(key);
+    nfKeyState.usage[id]=(nfKeyState.usage[id]||0)+u;nfSaveKeyState()}
+}
 function nfFmt(n){n=Number(n)||0;if(n>=1e9)return (n/1e9).toFixed(1).replace(".",",")+" tỷ";
   if(n>=1e6)return (n/1e6).toFixed(1).replace(".",",")+" tr";
   if(n>=1e3)return (n/1e3).toFixed(1).replace(".",",")+"K";return String(Math.round(n))}
@@ -37258,19 +37294,49 @@ async function nfProxyText(url,headers){
     throw new Error("HTTP "+res.status+": "+String(msg).slice(0,300))}
   return text;
 }
+async function nfYtOnce(path,qs,key){
+  var url="https://www.googleapis.com/youtube/v3/"+path+"?"+qs;
+  var headers={};if(nfIsLocal())headers["X-YT-Key"]=key;else url+="&key="+encodeURIComponent(key);
+  var text=await nfProxyText(url,headers);
+  try{return JSON.parse(text)}catch(e){throw new Error("YouTube trả dữ liệu không đọc được.")}
+}
+function nfIsQuotaError(msg){return /quotaExceeded|dailyLimitExceeded|RESOURCE_EXHAUSTED|exceeded.*quota|quota.*exceeded/i.test(msg||"")}
+function nfIsBadKeyError(msg){return /keyInvalid|API key not valid|API_KEY_INVALID/i.test(msg||"")}
 async function nfYt(path,params,quota){
-  if(!nfYtKey)throw new Error("Chưa nhập YouTube Data API key. Vào mục Cài đặt trong tab này để nhập key (chỉ lưu trên máy lee).");
+  if(!nfYtKeys.length)throw new Error("Chưa nhập YouTube Data API key. Vào mục Cài đặt trong tab này để nhập key (chỉ lưu trên máy lee).");
   var qs=Object.keys(params).sort().map(function(k){return k+"="+encodeURIComponent(params[k])}).join("&");
   var cacheKey=path+"?"+qs;
   if(nfCache[cacheKey]&&Date.now()-nfCache[cacheKey].at<6*3600e3)return nfCache[cacheKey].data;
-  var url="https://www.googleapis.com/youtube/v3/"+path+"?"+qs;
-  var headers={};if(nfIsLocal())headers["X-YT-Key"]=nfYtKey;else url+="&key="+encodeURIComponent(nfYtKey);
-  var text=await nfProxyText(url,headers);
-  var data;try{data=JSON.parse(text)}catch(e){throw new Error("YouTube trả dữ liệu không đọc được.")}
-  nfAddQuota(quota||1);
-  nfCache[cacheKey]={at:Date.now(),data:data};
-  return data;
+  nfKeyDayReset();
+  /* Can bang tai: key dung it quota nhat truoc, bo qua key da het hom nay. */
+  var order=nfYtKeys.filter(function(k){return !nfKeyExhausted(k)})
+    .sort(function(a,b){return nfKeyUsage(a)-nfKeyUsage(b)});
+  if(!order.length)throw new Error("Tất cả "+nfYtKeys.length+" YouTube API key đều đã hết quota hôm nay (quota reset nửa đêm giờ Pacific). Thêm key của project khác trong Cài đặt hoặc chờ ngày mới.");
+  var lastErr=null;
+  for(var i=0;i<order.length;i++){
+    var key=order[i];
+    try{
+      var data=await nfYtOnce(path,qs,key);
+      nfAddQuota(quota||1,key);
+      nfCache[cacheKey]={at:Date.now(),data:data};
+      return data;
+    }catch(e){
+      lastErr=e;var msg=e&&e.message?e.message:String(e);
+      if(nfIsQuotaError(msg)||nfIsBadKeyError(msg)){
+        nfKeyState.exhausted[nfKeyId(key)]=nfIsBadKeyError(msg)?"bad":"quota";nfSaveKeyState();
+        if(i<order.length-1)toast("Key "+nfKeyLabel(key)
+          +(nfIsBadKeyError(msg)?" không hợp lệ":" đã hết quota hôm nay")
+          +" — tự xoay sang key "+nfKeyLabel(order[i+1])+".");
+        continue;
+      }
+      if(/userRateLimitExceeded|rateLimitExceeded/i.test(msg)&&i<order.length-1)continue;
+      throw e;
+    }
+  }
+  throw new Error("Tất cả YouTube API key đều không dùng được lúc này. Lỗi cuối: "
+    +(lastErr&&lastErr.message?lastErr.message:lastErr));
 }
+
 async function nfSuggest(q){
   var url="https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl="+
     encodeURIComponent(nfStore.lang)+"&q="+encodeURIComponent(q);
@@ -37417,7 +37483,7 @@ function nfSideHtml(){
     +"</nav></aside>";
 }
 function nfKeyWarn(){
-  if(nfYtKey)return "";
+  if(nfYtKeys.length)return "";
   return '<div class="nf-warn"><b>Chưa nhập YouTube Data API key.</b> Quét video/kênh/từ khóa cần key này '
     +'(miễn phí, quota mặc định 10.000 đơn vị/ngày). Bấm <b>Cài đặt</b> ở cột trái để nhập và xem cách lấy key. '
     +'Gợi ý từ khóa và xu hướng vẫn thử được không cần key.</div>';
@@ -37454,7 +37520,7 @@ function nfLangSelect(id){
     return '<option value="'+m[0]+'"'+(nfStore.lang===m[0]?" selected":"")+">"+m[1]+"</option>"}).join("")+"</select>";
 }
 function nfOverviewHtml(){
-  var quota=nfStore.quota.date===nfToday()?nfStore.quota.units:0;
+  var quota=nfTotalQuotaUsed();
   return '<div class="nf-head"><h2>Nghiên cứu thị trường &amp; đối thủ</h2>'
     +"<p>Bước đầu của nhóm LÀM PHIM: quét thị trường, kênh đối thủ, từ khóa và xu hướng trước khi viết kịch bản. "
     +"Ngách test sẵn: thần thoại cổ đại / lịch sử hoạt hình / Sơn Hải Kinh.</p></div>"+nfKeyWarn()
@@ -37462,7 +37528,8 @@ function nfOverviewHtml(){
     +'<div class="nf-stat"><b>'+nfStore.competitors.length+"</b><span>kênh đối thủ đã lưu</span></div>"
     +'<div class="nf-stat"><b>'+nfStore.library.length+"</b><span>video trong thư viện</span></div>"
     +'<div class="nf-stat"><b>'+nfStore.ideas.length+"</b><span>ý tưởng đã lưu</span></div>"
-    +'<div class="nf-stat"><b>'+nfFmt(quota)+"</b><span>quota YouTube đã dùng hôm nay (ước tính)</span></div>"
+    +'<div class="nf-stat"><b>'+nfFmt(quota)+" / "+nfFmt(nfTotalQuotaCapacity())
+    +"</b><span>quota YouTube hôm nay · "+nfYtKeys.length+" key (ước tính)</span></div>"
     +'<div class="nf-stat"><b>'+(nfStore.myChannel?esc(nfStore.myChannel.title):"Chưa thêm")
     +"</b><span>kênh của lee</span></div></div>"
     +'<div class="nf-card"><h3>Quét nhanh ngách test Sơn Hải Kinh</h3><div class="nf-row">'
@@ -37660,15 +37727,36 @@ function nfSavedHtml(kind){
       :'<div class="nf-card"><p class="nf-note">Chưa có ý tưởng nào. Vào Lên ý tưởng để tạo.</p></div>');
 }
 function nfSettingsHtml(){
+  nfKeyDayReset();
+  var keyRows=nfYtKeys.map(function(k,i){
+    var used=nfKeyUsage(k),ex=nfKeyState.exhausted[nfKeyId(k)];
+    var pct=Math.min(100,Math.round(used/100));
+    return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed rgba(127,127,127,.25)">'
+      +'<b style="min-width:92px">Key '+(i+1)+" "+esc(nfKeyLabel(k))+"</b>"
+      +'<div class="nf-bar" style="flex:1"><i style="width:'+pct+'%"></i></div>'
+      +'<span class="nf-note">'+nfFmt(used)+" / 10.000"
+      +(ex==="quota"?' · <b style="color:#fb7185">hết quota hôm nay</b>'
+        :ex==="bad"?' · <b style="color:#fb7185">key không hợp lệ</b>':" · còn dùng được")+"</span></div>";
+  }).join("");
   return '<div class="nf-head"><h2>Cài đặt nghiên cứu</h2><p>Key chỉ lưu trong trình duyệt trên máy lee, không gửi đi nơi khác ngoài YouTube.</p></div>'
-    +'<div class="nf-card"><h3>YouTube Data API key</h3><div class="nf-row">'
-    +'<div class="nf-field nf-grow"><label>API key</label><input class="nf-input" id="nfYtKey" type="password" value="'
-    +esc(nfYtKey)+'" placeholder="AIza..." autocomplete="off" spellcheck="false"></div>'
-    +'<button type="button" class="nf-btn primary" data-nf-act="save-settings">Lưu cài đặt</button>'
-    +'<button type="button" class="nf-btn" data-nf-act="test-key">Kiểm tra key</button></div>'
-    +'<p class="nf-note" style="margin-top:12px">Cách lấy key miễn phí: vào <b>console.cloud.google.com</b> → tạo project → '
-    +"APIs &amp; Services → Library → bật <b>YouTube Data API v3</b> → Credentials → Create credentials → API key → dán vào đây. "
-    +"Quota mặc định 10.000 đơn vị/ngày; một lượt quét từ khóa tốn khoảng 102 đơn vị.</p></div>"
+    +'<div class="nf-card"><h3>Hồ YouTube Data API key ('+nfYtKeys.length+" key · tổng "
+    +nfFmt(nfTotalQuotaCapacity())+" đơn vị/ngày)</h3>"
+    +'<div class="nf-field"><label>Mỗi dòng 1 API key — tool tự cân bằng tải và xoay key khi một key hết quota</label>'
+    +'<textarea class="nf-input" id="nfYtKeys" rows="5" placeholder="AIza...key1\nAIza...key2\nAIza...key3" '
+    +'autocomplete="off" spellcheck="false" style="font-family:monospace;font-size:12px">'
+    +esc(nfYtKeys.join("\n"))+"</textarea></div>"
+    +'<div class="nf-row" style="margin-top:10px">'
+    +'<button type="button" class="nf-btn primary" data-nf-act="save-settings">Lưu hồ key</button>'
+    +'<button type="button" class="nf-btn" data-nf-act="test-key">Kiểm tra tất cả key</button>'
+    +'<button type="button" class="nf-btn" data-nf-act="reset-key-state">Đặt lại trạng thái hết quota</button></div>'
+    +(keyRows?'<div style="margin-top:12px">'+keyRows+"</div>":"")
+    +'<p class="nf-note" style="margin-top:12px"><b>Quan trọng:</b> quota 10.000 đơn vị/ngày tính theo '
+    +"<b>Google Cloud project</b>, không tính theo key. Nhiều key trong cùng một project vẫn dùng chung 10.000. "
+    +"Muốn cộng dồn (2 project = 20.000, 3 project = 30.000...), lee tạo thêm <b>project mới</b> trong Google Cloud, "
+    +"bật YouTube Data API v3 cho từng project rồi lấy key của từng project dán vào đây, mỗi dòng một key.</p>"
+    +'<p class="nf-note">Cách lấy key: <b>console.cloud.google.com</b> → chọn/tạo project → APIs &amp; Services → '
+    +"Library → bật <b>YouTube Data API v3</b> → Credentials → Create credentials → API key. "
+    +"Quota reset nửa đêm giờ Pacific. Một lượt quét từ khóa tốn khoảng 102 đơn vị; kết quả nhớ đệm 6 giờ.</p></div>"
     +'<div class="nf-card"><h3>Mặc định nghiên cứu</h3><div class="nf-row">'
     +'<div class="nf-field"><label>Thị trường</label>'+nfMarketSelect("nfMarket")+"</div>"
     +'<div class="nf-field"><label>Ngôn ngữ</label>'+nfLangSelect("nfLang")+"</div>"
@@ -37677,8 +37765,10 @@ function nfSettingsHtml(){
     +'<button type="button" class="nf-btn" data-nf-act="save-settings">Lưu</button>'
     +'<button type="button" class="nf-btn" data-nf-act="clear-cache">Xóa nhớ đệm quét</button></div>'
     +'<p class="nf-note" style="margin-top:10px">Quota đã dùng hôm nay (ước tính): '
-    +(nfStore.quota.date===nfToday()?nfStore.quota.units:0)+" / 10.000 đơn vị.</p></div>";
+    +nfFmt(nfTotalQuotaUsed())+" / "+nfFmt(nfTotalQuotaCapacity())+" đơn vị ("
+    +nfYtKeys.length+" key).</p></div>";
 }
+
 function renderResearch(){
   var pane=$("pane-research");if(!pane)return;
   var body="";
@@ -37900,19 +37990,41 @@ document.addEventListener("click",function(e){
   }
   if(act==="remove-idea"){nfStore.ideas.splice(Number(arg),1);nfSave();renderResearch();return}
   if(act==="save-settings"){
-    var keyEl=$("nfYtKey");if(keyEl){nfYtKey=keyEl.value.trim();
-      try{if(nfYtKey)localStorage.setItem(NF_YT_KEY,nfYtKey);else localStorage.removeItem(NF_YT_KEY)}catch(e){}}
+    var keysEl=$("nfYtKeys");
+    if(keysEl){nfYtKeys=keysEl.value.split(/[\n,;\s]+/).map(function(k){return k.trim()}).filter(Boolean);
+      nfSaveKeys()}
     if($("nfRpmLow"))nfStore.rpmLow=Number($("nfRpmLow").value)||0;
     if($("nfRpmHigh"))nfStore.rpmHigh=Number($("nfRpmHigh").value)||0;
-    nfSave();toast("Đã lưu cài đặt nghiên cứu.");renderResearch();return;
+    nfSave();toast("Đã lưu hồ "+nfYtKeys.length+" YouTube API key (tổng "
+      +nfFmt(nfTotalQuotaCapacity())+" đơn vị/ngày nếu khác project).");renderResearch();return;
+  }
+  if(act==="reset-key-state"){
+    nfKeyState={date:nfToday(),usage:{},exhausted:{}};nfSaveKeyState();
+    toast("Đã đặt lại trạng thái quota của các key.");renderResearch();return;
   }
   if(act==="test-key"){
-    var k2=$("nfYtKey");if(k2){nfYtKey=k2.value.trim();
-      try{if(nfYtKey)localStorage.setItem(NF_YT_KEY,nfYtKey)}catch(e){}}
+    var keysEl2=$("nfYtKeys");
+    if(keysEl2){nfYtKeys=keysEl2.value.split(/[\n,;\s]+/).map(function(k){return k.trim()}).filter(Boolean);
+      nfSaveKeys()}
+    if(!nfYtKeys.length){nf.error="Chưa có key nào trong hồ. Dán mỗi dòng một key rồi kiểm tra.";renderResearch();return}
     nfCache={};
-    nfRun("Đang kiểm tra YouTube API key...",async function(){
-      await nfYt("search",{part:"snippet",type:"video",q:"shan hai jing",maxResults:1},100);
-      toast("YouTube API key dùng được.");
+    nfRun("Đang kiểm tra "+nfYtKeys.length+" key (mỗi key tốn 100 quota)...",async function(){
+      var ok=0,fail=[];
+      for(var i=0;i<nfYtKeys.length;i++){
+        var k=nfYtKeys[i];
+        try{
+          await nfYtOnce("search","part=snippet&type=video&q=shan%20hai%20jing&maxResults=1",k);
+          nfAddQuota(100,k);ok++;
+          delete nfKeyState.exhausted[nfKeyId(k)];nfSaveKeyState();
+        }catch(e){
+          var msg=e&&e.message?e.message:String(e);
+          if(nfIsQuotaError(msg)){nfKeyState.exhausted[nfKeyId(k)]="quota";nfSaveKeyState()}
+          if(nfIsBadKeyError(msg)){nfKeyState.exhausted[nfKeyId(k)]="bad";nfSaveKeyState()}
+          fail.push("Key "+(i+1)+" "+nfKeyLabel(k)+": "+msg.slice(0,140));
+        }
+      }
+      toast("Kiểm tra xong: "+ok+"/"+nfYtKeys.length+" key dùng được.");
+      if(fail.length)throw new Error(fail.join(" | "));
     });return;
   }
   if(act==="clear-cache"){nfCache={};toast("Đã xóa nhớ đệm quét.");return}
