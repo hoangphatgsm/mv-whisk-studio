@@ -1,3 +1,7 @@
+# MV Whisk Studio v1.5.6 — Ô tuổi một dòng ngang
+
+- Ô tuổi trong thẻ nhân vật phim nằm **một dòng duy nhất**: `Trẻ [27] tuổi   Già [60] tuổi`, không còn chia 3 dòng.
+
 # MV Whisk Studio v1.5.5 — Một mặt dây duy nhất, Hành Chu đao đeo lưng, màu giới tính dịu
 
 - Mỗi nhân vật chỉ đúng **1 mặt dây chuyền cổ giữa ngực**; không đeo thêm ngọc bội/hồ lô/đồng xu treo thắt lưng thành chùm, thắt lưng chỉ giữ vũ khí/túi nghề tối thiểu. Bùi Tịch giữ một thẻ nửa đồng xu nhỏ duy nhất.
