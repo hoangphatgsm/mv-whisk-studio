@@ -1,3 +1,10 @@
+## v2.1.4 — Tham chiếu ảnh có tên: anhcuoi_C{cảnh trước} + tên nhân vật
+
+- Lee tìm ra cách gửi khung cuối kèm ảnh tham chiếu nhân vật mà không rối: ảnh khung cuối đặt tên chuẩn theo cảnh, ví dụ anhcuoi_C5, prompt gán anhcuoi_C5 là ảnh đầu của Cảnh 6; ảnh nhân vật đặt tên không dấu của nhân vật, prompt gán đúng tên từng người.
+- Cảnh nối tiếp phim nay gửi IMAGE 1 = anhcuoi_C{cảnh trước} khung đầu nguyên văn kèm Avatar/Full/kho nhân vật có tên (Bui_Tich, Ba_Chu...), prompt có câu ánh xạ tên từng ảnh: khung cuối là khung đầu, ảnh nhân vật chỉ khóa mặt/tóc/trang phục, không phải khung đầu/bố cục.
+- Log ghi rõ tên ảnh và thứ tự payload để lee kiểm chứng. Tổng quát mọi cảnh/Phần.
+- Kiểm chứng mock anhcuoi_C5 khung đầu Cảnh 6 + Bui_Tich/Ba_Chu, prompt một đoạn gán đúng tên. Validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v2.1.0 — Khôi phục nút Tạo all ảnh nhân vật + Dừng nổi bật Tab 2
 
 - Lee hỏi nút tạo all ảnh và Dừng đâu rồi. Kiểm tra: nút cũ nhãn "Tạo all nhân vật" chỉ ở thanh nổi góc dưới phải, nút Dừng bị disabled mờ khi chưa chạy, nút tạo Avatar+Full còn thiếu bị ẩn khi không còn nhân vật thiếu — lee không thấy là đúng.

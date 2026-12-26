@@ -8246,11 +8246,40 @@ function singleParagraphVideoPrompt(text){
     .trim();
 }
 var CONTINUITY_FIRST_SENTENCE="Begin exactly from the provided first frame (IMAGE 1), keeping the same composition, camera framing, positions, wardrobe, props, geography and lighting as that exact frame, then continue the action without a cut or scene change.";
-function ensureContinuityFirstPrompt(text){
+/* v2.1.4 THAM CHIEU ANH CO TEN (lee): khung cuoi dat ten chuan
+   anhcuoi_C{canh truoc} (vd anhcuoi_C5 la khung dau Canh 6), anh nhan
+   vat dat ten khong dau cua nhan vat. Prompt gan dung ten tung anh
+   nen gui khung cuoi + anh nhan vat cung luc khong lo nham vai tro. */
+function lastFrameRefName(prevIndex){
+  var n=parseInt(prevIndex,10);
+  return "anhcuoi_C"+(isFinite(n)&&n>0?n:"prev");
+}
+function characterRefName(name){
+  var base=(typeof filmUnaccentedName==="function")
+    ?filmUnaccentedName(String(name||"").replace(/\s*\([^)]*\)\s*$/,""))
+    :String(name||"");
+  return base.trim().replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,"")||"Nhan_vat";
+}
+function namedReferenceMappingSentence(names,curIndex){
+  names=(names||[]).filter(Boolean);
+  if(!names.length)return "";
+  var startName=names[0];
+  var chars=names.slice(1);
+  var out="Reference images by name: "+startName+" (IMAGE 1) is the exact first frame of Scene "
+    +(curIndex||"this scene")+", begin exactly from "+startName;
+  if(chars.length)out+="; "+chars.map(function(nm,i){
+    return nm+" (IMAGE "+(i+2)+") is the character reference for "
+      +nm.replace(/_/g," ")+", identity, face, hairstyle and costume only, never the first frame or scene composition";
+  }).join("; ");
+  return out+".";
+}
+function ensureContinuityFirstPrompt(text,namedMapping){
   var body=singleParagraphVideoPrompt(text)
     .replace(/^Begin exactly from the provided first frame \(IMAGE 1\)[^.]*\.\s*/i,"")
+    .replace(/^Begin exactly from anhcuoi_C\S+ \(IMAGE 1\)[^.]*\.\s*/i,"")
+    .replace(/^Reference images by name:[^.]*\.\s*/i,"")
     .replace(/^([^.]{0,180}?) begins exactly from the provided first frame \(IMAGE 1\)[^.]*\.\s*/i,"$1. ");
-  return CONTINUITY_FIRST_SENTENCE+" "+body;
+  return CONTINUITY_FIRST_SENTENCE+(namedMapping?" "+namedMapping:"")+" "+body;
 }
 /* ===== CÔNG THỨC THỨ TỰ PROMPT (lee 2026-12-26, v1.9.2) =====
    Parser đọc một đoạn văn xuôi là MỘT cảnh quay liên kết; ý tách riêng
@@ -8781,7 +8810,8 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   if(opts&&opts.extraPayload&&typeof opts.extraPayload==="object")
     Object.assign(basePayload,opts.extraPayload);
   basePayload.prompt=orderVideoPrompt(basePayload.prompt,{motion:true});
-  if(opts.startFrame)basePayload.prompt=ensureContinuityFirstPrompt(basePayload.prompt);
+  if(opts.startFrame)basePayload.prompt=ensureContinuityFirstPrompt(basePayload.prompt,
+    opts.namedReferenceMapping||namedReferenceMappingSentence(opts.referenceNames,opts.sceneIndex));
   prompt=basePayload.prompt;
   /* Chuẩn hóa họ trường ảnh: mọi trường ảnh trong extraPayload bị tách ra,
      không bao giờ để mảng + trường đơn legacy cùng nằm trong một request
@@ -8799,9 +8829,9 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
      truoc (model lo khung cuoi, tao canh khac). */
   var startFrame=opts.startFrame||"";
   if(startFrame){
-    /* v2.1.3: canh noi tiep chi gui DUY NHAT khung dau, anh nhan vat phu
-       lam loang chi dao khung dau khien model tao canh khac. */
-    refImages=[startFrame];
+    /* v2.1.4: khung dau anhcuoi_C{truoc} (IMAGE 1) + anh nhan vat co ten
+       gui cung luc, prompt gan dung ten tung anh nen khong nham vai tro. */
+    refImages=[startFrame].concat(refImages.filter(function(u){return u!==startFrame}));
     imageUrl=startFrame;
   }else if(lastFrame&&imageUrl&&refImages.indexOf(lastFrame)<0){
     if(!refImages.length)refImages=[imageUrl];
@@ -8810,7 +8840,10 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   if(logFn&&(opts.referenceRoles&&opts.referenceRoles.length))
     logFn("Thứ tự ảnh payload: "+opts.referenceRoles.map(function(r,i){
       return "IMAGE "+(i+1)+" = "+r}).join("; ")
-      +" — duy nhất IMAGE 1 là khung hình đầu tiên nguyên văn, không ảnh nhân vật phụ làm loãng nối tiếp.");
+      +" — IMAGE 1 là khung hình đầu tiên nguyên văn, ảnh nhân vật có tên riêng chỉ khóa danh tính.");
+  if(logFn&&opts.referenceNames&&opts.referenceNames.length)
+    logFn("Ảnh tham chiếu có tên: "+opts.referenceNames.join(", ")
+      +" — prompt đã gán đúng tên từng ảnh (khung cuối anhcuoi_C{cảnh trước} là khung đầu, tên nhân vật là ảnh khóa mặt/trang phục).");
   basePayload=stripImageFields(basePayload);
   if(!imageUrl&&refImages.length)imageUrl=refImages[0];
   var multi=refImages.length>1;
@@ -11167,7 +11200,7 @@ function identityRefCardHtml(chars,scene,opts){
         +"— cảnh này chỉ khóa mặt bằng text, mặt dễ sai khỏi ảnh Full. Bật lại ở panel ảnh tham chiếu phía trên.</p>";
     else if(filmCard)
       h+='<p class="idsent">'+(opts.continuation
-        ?"Cảnh nối tiếp phim chỉ gửi <b>duy nhất khung cuối cảnh trước làm khung đầu IMAGE 1</b>, không Avatar/Full/kho làm loãng nối tiếp."
+        ?"Cảnh nối tiếp phim gửi <b>khung cuối cảnh trước đặt tên anhcuoi_C{cảnh trước} làm khung đầu IMAGE 1</b> kèm Avatar/Full/kho nhân vật đặt tên không dấu của từng người; prompt gán đúng tên từng ảnh nên không nhầm vai trò."
         :"Khi tạo cảnh phim, tool gửi Avatar/Full nhân vật để khóa đúng mặt, tóc, trang phục và cá tính/phong cách trong prompt nhân vật; không dùng khóa tóc của MV.")+'</p>';
     else
       h+='<p class="idsent">'+(opts.continuation
@@ -11342,29 +11375,45 @@ async function prepareReferenceForScene(opts){
        nhan vat phu/Full cua nguoi trong canh. */
     if(opts.filmStartFrame){
       warnMissingFull();
-      var filmRefs=[prev.lastFrame],filmRoles=[
-        "khung đầu nối tiếp nguyên văn = khung cuối "+prevLabel+" (khung hình đầu tiên, ảnh duy nhất)"];
-      var filmLabel="IMAGE 1 khung đầu nối tiếp nguyên văn (khung cuối "+prevLabel
-        +") — ảnh duy nhất, không avatar/Full/kho làm loãng nối tiếp";
+      /* v2.1.4: anhcuoi_C{truoc} = khung dau canh nay; anh nhan vat dat
+         ten khong dau gui kem, prompt gan dung ten tung anh. */
+      var startRefName=lastFrameRefName(prev&&prev.index);
+      var filmRefs=[prev.lastFrame],filmNames=[startRefName],filmRoles=[
+        startRefName+" khung đầu nối tiếp nguyên văn = khung cuối "+prevLabel+" (khung hình đầu tiên của "+curLabel+")"];
+      identityRefs.filter(function(r){return r&&r.image&&r.image!==prev.lastFrame})
+        .forEach(function(r){
+          if(filmRefs.indexOf(r.image)>=0)return;
+          var refName=characterRefName(r.baseName||r.name);
+          if(filmNames.indexOf(refName)>=0)refName=refName+"_"+(filmNames.length+1);
+          filmRefs.push(r.image);filmNames.push(refName);
+          filmRoles.push(refName+" ảnh nhân vật "+(r.baseName||r.name)
+            +" khóa mặt/tóc/trang phục, không phải khung đầu");});
+      var filmMapping=namedReferenceMappingSentence(filmNames,item&&item.index);
+      var filmLabel="IMAGE 1 "+startRefName+" khung đầu nối tiếp nguyên văn (khung cuối "+prevLabel+")"
+        +(filmNames.length>1?(" + ảnh nhân vật có tên "+filmNames.slice(1).join(", ")):"")
+        +" — prompt gán đúng tên từng ảnh, không nhầm vai trò";
       stage("composing-identity-reference",
         "Đang gắn khung đầu nối tiếp cho "+curLabel+"…",
-        "Cảnh nối tiếp phim "+curLabel+": gửi "+filmRefs.length+" ảnh đúng thứ tự — "
+        "Cảnh nối tiếp phim "+curLabel+": gửi "+filmRefs.length+" ảnh có tên đúng thứ tự — "
           +filmRoles.map(function(r,i){return "IMAGE "+(i+1)+" = "+r}).join("; ")
-          +". Không ghép panel, không ảnh phụ, không giảm khung cuối thành bố cục tham khảo.");
+          +". Tên ảnh: "+filmNames.join(", ")
+          +". Không ghép panel, không giảm khung cuối thành bố cục tham khảo.");
       var gateF=await preparePayloadGate(prev.lastFrame,filmLabel,true);
       if(gateF.blockedResult)return gateF.blockedResult;
       if(item){
         item.referenceBlocked=false;item.referenceError="";
         item.referenceSourceLabel=filmLabel;item.referenceSentLabel=filmLabel;
+        item.referenceNames=filmNames.slice();
         item.referenceSentThumb="";item.referenceReadyAt=Date.now();
         item.referenceSentField=api.imageFieldConfirmed||api.imageField||"images";
       }
       stage("last-frame-ready",
         "Khung đầu nối tiếp đã sẵn sàng, đang tạo "+curLabel+"…",
         "Khung đầu nối tiếp ĐÃ SẴN SÀNG cho "+curLabel+": "+filmLabel
-          +" · payload POST chỉ chứa duy nhất IMAGE 1 khung đầu.");
+          +" · payload POST chứa "+filmRefs.length+" ảnh có tên ("+filmNames.join(", ")+").");
       return{image:prev.lastFrame,prepared:gateF.prepared,
         referenceImages:filmRefs,referenceRoles:filmRoles,
+        referenceNames:filmNames,namedReferenceMapping:filmMapping,
         source:filmLabel,blocked:false,readyAt:Date.now(),
         layout:"film-start-frame",refs:identityRefs,
         missingFull:missingFull,hairAssignments:hairAssignments};
@@ -26494,7 +26543,7 @@ async function genSongScene(sc,shortRetry,owner,anchor){
       logLine("["+refNow()+"] Chuẩn Ảnh/Video 2K siêu thực đang bật: prompt video cảnh #"+sc.index
         +" đã chèn khối 2K (Canon EOS R5, da sáng mịn subsurface scattering, vóc dáng người mẫu, negative nhựa/uncanny/hoạt hình/CGI). API video có thể trả clip thấp hơn 2K thật.");
     if(simpleDlg)logLine("[thoại v1.9.5 · "+filmDialogueModeLabel(dlgPlan.mode)+"] Cảnh thoại prompt tiếng Anh tên không dấu đúng mẫu lee test, GIỮ tham chiếu"
-      +(cont?" + duy nhất khung đầu nối tiếp IMAGE 1 nguyên văn (khung cuối cảnh trước), không ảnh phụ":"")
+      +(cont?" + khung đầu nối tiếp anhcuoi_C"+((prevSc&&prevSc.index)||"prev")+" IMAGE 1 nguyên văn kèm ảnh nhân vật có tên":"")
       +", "+dlgPlan.note+", không negative/seed/khóa dài. Prompt: "+simpleDlg);
     var res=await genVideo(simpleDlg||songTextFor(sc,wantDur,!!anchor,ref),
       wantDur,song.aspectRatio,onPoll,
@@ -26510,6 +26559,9 @@ async function genSongScene(sc,shortRetry,owner,anchor){
        referenceImages:ref.referenceImages&&ref.referenceImages.length
          ?ref.referenceImages:undefined,
        referenceRoles:ref.referenceRoles||undefined,
+       referenceNames:ref.referenceNames||undefined,
+       namedReferenceMapping:ref.namedReferenceMapping||undefined,
+       sceneIndex:sc.index,
        startFrame:(isFilmMode()&&cont&&prevSc)?(prevSc.lastFrame||""):"",
        referenceRequired:!!ref.image&&api.sendReferenceImage&&!ref.textOnly
          &&(!simpleDlg||cont),
@@ -26540,7 +26592,7 @@ async function genSongScene(sc,shortRetry,owner,anchor){
     if(framesOk3){
       if(cont&&prevSc&&sc.firstFrame)logLine("[kiểm chứng nối tiếp] Cảnh #"+sc.index
         +" đã trích khung đầu thật; đối chiếu trực quan với khung cuối cảnh #"+prevSc.index
-        +" trên card. Prompt đã bắt đầu bằng lệnh khung đầu IMAGE 1 và payload chỉ gửi duy nhất khung đó.");
+        +" trên card. Prompt đã gán tên anhcuoi_C"+((prevSc&&prevSc.index)||"prev")+" là khung đầu IMAGE 1 kèm ảnh nhân vật có tên.");
       onPoll("Khung cuối cảnh #"+sc.index+" đã sẵn sàng cho cảnh nối tiếp.");
       setLiveCurrent("Khung cuối cảnh #"+sc.index+" đã sẵn sàng");
     }else{
@@ -26563,7 +26615,7 @@ async function genSongScene(sc,shortRetry,owner,anchor){
       }
       if(capNames.length){logLine("[kho nhân vật phụ] Đã tự chụp "+capNames.join(", ")
         +" vào Kho nhân vật phụ "+filmCurrentPart(song)+" từ khung cảnh #"+sc.index
-        +" (crop giữa khung) — cảnh sau không nối tiếp tự gắn ảnh kho; cảnh nối tiếp chỉ gửi khung đầu để bám bố cục.");saveSong();}
+        +" (crop giữa khung) — cảnh sau tự gắn ảnh kho có tên nhân vật; cảnh nối tiếp gửi anhcuoi_C{cảnh trước} kèm ảnh kho/Avatar có tên.");saveSong();}
       var uncaptured=filmVaultChars(song).filter(function(c){
         return !c.capturedFromScene&&!(c.avatarYoung||c.faceAvatar)
           &&filmScenePresentNames(sc,song).indexOf(c.name)>=0});

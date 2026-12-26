@@ -279,12 +279,12 @@ else ok("index.html co nut Kiem tra nang cap");
     // payload: start frame dung IMAGE 1, khong noi cuoi mang; canh thoai
     // noi tiep qua cong khung cuoi; MV giu to hop cu
     for(const needle of ["filmStartFrame:isFilmMode()&&cont",
-        "refImages=[startFrame];","IMAGE 1 là khung hình đầu tiên nguyên văn",
+        "refImages=[startFrame].concat(refImages.filter","IMAGE 1 là khung hình đầu tiên nguyên văn",
         "referenceImages:ref.referenceImages","startFrame:(isFilmMode()&&cont&&prevSc)",
         "filmCropSupportingCapture","Đã tự chụp ","IMAGE 1 IS THE EXACT FIRST FRAME",
         "TOP: PREVIOUS FINAL FRAME"])
       if(!html.includes(needle))fail("thieu "+needle);
-    if(html.includes("refImages=refImages.concat([lastFrame])")&&!html.includes("refImages=[startFrame];"))
+    if(html.includes("refImages=refImages.concat([lastFrame])")&&!html.includes("refImages=[startFrame].concat(refImages.filter"))
       fail("khung cuoi van bi noi cuoi mang");
     ok("v1.9.5 tu chup kho Ba Chu, canh sau gan anh kho, IMAGE 1 khung dau noi tiep");
     // v1.9.6: khoi "Quy uoc:" o dau kich ban khong phai thoai (lee that:
@@ -869,13 +869,32 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!contPrompt.startsWith("Begin exactly from the provided first frame (IMAGE 1), keeping the same composition, camera framing, positions"))
       fail("v2.1.3 prompt noi tiep khong bat dau dung khung dau: "+contPrompt);
     if((contPrompt.match(/Begin exactly/g)||[]).length!==1)fail("v2.1.3 prompt trung lenh khung dau");
-    for(const needle of ["refImages=[startFrame];","ảnh duy nhất, không avatar/Full/kho làm loãng nối tiếp",
-        "ensureContinuityFirstPrompt(basePayload.prompt)","kiểm chứng nối tiếp",
-        "first_frame|start_image"])
+    for(const needle of ["ensureContinuityFirstPrompt(basePayload.prompt",
+        "kiểm chứng nối tiếp","first_frame|start_image"])
       if(!html.includes(needle))fail("v2.1.3 thieu "+needle);
     if(sandbox.hairBadgeHtml(filmHairProj,filmHairProj.scenes[0])!=="")
       fail("v2.1.3 badge mau toc con o phim");
-    ok("v2.1.3 noi tiep duy nhat IMAGE 1 khung dau, prompt cau dau khung dau, badge phim sach");
+    ok("v2.1.3 prompt cau dau khung dau IMAGE 1, badge phim sach");
+
+    // v2.1.4 named references: anhcuoi_C5 first frame Scene 6 + named character refs together
+    if(sandbox.lastFrameRefName(5)!=="anhcuoi_C5")fail("v2.1.4 ten khung cuoi sai");
+    if(sandbox.characterRefName("Bùi Tịch")!=="Bui_Tich")fail("v2.1.4 ten anh nhan vat sai: "+sandbox.characterRefName("Bùi Tịch"));
+    if(sandbox.characterRefName("Bà Chu")!=="Ba_Chu")fail("v2.1.4 ten Ba Chu sai");
+    const mapping=sandbox.namedReferenceMappingSentence(["anhcuoi_C5","Bui_Tich","Ba_Chu"],6);
+    if(!mapping.includes("anhcuoi_C5 (IMAGE 1) is the exact first frame of Scene 6"))
+      fail("v2.1.4 mapping khung dau sai: "+mapping);
+    if(!mapping.includes("Bui_Tich (IMAGE 2) is the character reference for Bui Tich"))
+      fail("v2.1.4 mapping nhan vat sai: "+mapping);
+    if(!mapping.includes("never the first frame"))fail("v2.1.4 mapping thieu khoa vai tro");
+    const namedPrompt=sandbox.ensureContinuityFirstPrompt("Bui Tich turns slowly.",mapping);
+    if(!namedPrompt.includes("anhcuoi_C5")||!namedPrompt.includes("Ba_Chu"))
+      fail("v2.1.4 prompt thieu ten anh: "+namedPrompt);
+    if(namedPrompt.includes("\n"))fail("v2.1.4 prompt xuong dong");
+    for(const needle of ["refImages=[startFrame].concat(refImages.filter",
+        "Ảnh tham chiếu có tên:","referenceNames:filmNames",
+        "namedReferenceMapping:filmMapping","item.referenceNames=filmNames.slice()"])
+      if(!html.includes(needle))fail("v2.1.4 thieu "+needle);
+    ok("v2.1.4 anhcuoi_C5 khung dau Canh 6 + anh nhan vat co ten gui kem, prompt gan dung ten");
 
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
