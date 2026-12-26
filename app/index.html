@@ -37262,7 +37262,7 @@ var nf={view:"overview",busy:false,status:"",error:"",results:[],resultTitle:"",
   keywordRows:[],related:[],topVideos:[],trend:null,trendKeyword:"",nicheRows:[],ideasOut:[],ideaNote:"",
   ui:{q:"ancient mythology documentary",order:"viewCount",duration:"any",minViews:0,minOutlier:0,sort:"outlier",
       analyzeInput:"",keywords:"shan hai jing, ancient mythology documentary, chinese mythology, animated history",
-      ideaKeyword:"shan hai jing",newNiche:""}};
+      ideaKeyword:"shan hai jing",ideaCompetitor:"",newNiche:""}};
 var nfCache={};
 var NF_NICHES=[
   {name:"ancient mythology documentary",label:"Thần thoại cổ đại (documentary)",rpm:[2,8]},
@@ -37719,11 +37719,18 @@ function nfMyChannelHtml(){
     +(my?nfChannelHtml(my,false):'<div class="nf-card"><p class="nf-note">Chưa thêm kênh của lee.</p></div>')+comp;
 }
 function nfIdeasHtml(){
-  return '<div class="nf-head"><h2>Lên ý tưởng cho kênh của lee</h2><p>Dựa trên từ khóa, video outlier đang có trong kết quả quét '
-    +"và đối thủ đã lưu. Có API AI ở Login API thì dùng AI phân tích; chưa có thì tool tự dựng ý tưởng theo mẫu tiêu đề thắng.</p></div>"
-    +'<div class="nf-card"><div class="nf-row"><div class="nf-field nf-grow"><label>Từ khóa / ngách</label>'
+  return '<div class="nf-head"><h2>Lên ý tưởng cho kênh của lee</h2><p>Nhập ngách của kênh lee và dán kênh đối thủ: '
+    +"tool đọc thật video của đối thủ, học công thức tiêu đề/góc kể đang thắng, nhưng nội dung ý tưởng vẫn thuộc ngách của lee.</p></div>"
+    +'<div class="nf-card"><div class="nf-row">'
+    +'<div class="nf-field nf-grow"><label>Ngách / từ khóa của kênh lee</label>'
     +'<input class="nf-input" id="nfIdeaKeyword" value="'+esc(nf.ui.ideaKeyword)+'"></div>'
+    +'<div class="nf-field nf-grow"><label>Kênh đối thủ (link hoặc @kênh, tùy chọn)</label>'
+    +'<input class="nf-input" id="nfIdeaCompetitor" value="'+esc(nf.ui.ideaCompetitor)
+    +'" placeholder="https://www.youtube.com/@TOI-Histoire"></div>'
     +'<button type="button" class="nf-btn primary" data-nf-act="gen-ideas">Lên ý tưởng</button></div>'
+    +'<p class="nf-note" style="margin-top:10px">Ví dụ: ngách <b>shan hai jing</b> + đối thủ <b>@TOI-Histoire</b> '
+    +"→ ý tưởng vẫn là dị thú Sơn Hải Kinh, nhưng tiêu đề/hook học theo công thức documentary của kênh đó. "
+    +"Dán link kênh vào ô ngách cũng được, tool tự nhận diện.</p>"
     +(nf.ideaNote?'<p class="nf-note" style="margin-top:10px">'+esc(nf.ideaNote)+"</p>":"")+"</div>"
     +nf.ideasOut.map(function(it,i){return '<div class="nf-idea"><b>'+esc(it.title)+"</b><p>"+esc(it.detail||"")
       +'</p><div class="nf-actions" style="margin-top:9px"><button type="button" class="nf-btn small" data-nf-act="save-idea" data-arg="'
@@ -37824,6 +37831,7 @@ function nfReadInputs(){
   if(g("nfAnalyzeInput")!=null)nf.ui.analyzeInput=g("nfAnalyzeInput");
   if(g("nfKeywords")!=null)nf.ui.keywords=g("nfKeywords");
   if(g("nfIdeaKeyword")!=null)nf.ui.ideaKeyword=g("nfIdeaKeyword");
+  if(g("nfIdeaCompetitor")!=null)nf.ui.ideaCompetitor=g("nfIdeaCompetitor");
   if(g("nfNewNiche")!=null)nf.ui.newNiche=g("nfNewNiche");
   if(g("nfMarket")!=null)nfStore.market=g("nfMarket");
   if(g("nfLang")!=null)nfStore.lang=g("nfLang");
@@ -37982,7 +37990,27 @@ document.addEventListener("click",function(e){
   }
   if(act==="gen-ideas"){
     var keyword=nf.ui.ideaKeyword.trim()||"shan hai jing";
-    nfRun("Đang lên ý tưởng cho “"+keyword+"”...",async function(){
+    var competitorInput=(nf.ui.ideaCompetitor||"").trim();
+    /* Dan link/@kenh vao o ngach: tu nhan dien la doi thu, ngach mac dinh Son Hai Kinh. */
+    if(!competitorInput&&(/youtube\.com\/|youtu\.be\//i.test(keyword)||/^@[\w.-]+$/.test(keyword))){
+      competitorInput=keyword;keyword="shan hai jing";nf.ui.ideaKeyword=keyword;
+      nf.ui.ideaCompetitor=competitorInput;
+    }
+    nfRun("Đang lên ý tưởng cho ngách “"+keyword+"”"
+      +(competitorInput?" theo đối thủ "+competitorInput:"")+"...",async function(){
+      var comp=null,compData="";
+      if(competitorInput){
+        var cid=await nfResolveChannel(competitorInput);
+        comp=await nfChannelAnalysis(cid);
+        nfStore.competitors=nfStore.competitors.filter(function(x){return x.id!==comp.id});
+        nfStore.competitors.unshift(comp);nfSave();
+        var topComp=(comp.sample||[]).slice().sort(function(a,b){return b.views-a.views}).slice(0,8);
+        compData="Kênh đối thủ: "+comp.title+" ("+nfFmt(comp.subs)+" sub, view trung vị "
+          +nfFmt(comp.medianViews)+", độ dài thường gặp "+nfDurText(comp.medianDuration)+")\n"
+          +"Video nổi của đối thủ (tiêu đề thật + view thật):\n"
+          +topComp.map(function(v){return "- "+v.title+" | "+nfFmt(v.views)+" view | "
+            +nfDurText(v.duration)}).join("\n");
+      }
       var top=nf.results.slice().sort(function(a,b){return b.outlier-a.outlier}).slice(0,6);
       if(typeof apiKey!=="undefined"&&apiKey&&typeof chatOnce==="function"){
         try{
@@ -37991,20 +38019,28 @@ document.addEventListener("click",function(e){
           var comps=nfStore.competitors.map(function(c){return "- "+c.title+" ("+nfFmt(c.subs)
             +" sub, trung vị "+nfFmt(c.medianViews)+" view)"}).join("\n");
           var out=await chatOnce(
-            "Bạn là chiến lược gia YouTube documentary. Trả lời tiếng Việt, chỉ gồm 8 ý tưởng, mỗi ý tưởng 2 dòng: dòng 1 tiêu đề, dòng 2 hook + chữ thumbnail. Không bịa số liệu.",
-            "Ngách/từ khóa: "+keyword+"\nKênh của lee: "+(nfStore.myChannel?nfStore.myChannel.title:"chưa thêm")
-            +"\nVideo outlier thật đang quét được:\n"+(data||"(chưa quét)")
+            "Bạn là chiến lược gia YouTube documentary. Trả lời tiếng Việt, chỉ gồm 8 ý tưởng, mỗi ý tưởng 2 dòng: dòng 1 tiêu đề, dòng 2 bắt đầu bằng Hook: rồi tới | Thumbnail: chữ thumbnail. Không bịa số liệu.",
+            "NGÁCH CỦA KÊNH LEE (bắt buộc, mọi ý tưởng phải thuộc ngách này): "+keyword
+            +"\nKênh của lee: "+(nfStore.myChannel?nfStore.myChannel.title:"chưa thêm")
+            +(compData?"\n\n"+compData:"")
+            +"\n\nVideo outlier thật đang quét được:\n"+(data||"(chưa quét)")
             +"\nĐối thủ đã lưu:\n"+(comps||"(chưa lưu)")
-            +"\nHãy lên 8 ý tưởng tập phim documentary dài tập, mỗi tập một dị thú/chủ đề, tiêu đề gây tò mò nhưng không giật tít sai sự thật.");
+            +"\n\nHãy lên 8 ý tưởng tập phim documentary dài tập thuộc NGÁCH CỦA KÊNH LEE, mỗi tập một dị thú/chủ đề. "
+            +"Học CÔNG THỨC tiêu đề, góc kể và cách đặt câu hỏi của đối thủ, nhưng KHÔNG bê nguyên chủ đề/nhân vật của đối thủ nếu khác ngách. "
+            +"Tiêu đề gây tò mò nhưng không giật tít sai sự thật.");
           nf.ideasOut=out.split(/\n\s*\n/).map(function(block){
-            var lines=block.split("\n").map(function(s){return s.replace(/^\s*[-*\d.)]+\s*/,"").trim()}).filter(Boolean);
+            var lines=block.split("\n").map(function(x){return x.replace(/^\s*[-*\d.)]+\s*/,"").trim()}).filter(Boolean);
             return {title:lines[0]||block.trim(),detail:lines.slice(1).join("\n")};
           }).filter(function(x){return x.title}).slice(0,10);
           if(!nf.ideasOut.length)throw new Error("AI trả rỗng");
-          nf.ideaNote="Ý tưởng do AI phân tích từ dữ liệu quét thật ở trên. Kiểm tra lại tiêu đề trước khi sản xuất.";
+          nf.ideaNote="Ý tưởng thuộc ngách “"+keyword+"”"
+            +(comp?", học công thức từ kênh "+comp.title+" (đã đọc "+(comp.sample||[]).length
+              +" video thật và lưu vào Đối thủ)":"")
+            +". Kiểm tra lại tiêu đề trước khi sản xuất.";
           return;
         }catch(e){nf.ideaNote="AI chưa dùng được ("+(e.message||e)+"), tool đã dựng ý tưởng theo mẫu tiêu đề thắng."}
-      }else nf.ideaNote="Chưa có API AI ở Login API nên tool dựng ý tưởng theo mẫu tiêu đề thắng từ dữ liệu quét.";
+      }else nf.ideaNote="Chưa có API AI ở Login API nên tool dựng ý tưởng theo mẫu tiêu đề thắng"
+        +(comp?" và dữ liệu thật của "+comp.title:"")+".";
       nf.ideasOut=nfTemplateIdeas(keyword);
     });return;
   }

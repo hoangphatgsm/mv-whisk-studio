@@ -1,3 +1,14 @@
+# MV Whisk Studio v1.2.4 — Lên ý tưởng đọc thật kênh đối thủ, giữ đúng ngách
+
+- Mục **Lên ý tưởng** có ô riêng **Kênh đối thủ** (link hoặc @kênh):
+  tool đọc thật video của đối thủ, học công thức tiêu đề/góc kể đang
+  thắng, đồng thời lưu kênh đó vào Đối thủ.
+- Nội dung ý tưởng bắt buộc thuộc **ngách của kênh lee** (mặc định
+  shan hai jing): không còn bê nguyên chủ đề của đối thủ sang, ví dụ
+  đối thủ làm quái vật phương Tây thì ý tưởng vẫn là dị thú Sơn Hải
+  Kinh theo cùng công thức documentary.
+- Dán link kênh vào ô ngách cũng được, tool tự nhận diện là đối thủ.
+
 # MV Whisk Studio v1.2.3 — hết tự ngắt kết nối khi chuyển sang tab khác
 
 Nguyên nhân: server tự tắt khi không nhận heartbeat quá 15 giây, mà
