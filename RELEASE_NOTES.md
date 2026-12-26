@@ -1,3 +1,9 @@
+# MV Whisk Studio v1.7.4 — Giao đấu chi tiết + chân thật vật lý
+
+- **COMBAT CHOREOGRAPHY LOCK**: cảnh giao đấu ghi rõ ai đấu với ai (tên+tuổi), vũ khí từng người, khoảng cách/vị trí khung hình, beat theo giây 0-2 thế đứng, 2-4 đòn đầu, 4-6 đỡ/né, 6-8 phản đòn ai chiếm ưu thế, 8-10 kết quả ai thắng/khống chế/bắt sống/thoát/cliffhanger; camera wide/medium đọc rõ ai đánh ai, tiếp xúc vật lý thật, SFX va chạm đồng bộ từng đòn, thoại trong lúc đấu giữ nguyên văn.
+- **PHYSICAL REALISM LOCK**: mọi hành động/vật thể thật, có nguyên nhân và quỹ đạo nhìn thấy được, đủ chậm để đọc. Lá rơi phải thấy tách cành, lượn rơi vài giây trong khung rồi tay mới đưa lên hứng, không biến ra trong tay, không hiệu ứng ảo; ngoại lệ duy nhất chấm đỏ Bùi Tịch sáng nhẹ.
+- **Cổng QC**: cảnh giao đấu thiếu đối thủ hoặc thiếu beat/kết quả thì tự sửa prompt, không rõ hai phía giao đấu thì chặn tạo; cảnh lá rơi thiếu quỹ đạo bị chặn/bổ sung trước khi tốn tiền tạo video.
+
 # MV Whisk Studio v1.7.3 — Cổng QC bắt buộc trước khi tạo video phim
 
 - **Bảng QC tổng kết ở bước 4**: đạt/thiếu bao nhiêu cảnh, ước tính số cảnh sẽ tạo, liệt kê cảnh bị chặn kèm lý do rõ ràng trước khi lee bấm tạo video.

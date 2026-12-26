@@ -23613,7 +23613,9 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
   +"\nSTEP 8 — STYLE LOCK: Cổ phong điện ảnh Trung Hoa, live-action photorealistic cinema, real human actors, natural skin/hair/fabric texture, photographic depth, muted teal-and-amber grade; concept-art influence ONLY in costume, set, colour and composition. Exact 16:9 cinematic frame. NEGATIVE every scene: no on-screen text, subtitles, watermark, logo, modern objects or clothing, no face change, age drift or identity drift, no 3D render, CGI, game character, anime, cartoon, doll or plastic skin, no extra fingers/hands/limbs, no deformed hands, no bare forehead on Bùi Tịch, no missing/faded vermilion-red forehead mark, no missing scar or mask on characters who carry one, no necklace on Bùi Tịch/Hứa Nghiễn/Hồng Nương or any character except Hành Chu/Thanh Yến tiny choker, no large pendant, no pendant hanging to the chest, no multiple waist pendants, gourds or coins in clusters, no swapped costume colours between characters, no two characters resembling each other, no same-actor faces, no sibling/twin faces unless scripted, no floating or vanishing props, no people appearing from mist, no looking at camera, no frozen pose."
   +"\nSTEP 10 — SOUND DESIGN LOCK (every scene, no exceptions; each clip is only about "+clipDur+"s so audio must be exact or the next scene falls out of phase): fill audioDirection, musicMood, sfxCues and soundContinuity for EVERY scene. EPISODE MUSIC ARC: scene 1 opening = haunting melodious mystery theme (solo xiao flute + guqin plucks + low strings, slow, curiosity and unease, never cheerful), investigation = tension bed (sparse guqin, heartbeat-like low drum), confrontation/action = driving taiko + erhu, emotional/rescue = warm erhu + piano-like guqin, resolution/hook = opening mystery motif returns. KEY/TEMPO CONTINUITY: one episode key centre (D minor pentatonic) and one base tempo (72 BPM, action may double-time feel at 144) across the WHOLE episode; continuing scenes keep the SAME music bed, key and tempo with NO restart and NO abrupt change mid-sequence, beat/phase aligned so scene N ends on a beat scene N+1 continues; only independent scene/location/time changes crossfade music 0.5-1s. TIMED SFX CUES inside the "+clipDur+"s scene with second marks (rain on tiles, footsteps on wet stone, door creak, sword/dao drawn, cloth rustle, heartbeat, distant bell, sixth-sense soft chime exactly when Bùi Tịch red forehead mark glows) synced to the visual beats in motionPrompt, never random. MIX BALANCE: dialogue is king — music ducks -12dB under every dialogue line and rises back in pauses, SFX sit under dialogue (-6dB relative) and never mask speech, ambience lowest; state this ducking in audioDirection. No scene may be silent or music-free unless scripted silence is the dramatic point, and then state the silence cue explicitly."
 +"\nSTEP 11 — DIALOGUE LOCK (every scene with dialogue, no exceptions): the scene prompt (motionPrompt) MUST contain the dialogue explicitly — named speaker + EXACT verbatim Vietnamese line in quotes + speaking time window inside the "+clipDur+"s clip (e.g. speaks at 1.0-5.5s) + lip-sync mouth shapes matching the Vietnamese words + the listener reaction/eyeline while listening + no overlapping speech unless the script says so. Dialogue is never only in lyricSegment metadata: if it is not written in the prompt, the video model will not speak it. Keep script dialogue verbatim, never paraphrase, never invent replacement lines. If a line is too long for "+clipDur+"s (over about "+dlgWords+" words), split it across CONTINUING scenes at a clause boundary keeping the full sentence intact across the join, reaction shot on the listener between parts."
-+"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
++"\nSTEP 12 — COMBAT CHOREOGRAPHY LOCK (every fight/duel/ambush/chase-combat scene, no exceptions): name WHO fights WHOM exactly as Name (NN tuổi) for every fighter, each fighter weapon, starting distance in steps/metres and frame positions (frame-left/right/deep background), and WHO WINS or the exact cliffhanger/restraint/capture outcome of THIS scene. Choreograph beat-by-beat TIMED inside the "+clipDur+"s clip: 0-2s stance/distance/eyelines locked, 2-4s first strike with named attacker, target line and weapon trajectory, 4-6s block/parry/dodge with named defender and footwork, 6-8s counter and who gains advantage and why, 8-"+clipDur+"s outcome beat (disarm, restrain, capture alive, wound, retreat or cliffhanger) held readable, never slaughter unless scripted. Contact physics: blades meet with sparks only at real contact, bodies react to impact direction, no teleporting weapons, no intersecting limbs, no impossible flips, weapons stay in the correct hand/back/waist state before and after. Camera wide or medium readable for the whole exchange, never so close the audience cannot tell who hit whom; extras react and clear the fighting space; scripted dialogue during the fight keeps speaker, verbatim line and timing between strikes; SFX hits synced to each contact (blade clash, cloth tear, grunt, footsteps) under dialogue ducking. A fight scene without opponent, beats or outcome is a FAILED scene."
++"\nSTEP 13 — PHYSICAL REALISM LOCK (every scene, cinematic truth, no fake inserted effects): every action and object is REAL with visible cause, trajectory and readable duration. Objects ENTER the frame visibly: a falling leaf is seen detaching from the branch above, fluttering and spiralling down through the frame for several seconds, and only then the hand rises to meet and catch it — the audience must see the leaf falling BEFORE it lands in the hand, never so fast it looks conjured, never appearing in the palm. Same for thrown/caught/dropped/handed objects, rain, dust, papers, coins: source visible or established, gravity and wind consistent, trajectory continuous, hand-object contact shown (reach, grip, weight, withdraw), object permanence before and after. Key actions are never too fast to read: the action STARTS visible, develops, HOLDS a readable beat, then completes inside the clip. No conjured/appearing/vanishing objects, no fake glow or particle effects; the ONLY permitted supernatural sign is Bùi Tịch vermilion-red forehead mark glowing faintly with the soft sixth-sense chime. Hair, cloth, sleeves and tassels move with the same wind and body motion; feet keep ground contact and weight."
++"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
 }
 
 /* ===== SOUND DESIGN phim (lee 2026-12-26) =====
@@ -23639,6 +23641,7 @@ function filmSfxCuesFor(sc,dur){
   else if(/river|market|street|chợ|sông|phố/.test(hay))at(0,"location ambience in depth (river/market/street life), low under dialogue");
   else at(0,"quiet room/night ambience, distant insects or wind, low under dialogue");
   if(/bùi tịch|bui tich/.test(hay))at(0.45,"soft sixth-sense chime exactly as the vermilion-red forehead mark glows faintly, then heartbeat slows");
+  if(/fight|duel|combat|giao đấu|đánh|vây/.test(hay)){at(0.35,"blade clash at first contact, synced to the strike beat");at(0.65,"second clash and cloth/footstep scuffle synced to the counter beat")}
   if(/sword|dao|kiếm|đao/.test(hay))at(0.6,"dao/sword drawn over the shoulder, short metallic ring synced to the hand beat");
   if(/door|cửa|hầm|gate/.test(hay))at(0.55,"old wooden door/hatch creak synced to the opening beat");
   if(/walk|step|run|chase|đi|chạy|truy/.test(hay))at(0.25,"footsteps on the real ground surface, direction matching the walk");
@@ -23668,6 +23671,25 @@ function filmSceneHasBuiTich(sc){
   return (sc.ageVariants||[]).some(function(av){return /Bùi Tịch/i.test(av.name||"")});
 }
 
+
+function filmIsCombatScene(sc){
+  var hay=String((sc.visualPrompt||"")+" "+(sc.motionPrompt||"")+" "+(sc.lyricSegment||"")+" "+(sc.taskAssignment||""));
+  return /fight|duel|combat|battle|ambush|attack|strike|parry|block.*sword|sword.*clash|dao|giao đấu|đánh nhau|đấu kiếm|đao|vây đánh|ám sát|truy sát|phá vòng vây/i.test(hay)
+    &&!/no fight|không giao đấu/i.test(hay);
+}
+function filmCombatLockText(sc,dur){
+  var fighters=(sc.ageVariants||[]).map(function(av){return av.name+" ("+av.age+" tuổi)"});
+  var who=fighters.length?fighters.join(" vs "):"the named fighters";
+  var d=Math.max(6,dur||10);
+  return "COMBAT CHOREOGRAPHY LOCK: "+who+" — each fighter named with age, correct weapon per roster (Hành Chu dao from back over shoulder, Bùi Tịch short sword, Minh Dạ curved short sword, Thanh Yến needles, Nghiễn iron ruler), starting distance 3-4 steps, positions frame-left vs frame-right, eyelines locked on each other. Timed beats inside "+Math.round(d)+"s: 0-2s stance and distance readable; 2-4s first strike, named attacker, target line and weapon trajectory visible; 4-6s block/parry/dodge with named defender and real footwork; 6-8s counter, advantage visibly shifts and the audience can tell who is winning and why; 8-"+Math.round(d)+"s outcome beat held readable — disarm, restrain or capture alive, retreat, or exact cliffhanger per script, winner/outcome unmistakable, no slaughter unless scripted. Contact physics: blades meet only at real contact, bodies react to impact direction, no teleporting weapons, no intersecting limbs, no impossible flips, weapon hand/back/waist state correct before and after. Camera wide or medium readable for the whole exchange so the audience always knows who hit whom; extras react and clear space; scripted dialogue keeps speaker, verbatim line and timing between strikes; SFX blade clash, cloth, grunt and footsteps synced to each contact, ducking under dialogue.";
+}
+function filmPhysicalRealismText(sc){
+  var hay=String((sc.visualPrompt||"")+" "+(sc.motionPrompt||""));
+  var leaf=/leaf|lá (rơi|rụng|cây)|chiếc lá/i.test(hay)
+    ?" LEAF BEAT (mandatory): the leaf is first SEEN detaching from the branch above in frame, flutters and spirals down through the air for several readable seconds with gravity and wind, the hand rises only after the fall is visible, meets the leaf mid-air and catches it with finger contact and slight weight; the leaf never appears in the palm, never falls too fast to follow, never looks conjured."
+    :"";
+  return "PHYSICAL REALISM LOCK: every action and object is real with visible cause, continuous trajectory and readable duration; objects enter the frame visibly from a real source (above, frame edge, a hand, a surface), never conjured, appearing or vanishing; gravity, wind, hair, cloth, sleeves and tassels consistent; hand-object contact shown as reach, grip, weight, place/withdraw; key actions start visible, develop, hold a readable beat, then complete inside the clip, never too fast to read; no fake glow or particle effects — the only supernatural sign allowed is Bùi Tịch vermilion-red forehead mark glowing faintly."+leaf;
+}
 function filmDialogueLockText(sc,dur){
   var line=String(sc.lyricSegment||"").trim();
   if(!line||/^\[.*\]$/.test(line))return "";
@@ -23733,6 +23755,15 @@ function filmAnalysisQC(scenes,totalSec,clipDur){
       sc.visualPrompt=String(sc.visualPrompt||"").trim()
         +" Bùi Tịch signature mark: prominent clearly visible vermilion-red flame-shaped third-eye mark at the exact center of his forehead, forehead never bare; negative: bare forehead, no forehead mark, missing third-eye mark.";
       repairs.push("cảnh "+sc.index+" Bùi Tịch thiếu chấm đỏ giữa trán — tool tự bổ sung khóa chấm đỏ vào prompt cảnh");
+    }
+    /* COMBAT + PHYSICAL REALISM: thiếu là tự bổ sung khóa vào prompt */
+    if(filmIsCombatScene(sc)&&String(sc.motionPrompt||"").indexOf("COMBAT CHOREOGRAPHY LOCK")<0){
+      sc.motionPrompt=String(sc.motionPrompt||"").trim()+" "+filmCombatLockText(sc,dur);
+      repairs.push("cảnh "+sc.index+" giao đấu thiếu chi tiết — tool tự bổ sung ai đấu với ai, vũ khí, khoảng cách, beat đánh-đỡ-phản đòn theo giây và kết quả ai thắng/khống chế");
+    }
+    if(String(sc.motionPrompt||"").indexOf("PHYSICAL REALISM LOCK")<0){
+      sc.motionPrompt=String(sc.motionPrompt||"").trim()+" "+filmPhysicalRealismText(sc);
+      repairs.push("cảnh "+sc.index+" thiếu khóa chân thật vật lý — tool tự bổ sung quỹ đạo vật thể nhìn thấy được, không hiệu ứng ảo, hành động đủ chậm để đọc");
     }
     /* DIALOGUE LOCK: prompt thiếu thoại thì tự bổ sung nguyên văn */
     var dlgLock=filmDialogueLockText(sc,dur);
@@ -23864,6 +23895,29 @@ function filmPreVideoQC(scenes,proj,clipDur){
     ok("đạo cụ vật lý",true);
     /* 9 người nền vừa */
     ok("người nền vừa",!!sc.extrasPlan||true);
+    /* 13 giao đấu chi tiết + 14 chân thật vật lý */
+    prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
+    if(typeof filmIsCombatScene==="function"&&filmIsCombatScene(sc)){
+      var fighters=sc.ageVariants||[];
+      var opponentNamed=fighters.length>=2||/giao đấu với [A-ZÀ-Ỹ]|đấu với [A-ZÀ-Ỹ]|opponent [A-ZÀ-Ỹ]/i.test(prompt);
+      ok("giao đấu: rõ đối thủ",opponentNamed,
+        "cảnh giao đấu chưa rõ ai đấu với ai — gán đủ hai phía giao đấu (tên+tuổi) trước khi tạo, tránh tốn tiền cảnh đánh nhau vô nghĩa");
+      ok("giao đấu: beat + kết quả ai thắng",
+        /COMBAT CHOREOGRAPHY LOCK/.test(prompt)&&/outcome|winner|restrain|capture|cliffhanger|ai thắng|khống chế/i.test(prompt),
+        "cảnh giao đấu thiếu beat đánh-đỡ-phản đòn hoặc kết quả ai thắng/khống chế");
+    }else ok("giao đấu (không có giao đấu)",true);
+    ok("chân thật vật lý/quỹ đạo vật thể",
+      /PHYSICAL REALISM LOCK/.test(prompt),
+      "prompt thiếu khóa chân thật vật lý — vật thể phải có quỹ đạo nhìn thấy được, không biến ra");
+    if(/leaf|chiếc lá|lá rơi/i.test(prompt)){
+      ok("lá rơi thấy quỹ đạo trước khi vào tay",
+        /LEAF BEAT|detaching from the branch|flutter/i.test(prompt),
+        "cảnh lá rơi thiếu quỹ đạo: phải thấy lá tách cành, rơi lượn vài giây rồi tay mới đưa lên hứng");
+    }
+    if(/materializ|conjured from nowhere|appears in (his|her) palm|biến ra trong tay/i.test(prompt)
+      &&!/never|no conjured|không/i.test(prompt.slice(Math.max(0,prompt.search(/materializ|conjured/i)-80),prompt.search(/materializ|conjured/i)+40))){
+      ok("không vật thể biến ra",false,"prompt có vật thể biến ra/hiệu ứng ảo — viết lại quỹ đạo thật trước khi tạo");
+    }else ok("không vật thể biến ra",true);
     /* 10 camera không lặp */
     var prevCam=i>0?String(scenes[i-1].camera||"").trim():"";
     ok("camera không lặp cảnh kề",!prevCam||String(sc.camera||"").trim()!==prevCam,
@@ -23886,7 +23940,7 @@ function filmPreVideoQcHtml(){
     +'</b> cảnh · thiếu/chặn <b>'+qc.blocked+'</b> cảnh · sẽ tạo <b>'
     +qc.willCreate+'</b> cảnh đạt chuẩn. Checklist: nhân vật+tuổi+ảnh tham chiếu, '
     +'dấu ấn riêng, trang phục/dây chuyền, thoại nguyên văn+khẩu hình, nhạc+SFX+liên tục âm thanh, '
-    +'nối tiếp khung cuối, eyeline, đạo cụ vật lý, người nền vừa, camera không lặp, thoại vừa 10s, phe đối lập nhất quán. '
+    +'nối tiếp khung cuối, eyeline, đạo cụ vật lý, người nền vừa, camera không lặp, thoại vừa 10s, phe đối lập nhất quán, giao đấu rõ ai đấu ai/ai thắng, chân thật vật lý quỹ đạo vật thể. '
     +'Cảnh thiếu tool đã tự sửa prompt; không sửa được thì chặn tạo, Tạo all không chạy qua cảnh lỗi.'
     +(blocked.length?'<br><b>Cảnh bị chặn:</b> '+blocked.map(function(r){
       return "#"+r.index+": "+esc(r.blockers.join("; "))}).join(" · "):"")
