@@ -8553,7 +8553,7 @@ function isAudioFieldRejection(e){
 }
 async function genVideoOnce(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,opts){
   opts=opts||{};
-  var speech=!!opts.speech||/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim());
+  var speech=!!opts.speech||/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:/.test(String(prompt||""));
   if(speech&&!opts.audioFlagsOff&&api.audioFlagsSupported!==false){
     try{
       return await genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,Object.assign({},opts,{speech:true,audioFlags:true}));
@@ -8806,7 +8806,7 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
   /* mỗi lần thử lại prompt ngắn dần thật sự, kể cả khi prompt gốc đã dưới 700 ký tự */
   /* prompt compiler nối tiếp cần đủ FIRST FRAME -> beat phủ toàn bộ duration -> FINAL FRAME sống -> khóa;
      cắt ở 1800 từng làm mất khung cuối/negative nên lần đầu giữ tới 2600 ký tự */
-  var speechPrompt=/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim());
+  var speechPrompt=/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:/.test(String(prompt||""));
   if(speechPrompt)opts.speech=true;
   var pFirst=cleanVideoPrompt(prompt,speechPrompt?1000:(opts.audioFirst?(opts.startShort?1100:1900):(opts.startShort?1200:3300)));
   var pShort=cleanVideoPrompt(prompt,Math.min(1750,Math.max(520,Math.floor(pFirst.length*0.58))));
@@ -8837,7 +8837,7 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
   for(var i=0;i<plan.length;i++){
     var step=plan[i];
     if(i===plan.length-1&&i>0)
-      step.prompt=withIdentityLock(withMotionLock(await englishMinimalPrompt(coreSource,620,logFn,opts),step.dur));
+      step.prompt=speechPrompt?withMotionLock(pMini,step.dur):withIdentityLock(withMotionLock(await englishMinimalPrompt(coreSource,620,logFn,opts),step.dur));
     if(i>0){
       var msg="Lần "+(i+1)+": hạ duration "+plan[i-1].dur+"→"+step.dur+"s, rút gọn prompt: "
         +plan[i-1].prompt.length+"→"+step.prompt.length+" ký tự"
@@ -15447,6 +15447,40 @@ function filmAudioFirstBlock(sc,proj,dur){
   }
   return{head:head,tail:tail,hasDialogue:!!(parsed&&parsed.speakers.length)};
 }
+/* v1.8.7: lee test prompt rời trên API nói rõ, trong tool vẫn câm.
+   Khác biệt: ảnh tham chiếu/image-to-video + khóa tiếng Anh dài.
+   Cảnh thoại ưu tiên thoại = prompt tiếng Việt đơn giản như prompt test,
+   không ảnh tham chiếu, không negative/khóa dài. */
+function filmDialoguePriorityOn(proj){return !proj||proj.filmDialoguePriority!==false}
+function filmSimpleDialoguePrompt(sc,proj){
+  var parsed=null;try{parsed=filmParseDialogue(sc,proj||song)}catch(e){}
+  if(!parsed||!parsed.lines.length)return "";
+  var chars=sceneCharacters((proj||song).characters||[],sc);
+  function desc(name){
+    var c=chars.filter(function(x){return x.name===name})[0]
+      ||((proj||song).characters||[]).filter(function(x){return x.name===name})[0];
+    var d=c?trimPromptText(String(c.supportingPrompt||c.personality||c.outfitNote||"").replace(/\s+/g," "),220):"";
+    return name+(d?(" ("+d+")"):"");
+  }
+  var setting=trimPromptText(firstSentences(sanitizeEntranceText(sc.visualPrompt||sc.startState||""),1),220);
+  var spoken=parsed.lines.map(function(l){
+    return desc(l.speaker||parsed.speakers[0])+' nhìn người đối diện, nói to rõ bằng tiếng Việt: "'
+      +String(l.body||"").replace(/^[\"“]|[\"”]$/g,"").trim()+'"';
+  }).join(". Rồi ");
+  var mark=/Bùi Tịch/.test(spoken)?" Bùi Tịch có chấm đỏ ngọn lửa nhỏ rõ giữa trán.":"";
+  return (spoken+". Khẩu hình khớp từng chữ, giọng nói rõ là âm thanh chính, "
+    +"camera trung cận ngang mặt người nói thấy rõ miệng, người nghe phản ứng nhìn đúng người nói. "
+    +(setting?("Bối cảnh: "+setting+". "):"")
+    +"Người thật điện ảnh cổ phong, da thật, trang phục tươm tất, chuyển động tự nhiên, "
+    +"tiếng môi trường rất nhỏ phía sau."+mark).replace(/\s+/g," ").slice(0,900);
+}
+function filmDialoguePayloadSummary(sc,proj,dur){
+  var prompt=filmSimpleDialoguePrompt(sc,proj);
+  return {prompt:prompt,payload:{model:api.videoModel||"muse-video",prompt:prompt,
+    duration:Number(dur)||10,size:(proj||song).aspectRatio||"16:9",
+    enable_audio:true,generate_audio:true,with_audio:true,
+    reference_images:"KHÔNG gửi (thoại ưu tiên)",negative_prompt:"KHÔNG gửi",seed:"KHÔNG gửi"}};
+}
 function continuityVideoText(sc,proj,bible,opts){
   opts=opts||{};
   filmSignatureSceneRepair(sc,proj); /* v1.7.1: cảnh cũ thiếu chấm đỏ tự sửa trước tạo video */
@@ -19681,6 +19715,7 @@ function songSceneCard(sc,idx){
         +ICON.sync+"Tạo lại bám khung cuối</button>":"")
     +(sc.videoUrl&&(!sc.firstFrame||!sc.lastFrame)
       ?'<button type="button" class="btn small" data-act="song-extract-frames" data-id="'+sc.id+'">Trích khung đầu/cuối</button>':"")
+    +(isFilmMode()&&filmSimpleDialoguePrompt(sc,song)?'<button type="button" class="btn small" data-act="film-dialogue-test" data-id="'+sc.id+'" '+(sc.videoStatus==="generating"||genBusy()?"disabled":"")+' title="Xem prompt+payload thoại đơn giản và tạo test đúng cảnh này">🎙 Test thoại cảnh này</button>':"")
     +(sc.videoUrl?'<button type="button" class="btn small" data-act="song-lightbox" data-id="'+sc.id+'">⛶ Xem lớn '+esc(song.aspectRatio)+"</button>":"")
     +(sc.videoUrl?'<button type="button" class="btn small" data-act="song-download" data-id="'+sc.id+'">'+ICON.dl+"Tải clip</button>":"")
     +'<button type="button" class="btn small" data-act="song-reupload-one" data-id="'+sc.id+'" '
@@ -24484,6 +24519,7 @@ function filmPreVideoQcHtml(){
     +(qc.rows.some(function(r){return r.notes&&r.notes.length})
       ?'<br><b>Tự gán người nói:</b> '+qc.rows.filter(function(r){return r.notes&&r.notes.length})
         .map(function(r){return "#"+r.index+" "+esc(r.notes.join("; "))}).join(" · "):"")
+    +'<br><label style="display:flex;gap:8px;align-items:center;margin-top:8px;cursor:pointer"><input type="checkbox" data-act="film-dialogue-priority" '+(filmDialoguePriorityOn(song)?"checked":"")+'> <b>🎙 Thoại ưu tiên: bỏ ảnh tham chiếu cảnh thoại</b> (mặc định bật — prompt tiếng Việt đơn giản như test API để nhân vật nói rõ; tắt nếu muốn giữ ảnh khóa mặt)</label>'
     +(blocked.length?'<br><b>Cảnh bị chặn:</b> '+blocked.map(function(r){
       return "#"+r.index+": "+esc(r.blockers.join("; "))}).join(" · "):"")
     +blocked.filter(function(r){
@@ -24694,9 +24730,11 @@ async function genSongScene(sc,shortRetry,owner,anchor){
   }
   var prevSc=songPrevScene(sc);
   var cont=isContinuation(sc)&&!!prevSc;
+  var simpleDlg=(isFilmMode()&&filmDialoguePriorityOn(song))?filmSimpleDialoguePrompt(sc,song):"";
   try{
     var songChars=sceneCharacters(song.characters,sc);
-    var ref=await prepareReferenceForScene({
+    var ref=simpleDlg?{image:"",refs:[],layout:undefined,source:"thoại ưu tiên: không ảnh tham chiếu",prepared:null,textOnly:true}
+      :await prepareReferenceForScene({
       item:sc,prev:prevSc,continuation:cont,anchor:!!anchor,
       characters:songChars,project:song,hairAssignments:hairMapScene,
       fallbackImage:"",fallbackLabel:"ảnh Full nhân vật",
@@ -24715,18 +24753,19 @@ async function genSongScene(sc,shortRetry,owner,anchor){
     if(quality2kOn()&&!(song.selectedStyle&&isAnimatedStyle(song.selectedStyle)))
       logLine("["+refNow()+"] Chuẩn Ảnh/Video 2K siêu thực đang bật: prompt video cảnh #"+sc.index
         +" đã chèn khối 2K (Canon EOS R5, da sáng mịn subsurface scattering, vóc dáng người mẫu, negative nhựa/uncanny/hoạt hình/CGI). API video có thể trả clip thấp hơn 2K thật.");
-    var res=await genVideo(songTextFor(sc,wantDur,!!anchor,ref),
+    if(simpleDlg)logLine("[thoại ưu tiên v1.8.7] Cảnh thoại gửi prompt tiếng Việt đơn giản như prompt test API, KHÔNG ảnh tham chiếu/khung cuối, không negative/seed/khóa dài — tránh image-to-video làm mất tiếng nói. Prompt: "+simpleDlg);
+    var res=await genVideo(simpleDlg||songTextFor(sc,wantDur,!!anchor,ref),
       wantDur,song.aspectRatio,onPoll,
-      function(){return songStop},ref.image,
-      {startShort:!!shortRetry,audioFirst:isFilmMode(),
-       core:continuityCoreText(sc,song,song.continuityBible,
+      function(){return songStop},simpleDlg?"":ref.image,
+      {startShort:!!shortRetry,audioFirst:isFilmMode(),speech:!!simpleDlg,
+       core:simpleDlg||continuityCoreText(sc,song,song.continuityBible,
          {prev:prevSc,characters:songChars,refLayout:ref.layout,duration:wantDur,
           hairAssignments:ref.hairAssignments||hairMapScene}),
-       identityPrefix:ref.image?identityShortLock(ref.refs||[],{
+       identityPrefix:simpleDlg?"":(ref.image?identityShortLock(ref.refs||[],{
          layout:ref.layout,project:song,scene:sc,
-         animated:!!(song.selectedStyle&&isAnimatedStyle(song.selectedStyle))}):"",
-       referenceSource:ref.source,preparedReference:ref.prepared,
-       referenceRequired:!!ref.image&&api.sendReferenceImage&&!ref.textOnly,
+         animated:!!(song.selectedStyle&&isAnimatedStyle(song.selectedStyle))}):""),
+       referenceSource:ref.source,preparedReference:simpleDlg?null:ref.prepared,
+       referenceRequired:!simpleDlg&&!!ref.image&&api.sendReferenceImage&&!ref.textOnly,
        referenceFallback:songReferenceFallbackDecision,
        onReferenceFallbackDecision:function(choice){songReferenceFallbackDecision=choice},
        onLog:logLine});
@@ -41876,6 +41915,8 @@ document.addEventListener("click",function(e){
         saveSong();renderSong();
         toast("Đã gán người nói cảnh #"+spk.index+": "+el.dataset.name+" — cổng QC tự kiểm tra lại, không cần phân tích lại.");
       }break}
+    case "film-dialogue-priority":{song.filmDialoguePriority=!!el.checked;saveSong();toast(song.filmDialoguePriority?"🎙 Thoại ưu tiên BẬT: cảnh thoại bỏ ảnh tham chiếu, prompt tiếng Việt đơn giản như test API.":"🎙 Thoại ưu tiên TẮT: cảnh thoại giữ ảnh tham chiếu khóa mặt.");break}
+    case "film-dialogue-test":{var dsc=songScene(id);if(dsc){var sum=filmDialoguePayloadSummary(dsc,song,song.clipDuration);dsc.note="🎙 Prompt thoại gửi API: "+sum.prompt+" | Payload: "+JSON.stringify(sum.payload);pushVideoLog(dsc,"[test thoại] "+dsc.note,"data-songlog");saveSong();renderSong();if(requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(dsc)}}break}
     case "song-gen-one":{var ssc=songScene(id);if(ssc&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(ssc)}break}
     case "song-gen-short":{var sscS=songScene(id);if(sscS&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(sscS,true)}break}
     case "song-gen-anchor":{var sscA=songScene(id);if(sscA&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(sscA,false,null,true)}break}
