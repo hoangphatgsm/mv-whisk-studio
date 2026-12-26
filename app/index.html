@@ -8260,6 +8260,9 @@ function characterRefName(name){
     :String(name||"");
   return base.trim().replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,"")||"Nhan_vat";
 }
+function characterRefFileName(name,kind){
+  return characterRefName(name)+"_"+(kind==="full"?"Full":"Avatar")+".jpg";
+}
 function namedReferenceMappingSentence(names,curIndex){
   names=(names||[]).filter(Boolean);
   if(!names.length)return "";
@@ -8268,8 +8271,11 @@ function namedReferenceMappingSentence(names,curIndex){
   var out="Reference images by name: "+startName+" (IMAGE 1) is the exact first frame of Scene "
     +(curIndex||"this scene")+", begin exactly from "+startName;
   if(chars.length)out+="; "+chars.map(function(nm,i){
-    return nm+" (IMAGE "+(i+2)+") is the character reference for "
-      +nm.replace(/_/g," ")+", identity, face, hairstyle and costume only, never the first frame or scene composition";
+    var person=nm.replace(/\.(jpe?g|png)$/i,"").replace(/_(Avatar|Full)$/,"").replace(/_/g," ");
+    var kind=/_Full\./.test(nm)?"full-body costume and hairstyle reference"
+      :/_Avatar\./.test(nm)?"close-up face identity reference":"character reference";
+    return nm+" (IMAGE "+(i+2)+") is the "+kind+" for "+person
+      +", identity, face, hairstyle and costume only, never the first frame or scene composition";
   }).join("; ");
   return out+".";
 }
@@ -11380,17 +11386,31 @@ async function prepareReferenceForScene(opts){
       var startRefName=lastFrameRefName(prev&&prev.index);
       var filmRefs=[prev.lastFrame],filmNames=[startRefName],filmRoles=[
         startRefName+" khung đầu nối tiếp nguyên văn = khung cuối "+prevLabel+" (khung hình đầu tiên của "+curLabel+")"];
-      identityRefs.filter(function(r){return r&&r.image&&r.image!==prev.lastFrame})
-        .forEach(function(r){
-          if(filmRefs.indexOf(r.image)>=0)return;
-          var refName=characterRefName(r.baseName||r.name);
-          if(filmNames.indexOf(refName)>=0)refName=refName+"_"+(filmNames.length+1);
-          filmRefs.push(r.image);filmNames.push(refName);
-          filmRoles.push(refName+" ảnh nhân vật "+(r.baseName||r.name)
-            +" khóa mặt/tóc/trang phục, không phải khung đầu");});
+      identityRefs.forEach(function(r){
+        if(!r)return;
+        /* v2.1.5: Avatar va Full deu dat ten file khong dau chuan
+           Bui_Tich_Avatar.jpg / Bui_Tich_Full.jpg, gui ca hai kem
+           anhcuoi_C{truoc}, prompt gan dung ten file tung anh. */
+        var entries=[];
+        if(r.faceAvatar&&r.faceAvatar!==prev.lastFrame)
+          entries.push({image:r.faceAvatar,kind:"avatar",
+            role:"Avatar cận mặt khóa danh tính khuôn mặt"});
+        if(r.image&&r.image!==prev.lastFrame&&r.image!==r.faceAvatar)
+          entries.push({image:r.image,kind:r.imageIsAvatar?"avatar":"full",
+            role:r.imageIsAvatar?"Avatar cận mặt khóa danh tính khuôn mặt"
+              :"Full khóa tóc/trang phục/vóc dáng"});
+        entries.forEach(function(en){
+          if(filmRefs.indexOf(en.image)>=0)return;
+          var refName=characterRefFileName(r.baseName||r.name,en.kind);
+          if(filmNames.indexOf(refName)>=0)
+            refName=refName.replace(/\.jpg$/,"_"+(filmNames.length+1)+".jpg");
+          filmRefs.push(en.image);filmNames.push(refName);
+          filmRoles.push(refName+" "+en.role+" của "+(r.baseName||r.name)
+            +", không phải khung đầu");});
+      });
       var filmMapping=namedReferenceMappingSentence(filmNames,item&&item.index);
       var filmLabel="IMAGE 1 "+startRefName+" khung đầu nối tiếp nguyên văn (khung cuối "+prevLabel+")"
-        +(filmNames.length>1?(" + ảnh nhân vật có tên "+filmNames.slice(1).join(", ")):"")
+        +(filmNames.length>1?(" + ảnh nhân vật tên file không dấu "+filmNames.slice(1).join(", ")):"")
         +" — prompt gán đúng tên từng ảnh, không nhầm vai trò";
       stage("composing-identity-reference",
         "Đang gắn khung đầu nối tiếp cho "+curLabel+"…",

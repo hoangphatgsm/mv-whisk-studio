@@ -896,6 +896,26 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("v2.1.4 thieu "+needle);
     ok("v2.1.4 anhcuoi_C5 khung dau Canh 6 + anh nhan vat co ten gui kem, prompt gan dung ten");
 
+    // v2.1.5 Avatar/Full file names unaccented standard, both sent named
+    if(sandbox.characterRefFileName("Bùi Tịch","avatar")!=="Bui_Tich_Avatar.jpg")
+      fail("v2.1.5 ten Avatar sai");
+    if(sandbox.characterRefFileName("Bùi Tịch","full")!=="Bui_Tich_Full.jpg")
+      fail("v2.1.5 ten Full sai");
+    if(sandbox.characterRefFileName("Bà Chu","avatar")!=="Ba_Chu_Avatar.jpg")
+      fail("v2.1.5 ten Ba Chu Avatar sai");
+    const map215=sandbox.namedReferenceMappingSentence(
+      ["anhcuoi_C5","Bui_Tich_Avatar.jpg","Bui_Tich_Full.jpg","Ba_Chu_Avatar.jpg"],6);
+    if(!map215.includes("Bui_Tich_Avatar.jpg (IMAGE 2) is the close-up face identity reference for Bui Tich"))
+      fail("v2.1.5 mapping Avatar sai: "+map215);
+    if(!map215.includes("Bui_Tich_Full.jpg (IMAGE 3) is the full-body costume and hairstyle reference for Bui Tich"))
+      fail("v2.1.5 mapping Full sai: "+map215);
+    if(!map215.includes("Ba_Chu_Avatar.jpg (IMAGE 4)"))
+      fail("v2.1.5 mapping Ba Chu sai: "+map215);
+    for(const needle of ["characterRefFileName(r.baseName||r.name,en.kind)",
+        "Bui_Tich_Avatar.jpg / Bui_Tich_Full.jpg"])
+      if(!html.includes(needle))fail("v2.1.5 thieu "+needle);
+    ok("v2.1.5 Avatar/Full ten file khong dau chuan, gui ca hai gan dung ten trong prompt");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);

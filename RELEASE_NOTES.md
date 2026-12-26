@@ -1,3 +1,9 @@
+## v2.1.5 — Tên file Avatar/Full không dấu chuẩn
+
+- Lee bổ sung: ảnh tham chiếu nhân vật Avatar và Full đều đặt tên file không dấu mới chuẩn, ví dụ Bui_Tich_Avatar.jpg, Bui_Tich_Full.jpg, Ba_Chu_Avatar.jpg, áp mọi nhân vật.
+- Cảnh nối tiếp gửi anhcuoi_C{cảnh trước} kèm cả Avatar và Full của từng nhân vật trong cảnh, prompt gán đúng tên file không dấu từng ảnh: Avatar khóa danh tính khuôn mặt cận, Full khóa tóc/trang phục/vóc dáng, không ảnh nào bị nhầm thành khung đầu.
+- Kiểm chứng mock tên file + ánh xạ prompt Bui_Tich_Avatar.jpg/Bui_Tich_Full.jpg/Ba_Chu_Avatar.jpg. Validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v2.1.4 — Tham chiếu ảnh có tên: anhcuoi_C{cảnh trước} + tên nhân vật
 
 - Lee tìm ra cách gửi khung cuối kèm ảnh tham chiếu nhân vật mà không rối: ảnh khung cuối đặt tên chuẩn theo cảnh, ví dụ anhcuoi_C5, prompt gán anhcuoi_C5 là ảnh đầu của Cảnh 6; ảnh nhân vật đặt tên không dấu của nhân vật, prompt gán đúng tên từng người.
