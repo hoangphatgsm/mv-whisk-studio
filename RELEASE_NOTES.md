@@ -1,3 +1,9 @@
+# MV Whisk Studio v1.5.7 — Chỉ Hành Chu/Thanh Yến đeo choker mặt dây siêu nhỏ
+
+- Chỉ **Cố Hành Chu** (hồ lô siêu nhỏ) và **Diệp Thanh Yến** (ngọc bội lá thuốc nhỏ) đeo dây chuyền kiểu **choker cổ phong cao sát cổ**, mặt dây **2-3cm như đồng tiền cổ** nằm ngay hõm cổ, không thòng xuống ngực, cấm mặt dây to.
+- Bùi Tịch, Hứa Nghiễn, Hồng Nương và nhân vật khác **không đeo dây chuyền**; prompt/cá tính đã lưu tự được làm sạch theo chốt này.
+- Giữ nguyên: cấm phụ kiện thắt lưng thành chùm, Hành Chu đao đeo lưng, ô tuổi một dòng, màu giới tính dịu.
+
 # MV Whisk Studio v1.5.6 — Ô tuổi một dòng ngang
 
 - Ô tuổi trong thẻ nhân vật phim nằm **một dòng duy nhất**: `Trẻ [27] tuổi   Già [60] tuổi`, không còn chia 3 dòng.
