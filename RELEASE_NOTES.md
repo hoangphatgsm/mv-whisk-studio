@@ -1,3 +1,8 @@
+# MV Whisk Studio v1.8.3 — QC tự suy người nói từ ngữ cảnh + chọn người nói một chạm
+
+- **Hết chặn cảnh #31 kiểu thoại chưa rõ người nói**: thoại không ghi tên thì tool tự suy người nói từ nguyên văn thoại trong kịch bản gốc (tên + động từ nói/hỏi/đáp đứng trước), phân công nhiệm vụ, động từ nói trong prompt, nhân vật được camera lấy nét mặt/miệng, và lượt đối thoại cảnh kề. Đủ tin cậy thì tự gán kèm ghi chú QC "tự gán người nói: Tên (suy từ kịch bản)" thay vì chặn.
+- Chỉ chặn khi **không có ứng viên nào** đủ tin cậy. Khi đó thẻ cảnh và bảng QC hiện **nút chọn người nói một chạm** theo từng nhân vật trong cảnh; bấm là gán ngay, QC tự kiểm tra lại, không cần phân tích lại.
+
 # MV Whisk Studio v1.8.2 — Prompt nhân vật phụ chuẩn điện ảnh ngang nhân vật chính
 
 - **Nhân vật phụ hết thô cứng kiểu AI**: nhân vật phụ xuất hiện lần đầu / vào Kho nhân vật phụ được tool tự viết prompt danh tính đầy đủ chi tiết — tên, tuổi ước tính, giới tính, hình học khuôn mặt riêng không giống dàn chính/phe đối lập, kiểu tóc, da thật có lỗ chân lông và nếp tuổi, biểu cảm/thần thái hợp đúng thời điểm kịch bản, vóc dáng/tư thế, trang phục tươm tất đàng hoàng hợp vai trò/thân phận/thời tiết/bối cảnh với chất vải thật, đạo cụ có lý do và tay chạm thật, cá tính rõ ràng.

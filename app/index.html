@@ -16147,7 +16147,7 @@ function sceneCard(sc,idx){
     +scenicOutfitBadgeHtml(mv,sc)
     +'</span><span class="time">'+esc(projSceneTimeLabel(mv,sc))+"</span></div>"
     +'<div class="smedia'+(sc.url?" has-media":"")+'"'+frameAttrs(mv.aspectRatio)+">"+media+"</div>"
-    +'<div class="sbody"><p class="lyric">'+esc(sc.lyricSegment||"[Nhạc dạo]")+"</p>"
+    +'<div class="sbody"><p class="lyric">'+esc(sc.lyricSegment||"[Nhạc dạo]")+"</p>"+filmSpeakerPickerHtml(sc)
     +sceneDetailsHtml("mv-"+sc.id,sc,sc.visualPrompt,
       continuityStateHtml(sc)
       +'<div><div class="plabel"><span>Prompt tạo ảnh</span><button type="button" data-act="copy-text" data-copy="'+esc(sc.visualPrompt)+'">Copy</button></div>'
@@ -23773,7 +23773,138 @@ function filmDialogueSource(sc){
   }
   return "";
 }
-function filmParseDialogue(sc,proj){
+
+/* v1.8.3: suy người nói từ ngữ cảnh khi thoại không ghi tên (lỗi thật lee:
+   QC 59/60, cảnh #31 nhiều nhân vật bị chặn). Bằng chứng theo độ mạnh:
+   dòng thoại gốc trong kịch bản có tên đứng trước > động từ nói/hỏi/đáp >
+   nhân vật được giao việc/lấy nét miệng > lượt đối thoại cảnh kề. Chỉ tự
+   gán khi điểm đủ cao và hơn ứng viên thứ hai rõ ràng; không có ứng viên
+   nào mới chặn và hiện nút chọn người nói một chạm trên thẻ cảnh. */
+function filmNormDialogueText(t){
+  return String(t||"").toLowerCase().replace(/[“”"']/g," ")
+    .replace(/[^a-zà-ỹ0-9]+/gi," ").replace(/\s+/g," ").trim();
+}
+function filmKnownSpeakerSimple(sc,proj){
+  var field=String((sc&&sc.dialogueSpeaker)||"").trim();
+  var fromField=field?filmCleanSpeakerName(field,proj,sc):"";
+  if(fromField)return fromField;
+  var line=filmDialogueSource(sc||{});
+  var m=line.match(/^[-—–\s]*([^:：]{1,45})[:：]/);
+  if(m)return filmCleanSpeakerName(m[1],proj,sc);
+  m=line.match(/["”]\s*(?:—|–|-)\s*([^.,;]{1,45})\.?$/);
+  if(m)return filmCleanSpeakerName(m[1],proj,sc);
+  return "";
+}
+function filmInferSpeakerContext(sc,proj,ctx,lines){
+  var entries=filmRosterEntries(proj,sc);
+  if(!entries.length)return null;
+  var scores={},reasons={},bestPts={};
+  function add(name,pts,reason){
+    if(!name)return;
+    scores[name]=(scores[name]||0)+pts;
+    if(pts>(bestPts[name]||0)){bestPts[name]=pts;reasons[name]=reason}
+  }
+  var inScene={};
+  (sc.ageVariants||[]).forEach(function(av){inScene[av.name]=1;add(av.name,5,"có mặt trong cảnh")});
+  var body=(lines||[]).map(function(l){return l.body}).join(" ");
+  var core=filmNormDialogueText(body).slice(0,90);
+  /* 1) Tìm nguyên văn thoại trong kịch bản gốc, đọc tên đứng trước nó. */
+  var script=[proj&&proj.lyrics,proj&&proj.script,proj&&proj.screenplay,
+    ((proj&&proj.srtEntries)||[]).map(function(e){return e.text}).join("\n")]
+    .map(function(x){return String(x||"")}).join("\n");
+  if(script&&core.length>=8){
+    var normScript=filmNormDialogueText(script);
+    var at=normScript.indexOf(core.slice(0,60));
+    if(at<0)at=normScript.indexOf(core.split(" ").slice(0,8).join(" "));
+    if(at>=0){
+      var before=normScript.slice(Math.max(0,at-220),at);
+      entries.forEach(function(e){
+        var bestScript=0,bestReason="";
+        e.aliases.forEach(function(a){
+          var na=filmNormDialogueText(a),pos=before.lastIndexOf(na);
+          if(pos<0)return;
+          var tail=before.slice(pos+na.length);
+          var pts=0,why="";
+          if(/^\s*(?:\d+\s*(?:tuoi|tuổi)\s*)?(?:noi|nói|hoi|hỏi|dap|đáp|quat|quát|thi tham|thì thầm|gan giong|gằn giọng|keu|kêu|than|cuoi noi|cười nói)\b/.test(tail)){
+            pts=90;why="kịch bản ghi "+e.name+" nói/hỏi/đáp ngay trước nguyên văn thoại";}
+          else if(tail.length<=30){
+            pts=75;why="tên "+e.name+" đứng ngay trước nguyên văn thoại trong kịch bản";}
+          else if(pos>=before.length-120){
+            pts=35;why="tên "+e.name+" xuất hiện sát trước thoại trong kịch bản";}
+          if(pts>bestScript){bestScript=pts;bestReason=why}
+        });
+        if(bestScript)add(e.name,bestScript,bestReason);
+      });
+    }
+  }
+  /* 2) Động từ nói + phân công nhiệm vụ + lấy nét trong chính cảnh. */
+  var fields=[sc.taskAssignment,sc.motionPrompt,sc.visualPrompt,sc.note,
+    sc.psychSubtext,sc.metaphorScene,sc.startState,sc.endState]
+    .map(function(x){return String(x||"")}).join("\n");
+  var clean=filmStripLockBlocks(fields);
+  entries.forEach(function(e){
+    e.aliases.forEach(function(a){
+      var esc=a.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+      if(new RegExp(esc+"\\s*(?:\\([^)]*tuổi[^)]*\\))?\\s*(?:nói|hỏi|đáp|quát|thì thầm|gằn giọng|kêu|than|speaks|says|asks|replies|whispers|shouts)\\b").test(clean))
+        add(e.name,65,"phân công/prompt ghi "+e.name+" nói/hỏi/đáp");
+      if(new RegExp("(?:close-up|cận mặt|cận cảnh|lấy nét|focus on|mouth of|miệng của)\\s+(?:on\\s+)?"+esc+"\\b","i").test(clean))
+        add(e.name,45,"camera lấy nét mặt/miệng "+e.name);
+      if(new RegExp("^\\s*"+esc+"\\s*(?:\\([^)]*tuổi[^)]*\\))?\\s*[:：\\-—]").test(String(sc.taskAssignment||"")))
+        add(e.name,40,"phân công nhiệm vụ giao cho "+e.name);
+    });
+  });
+  /* 3) Lượt đối thoại cảnh kề: cảnh trước A nói, cảnh này chỉ còn một
+        người khác trong khung thì người đó đáp. */
+  var scenes=(ctx&&ctx.scenes)||(proj&&proj.scenes)||[];
+  var idx=ctx&&typeof ctx.index==="number"?ctx.index:scenes.indexOf(sc);
+  if(idx>0){
+    var prevSpeaker=filmKnownSpeakerSimple(scenes[idx-1],proj);
+    if(prevSpeaker){
+      var others=(sc.ageVariants||[]).map(function(av){return av.name})
+        .filter(function(n){return n!==prevSpeaker});
+      if(others.length===1)
+        add(others[0],38,"lượt đáp sau câu của "+prevSpeaker+" ở cảnh trước");
+      else if(others.length>1&&/[?？]\s*["”]?\s*$/.test(body.trim()))
+        others.forEach(function(n){add(n,10,"có mặt chờ đáp sau cảnh trước")});
+    }
+  }
+  if(idx>=0&&idx<scenes.length-1){
+    var nextSpeaker=filmKnownSpeakerSimple(scenes[idx+1],proj);
+    if(nextSpeaker&&(sc.ageVariants||[]).length===2
+      &&(sc.ageVariants||[]).some(function(av){return av.name===nextSpeaker})){
+      var other=(sc.ageVariants||[]).filter(function(av){return av.name!==nextSpeaker})[0];
+      if(other)add(other.name,25,"cảnh sau "+nextSpeaker+" đáp lại");
+    }
+  }
+  var ranked=Object.keys(scores).map(function(n){
+    return{name:n,score:scores[n],reason:reasons[n]||"ngữ cảnh cảnh"}})
+    .sort(function(a,b){return b.score-a.score});
+  if(!ranked.length)return null;
+  var top=ranked[0],second=ranked[1]?ranked[1].score:0;
+  if(top.score>=38&&(top.score-second>=15||top.score>=75))
+    return{name:top.name,score:top.score,reason:top.reason};
+  return null;
+}
+function filmSpeakerPickerHtml(sc){
+  if(!isFilmMode())return "";
+  var line=filmDialogueSource(sc);
+  if(!line)return "";
+  var parsed=null;
+  try{parsed=filmParseDialogue(sc,song,{scenes:song.scenes,index:song.scenes.indexOf(sc)})}catch(e){}
+  if(parsed&&parsed.speakers.length)return "";
+  var names=[],seen={};
+  (sc.ageVariants||[]).forEach(function(av){
+    if(av.name&&!seen[av.name]){seen[av.name]=1;names.push(av.name)}});
+  (song.characters||[]).forEach(function(c){
+    if(c.name&&!seen[c.name]){seen[c.name]=1;names.push(c.name)}});
+  if(!names.length)return "";
+  return '<div class="notice err" style="margin:8px 0;padding:8px 10px">'
+    +'🎙 <b>Thoại cảnh này chưa rõ người nói.</b> Chọn người nói một chạm, không cần phân tích lại:<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'
+    +names.map(function(n){
+      return '<button type="button" class="btn small amber" data-act="song-film-speaker-pick" data-id="'+sc.id+'" data-name="'+esc(n)+'">'+esc(n)+' nói</button>'}).join("")
+    +'</div></div>';
+}
+function filmParseDialogue(sc,proj,ctx){
   var line=filmDialogueSource(sc);
   if(!line||/^\[.*\]$/.test(line))return null;
   var segs=line.split(/\n+/).map(function(x){return x.trim()}).filter(Boolean);
@@ -23819,8 +23950,14 @@ function filmParseDialogue(sc,proj){
   }
   if(!speakers.length&&(sc.ageVariants||[]).length===1)
     speakers=[sc.ageVariants[0].name];
+  var inferred=null;
+  if(!speakers.length){
+    inferred=filmInferSpeakerContext(sc,proj,ctx,lines);
+    if(inferred){speakers=[inferred.name];
+      sc.speakerInference="tự gán người nói: "+inferred.name+" (suy từ kịch bản)";}
+  }
   if(speakers.length===1)lines.forEach(function(l){if(!l.speaker)l.speaker=speakers[0]});
-  return{speakers:speakers,lines:lines,
+  return{speakers:speakers,lines:lines,inferred:inferred,
     body:lines.map(function(l){return l.body}).join(" ")};
 }
 /* Hai phía giao đấu: nhân vật trong cảnh + tên roster nhắc trong hành
@@ -23854,8 +23991,8 @@ function filmInferCombatFighters(sc,proj){
   }
   return out;
 }
-function filmDialogueLockText(sc,dur,proj){
-  var parsed=filmParseDialogue(sc,proj||song);
+function filmDialogueLockText(sc,dur,proj,ctx){
+  var parsed=filmParseDialogue(sc,proj||song,ctx);
   if(!parsed)return "";
   var cursor=1.0;
   var parts=parsed.lines.map(function(l){
@@ -23962,14 +24099,16 @@ function filmAnalysisQC(scenes,totalSec,clipDur){
       repairs.push("cảnh "+sc.index+" thiếu khóa chân thật vật lý — tool tự bổ sung quỹ đạo vật thể nhìn thấy được, không hiệu ứng ảo, hành động đủ chậm để đọc");
     }
     /* DIALOGUE LOCK: suy người nói mọi định dạng, thiếu thì tự bổ sung */
-    var parsedDlg=filmParseDialogue(sc,song);
+    var parsedDlg=filmParseDialogue(sc,song,{scenes:scenes,index:i});
     if(parsedDlg&&parsedDlg.speakers.length
       &&String(sc.dialogueSpeaker||"").trim()!==parsedDlg.speakers.join(", ")){
       sc.dialogueSpeaker=parsedDlg.speakers.join(", ");
-      repairs.push("cảnh "+sc.index+" tool suy ra người nói "
+      repairs.push(parsedDlg.inferred
+        ?"cảnh "+sc.index+" "+sc.speakerInference+" — "+parsedDlg.inferred.reason
+        :"cảnh "+sc.index+" tool suy ra người nói "
         +sc.dialogueSpeaker+" từ thoại/phân công/prompt");
     }
-    var dlgLock=filmDialogueLockText(sc,dur,song);
+    var dlgLock=filmDialogueLockText(sc,dur,song,{scenes:scenes,index:i});
     var mpNow=String(sc.motionPrompt||"");
     var verbatimMissing=parsedDlg&&parsedDlg.lines.some(function(l){
       var core=l.body.replace(/["“”]/g,"").trim();
@@ -24018,7 +24157,7 @@ function filmPreVideoQC(scenes,proj,clipDur){
   /* Lượt tự sửa trước: âm thanh, thoại, dấu ấn, camera, bối cảnh */
   try{filmAnalysisQC(scenes,scenes.length*clipDur,clipDur)}catch(e){}
   var rows=scenes.map(function(sc,i){
-    var blockers=[],checks=[];
+    var blockers=[],checks=[],notes=[];
     var dur=Math.max(1,(sc.endTime||0)-(sc.startTime||0))||clipDur;
     var prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
     function ok(label,cond,blockReason){
@@ -24071,7 +24210,7 @@ function filmPreVideoQC(scenes,proj,clipDur){
     var line=filmDialogueSource(sc);
     var hasDlg=!!line;
     if(hasDlg){
-      var parsed=filmParseDialogue(sc,proj);
+      var parsed=filmParseDialogue(sc,proj,{scenes:scenes,index:i});
       if(parsed&&parsed.speakers.length&&!String(sc.dialogueSpeaker||"").trim())
         sc.dialogueSpeaker=parsed.speakers.join(", ");
       var body=(parsed?parsed.body:line).replace(/["“”]/g,"").trim();
@@ -24084,7 +24223,7 @@ function filmPreVideoQC(scenes,proj,clipDur){
         /* Thoại tồn tại ở trường dialogue/kịch bản: tự chèn nguyên văn
            + người nói + mốc + khẩu hình vào prompt, không chặn oan. */
         sc.motionPrompt=String(sc.motionPrompt||"").trim()+" "
-          +filmDialogueLockText(sc,dur,proj);
+          +filmDialogueLockText(sc,dur,proj,{scenes:scenes,index:i});
         prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
         verbatimOk=parsed.lines.every(function(l){
           var core=l.body.replace(/["“”]/g,"").trim();
@@ -24092,8 +24231,10 @@ function filmPreVideoQC(scenes,proj,clipDur){
       }
       ok("thoại nguyên văn trong prompt",verbatimOk,
         "prompt cảnh thiếu nguyên văn thoại");
+      if(parsed&&parsed.inferred)
+        notes.push("tự gán người nói: "+parsed.inferred.name+" (suy từ kịch bản)");
       ok("người nói rõ",!!(parsed&&parsed.speakers.length),
-        "thoại chưa rõ người nói — nhiều nhân vật trong cảnh mà thoại/phân công không ghi ai nói, gán người nói trước khi tạo");
+        "thoại chưa rõ người nói — nhiều nhân vật trong cảnh mà thoại/phân công không ghi ai nói, chọn người nói một chạm trên thẻ cảnh trước khi tạo");
       ok("khẩu hình tiếng Việt",/DIALOGUE LOCK|lip-sync/i.test(prompt),
         "prompt thiếu khẩu hình khớp thoại");
       ok("thoại vừa "+Math.round(dur)+"s",words<=dur*2.2+4,
@@ -24177,8 +24318,8 @@ function filmPreVideoQC(scenes,proj,clipDur){
       "camera lặp cảnh kề — đổi góc/chuyển động");
     /* 11 thời lượng */
     ok("thời lượng hợp lệ",dur>=3&&dur<=30,"thời lượng cảnh không hợp lệ ("+dur+"s)");
-    sc.qcGate={pass:!blockers.length,blockers:blockers,checks:checks,at:Date.now()};
-    return{index:sc.index||(i+1),pass:!blockers.length,blockers:blockers,checks:checks};
+    sc.qcGate={pass:!blockers.length,blockers:blockers,checks:checks,notes:notes,at:Date.now()};
+    return{id:sc.id,index:sc.index||(i+1),pass:!blockers.length,blockers:blockers,checks:checks,notes:notes};
   });
   var pass=rows.filter(function(r){return r.pass}).length;
   return{rows:rows,total:rows.length,pass:pass,blocked:rows.length-pass,
@@ -24195,8 +24336,16 @@ function filmPreVideoQcHtml(){
     +'dấu ấn riêng, trang phục/dây chuyền, thoại nguyên văn+khẩu hình, nhạc+SFX+liên tục âm thanh, '
     +'nối tiếp khung cuối, eyeline, đạo cụ vật lý, người nền vừa, camera không lặp, thoại vừa 10s, phe đối lập nhất quán, giao đấu rõ ai đấu ai/ai thắng, chân thật vật lý quỹ đạo vật thể, nhân vật phụ prompt chi tiết chuẩn điện ảnh. '
     +'Cảnh thiếu tool đã tự sửa prompt; không sửa được thì chặn tạo, Tạo all không chạy qua cảnh lỗi.'
+    +(qc.rows.some(function(r){return r.notes&&r.notes.length})
+      ?'<br><b>Tự gán người nói:</b> '+qc.rows.filter(function(r){return r.notes&&r.notes.length})
+        .map(function(r){return "#"+r.index+" "+esc(r.notes.join("; "))}).join(" · "):"")
     +(blocked.length?'<br><b>Cảnh bị chặn:</b> '+blocked.map(function(r){
       return "#"+r.index+": "+esc(r.blockers.join("; "))}).join(" · "):"")
+    +blocked.filter(function(r){
+        return r.blockers.some(function(b){return /chưa rõ người nói/.test(b)})})
+      .map(function(r){
+        var sc=song.scenes.filter(function(x){return x.id===r.id})[0];
+        return sc?filmSpeakerPickerHtml(sc):""}).join("")
     +'</div>';
 }
 async function doAnalyzeSong(totalSec,range){
@@ -41573,6 +41722,15 @@ document.addEventListener("click",function(e){
       song.clipDurationManual=true;saveSong();renderSong();
       toast("Thời lượng 1 phân cảnh: "+song.clipDuration+" giây. Bấm Phân tích để chia lại đúng lưới này.");
       break;
+    case "song-film-speaker-pick":{var spk=songScene(id);
+      if(spk&&el.dataset.name){
+        spk.dialogueSpeaker=el.dataset.name;
+        spk.speakerInference="gán người nói thủ công: "+el.dataset.name;
+        spk.motionPrompt=String(spk.motionPrompt||"")
+          .replace(/DIALOGUE LOCK:[\s\S]*?under the voice\./g," ").trim();
+        saveSong();renderSong();
+        toast("Đã gán người nói cảnh #"+spk.index+": "+el.dataset.name+" — cổng QC tự kiểm tra lại, không cần phân tích lại.");
+      }break}
     case "song-gen-one":{var ssc=songScene(id);if(ssc&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(ssc)}break}
     case "song-gen-short":{var sscS=songScene(id);if(sscS&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(sscS,true)}break}
     case "song-gen-anchor":{var sscA=songScene(id);if(sscA&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(sscA,false,null,true)}break}
