@@ -9163,12 +9163,12 @@ function sceneCharacters(chars,sc){
   return named.length?named:chars;
 }
 
-/* ===== LÀM PHIM: tham chiếu theo tuổi (trẻ 20–45 / già 50–100) =====
+/* ===== LÀM PHIM: tham chiếu theo tuổi (trẻ 20–49 / già 50–100) =====
    Kịch bản ghi "Bùi Tịch (20 tuổi)" -> prompt trích dẫn đúng tên+tuổi và
    ảnh gắn vào thẻ danh tính là ô Lúc trẻ; "(60 tuổi)"/lúc già -> ô Lúc già.
    Thiếu ô đúng tuổi thì fallback ô tuổi còn lại rồi ô ①/②, prompt vẫn ghi tuổi. */
 function filmAgeDefaults(name){
-  var map={"Bùi Tịch":[20,60],"Cố Hành Chu":[30,60],"Diệp Thanh Yến":[26,60],
+  var map={"Bùi Tịch":[28,60],"Cố Hành Chu":[30,60],"Diệp Thanh Yến":[26,60],
     "Hứa Nghiễn":[27,60],"Hồng Nương":[34,60],"Tiểu Thạch":[20,60],
     "Đường Minh Dạ":[30,60]};
   return map[String(name||"").trim()]||[25,60];
@@ -9177,6 +9177,7 @@ function normalizeFilmAgeChar(c){
   if(!c)return c;
   var d=filmAgeDefaults(c.name);
   c.ageYoung=Math.max(1,Math.min(100,Math.round(Number(c.ageYoung))||d[0]));
+  if(String(c.name||"").trim()==="Bùi Tịch"&&c.ageYoung===20)c.ageYoung=28; /* mặc định kết giao 28, sửa từ v1.2.6 */
   c.ageOld=Math.max(1,Math.min(120,Math.round(Number(c.ageOld))||d[1]));
   c.refYoung=c.refYoung||"";c.refOld=c.refOld||"";
   return c;
@@ -9202,7 +9203,7 @@ function filmAgeVariantFor(c,sc,proj){
     ||text.match(new RegExp(escName+"[^.\\n]{0,24}?(\\d{1,3})\\s*(?:tuổi|tuoi)\\b","i"));
   if(m){
     var age=Math.max(1,Math.min(120,parseInt(m[1],10)||0));
-    return{variant:age>=48?"old":"young",age:age,explicit:true};
+    return{variant:age>=50?"old":"young",age:age,explicit:true};
   }
   var low=text.toLowerCase();
   if(/(lúc già|về già|tuổi già|khi già|già nua|elderly|old age|aged \d)/.test(low))
@@ -9222,7 +9223,7 @@ function filmAgeLockText(refs){
   if(!aged.length)return "";
   return "AGE VARIANT LOCK: "+aged.map(function(r){
     return r.name+" must look exactly "+r.age+" years old in this scene, matching the attached "
-      +(r.ageVariant==="old"?"OLD-age (50-100)":"YOUNG-age (20-45)")
+      +(r.ageVariant==="old"?"OLD-age (50-100)":"YOUNG-age (20-49)")
       +" reference image of the same person — same identity and facial structure, age-appropriate "
       +(r.ageVariant==="old"?"greying hair, mature skin texture and bearing":"youthful skin, hair and bearing")
       +", never the other age version";
@@ -18699,7 +18700,7 @@ function renderSong(){
         ?(normalizeFilmAgeChar(ch),
           '<div class="refpair" style="margin-top:8px">'
           +slotHtml(ch.refYoung,"③ Lúc trẻ · "+filmAgeDisplay(ch,"young"),'data-songslot="refYoung" data-id="'+ch.id+'"',
-            {actions:true,paste:true,hint:"Tham chiếu tuổi trẻ 20–45 · kịch bản ghi “"+filmAgeDisplay(ch,"young")+"” sẽ lấy ô này"})
+            {actions:true,paste:true,hint:"Tham chiếu tuổi trẻ 20–49 · kịch bản ghi “"+filmAgeDisplay(ch,"young")+"” sẽ lấy ô này"})
           +slotHtml(ch.refOld,"④ Lúc già · "+filmAgeDisplay(ch,"old"),'data-songslot="refOld" data-id="'+ch.id+'"',
             {actions:true,paste:true,hint:"Tham chiếu tuổi già 50–100 · kịch bản ghi “"+filmAgeDisplay(ch,"old")+"” sẽ lấy ô này"})
           +"</div>"
@@ -22122,7 +22123,7 @@ async function doAnalyzeSong(totalSec,range){
       var ageRoster="";
       if(isFilmMode()){normalizeFilmAgeChar(c);
         ageRoster=" | AGE VARIANTS (cite name WITH age in every visualPrompt): "
-          +filmAgeDisplay(c,"young")+" = YOUNG reference (20-45)"
+          +filmAgeDisplay(c,"young")+" = YOUNG reference (20-49)"
           +(c.refYoung?" [young reference image loaded]":" [no young image yet, fallback allowed]")
           +"; "+filmAgeDisplay(c,"old")+" = OLD reference (50-100)"
           +(c.refOld?" [old reference image loaded]":" [no old image yet, fallback allowed]");}
@@ -22139,7 +22140,7 @@ async function doAnalyzeSong(totalSec,range){
     var usedScenic=perfMode==="scenic"?scenicUsedRegistry(song):[];
     var system=analyzeSystemPrompt("video",era,song.selectedStyle,song.clipDuration,grid.length,song.extrasLevel,perfMode,usedScenic)
       +"\n"+ACTING_RULES
-      +(isFilmMode()?"\nFILM EPISODE OVERRIDE (CRITICAL): This is a live-action detective TV/film episode script, NOT a music video. The input text is the episode screenplay/dialogue: map each script beat/dialogue line into the fixed scene grid in story order, lyricSegment holds the exact dialogue/narration line for that window (never invent song lyrics, never lip-sync singing). Direct as narrative cinema: matched eyelines and gaze targets, shared physical space, responsive micro-expressions, physical entrances already visible in deep background or crossing frame edge (never pop/fade/materialize), hand-prop contact with trajectory and object permanence, props justified by weather/place with a real support, lively background extras moving in physically correct directions in public places, continuing scenes start exactly at the previous final frame/state with seamless joins and no transition effect. Martial arts: Cố Hành Chu is the strongest fighter and team rescuer/protector; Diệp Thanh Yến is a divine physician/herbalist and forensic examiner; Đường Minh Dạ is a masked night swordsman who only rescues when Hành Chu is absent and never solves the case. AGE VARIANT RULE (CRITICAL): film characters have YOUNG (20-45) and OLD (50-100) reference variants listed in the roster as Name (NN tuổi). When the script writes a name with an age such as Bùi Tịch (20 tuổi) or Bùi Tịch (60 tuổi), or a flashback/young/old context, that scene MUST cite the character exactly as Name (NN tuổi) in visualPrompt and wardrobe/state text, describe age-appropriate hair/skin/bearing for that exact age, and never mix the young and old versions in one scene unless the script explicitly shows both. Bùi Tịch origin starts at 20 years old, never a 12-year-old child. PROMPT LOCK EVERY SCENE: exact style Cổ phong điện ảnh Trung Hoa, exact 16:9 cinematic frame, exact scene duration, locked wardrobe start state and end state per character, fixed set geography, locked weather/time/light direction, every prop with a physical support and visible hand-prop contact trajectory, one clear physical action beat, named camera size/angle/movement, dialogue/narration line assigned to this window, continuity start state equals previous end state for continuing scenes. NEGATIVE: no on-screen text, subtitles, watermark, logo, modern objects/clothing, face change, identity drift, extra fingers/hands/limbs, deformed hands, floating props, people materializing. Style is Cổ phong điện ảnh Trung Hoa: ancient Chinese gufeng concept-art influence ONLY in costume/set/color/composition, photographed live-action real actors, natural skin/hair/fabric, never 3D/CGI/cartoon/doll/painting.":"")
+      +(isFilmMode()?"\nFILM EPISODE OVERRIDE (CRITICAL): This is a live-action detective TV/film episode script, NOT a music video. The input text is the episode screenplay/dialogue: map each script beat/dialogue line into the fixed scene grid in story order, lyricSegment holds the exact dialogue/narration line for that window (never invent song lyrics, never lip-sync singing). Direct as narrative cinema: matched eyelines and gaze targets, shared physical space, responsive micro-expressions, physical entrances already visible in deep background or crossing frame edge (never pop/fade/materialize), hand-prop contact with trajectory and object permanence, props justified by weather/place with a real support, lively background extras moving in physically correct directions in public places, continuing scenes start exactly at the previous final frame/state with seamless joins and no transition effect. Martial arts: Cố Hành Chu is the strongest fighter and team rescuer/protector; Diệp Thanh Yến is a divine physician/herbalist and forensic examiner; Đường Minh Dạ is a masked night swordsman who only rescues when Hành Chu is absent and never solves the case. AGE VARIANT RULE (CRITICAL): film characters have YOUNG (20-49, ages 46-49 still use the young reference) and OLD (50-100) reference variants listed in the roster as Name (NN tuổi). When the script writes a name with an age such as Bùi Tịch (20 tuổi) or Bùi Tịch (60 tuổi), or a flashback/young/old context, that scene MUST cite the character exactly as Name (NN tuổi) in visualPrompt and wardrobe/state text, describe age-appropriate hair/skin/bearing for that exact age, and never mix the young and old versions in one scene unless the script explicitly shows both. Bùi Tịch origin starts at 20 years old, never a 12-year-old child. PROMPT LOCK EVERY SCENE: exact style Cổ phong điện ảnh Trung Hoa, exact 16:9 cinematic frame, exact scene duration, locked wardrobe start state and end state per character, fixed set geography, locked weather/time/light direction, every prop with a physical support and visible hand-prop contact trajectory, one clear physical action beat, named camera size/angle/movement, dialogue/narration line assigned to this window, continuity start state equals previous end state for continuing scenes. NEGATIVE: no on-screen text, subtitles, watermark, logo, modern objects/clothing, face change, identity drift, extra fingers/hands/limbs, deformed hands, floating props, people materializing. Style is Cổ phong điện ảnh Trung Hoa: ancient Chinese gufeng concept-art influence ONLY in costume/set/color/composition, photographed live-action real actors, natural skin/hair/fabric, never 3D/CGI/cartoon/doll/painting.":"")
       +(perfMode==="stage"?"\nSTAGE OVERRIDE TO ACTING RULES: lip-sync singing into the handheld microphone on the fixed stage IS required, audience seated below; the no-lip-sync and metaphor-only rules do not apply to the performance itself."
         :perfMode==="scenic"?"\nSCENIC OVERRIDE TO ACTING RULES: scenes are grouped into 2-3 clip scenic location CHAINS; inside a chain location+action+outfit+hairstyle+vehicle+light stay identical, clip 2/3 continues seamlessly from the previous last frame with no transition, and only chain boundaries change location/action/outfit/hairstyle; OUTFIT IN REFERENCE MUST BE REPLACED — never repeat the Full/avatar/full-body reference outfit or another chain outfit, wardrobeStart=wardrobeEnd=performanceOutfit identical inside the chain and different next chain."
         :"");

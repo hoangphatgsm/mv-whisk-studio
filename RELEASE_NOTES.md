@@ -1,9 +1,17 @@
+# MV Whisk Studio v1.2.7 — Chốt khoảng tuổi trẻ 20–49, Bùi Tịch kết giao 28 tuổi
+
+- Ô **③ Lúc trẻ** nhận **20–49 tuổi** (46–49 vẫn vào ô trẻ), ô
+  **④ Lúc già** nhận **50–100 tuổi**.
+- Tuổi kết giao mặc định: **Bùi Tịch 28**, Cố Hành Chu 30,
+  Diệp Thanh Yến 26, Hứa Nghiễn 27 (ô già mặc định 60).
+  Dự án phim v1.2.6 có Bùi Tịch tuổi trẻ 20 tự chuyển thành 28.
+
 # MV Whisk Studio v1.2.6 — Tham chiếu nhân vật theo tuổi (trẻ/già) cho LÀM PHIM
 
 - **LÀM PHIM → Tab 2: Tạo phim từ kịch bản**: mỗi nhân vật phim có thêm
-  2 ô tham chiếu **③ Lúc trẻ (20–45 tuổi)** và **④ Lúc già (50–100 tuổi)**
+  2 ô tham chiếu **③ Lúc trẻ (20–49 tuổi)** và **④ Lúc già (50–100 tuổi)**
   bên cạnh ô ① toàn thân + ② avatar mặt, kèm ô sửa số tuổi từng ô
-  (mặc định Bùi Tịch 20/60, Hành Chu 30/60, Thanh Yến 26/60,
+  (mặc định Bùi Tịch 28/60, Hành Chu 30/60, Thanh Yến 26/60,
   Hứa Nghiễn 27/60, Hồng Nương 34/60, Tiểu Thạch 20/60, Minh Dạ 30/60).
 - Tên hiển thị kèm tuổi, ví dụ **Bùi Tịch (20 tuổi)** / **Bùi Tịch
   (60 tuổi)**. Kịch bản ghi tên kèm tuổi (hoặc ngữ cảnh lúc trẻ/lúc
