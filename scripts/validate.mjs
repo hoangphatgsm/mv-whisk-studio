@@ -672,6 +672,22 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("thieu "+needle);
     ok("v2.0.5 auto-fill Ba Chu/Chu Linh/Ma Tam/Lao Ngo gioi tinh tuoi ca tinh giong prompt Avatar+Full, nut tao avatar thieu");
 
+    // v2.0.6 Excel cot G-K tong quat moi Phan
+    const xChars=[];
+    sandbox.filmGoldenApplyCharacterSheet(xChars,[
+      ["Tên Nhân Vật","Vai Trò","Cảnh Xuất Hiện","Mô Tả Tạo Hình (English Anchor)","Ghi Chú","Ưu Tiên","Giới Tính","Tuổi","Cá Tính / Phong Cách","Prompt Avatar","Prompt Full Ba Góc"],
+      ["Ông Trần Hải","Chủ bến sông Phần 2","C01","Tran Hai (58yo ferryman, weathered square face, grey topknot, brown river robe, bamboo pole)","Bến sông","Cao","Nam","58","Trầm lặng, nghĩa khí, ít nói","Tran Hai, a 58-year-old ancient Chinese ferryman, weathered square face, deep calm eyes, grey topknot, brown river robe, natural skin texture, cinematic portrait, live-action photorealistic.","Tran Hai, a 58-year-old ancient Chinese ferryman, full body three views front left right, same weathered square face and grey topknot, brown river robe, bamboo pole in hand, cloth shoes, cinematic studio light."],
+      ["Cô Đỗ Mai","Lang y Phần 2","C02","Do Mai (31yo female healer, heart-shaped face, black half-bun, sage robe, herb basket)","Hái thuốc","Cao","Nữ","31","Dịu dàng, quyết đoán","Do Mai, a 31-year-old ancient Chinese female healer, heart-shaped face, bright almond eyes, black half-bun, sage robe, herb basket strap, natural skin, cinematic portrait.","Do Mai, a 31-year-old ancient Chinese female healer, full body three views front left right, same heart-shaped face and half-bun, sage robe, herb basket on back, cloth shoes, cinematic studio light."]]);
+    const x1=xChars.filter(c=>c.name==="Ông Trần Hải")[0];
+    const x2=xChars.filter(c=>c.name==="Cô Đỗ Mai")[0];
+    if(!x1||x1.gender!=="male"||x1.ageYoung!==58||!/nghĩa khí/.test(x1.personality)
+      ||!/ferryman/.test(x1.avatarPrompt)||!/three views/.test(x1.fullPrompt))
+      fail("Excel G-K Ong Tran Hai chua tu gan: "+JSON.stringify(x1));
+    if(!x2||x2.gender!=="female"||x2.ageYoung!==31||!/quyết đoán/.test(x2.personality)
+      ||!/healer/.test(x2.avatarPrompt)||!/three views/.test(x2.fullPrompt))
+      fail("Excel G-K Co Do Mai chua tu gan: "+JSON.stringify(x2));
+    ok("v2.0.6 Excel cot G-K Gioi Tinh/Tuoi/Ca Tinh/Prompt Avatar/Full tu gan tong quat moi Phan");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);

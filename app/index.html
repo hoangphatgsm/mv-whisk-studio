@@ -25155,8 +25155,21 @@ function filmGoldenApplyVoiceAnchors(chars,sheetRows){
   return applied;
 }
 function filmGoldenApplyCharacterSheet(chars,sheetRows){
-  var added=0;
+  var added=0,extraMap=null;
   (sheetRows||[]).forEach(function(r){
+    /* v2.0.6 tong quat moi Phan: cot G-K Gioi Tinh/Tuoi/Ca Tinh/
+       Prompt Avatar/Prompt Full Ba Goc doc theo tieu de, tu gan the. */
+    var joined=(r||[]).map(function(x){return String(x||"")}).join("|");
+    if(/Giới Tính/i.test(joined)&&/Prompt Avatar/i.test(joined)){
+      extraMap={};
+      (r||[]).forEach(function(h,i){h=String(h||"").trim();
+        if(/Giới Tính/i.test(h))extraMap.gender=i;
+        else if(/^Tuổi/i.test(h))extraMap.age=i;
+        else if(/Cá Tính/i.test(h))extraMap.personality=i;
+        else if(/Prompt Avatar/i.test(h))extraMap.avatar=i;
+        else if(/Prompt Full/i.test(h))extraMap.full=i;});
+      return;
+    }
     var name=String(r[0]||"").replace(/\s*\(\d+t.*$/,"").trim();
     if(!name||name.length>40||/^(\d+\.|Tên Nhân Vật|Nhân Vật|HỒ SƠ|Trưởng thôn Lão Ngô$)/.test(name)&&name!=="Trưởng thôn Lão Ngô")return;
     if(name==="Trưởng thôn Lão Ngô")name="Lão Ngô";
@@ -25174,6 +25187,20 @@ function filmGoldenApplyCharacterSheet(chars,sheetRows){
     c.goldenAppearanceAnchor=anchor;
     if(roleCol&&!/\.jpg|\.png/i.test(roleCol)&&!c.roleDescriptor)c.roleDescriptor=roleCol;
     if(noteCol&&noteCol!==anchor&&!c.goldenNote)c.goldenNote=noteCol;
+    if(extraMap){
+      var gv=extraMap.gender!=null?String(r[extraMap.gender]||"").trim():"";
+      if(/nữ|female/i.test(gv))c.gender="female";
+      else if(/nam|male/i.test(gv))c.gender="male";
+      var av2=extraMap.age!=null?parseInt(String(r[extraMap.age]||"").replace(/\D/g,""),10):0;
+      if(av2>=1&&av2<=100){c.ageYoung=av2;c.ageOld=Math.min(100,Math.max(50,av2+22))}
+      var pv=extraMap.personality!=null?String(r[extraMap.personality]||"").trim():"";
+      if(pv)c.personality=pv;
+      var ap=extraMap.avatar!=null?String(r[extraMap.avatar]||"").trim():"";
+      if(ap){c.avatarPrompt=ap;c.supportingPrompt=c.supportingPrompt||ap;c.identityPrompt=c.identityPrompt||ap}
+      var fp2=extraMap.full!=null?String(r[extraMap.full]||"").trim():"";
+      if(fp2)c.fullPrompt=fp2;
+      if(ap||fp2)c.promptQuality="golden-excel";
+    }
   });
   return added;
 }
@@ -25336,9 +25363,10 @@ async function filmGoldenExportXlsx(){
     var prompts=[["KỊCH BẢN & PROMPT VIDEO (CHUẨN VÀNG)"],[],filmGoldenHeaders()]
       .concat(filmGoldenRowsFromScenes(song));
     var chars=[["HỒ SƠ NHÂN VẬT, KHÓA GIỌNG NÓI (VOICE ANCHOR) & QUY CHUẨN ĐIỆN ẢNH"],[],
-      ["Nhân Vật","Vai Trò","Tông Giọng","Cụm Voice Anchor Tiếng Anh (Không Đổi Từ Đồng Nghĩa)","Nhịp Đọc / Cảm Xúc","Ghi Chú"]]
+      ["Nhân Vật","Vai Trò","Tông Giọng","Cụm Voice Anchor Tiếng Anh (Không Đổi Từ Đồng Nghĩa)","Nhịp Đọc / Cảm Xúc","Ghi Chú","Giới Tính","Tuổi","Cá Tính / Phong Cách","Prompt Avatar","Prompt Full Ba Góc"]]
       .concat((song.characters||[]).map(function(c){
-        return[c.name,filmFactionOf(c),"",c.goldenVoiceAnchor||(filmUnaccentedName(c.name)+" ("+filmVoiceProfileOf(c.name,c,song)+")"),"",c.personality||""];}));
+        return[c.name,filmFactionOf(c),"",c.goldenVoiceAnchor||(filmUnaccentedName(c.name)+" ("+filmVoiceProfileOf(c.name,c,song)+")"),"",c.roleDescriptor||"",
+          c.gender==="female"?"Nữ":c.gender==="male"?"Nam":"",c.ageYoung||"",c.personality||"",c.avatarPrompt||"",c.fullPrompt||""];}));
     zip.file("[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
     zip.file("_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
     zip.file("xl/workbook.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Tong_Quan_Dashboard" sheetId="1" r:id="rId1"/><sheet name="Phan_Canh_63_Prompts" sheetId="2" r:id="rId2"/><sheet name="Nhan_Vat_Ky_Thuat" sheetId="3" r:id="rId3"/></sheets></workbook>');

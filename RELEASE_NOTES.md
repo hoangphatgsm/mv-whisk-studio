@@ -1,3 +1,9 @@
+## v2.0.6 — Excel nhân vật phụ cột G–K tự gán thẻ
+
+- Lee thêm prompt nhân vật phụ vào Excel hoàn chỉnh: sheet Nhan_Vat_Ky_Thuat cột G–K Giới Tính / Tuổi / Cá Tính / Prompt Avatar / Prompt Full Ba Góc. Tool import storyboard chuẩn vàng đọc các cột này theo tiêu đề, tổng quát mọi Phần, tự tạo/gán thẻ nhân vật còn thiếu đúng giới tính, tuổi, cá tính và prompt Avatar/Full nguyên văn từ Excel.
+- Xuất Excel chuẩn vàng cũng ghi lại cột G–K để lee sửa rồi tải lên lại, vòng lặp khép kín.
+- Kiểm chứng mock nhân vật Phần 2 mới (Ông Trần Hải, Cô Đỗ Mai): tự gán đúng giới tính/tuổi/cá tính/prompt. Validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v2.0.5 — Nhân vật phụ tự điền hồ sơ + tạo avatar còn thiếu (tổng quát mọi Phần)
 
 - Lee: nhân vật phụ từ storyboard chưa có giới tính, prompt Avatar hay prompt Full, không có điểm nào để tool tạo. Nay hệ thống TỔNG QUÁT mọi Phần: bất kỳ nhân vật phụ nào từ storyboard/kịch bản cũng tự suy giới tính, tuổi, cá tính, khóa giọng, prompt Avatar và Full 3 góc từ sheet nhân vật (vai trò, anchor ngoại hình, ghi chú) + ngữ cảnh cảnh/thoại — không gán cố định theo tên, Phần sau dàn phụ mới vẫn tự điền.
