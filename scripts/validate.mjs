@@ -665,10 +665,10 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!/DISTINCT IDENTITY/.test(c.avatarPrompt))fail("auto-fill mat rieng "+c.name);
     }
     if(sandbox.filmSupportingMissingAvatar(sProj).length!==4)fail("missing avatar phai 4");
-    sProj.characters[0].avatarYoung="data:image/jpeg;base64,BC";
+    sProj.characters[0].avatarYoung="data:image/jpeg;base64,BC";sProj.characters[0].fullYoung="data:image/jpeg;base64,BCF";
     if(sandbox.filmSupportingMissingAvatar(sProj).length!==3)fail("skip avatar da co");
-    for(const needle of ["filmSupportingAutoFill","Tạo avatar nhân vật phụ còn thiếu",
-        "song-film-supporting-avatars","Nhân vật phụ chưa có avatar"])
+    for(const needle of ["filmSupportingAutoFill","Tạo Avatar + Full còn thiếu (mọi nhân vật)",
+        "song-film-supporting-avatars","Nhân vật chưa đủ Avatar/Full"])
       if(!html.includes(needle))fail("thieu "+needle);
     ok("v2.0.5 auto-fill Ba Chu/Chu Linh/Ma Tam/Lao Ngo gioi tinh tuoi ca tinh giong prompt Avatar+Full, nut tao avatar thieu");
 
@@ -687,6 +687,24 @@ else ok("index.html co nut Kiem tra nang cap");
       ||!/healer/.test(x2.avatarPrompt)||!/three views/.test(x2.fullPrompt))
       fail("Excel G-K Co Do Mai chua tu gan: "+JSON.stringify(x2));
     ok("v2.0.6 Excel cot G-K Gioi Tinh/Tuoi/Ca Tinh/Prompt Avatar/Full tu gan tong quat moi Phan");
+
+    // v2.0.7 moi nhan vat Excel vao Tab 2, full Avatar+Full
+    const aProj={projectKind:"film",filmPart:"Phần 2",characters:[
+      {id:"a1",name:"Nhân Vật Chính Mới",faction:"Team chính"},
+      {id:"a2",name:"Kẻ Đối Lập Mới",faction:"Phe đối lập",roleDescriptor:"Phản diện Phần 2",goldenAppearanceAnchor:"Villain (40yo man, long face, black robe, folding fan)"},
+      {id:"a3",name:"Cô Đỗ Mai",faction:"Nhân vật phụ",supportingVault:true,part:"Phần 2",gender:"female",ageYoung:31,personality:"Dịu dàng",avatarPrompt:"x".repeat(220),fullPrompt:"three views "+"y".repeat(220),avatarYoung:"data:image/jpeg;base64,DM"}],
+      scenes:[]};
+    sandbox.song=aProj;sandbox.filmAutoFillSupporting(aProj);
+    for(const c of aProj.characters){
+      if(!c.gender||!c.ageYoung||!c.personality||!c.voiceProfile
+        ||!c.avatarPrompt||c.avatarPrompt.length<200||!c.fullPrompt||!/three/.test(c.fullPrompt))
+        fail("v2.0.7 moi nhan vat phai full ho so: "+c.name+" "+JSON.stringify(c).slice(0,200));
+    }
+    const aMissing=sandbox.filmAllMissingAvatarFull(aProj).map(c=>c.name);
+    if(aMissing.length!==3)fail("missing Avatar/Full moi phe phai 3 (Do Mai thieu Full): "+aMissing);
+    for(const needle of ["filmAllMissingAvatarFull","Tạo Avatar + Full còn thiếu (mọi nhân vật)"])
+      if(!html.includes(needle))fail("thieu "+needle);
+    ok("v2.0.7 moi nhan vat chinh/doi lap/phu vao Tab 2 full ho so Avatar+Full");
 
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);

@@ -1,3 +1,10 @@
+## v2.0.7 — Chuẩn lâu dài: mọi nhân vật Excel vào Tab 2 nhất quán, full Avatar+Full
+
+- Lee chốt bộ Excel chuẩn vàng dùng luôn cho mọi Phần/tập: tổng all tập phim, mọi nhân vật xuất hiện đều gán vào Tạo nhân vật nhất quán Tab 2 — chính, team, phe đối lập, vệ tinh và nhân vật phụ đều full hồ sơ giới tính/tuổi/cá tính/khóa giọng/prompt Avatar/prompt Full Ba Góc, đỡ sai nhất quán nhất.
+- Import storyboard tự tạo/gán thẻ cho mọi nhân vật trong sheet + người nói/tham chiếu cảnh, suy phe từ trạng thái/vai trò, tự điền phần còn thiếu từ anchor + ngữ cảnh.
+- Nút "Tạo Avatar + Full còn thiếu (mọi nhân vật)" ở kho Tab 2 và bảng QC Tab 3: tạo tuần tự Avatar rồi Full cho từng người còn thiếu, tiến độ + Dừng, bỏ qua người đã đủ, lưu Tab 2 và gắn mọi cảnh xuất hiện.
+- Kiểm chứng mock chính/đối lập/phụ đều full hồ sơ, đếm thiếu Avatar/Full đúng mọi phe. Validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v2.0.6 — Excel nhân vật phụ cột G–K tự gán thẻ
 
 - Lee thêm prompt nhân vật phụ vào Excel hoàn chỉnh: sheet Nhan_Vat_Ky_Thuat cột G–K Giới Tính / Tuổi / Cá Tính / Prompt Avatar / Prompt Full Ba Góc. Tool import storyboard chuẩn vàng đọc các cột này theo tiêu đề, tổng quát mọi Phần, tự tạo/gán thẻ nhân vật còn thiếu đúng giới tính, tuổi, cá tính và prompt Avatar/Full nguyên văn từ Excel.

@@ -25186,6 +25186,10 @@ function filmGoldenApplyCharacterSheet(chars,sheetRows){
       chars.push(c);added++;}
     c.goldenAppearanceAnchor=anchor;
     if(roleCol&&!/\.jpg|\.png/i.test(roleCol)&&!c.roleDescriptor)c.roleDescriptor=roleCol;
+    var statusText=(roleCol+" "+String(r[2]||"")+" "+anchor).toLowerCase();
+    if(/chính|nam chính|nữ chính|team|đồng hành|trợ lý/.test(statusText)&&filmFactionOf(c)==="Khác")c.faction="Team chính";
+    else if(/đối lập|phản diện|bạch diện|kẻ bắt cóc|sát thủ|kidnapper/.test(statusText)&&filmFactionOf(c)==="Khác")c.faction="Phe đối lập";
+    else if(/vệ tinh|quán trọ|chủ quán/.test(statusText)&&filmFactionOf(c)==="Khác")c.faction="Vệ tinh";
     if(noteCol&&noteCol!==anchor&&!c.goldenNote)c.goldenNote=noteCol;
     if(extraMap){
       var gv=extraMap.gender!=null?String(r[extraMap.gender]||"").trim():"";
@@ -25910,7 +25914,7 @@ function filmPreVideoQcHtml(){
       :'<div style="margin-top:6px">✅ Không cảnh nào bị chặn — Tạo all chạy được cả tập.</div>')
     /* Ghi chú tự sửa GOM NHÓM theo loại, đếm số cảnh, không lặp từng cảnh */
     +(filmSupportingMissingAvatar(song).length
-      ?'<div style="margin-top:8px"><b>👤 Nhân vật phụ chưa có avatar:</b> '
+      ?'<div style="margin-top:8px"><b>👤 Nhân vật chưa đủ Avatar/Full:</b> '
         +esc(filmSupportingMissingAvatar(song).map(function(c){return c.name}).join(", "))
         +' — tool đã tự điền giới tính/tuổi/cá tính/khóa giọng/prompt Avatar+Full từ storyboard, bấm tạo trước khi tạo video để mặt nhất quán.'
         +filmSupportingAvatarBarHtml()+'</div>':"")
@@ -34786,7 +34790,7 @@ function filmSupportingAutoFill(ch,proj){
   if(!ch.gender){ch.gender=r.gender;changed=true}
   if(!ch.ageYoung||ch.ageYoung===25){ch.ageYoung=ageM?Number(ageM[1]):r.age;changed=true}
   if(!ch.ageOld)ch.ageOld=Math.min(100,Math.max(50,(ch.ageYoung||r.age)+22));
-  if(!ch.faction){ch.faction="Nhân vật phụ";changed=true}
+  if(!ch.faction){ch.faction=filmFactionOf(ch);changed=true}
   if(ch.faction==="Nhân vật phụ"&&!ch.supportingVault){ch.supportingVault=true;changed=true}
   if(!ch.part)ch.part=filmCurrentPart(proj);
   var needPrompt=!String(ch.avatarPrompt||"").trim()||!String(ch.fullPrompt||"").trim()
@@ -34803,15 +34807,24 @@ function filmSupportingAutoFill(ch,proj){
   return changed;
 }
 function filmAutoFillSupporting(proj){
+  /* v2.0.7 chuan lau dai lee: MOI nhan vat xuat hien (chinh/team/doi
+     lap/ve tinh/phu) deu vao Tab 2 nhat quan, full Avatar+Full. */
   proj=proj||song;var filled=[];
   ((proj&&proj.characters)||[]).forEach(function(c){
-    if(c&&(c.supportingVault||filmFactionOf(c)==="Nhân vật phụ")
+    if(c&&c.name&&!/Người dẫn chuyện/.test(c.name)
       &&filmSupportingAutoFill(c,proj))filled.push(c.name)});
   return filled;
 }
-function filmSupportingMissingAvatar(proj){
+function filmAllMissingAvatarFull(proj){
   proj=proj||song;
-  return filmVaultChars(proj).filter(function(c){return !(c.avatarYoung||c.faceAvatar)});
+  return ((proj&&proj.characters)||[]).filter(function(c){
+    return c&&c.name&&!/Người dẫn chuyện/.test(c.name)
+      &&(!(c.avatarYoung||c.faceAvatar)||!c.fullYoung)});
+}
+function filmSupportingMissingAvatar(proj){
+  return (typeof filmAllMissingAvatarFull==="function")
+    ?filmAllMissingAvatarFull(proj)
+    :filmVaultChars(proj||song).filter(function(c){return !(c.avatarYoung||c.faceAvatar)});
 }
 var filmSupportingAvatarRun={running:false,stop:false,ctrl:null,progress:"",summary:""};
 function filmSupportingAvatarBarHtml(){
@@ -34821,7 +34834,7 @@ function filmSupportingAvatarBarHtml(){
   return '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;align-items:center">'
     +'<button type="button" class="btn amber" data-act="song-film-supporting-avatars"'
     +(st.running||!missing.length?" disabled":"")
-    +' title="Tự điền giới tính/tuổi/cá tính/khóa giọng/prompt Avatar+Full rồi tạo tuần tự avatar nhân vật phụ còn thiếu, lưu kho Tab 2 và gắn mọi cảnh">🎨 Tạo avatar nhân vật phụ còn thiếu'
+    +' title="Tự điền giới tính/tuổi/cá tính/khóa giọng/prompt Avatar+Full rồi tạo tuần tự avatar nhân vật phụ còn thiếu, lưu kho Tab 2 và gắn mọi cảnh">🎨 Tạo Avatar + Full còn thiếu (mọi nhân vật)'
     +(missing.length?" ("+missing.length+": "+esc(missing.map(function(c){return c.name}).join(", "))+")":"")+'</button>'
     +'<button type="button" class="btn rose-soft" data-act="song-film-supporting-avatars-stop"'
     +(st.running?"":" disabled")+'>⏹ Dừng</button>'
@@ -34840,7 +34853,7 @@ async function filmSupportingAvatarsRun(){
   bindSongProject("film");
   filmAutoFillSupporting(song);saveSong();
   var ids=filmSupportingMissingAvatar(song).map(function(c){return c.id});
-  if(!ids.length){toast("Nhân vật phụ đã đủ avatar trong kho rồi lee.");renderSong();return}
+  if(!ids.length){toast("Mọi nhân vật đã đủ Avatar + Full rồi lee.");renderSong();return}
   if(!requireKey())return;
   var st=filmSupportingAvatarRun;
   st.running=true;st.stop=false;st.summary="";
@@ -34850,13 +34863,18 @@ async function filmSupportingAvatarsRun(){
     for(var i=0;i<ids.length;i++){
       if(st.stop)break;
       var ch=songChar(ids[i]);if(!ch)continue;
-      if(ch.avatarYoung||ch.faceAvatar)continue;
+      if((ch.avatarYoung||ch.faceAvatar)&&ch.fullYoung)continue;
       filmSupportingAutoFill(ch,song);
-      st.progress="🎨 "+(i+1)+"/"+ids.length+" · "+ch.name+" ("+(ch.gender==="female"?"Nữ":"Nam")+", "+ch.ageYoung+" tuổi) — đang tạo avatar…";
+      st.progress="🎨 "+(i+1)+"/"+ids.length+" · "+ch.name+" ("+(ch.gender==="female"?"Nữ":"Nam")+", "+ch.ageYoung+" tuổi) — đang tạo Avatar + Full…";
       renderSong();
-      var ok=await genFilmAvatar(ids[i],"young",{signal:st.ctrl?st.ctrl.signal:null});
+      var ok=true;
+      if(!(ch.avatarYoung||ch.faceAvatar))
+        ok=await genFilmAvatar(ids[i],"young",{signal:st.ctrl?st.ctrl.signal:null});
       ch=songChar(ids[i]);
-      if(ok&&ch&&(ch.avatarYoung||ch.faceAvatar)){done++;
+      if(ok&&ch&&!st.stop&&!ch.fullYoung)
+        ok=await genFilmFull(ids[i],"young",{signal:st.ctrl?st.ctrl.signal:null});
+      ch=songChar(ids[i]);
+      if(ok&&ch&&(ch.avatarYoung||ch.faceAvatar)&&ch.fullYoung){done++;
         (song.scenes||[]).forEach(function(sc){
           (sc.ageVariants||[]).forEach(function(av){if(av.name===ch.name)av.charId=ch.id})});
         saveSongProjects();
@@ -34864,10 +34882,10 @@ async function filmSupportingAvatarsRun(){
     }
   }finally{
     var stopped=st.stop;st.running=false;st.ctrl=null;st.progress="";
-    st.summary=(stopped?"⏹ Đã dừng. ":"✅ Tạo avatar nhân vật phụ xong. ")
+    st.summary=(stopped?"⏹ Đã dừng. ":"✅ Tạo Avatar + Full mọi nhân vật xong. ")
       +"Hoàn thành "+done+"/"+ids.length
       +(failed.length?" · Lỗi: "+failed.join(", ")+" (bấm lại để thử tiếp phần còn thiếu)":"")
-      +" · Avatar đã lưu kho Tab 2 và gắn mọi cảnh nhân vật xuất hiện.";
+      +" · Avatar + Full đã lưu Tab 2 nhất quán và gắn mọi cảnh nhân vật xuất hiện.";
     saveSongProjects();renderSong();toast(st.summary);
   }
 }
