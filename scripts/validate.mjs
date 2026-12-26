@@ -825,6 +825,44 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("v2.1.1 thieu "+needle);
     ok("v2.1.1 Chu Linh 18+ co cao kin, bo negative-contrast, retry safety; mua J-cut Hoi 1 noi xuyen clip duck thoai");
 
+    // v2.1.2 phim khong mau toc MV, MV giu nguyen
+    const filmHairProj={projectKind:"film",selectedStyle:"Cổ phong",performanceMode:"acting",
+      characters:[{id:"bt",name:"Bùi Tịch",gender:"male",personality:"tóc nửa búi trâm ngọc đen, điềm tĩnh",
+        avatarYoung:"data:image/jpeg;base64,AV",fullYoung:"data:image/jpeg;base64,FULL",
+        fullVariants:[{image:"data:image/jpeg;base64,V1"},{image:""},{image:""}],
+        selectedHairVariant:0,lockedHairVariant:0}],
+      scenes:[{id:"fh1",index:1,visualPrompt:"Bui Tich in temple. 🔒 Mẫu tóc 1 · Comma hair Hàn Quốc xuyên suốt. HAIR VARIANT LOCK: Bui Tich wears Hair Variant 1 (Comma hair Hàn Quốc).",
+        motionPrompt:"He walks. Mẫu tóc 1 xuyên suốt.",hairAssignments:{bt:0},hairVariant:0,hairMode:"acting",
+        videoLog:["Mẫu tóc cảnh #1: Bùi Tịch = Mẫu tóc 1 (Comma hair Hàn Quốc)"]}]};
+    if(sandbox.hairBadgeHtml(filmHairProj,filmHairProj.scenes[0])!=="")
+      fail("v2.1.2 badge mau toc con hien o phim");
+    if(Object.keys(sandbox.hairAssignmentsForScene(filmHairProj,filmHairProj.scenes[0],filmHairProj.characters)).length)
+      fail("v2.1.2 phim con hairAssignments");
+    if(sandbox.ensureHairLock(filmHairProj).length)
+      fail("v2.1.2 phim con ensureHairLock");
+    sandbox.assignHairVariants(filmHairProj,{});
+    const fhScene=filmHairProj.scenes[0];
+    if(/Mẫu tóc|Comma hair|HAIR VARIANT/i.test(fhScene.visualPrompt+" "+fhScene.motionPrompt+" "+fhScene.videoLog.join(" ")))
+      fail("v2.1.2 canh phim cu chua tu sach mau toc: "+JSON.stringify(fhScene));
+    if("hairAssignments" in fhScene||"hairVariant" in fhScene)
+      fail("v2.1.2 canh phim con truong mau toc");
+    const fhRefs=sandbox.identityCharRefs(filmHairProj.characters,{bt:0},filmHairProj,fhScene);
+    if(fhRefs[0].hairVariant!==null||fhRefs[0].hairLabel!=="")
+      fail("v2.1.2 identity ref phim con hairVariant/label");
+    if(sandbox.hairLockPromptText(fhRefs,filmHairProj,fhScene)!=="")
+      fail("v2.1.2 hairLockPromptText phim phai rong");
+    const fhShort=sandbox.identityShortLock(fhRefs,{project:filmHairProj,scene:fhScene,layout:"identity"});
+    if(/Hair Variant|HAIR VARIANT|Comma hair|Mẫu tóc/i.test(fhShort))
+      fail("v2.1.2 identityShortLock phim con mau toc MV: "+fhShort);
+    const fhCard=sandbox.identityRefCardHtml(filmHairProj.characters,fhScene,{project:filmHairProj});
+    if(/Mẫu tóc|Comma hair/i.test(fhCard))
+      fail("v2.1.2 identity card phim con mau toc: "+fhCard.slice(0,300));
+    const mvHairProj={projectKind:"mv",selectedStyle:"",performanceMode:"acting",
+      characters:[{id:"mv1",name:"Ca sĩ",gender:"male",fullVariants:[{image:"x"},{image:""},{image:""}],selectedHairVariant:0,lockedHairVariant:0}],
+      scenes:[{id:"mvsc",index:1,characterRef:"Ca sĩ"}]};
+    if(!sandbox.hairBadgeHtml(mvHairProj,mvHairProj.scenes[0]).includes("Mẫu tóc 1"))
+      fail("v2.1.2 MV phai giu badge mau toc");
+    ok("v2.1.2 phim xoa badge/log/prompt/identity mau toc MV Comma hair, canh cu tu sach, MV giu nguyen");
 
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);

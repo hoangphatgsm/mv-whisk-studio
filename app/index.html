@@ -4951,8 +4951,27 @@ function balancedHairSequence(scenes,rng,chars,fixed){
   return best||scenes.map(function(_,i){return i%3});
 }
 function hairCharsOf(proj){return (proj&&(proj.characters||proj.mvCharacters))||[]}
+function isFilmProject(proj){return !!(proj&&proj.projectKind==="film")}
+function stripFilmHairTemplateText(text){
+  return String(text||"")
+    .replace(/HAIR VARIANT LOCK[\s\S]*?(?=(?:\. [A-Z][A-Z ]{3,}:)|$)/gi," ")
+    .replace(/[^.;\n]*\bHair Variant\s*\d+\b[^.;\n]*(?:[.;]|$)/gi," ")
+    .replace(/[🔒💇]?\s*Mẫu tóc\s*\d+(?:\/3)?\s*(?:·[^.;\n]*)?(?:xuyên suốt)?\s*(?:[.;]|$)/gi," ")
+    .replace(/\bComma hair Hàn Quốc\b/gi," ")
+    .replace(/\s{2,}/g," ").replace(/\s+([.;,])/g,"$1").trim();
+}
+function cleanFilmHairTemplateScene(sc){
+  if(!sc)return sc;
+  ["visualPrompt","motionPrompt","goldenPrompt","startState","endState","wardrobeStart","wardrobeEnd","note"].forEach(function(k){
+    if(typeof sc[k]==="string")sc[k]=stripFilmHairTemplateText(sc[k]);});
+  delete sc.hairAssignments;delete sc.hairVariant;delete sc.hairVariantUsed;delete sc.hairMode;
+  if(Array.isArray(sc.videoLog))sc.videoLog=sc.videoLog.filter(function(x){return !/Mẫu tóc|Comma hair|HAIR VARIANT/i.test(String(x||""))});
+  return sc;
+}
 function assignHairVariants(proj,opts){
   opts=opts||{};
+  if(isFilmProject(proj)){proj.scenes&&proj.scenes.forEach(cleanFilmHairTemplateScene);
+    return{mode:"film",counts:[0,0,0],chainCounts:[0,0,0],sequence:null,chainSequence:null,chains:0}}
   if(!proj||!Array.isArray(proj.scenes))return null;
   var mode=opts.mode||performanceModeOf(proj);
   var chars=hairCharsOf(proj);chars.forEach(normalizeHairCharacter);
@@ -4998,6 +5017,7 @@ function assignHairVariants(proj,opts){
     sequence:seq,chainSequence:chainSeq,chains:groups.length};
 }
 function ensureHairAssignments(proj){
+  if(isFilmProject(proj)){proj.scenes&&proj.scenes.forEach(cleanFilmHairTemplateScene);return null}
   if(!proj||!(proj.scenes||[]).length)return null;
   var missing=proj.scenes.some(function(sc){
     return !sc.hairAssignments||sc.hairVariant==null});
@@ -5026,7 +5046,7 @@ function ensureHairAssignments(proj){
 }
 function ensureHairLock(proj,opts){
   opts=opts||{};
-  if(!proj||performanceActiveMode(proj)==="scenic")return[];
+  if(!proj||isFilmProject(proj)||performanceActiveMode(proj)==="scenic")return[];
   var chars=opts.characters||hairCharsOf(proj),messages=[];
   chars.forEach(function(ch){
     normalizeHairCharacter(ch);
@@ -5043,6 +5063,7 @@ function ensureHairLock(proj,opts){
   return messages;
 }
 function hairAssignmentsForScene(proj,sc,chars){
+  if(isFilmProject(proj))return{};
   chars=chars||hairCharsOf(proj);
   var map={};
   chars.forEach(function(ch){
@@ -5057,7 +5078,7 @@ function hairAssignmentsForScene(proj,sc,chars){
   return map;
 }
 function hairBadgeHtml(proj,sc){
-  if(!proj||!sc)return"";
+  if(!proj||!sc||isFilmProject(proj))return"";
   var chars=sceneCharacters(hairCharsOf(proj),sc);
   if(!chars.length)return"";
   var map=hairAssignmentsForScene(proj,sc,chars);
@@ -5085,6 +5106,7 @@ function hairBadgeHtml(proj,sc){
     +'">'+esc(text)+"</span>";
 }
 function hairLockPromptText(refs,proj,sc){
+  if(isFilmProject(proj))return"";
   refs=(refs||[]).filter(function(r){return r&&r.hairVariant!=null});
   if(!refs.length)return"";
   var mode=proj?performanceActiveMode(proj):"acting";
@@ -10479,7 +10501,7 @@ function identityCharRefs(chars,hairAssignments,proj,sc){
       var lockDesc=per+" | "+filmNecklaceLockText(c);
       def={id:"film-personality",label:"Cá tính/phong cách khóa",frontVi:per,front:lockDesc,desc:lockDesc};
     }
-    var variantImg=hairVariantImage(c,hv);
+    var variantImg=(proj&&proj.projectKind==="film")?"":hairVariantImage(c,hv);
     /* Thẻ danh tính cảnh MV ưu tiên avatar khuôn mặt gốc (ô ② Tab 2) cho
        khuôn mặt, kết hợp crop tấm Full mẫu tóc đã chọn cho kiểu tóc. */
     var faceAvatar=c.faceAvatar||"";
@@ -10500,7 +10522,9 @@ function identityCharRefs(chars,hairAssignments,proj,sc){
       image:ageImg||variantImg||charFullImage(c)||faceAvatar,
       faceAvatar:faceAvatar,
       imageIsAvatar:!ageImg&&!variantImg&&!charFullImage(c)&&!!faceAvatar,
-      hasFull:!!ageImg||!!variantImg,hairVariant:hv,hairLabel:def.label,
+      hasFull:!!ageImg||!!variantImg||!!(proj&&proj.projectKind==="film"&&charFullImage(c)),
+      hairVariant:(proj&&proj.projectKind==="film")?null:hv,
+      hairLabel:(proj&&proj.projectKind==="film")?"":def.label,
       hairDesc:def.desc,hairFront:def.front,hairFrontVi:def.frontVi,
       beautyMark:normalizeBeautyMark(c),
       scenic:!!(proj&&performanceActiveMode(proj)==="scenic"),
@@ -10553,6 +10577,7 @@ function avatarIdentityText(refs,opts){
   opts=opts||{};
   var scenic=!!(opts.scenic||(opts.project
     &&performanceActiveMode(opts.project)==="scenic"));
+  var filmAvatar=!!(opts.project&&opts.project.projectKind==="film");
   var withAvatar=(refs||[]).filter(function(r){return r&&r.faceAvatar});
   if(!withAvatar.length)return "";
   return withAvatar.map(function(r){
@@ -10562,7 +10587,9 @@ function avatarIdentityText(refs,opts){
       +"lips, jawline, face shape, skin tone, age and any beauty mark's exact position only "
       +"(render it at true 1-2 mm scale, much smaller and softer if the avatar shows it enlarged, "
       +"discernible only in close-up, effectively invisible in medium and wide shots)"
-      +(r.hasFull
+      +(r.hasFull&&filmAvatar
+        ?". The Full reference locks the exact face, hairstyle, costume and personality/style described in the character personality prompt; never use any MV hairstyle template"
+        :r.hasFull
         ?". The smaller crop beside it comes from the selected Full Hair Variant "
           +(r.hairVariant+1)+(r.hairLabel?" ("+r.hairLabel+")":"")
           +": copy ONLY the hairstyle, front fringe, parting and hairline from that crop. "
@@ -10672,7 +10699,8 @@ function identityShortLock(refs,opts){
   var who=refs.length?refs.map(function(r){return r.name}).join(" and "):"the lead performer";
   var lead=refs.length===1?charLeadLabel(refs[0].char||refs[0],!!opts.animated)
     :"beautiful MV lead performers";
-  var hairShort=refs.map(function(r){
+  var filmShort=!!(opts.project&&opts.project.projectKind==="film");
+  var hairShort=filmShort?"":refs.map(function(r){
     return r.name+" Hair Variant "+(r.hairVariant+1)
       +(r.hairLabel?" ("+r.hairLabel+")":"")
       +" — FRONT: "+(r.hairFront||r.hairDesc)+"; "+r.hairDesc}).join("; ");
@@ -10684,10 +10712,12 @@ function identityShortLock(refs,opts){
     .filter(Boolean).join(". ");
   if(sigShort)sigShort=" "+sigShort+". ";
   var avatarShort=refs.some(function(r){return r.faceAvatar})
-    ?"FACE SOURCE: the large FACE IDENTITY panel is the original close-up front avatar — "
+    ?(filmShort
+      ?"FACE SOURCE: copy the exact face from the Avatar/Full reference; hairstyle, costume and personality/style follow the character personality prompt, never any MV hairstyle template; never blend two faces. "
+      :"FACE SOURCE: the large FACE IDENTITY panel is the original close-up front avatar — "
       +"copy the exact face from that avatar above all; the smaller hair-variant crop "
       +"supplies only the hairstyle/fringe/parting. Avatar wins for face, hair variant "
-      +"wins for hair, never blend two faces. ":"";
+      +"wins for hair, never blend two faces. "):"";
   if(layout==="film-start-frame")
     return "Begin exactly from the provided first frame (IMAGE 1): same positions, wardrobe, "
       +"props, geography and camera framing as that exact frame, then continue without replaying "
@@ -10696,12 +10726,12 @@ function identityShortLock(refs,opts){
   if(layout==="generic")
     return scenicPrefix+"FACE LOCK: copy the exact same face as the reference image for "+who
       +", identical eyes, nose, lips, face shape, age and hairstyle, "+lead+". "+ageShort
-      +". HAIR VARIANT LOCK: "+hairShort
-      +"; never switch hair variant inside this clip, never a different, older, uglier or tired-looking face. "
+      +(filmShort?". ":" . HAIR VARIANT LOCK: "+hairShort
+      +"; never switch hair variant inside this clip, never a different, older, uglier or tired-looking face. ")
       +beautyShort+sigShort;
   return scenicPrefix+"IDENTITY REFERENCE ONLY - FACE LOCK: the attached image is only an identity "
     +"reference card for "+who+", NOT frame one and NOT the scene background; copy the "
-    +"exact same face, assigned hairstyle, age and build, "+lead+". "+ageShort
+    +"exact same face, hairstyle from the character personality prompt, age and build, "+lead+". "+ageShort
     +(scenicShort?"; OUTFIT IN REFERENCE MUST BE REPLACED, never copy clothing from the card, "
       +"Full image, avatar or full-body reference":"")
     +", and absolutely ignore its "
@@ -10709,8 +10739,9 @@ function identityShortLock(refs,opts){
     +"dark card, panels and labels. Frame one is already inside the scene location in "
     +"the prompt below. Never a different, older, uglier or tired-looking face; no "
     +referenceBackgroundNegativeText()+". "
-    +"HAIR VARIANT LOCK: "+hairShort
-    +"; keep that exact hairstyle every frame and never switch to another hair variant. "
+    +(filmShort?"Hairstyle, costume and personality/style follow the character personality prompt and Avatar/Full reference. "
+      :"HAIR VARIANT LOCK: "+hairShort
+    +"; keep that exact hairstyle every frame and never switch to another hair variant. ")
     +avatarShort+beautyShort+sigShort
     +(layout==="film-start-frame"
       ?"IMAGE 1 is the exact first frame: begin exactly from IMAGE 1 with the same positions, "
@@ -10838,6 +10869,7 @@ async function composeIdentityReference(lastFrame,refs,opts){
   opts=opts||{};
   var scenicCard=!!(opts.scenic||(opts.project
     &&performanceActiveMode(opts.project)==="scenic"));
+  var filmCard=isFilmProject(opts.project);
   var canvas=document.createElement("canvas");
   var ctx=canvas.getContext("2d");
   var loaded=[];
@@ -10858,7 +10890,8 @@ async function composeIdentityReference(lastFrame,refs,opts){
       identityCropLabel(ctx,x,y,avatarW,"FACE IDENTITY - exact face","#7c2d12");
       drawIdentityCrop(ctx,item.img,ref,x+avatarW+12,y+36,hairW,cardH-36);
       identityCropLabel(ctx,x+avatarW+12,y,hairW,
-        "HAIR VARIANT "+((ref.hairVariant||0)+1)
+        filmCard?"FULL REFERENCE - personality/style"
+        :"HAIR VARIANT "+((ref.hairVariant||0)+1)
         +(scenicCard?" - hair only, outfit replaced":" - hairstyle only"),"#1e3a5f");
       return groupW;
     }
@@ -10900,10 +10933,12 @@ async function composeIdentityReference(lastFrame,refs,opts){
       ctx.fillText(item.avatarImg
         ?"FACE IDENTITY avatar = exact face."
         :"Copy face, hairstyle and build only.",tx,y+92,tw);
-      ctx.fillText("Hair Variant "+((item.ref.hairVariant||0)+1)
+      ctx.fillText(filmCard?"Personality/style prompt locks hair + costume."
+        :"Hair Variant "+((item.ref.hairVariant||0)+1)
         +(item.ref.hairLabel?" - "+item.ref.hairLabel:""),
         tx,y+132,tw);
-      ctx.fillText(item.avatarImg&&item.ref.hasFull
+      ctx.fillText(filmCard?"Full reference = exact character."
+        :item.avatarImg&&item.ref.hasFull
         ?"Hair crop = hairstyle only."
         :"Front fringe/parting must match the crop exactly.",
         tx,y+172,tw);
@@ -10929,7 +10964,8 @@ async function composeIdentityReference(lastFrame,refs,opts){
       var usedW=drawRefPanels(item,x,y,groupW,cardH);
       ctx.fillStyle="#ffffff";ctx.font="bold 27px Arial, sans-serif";
       ctx.textBaseline="top";
-      ctx.fillText(item.ref.name+" - Hair Variant "+((item.ref.hairVariant||0)+1)
+      ctx.fillText(filmCard?item.ref.name+" - Full reference"
+        :item.ref.name+" - Hair Variant "+((item.ref.hairVariant||0)+1)
         +(item.ref.hairLabel?" - "+item.ref.hairLabel:""),
         x,y+cardH+14,Math.max(usedW,groupW));
     });
@@ -11016,7 +11052,8 @@ async function buildIdentityReference(opts){
   var missingFull=identityMissingFull(refs);
   var lastFrame=opts.lastFrame||"";
   var names=withImage.map(function(r){
-    return r.name+" (Mẫu tóc "+(r.hairVariant+1)+")"}).join(" + ");
+    return isFilmProject(opts.project)?r.name+" (Avatar/Full cá tính)"
+      :r.name+" (Mẫu tóc "+(r.hairVariant+1)+")"}).join(" + ");
   if(!withImage.length){
     return{image:lastFrame,layout:lastFrame?"last-frame-only":"",
       label:lastFrame?"khung cuối cảnh trước (CHƯA có Full khóa mặt)":"",
@@ -11029,9 +11066,9 @@ async function buildIdentityReference(opts){
   var hasAvatar=withImage.some(function(r){return !!r.faceAvatar});
   var label=lastFrame
     ?"ảnh tổ hợp: khung cuối cảnh trước (trên) + thẻ danh tính "+names+" nền tối (dưới, không nguyên tấm Full)"
-      +(hasAvatar?" — avatar khuôn mặt gốc FACE IDENTITY ưu tiên mặt + crop mẫu tóc đã chọn khóa tóc":"")
+      +(hasAvatar?(isFilmProject(opts.project)?" — Avatar/Full khóa mặt, tóc, trang phục theo cá tính/phong cách":" — avatar khuôn mặt gốc FACE IDENTITY ưu tiên mặt + crop mẫu tóc đã chọn khóa tóc"):"")
     :"thẻ tham chiếu danh tính "+names+" trên nền tối (KHÔNG gửi nguyên Full 3 góc nền trắng)"
-      +(hasAvatar?" — avatar khuôn mặt gốc FACE IDENTITY ưu tiên mặt + crop mẫu tóc đã chọn khóa tóc":" — crop mặt/ngực từ Full")
+      +(hasAvatar?(isFilmProject(opts.project)?" — Avatar/Full khóa mặt, tóc, trang phục theo cá tính/phong cách":" — avatar khuôn mặt gốc FACE IDENTITY ưu tiên mặt + crop mẫu tóc đã chọn khóa tóc"):" — crop mặt/ngực từ Full")
       +(scenicRef?" — Thắng Cảnh: thẻ chỉ khóa mặt + mẫu tóc được gán, nhãn OUTFIT IN REFERENCE MUST BE REPLACED, trang phục trong Full/avatar/toàn thân bị bỏ qua, chuỗi mặc bộ riêng của chuỗi: "+scenicOutfitOf(opts.scene):"");
   try{
     var made=await composeIdentityReference(lastFrame,withImage,
@@ -11081,7 +11118,8 @@ function identityRefCardHtml(chars,scene,opts){
     ||(opts.project?hairAssignmentsForScene(opts.project,scene,chars||[]):null);
   var refs=identityCharRefs(chars||[],assignments,opts.project,scene);
   if(!refs.length&&!(scene&&scene.referenceSentLabel))return "";
-  var h='<div class="idref"><div class="idtitle">Khóa khuôn mặt = avatar mặt gốc + Full mẫu tóc đã chọn</div>';
+  var filmCard=!!(opts.project&&opts.project.projectKind==="film");
+  var h='<div class="idref"><div class="idtitle">'+(filmCard?"Khóa khuôn mặt = Avatar + Full theo cá tính/phong cách nhân vật":"Khóa khuôn mặt = avatar mặt gốc + Full mẫu tóc đã chọn")+'</div>';
   if(refs.length){
     h+='<div class="idthumbs">'+refs.map(function(r){
       var figs="";
@@ -11090,7 +11128,8 @@ function identityRefCardHtml(chars,scene,opts){
         +"\"><figcaption>"+esc(r.name)+" · <b>FACE IDENTITY</b> avatar mặt gốc — ưu tiên sao chép khuôn mặt</figcaption></figure>";
       if(r.image&&r.image!==r.faceAvatar)figs+="<figure><img src=\""+esc(r.image)+"\" alt=\"Ảnh Full tham chiếu "
         +esc(r.name)+"\"><figcaption>"+esc(r.name)+" · "
-        +(r.hasFull?"Mẫu tóc "+(r.hairVariant+1)+" · "+esc(r.hairLabel)
+        +(filmCard?(r.hasFull?"Full nhân vật · cá tính/phong cách, tóc và trang phục theo prompt nhân vật":"CHƯA có Full nhân vật — đang fallback Avatar/prompt cá tính")
+          :r.hasFull?"Mẫu tóc "+(r.hairVariant+1)+" · "+esc(r.hairLabel)
           +(r.hairFrontVi?" · mái trước: "+esc(r.hairFrontVi):"")
           +" · crop từ đúng tấm Full mẫu tóc này khóa kiểu tóc (không gửi nguyên tấm)"
           :"CHƯA có tấm Full mẫu tóc này — đang fallback ảnh khác + khóa tóc bằng prompt")
@@ -11103,14 +11142,16 @@ function identityRefCardHtml(chars,scene,opts){
     }).join("")+"</div>";
     var missing=identityMissingFull(refs);
     if(missing.length)
-      h+='<p class="qwarn" style="margin:0">⚠ Chưa có ảnh Full đúng mẫu tóc được gán cho <b>'+esc(missing.join(", "))
-        +"</b> — thẻ danh tính chưa crop được kiểu tóc từ đúng mẫu đó"
+      h+='<p class="qwarn" style="margin:0">⚠ '+(filmCard?"Chưa có ảnh Full nhân vật cho <b>":"Chưa có ảnh Full đúng mẫu tóc được gán cho <b>")+esc(missing.join(", "))
+        +(filmCard?"</b> — tạo Avatar + Full ở Tab 2 để khóa mặt, tóc, trang phục theo cá tính/phong cách":"</b> — thẻ danh tính chưa crop được kiểu tóc từ đúng mẫu đó")
         +(refs.some(function(r){return r.faceAvatar})
           ?" (khuôn mặt vẫn khóa từ avatar gốc FACE IDENTITY)":"")
-        +". Tạo đủ 3 mẫu tóc Full ở bước 2 trước khi tạo cảnh để khóa mặt + tóc bằng hình thật.</p>";
+        +(filmCard?". Tạo Avatar + Full nhân vật ở Tab 2 trước khi tạo cảnh.</p>":". Tạo đủ 3 mẫu tóc Full ở bước 2 trước khi tạo cảnh để khóa mặt + tóc bằng hình thật.</p>");
     if(opts.sendEnabled===false)
       h+='<p class="qwarn" style="margin:0">⚠ Đang tắt “Gửi ảnh tham chiếu khóa mặt + khung cuối” '
         +"— cảnh này chỉ khóa mặt bằng text, mặt dễ sai khỏi ảnh Full. Bật lại ở panel ảnh tham chiếu phía trên.</p>";
+    else if(filmCard)
+      h+='<p class="idsent">Khi tạo cảnh phim, tool gửi Avatar/Full nhân vật để khóa đúng mặt, tóc, trang phục và cá tính/phong cách trong prompt nhân vật; không dùng khóa tóc của MV.</p>';
     else
       h+='<p class="idsent">'+(opts.continuation
         ?"Khi tạo cảnh này, tool gửi <b>ảnh tổ hợp</b> trong 1 trường ảnh: khung cuối cảnh trước ở trên "
@@ -16246,6 +16287,7 @@ function continuityVideoText(sc,proj,bible,opts){
   if(audioFirst)parts.push(audioFirst.tail);
   var compiled=parts.filter(Boolean)
     .map(function(x){return String(x).trim().replace(/\.+$/,"")}).join(". ")+".";
+  if(filmMode)compiled=stripFilmHairTemplateText(compiled);
   return liveAction?sanitizeLiveActionText(compiled,proj.selectedStyle):compiled;
 }
 /* Lõi tối giản cho lần thử lại: khung đầu + khung cuối + chuyển động đủ giây ở câu đầu,
@@ -19652,7 +19694,7 @@ function normalizeSongProject(p){
   out.configStale=normalizeConfigStale(out.configStale);
   if(["none","low","medium","high"].indexOf(out.extrasLevel)<0)out.extrasLevel="medium";
   if(!out.continuityBible||typeof out.continuityBible!=="object")out.continuityBible=null;
-  out.scenes.forEach(function(s){if(out.projectKind==="film")filmCleanSceneDialogueFields(s);
+  out.scenes.forEach(function(s){if(out.projectKind==="film"){filmCleanSceneDialogueFields(s);cleanFilmHairTemplateScene(s)}
     if(s.videoStatus==="generating")s.videoStatus="idle";
     if(!Array.isArray(s.videoLog))s.videoLog=[];s.videoTextOnly=!!s.videoTextOnly;
     /* blob URL video tải ngược chỉ sống trong phiên: reload/mở JSON thì gỡ,
@@ -19669,7 +19711,7 @@ function normalizeSongProject(p){
     if(c.outfitMode!=="keep")c.outfitMode="ai";
     if(!c.id||seenSongChar[c.id])c.id=uid("song_char");seenSongChar[c.id]=1;
     ["front","faceAvatar","fullBody","outfitNote","refYoung","refOld"].forEach(function(k){c[k]=c[k]||""});
-    if(out.projectKind==="film")normalizeFilmAgeChar(c);
+    if(out.projectKind==="film"){normalizeFilmAgeChar(c);c.lockedHairVariant=null;c.hairLockAuto=false}
     c.outfitNoteSource=outfitNoteSourceOf(c);
     normalizeHairCharacter(c);
     return c;
@@ -24527,7 +24569,7 @@ function filmPhysicalRealismText(sc){
    AI phân tích ghi người nói ở nhiều định dạng/trường khác nhau; QC phải đọc
    hết các định dạng đó và tự sửa prompt, chỉ chặn khi thật sự mơ hồ. */
 function filmStripLockBlocks(text){
-  return String(text||"")
+  return stripFilmHairTemplateText(String(text||""))
     .replace(/COMBAT CHOREOGRAPHY LOCK:[\s\S]*?ducking under dialogue\./g," ")
     .replace(/DIALOGUE LOCK:[\s\S]*?under the voice\./g," ")
     .replace(/SOUND DESIGN LOCK:[\s\S]*?mid-sequence\./g," ")
@@ -25801,6 +25843,7 @@ function filmQcSummaryText(qc){
 function filmPreVideoQC(scenes,proj,clipDur){
   proj=proj||song;clipDur=clipDur||proj.clipDuration||10;
   filmStripNarratorCharacter(proj);
+  scenes.forEach(cleanFilmHairTemplateScene);
   /* Lượt tự sửa trước: âm thanh, thoại, dấu ấn, camera, bối cảnh */
   try{filmAnalysisQC(scenes,scenes.length*clipDur,clipDur)}catch(e){}
   var rows=scenes.map(function(sc,i){
@@ -26663,10 +26706,8 @@ function exportSongCsv(){
       sc.propsState||"",sc.propsStart||"",sc.propsEnd||"",
       extrasPlanText(sc.extrasPlan),sc.wardrobeStart||"",sc.wardrobeEnd||"",
       performanceModeLabel(performanceModeOf(song)),
-      (song.projectKind==="film"
-        ?song.characters.filter(function(c){return (sc.ageVariants||[]).some(function(av){return av.name===c.name})})
-        :song.characters)
-        .map(function(c){var hv=sc.hairAssignments?sc.hairAssignments[c.id]:sc.hairVariant;return c.name+": Mẫu tóc "+((hv||0)+1)}).join(" | "),
+      (song.projectKind==="film"?"":song.characters
+        .map(function(c){var hv=sc.hairAssignments?sc.hairAssignments[c.id]:sc.hairVariant;return c.name+": Mẫu tóc "+((hv||0)+1)}).join(" | ")),
       sc.performanceLocation||"",
       sc.performanceOutfit||"",sc.performanceCamera||"",sc.continuityNote||"",
       sc.psychSubtext||"",sc.metaphorScene||"",sc.weatherTime||"",sc.propReason||"",
