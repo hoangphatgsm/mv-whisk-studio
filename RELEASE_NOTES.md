@@ -1,3 +1,9 @@
+# MV Whisk Studio v1.5.5 — Một mặt dây duy nhất, Hành Chu đao đeo lưng, màu giới tính dịu
+
+- Mỗi nhân vật chỉ đúng **1 mặt dây chuyền cổ giữa ngực**; không đeo thêm ngọc bội/hồ lô/đồng xu treo thắt lưng thành chùm, thắt lưng chỉ giữ vũ khí/túi nghề tối thiểu. Bùi Tịch giữ một thẻ nửa đồng xu nhỏ duy nhất.
+- **Cố Hành Chu đổi thương thành đao đeo lưng** vỏ đen tua xanh, rút đao qua vai; bỏ bầu rượu bên hông. Prompt/cá tính cũ của Hành Chu tự chuyển sang đao.
+- Màu chọn giới tính dịu hơn: Nam vàng đồng trầm, Nữ hồng phấn trầm, hết vàng chói.
+
 # MV Whisk Studio v1.5.2 — Gán cá tính/phong cách từ prompt tổng, icon khóa giới tính
 
 - Parser Prompt tổng (Tab 2 LÀM PHIM) đọc dòng **Cá tính / phong cách:** của từng nhân vật (markdown và text thuần) gán vào ô Cá tính/phong cách; thiếu dòng này thì suy từ vai + câu khóa + phụ kiện, không để trống.
