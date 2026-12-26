@@ -379,6 +379,32 @@ else ok("index.html co nut Kiem tra nang cap");
         "filmEnsureEpisodeIntro","Giới thiệu đầu tập","film-intro-toggle",
         "Người dẫn chuyện"])
       if(!html.includes(needle))fail("thieu "+needle);
+
+    // v1.9.8 lee chot: intro dai CHI tap 1; tap sau chi the
+    // "Tap tiep theo... Tap X" roi vao phim ngay.
+    const projEp2={projectKind:"film",clipDuration:10,
+      songTitle:"Thám tử Bùi Tịch — Tập 2: Nửa Đồng Xu",
+      lyrics:"Cảnh 1. Quán trọ. Bà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!",
+      characters:proj2.characters,
+      scenes:[{...story1,id:"ep2story",index:1,startTime:0,endTime:10,videoUrl:"https://example.invalid/ep2.mp4"}]};
+    if(sandbox.filmEpisodeNumber(projEp2)!==2)fail("phai doc so tap 2 tu tieu de");
+    if(sandbox.filmIntroEnabled(projEp2))fail("tap 2 mac dinh khong intro dai");
+    sandbox.song=projEp2;
+    sandbox.filmAnalysisQC(projEp2.scenes,10,10);
+    if(projEp2.scenes.length!==1||projEp2.scenes.some(sc=>sc.isFilmIntro))
+      fail("tap 2 khong duoc chen intro dai");
+    const planEp2=sandbox.filmAutoEditPlan(projEp2);
+    const cueEp2=planEp2.cues.find(c=>c.titleCard);
+    if(!cueEp2||cueEp2.text!=="Tập tiếp theo... Tập 2"||cueEp2.start!==0||cueEp2.end!==3)
+      fail("tap 2 chi the Tap tiep theo... Tap 2 o 0-3s: "+JSON.stringify(cueEp2));
+    if(sandbox.filmEpisodeNumber({songTitle:"Thám tử Bùi Tịch — Tập 1: Đêm Đi Lạc"})!==1)
+      fail("phai doc so tap 1");
+    if(!sandbox.filmIntroEnabled({songTitle:"Thám tử Bùi Tịch — Tập 1: Đêm Đi Lạc"}))
+      fail("tap 1 mac dinh bat intro dai");
+    for(const needle of ["ONLY EPISODE 1 gets the long introduction",
+        "Tập tiếp theo... Tập ","filmEpisodeNumber","filmTitleCardText"])
+      if(!html.includes(needle))fail("thieu "+needle);
+    ok("v1.9.8 intro dai chi tap 1, tap sau chi the Tap tiep theo... Tap X");
     ok("v1.9.7 gioi thieu dau tap 3 canh dan chuyen + the tieu de, QC + auto-edit + tat duoc");
   } catch(e){ fail("fixture nguoi noi Me loi: "+(e&&e.stack||e)); }
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
