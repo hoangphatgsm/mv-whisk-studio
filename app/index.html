@@ -23678,7 +23678,8 @@ function filmIsCombatScene(sc){
     &&!/no fight|không giao đấu/i.test(hay);
 }
 function filmCombatLockText(sc,dur){
-  var fighters=(sc.ageVariants||[]).map(function(av){return av.name+" ("+av.age+" tuổi)"});
+  var fighters=filmInferCombatFighters(sc,song).map(function(f){
+    return f.name+(f.age?" ("+f.age+" tuổi)":"")});
   var who=fighters.length?fighters.join(" vs "):"the named fighters";
   var d=Math.max(6,dur||10);
   return "COMBAT CHOREOGRAPHY LOCK: "+who+" — each fighter named with age, correct weapon per roster (Hành Chu dao from back over shoulder, Bùi Tịch short sword, Minh Dạ curved short sword, Thanh Yến needles, Nghiễn iron ruler), starting distance 3-4 steps, positions frame-left vs frame-right, eyelines locked on each other. Timed beats inside "+Math.round(d)+"s: 0-2s stance and distance readable; 2-4s first strike, named attacker, target line and weapon trajectory visible; 4-6s block/parry/dodge with named defender and real footwork; 6-8s counter, advantage visibly shifts and the audience can tell who is winning and why; 8-"+Math.round(d)+"s outcome beat held readable — disarm, restrain or capture alive, retreat, or exact cliffhanger per script, winner/outcome unmistakable, no slaughter unless scripted. Contact physics: blades meet only at real contact, bodies react to impact direction, no teleporting weapons, no intersecting limbs, no impossible flips, weapon hand/back/waist state correct before and after. Camera wide or medium readable for the whole exchange so the audience always knows who hit whom; extras react and clear space; scripted dialogue keeps speaker, verbatim line and timing between strikes; SFX blade clash, cloth, grunt and footsteps synced to each contact, ducking under dialogue.";
@@ -23690,18 +23691,153 @@ function filmPhysicalRealismText(sc){
     :"";
   return "PHYSICAL REALISM LOCK: every action and object is real with visible cause, continuous trajectory and readable duration; objects enter the frame visibly from a real source (above, frame edge, a hand, a surface), never conjured, appearing or vanishing; gravity, wind, hair, cloth, sleeves and tassels consistent; hand-object contact shown as reach, grip, weight, place/withdraw; key actions start visible, develop, hold a readable beat, then complete inside the clip, never too fast to read; no fake glow or particle effects — the only supernatural sign allowed is Bùi Tịch vermilion-red forehead mark glowing faintly."+leaf;
 }
-function filmDialogueLockText(sc,dur){
+
+/* ===== Suy người nói / hai phía giao đấu (v1.7.5, lỗi thật lee: QC chặn oan 35/60) =====
+   AI phân tích ghi người nói ở nhiều định dạng/trường khác nhau; QC phải đọc
+   hết các định dạng đó và tự sửa prompt, chỉ chặn khi thật sự mơ hồ. */
+function filmStripLockBlocks(text){
+  return String(text||"")
+    .replace(/COMBAT CHOREOGRAPHY LOCK:[\s\S]*?ducking under dialogue\./g," ")
+    .replace(/DIALOGUE LOCK:[\s\S]*?under the voice\./g," ")
+    .replace(/SOUND DESIGN LOCK:[\s\S]*?mid-sequence\./g," ")
+    .replace(/PHYSICAL REALISM LOCK:[\s\S]*?glowing faintly\./g," ")
+    .replace(/Necklace lock:[^.]*\./gi," ")
+    .replace(/ANTAGONIST CONSISTENCY LOCK:[^.]*\./gi," ")
+    .replace(/Eyeline lock:[^.]*\./gi," ")
+    .replace(/Prop physics:[^.]*\./gi," ")
+    .replace(/AGE LOCK:[^.]*\./gi," ");
+}
+function filmNameAliases(name){
+  var n=String(name||"").trim();if(!n)return[];
+  var parts=n.split(/\s+/),out=[n];
+  if(parts.length>=3)out.push(parts.slice(-2).join(" "));
+  if(parts.length>=2&&parts[parts.length-1].length>=3)out.push(parts[parts.length-1]);
+  return out.filter(function(a,i){return a&&out.indexOf(a)===i});
+}
+function filmRosterEntries(proj,sc){
+  var out=[],seen={};
+  ((proj&&proj.characters)||[]).forEach(function(c){
+    if(c&&c.name&&!seen[c.name]){seen[c.name]=1;
+      out.push({name:c.name,char:c,aliases:filmNameAliases(c.name)});}
+  });
+  ((sc&&sc.ageVariants)||[]).forEach(function(av){
+    if(av&&av.name&&!seen[av.name]){seen[av.name]=1;
+      out.push({name:av.name,char:null,aliases:filmNameAliases(av.name)});}
+  });
+  return out;
+}
+function filmTextHasName(text,entry){
+  var t=String(text||"");
+  return entry.aliases.some(function(a){
+    var idx=t.indexOf(a);
+    while(idx>=0){
+      var before=idx>0?t.charAt(idx-1):" ",after=t.charAt(idx+a.length)||" ";
+      if(!/[A-Za-zÀ-ỹ]/.test(before)&&!/[A-Za-zÀ-ỹ]/.test(after))return true;
+      idx=t.indexOf(a,idx+1);
+    }
+    return false;
+  });
+}
+function filmRosterInText(text,proj,sc){
+  return filmRosterEntries(proj,sc)
+    .filter(function(e){return filmTextHasName(text,e)})
+    .sort(function(a,b){
+      var ia=Math.min.apply(null,a.aliases.map(function(x){var i=String(text).indexOf(x);return i<0?1e9:i}));
+      var ib=Math.min.apply(null,b.aliases.map(function(x){var i=String(text).indexOf(x);return i<0?1e9:i}));
+      return ia-ib;});
+}
+function filmCleanSpeakerName(raw,proj,sc){
+  var t=String(raw||"").replace(/\([^)]*tuổi[^)]*\)/gi,"").replace(/^[-—–\s]+/,"").trim();
+  var hit=filmRosterInText(t,proj,sc)[0];
+  if(hit)return hit.name;
+  if(/^(thoại|dialogue|người nói|nhân vật|speaker|narrator|dẫn truyện)$/i.test(t))return "";
+  return /^[A-ZÀ-Ỹ][\wÀ-ỹ]*(?:\s+[A-ZÀ-Ỹ][\wÀ-ỹ]*){0,3}$/.test(t)?t:"";
+}
+/* Đọc thoại mọi định dạng AI hay trả: "Tên: ...", "Tên (28 tuổi): ...",
+   nhiều dòng nhiều người nói, "..." — Tên, Tên nói: ..., trường
+   dialogueSpeaker, "Tên speaks/says/nói" trong prompt/phân công, và cảnh
+   chỉ có một nhân vật thì người đó nói. Chỉ rỗng khi thật sự mơ hồ. */
+function filmParseDialogue(sc,proj){
   var line=String(sc.lyricSegment||"").trim();
-  if(!line||/^\[.*\]$/.test(line))return "";
-  var speaker=String(sc.dialogueSpeaker||"").trim();
-  var m=line.match(/^([^:：]{1,40})[:：]\s*([\s\S]+)$/);
-  var body=line;
-  if(m&&(!speaker||m[1].indexOf(speaker)>=0||speaker.indexOf(m[1])>=0)){speaker=speaker||m[1].trim();body=m[2].trim()}
-  var words=body.replace(/["“”]/g,"").split(/\s+/).filter(Boolean).length;
-  var speakDur=Math.min(Math.max(1.5,words/2.2),Math.max(1.5,dur-1.5));
-  var start=1.0,end=Math.min(dur-0.5,start+speakDur);
-  return "DIALOGUE LOCK: "+(speaker||"the named speaker")+" speaks at "
-    +start.toFixed(1)+"-"+end.toFixed(1)+"s, exact verbatim Vietnamese line: "+body
+  if(!line||/^\[.*\]$/.test(line))return null;
+  var segs=line.split(/\n+/).map(function(x){return x.trim()}).filter(Boolean);
+  var lines=[],speakers=[];
+  segs.forEach(function(seg){
+    var speaker="",body=seg,m;
+    m=seg.match(/^[-—–\s]*([^:：]{1,45})[:：]\s*([\s\S]+)$/);
+    if(m){var cand=filmCleanSpeakerName(m[1],proj,sc);
+      if(cand){speaker=cand;body=m[2].trim()}}
+    if(!speaker){
+      m=seg.match(/^([\s\S]*?["”])\s*(?:—|–|-)\s*([^.,;]{1,45})\.?$/);
+      if(m){var cand2=filmCleanSpeakerName(m[2],proj,sc);
+        if(cand2){speaker=cand2;body=m[1].trim()}}
+    }
+    if(!speaker){
+      var verb=filmRosterEntries(proj,sc).filter(function(e){
+        return e.aliases.some(function(a){
+          return seg.indexOf(a)>=0
+            &&new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")
+              +"\\s*(?:\\([^)]*tuổi[^)]*\\))?\\s*(?:nói|hỏi|đáp|quát|thì thầm|gằn giọng|speaks|says|asks|replies|whispers|shouts)\\b").test(seg);
+        });});
+      if(verb.length===1){speaker=verb[0].name;
+        var q=seg.match(/["“]([^"”]+)["”]/);if(q)body="\""+q[1]+"\"";}
+    }
+    lines.push({speaker:speaker,body:body});
+    if(speaker&&speakers.indexOf(speaker)<0)speakers.push(speaker);
+  });
+  if(!speakers.length){
+    var field=String(sc.dialogueSpeaker||"").trim();
+    var fromField=field?filmCleanSpeakerName(field,proj,sc):"";
+    if(fromField)speakers=[fromField];
+  }
+  if(!speakers.length){
+    var hay=[sc.taskAssignment,sc.motionPrompt,sc.visualPrompt]
+      .map(function(x){return String(x||"")}).join("\n");
+    var attributed=filmRosterEntries(proj,sc).filter(function(e){
+      return e.aliases.some(function(a){
+        var esc=a.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+        return new RegExp("DIALOGUE LOCK:\\s*"+esc+"\\b").test(hay)
+          ||new RegExp(esc+"\\s*(?:\\([^)]*tuổi[^)]*\\))?\\s*(?:nói|hỏi|đáp|quát|thì thầm|speaks|says|asks|replies|whispers|shouts)\\b").test(filmStripLockBlocks(hay));
+      });});
+    if(attributed.length===1)speakers=[attributed[0].name];
+  }
+  if(!speakers.length&&(sc.ageVariants||[]).length===1)
+    speakers=[sc.ageVariants[0].name];
+  if(speakers.length===1)lines.forEach(function(l){if(!l.speaker)l.speaker=speakers[0]});
+  return{speakers:speakers,lines:lines,
+    body:lines.map(function(l){return l.body}).join(" ")};
+}
+/* Hai phía giao đấu: nhân vật trong cảnh + tên roster nhắc trong hành
+   động/phân công/thoại (kể cả tên ngắn "Hành Chu", "Thanh Yến"). */
+function filmInferCombatFighters(sc,proj){
+  var out=[],seen={};
+  function push(name,age,charId){
+    if(name&&!seen[name]){seen[name]=1;
+      out.push({name:name,age:age||"",charId:charId||""});}}
+  (sc.ageVariants||[]).forEach(function(av){push(av.name,av.age,av.charId)});
+  var hay=filmStripLockBlocks([sc.taskAssignment,sc.visualPrompt,
+    sc.motionPrompt,sc.lyricSegment].map(function(x){return String(x||"")}).join("\n"));
+  filmRosterInText(hay,proj,sc).forEach(function(e){
+    var av=(sc.ageVariants||[]).filter(function(x){return x.name===e.name})[0];
+    push(e.name,av?av.age:(e.char?(e.char.ageYoung||""):""),
+      e.char?e.char.id:"");
+  });
+  return out;
+}
+function filmDialogueLockText(sc,dur,proj){
+  var parsed=filmParseDialogue(sc,proj||song);
+  if(!parsed)return "";
+  var cursor=1.0;
+  var parts=parsed.lines.map(function(l){
+    var words=l.body.replace(/["“”]/g,"").split(/\s+/).filter(Boolean).length;
+    var speakDur=Math.min(Math.max(1.2,words/2.2),Math.max(1.2,dur-1.5));
+    var start=Math.min(cursor,Math.max(0.5,dur-1.2));
+    var end=Math.min(dur-0.5,start+speakDur);cursor=end+0.3;
+    return (l.speaker||parsed.speakers[0]||"the named speaker")+" speaks at "
+      +start.toFixed(1)+"-"+end.toFixed(1)
+      +"s, exact verbatim Vietnamese line: "+l.body;
+  });
+  return "DIALOGUE LOCK: "+parts.join(" Then ")
     +" Mouth/lip-sync shapes match the Vietnamese words exactly, natural jaw and breath, eyes on the listener; the listener reacts visibly while listening (eyeline, micro-expression, no frozen face); nobody else speaks over the line unless scripted; music ducks -12dB under the voice.";
 }
 function filmAnalysisQC(scenes,totalSec,clipDur){
@@ -23757,29 +23893,62 @@ function filmAnalysisQC(scenes,totalSec,clipDur){
       repairs.push("cảnh "+sc.index+" Bùi Tịch thiếu chấm đỏ giữa trán — tool tự bổ sung khóa chấm đỏ vào prompt cảnh");
     }
     /* COMBAT + PHYSICAL REALISM: thiếu là tự bổ sung khóa vào prompt */
-    if(filmIsCombatScene(sc)&&String(sc.motionPrompt||"").indexOf("COMBAT CHOREOGRAPHY LOCK")<0){
-      sc.motionPrompt=String(sc.motionPrompt||"").trim()+" "+filmCombatLockText(sc,dur);
-      repairs.push("cảnh "+sc.index+" giao đấu thiếu chi tiết — tool tự bổ sung ai đấu với ai, vũ khí, khoảng cách, beat đánh-đỡ-phản đòn theo giây và kết quả ai thắng/khống chế");
+    if(filmIsCombatScene(sc)){
+      var fighters=filmInferCombatFighters(sc,song);
+      if(fighters.length>=2){
+        sc.combatFighters=fighters.map(function(f){return f.name});
+        fighters.forEach(function(f){
+          if(!(sc.ageVariants||[]).some(function(av){return av.name===f.name})){
+            var ch=(song.characters||[]).filter(function(c){return c.name===f.name})[0];
+            if(ch){normalizeFilmAgeChar(ch);
+              sc.ageVariants.push({charId:ch.id,name:ch.name,
+                age:f.age||ch.ageYoung||28,variant:"young"});
+              repairs.push("cảnh "+sc.index+" giao đấu: tool suy ra phía giao đấu "
+                +ch.name+" từ hành động/phân công và gán ảnh tham chiếu");}}
+        });
+        var mp=String(sc.motionPrompt||"");
+        var namesInPrompt=fighters.every(function(f){return mp.indexOf(f.name)>=0});
+        if(mp.indexOf("COMBAT CHOREOGRAPHY LOCK")<0){
+          sc.motionPrompt=mp.trim()+" "+filmCombatLockText(sc,dur);
+          repairs.push("cảnh "+sc.index+" giao đấu thiếu chi tiết — tool tự bổ sung ai đấu với ai, vũ khí, khoảng cách, beat đánh-đỡ-phản đòn theo giây và kết quả ai thắng/khống chế");
+        }else if(!namesInPrompt){
+          sc.motionPrompt=mp.trim()+" COMBAT FIGHTERS LOCK: "
+            +fighters.map(function(f){return f.name+(f.age?" ("+f.age+" tuổi)":"")}).join(" vs ")
+            +" — these two named sides fight each other, winner/outcome per script held readable at the end.";
+          repairs.push("cảnh "+sc.index+" giao đấu: tool bổ sung tên hai phía "
+            +sc.combatFighters.join(" vs ")+" vào prompt");
+        }
+      }else if(String(sc.motionPrompt||"").indexOf("COMBAT CHOREOGRAPHY LOCK")<0){
+        sc.motionPrompt=String(sc.motionPrompt||"").trim()+" "+filmCombatLockText(sc,dur);
+      }
     }
     if(String(sc.motionPrompt||"").indexOf("PHYSICAL REALISM LOCK")<0){
       sc.motionPrompt=String(sc.motionPrompt||"").trim()+" "+filmPhysicalRealismText(sc);
       repairs.push("cảnh "+sc.index+" thiếu khóa chân thật vật lý — tool tự bổ sung quỹ đạo vật thể nhìn thấy được, không hiệu ứng ảo, hành động đủ chậm để đọc");
     }
-    /* DIALOGUE LOCK: prompt thiếu thoại thì tự bổ sung nguyên văn */
-    var dlgLock=filmDialogueLockText(sc,dur);
-    if(dlgLock&&String(sc.motionPrompt||"").indexOf("DIALOGUE LOCK")<0){
-      sc.motionPrompt=String(sc.motionPrompt||"").trim()+" "+dlgLock;
-      repairs.push("cảnh "+sc.index+" prompt thiếu lời thoại — tool tự bổ sung người nói + nguyên văn thoại + mốc giây nói + khẩu hình tiếng Việt");
+    /* DIALOGUE LOCK: suy người nói mọi định dạng, thiếu thì tự bổ sung */
+    var parsedDlg=filmParseDialogue(sc,song);
+    if(parsedDlg&&parsedDlg.speakers.length
+      &&String(sc.dialogueSpeaker||"").trim()!==parsedDlg.speakers.join(", ")){
+      sc.dialogueSpeaker=parsedDlg.speakers.join(", ");
+      repairs.push("cảnh "+sc.index+" tool suy ra người nói "
+        +sc.dialogueSpeaker+" từ thoại/phân công/prompt");
+    }
+    var dlgLock=filmDialogueLockText(sc,dur,song);
+    var mpNow=String(sc.motionPrompt||"");
+    var lockStale=mpNow.indexOf("the named speaker")>=0
+      ||(parsedDlg&&parsedDlg.speakers.length&&mpNow.indexOf("DIALOGUE LOCK")>=0
+        &&!parsedDlg.speakers.some(function(n){return mpNow.indexOf(n)>=0}));
+    if(dlgLock&&(mpNow.indexOf("DIALOGUE LOCK")<0||lockStale)){
+      sc.motionPrompt=mpNow.trim()+" "+dlgLock;
+      repairs.push("cảnh "+sc.index+" prompt thiếu lời thoại/người nói — tool tự bổ sung người nói + nguyên văn thoại + mốc giây nói + khẩu hình tiếng Việt");
     }
     var dlg=String(sc.lyricSegment||"").trim();
-    var dlgBody=dlg.replace(/^[^:：]{1,40}[:：]\s*/,"");
+    var dlgBody=parsedDlg?parsedDlg.body:dlg;
     if(dlg&&dlgBody.length>Math.round(dur*15))
       warnings.push("cảnh "+sc.index+" thoại dài "+dlgBody.length+" ký tự cho "+Math.round(dur)+"s — chia câu sang cảnh nối tiếp tại dấu phẩy/chấm, giữ nguyên văn toàn câu, xen phản ứng người nghe");
-    var speaker=String(sc.dialogueSpeaker||"").trim()
-      ||((song.characters||[]).filter(function(c){return dlg.indexOf(c.name)>=0})[0]||{}).name||"";
-    if(dlg&&/["“”]/.test(dlg)&&!speaker)
+    if(dlg&&/["“”]/.test(dlg)&&!(parsedDlg&&parsedDlg.speakers.length))
       warnings.push("cảnh "+sc.index+" có thoại nhưng chưa rõ người nói");
-    else if(speaker)sc.dialogueSpeaker=speaker;
   });
   if(Math.abs(total-totalSec)>clipDur)
     warnings.push("tổng thời lượng cảnh "+fmtMmSs(Math.round(total))+" lệch lưới "+fmtMmSs(totalSec));
@@ -23858,12 +24027,19 @@ function filmPreVideoQC(scenes,proj,clipDur){
     var line=String(sc.lyricSegment||"").trim();
     var hasDlg=line&&!/^\[.*\]$/.test(line);
     if(hasDlg){
-      var body=line.replace(/^[^:：]{1,40}[:：]\s*/,"").replace(/["“”]/g,"").trim();
+      var parsed=filmParseDialogue(sc,proj);
+      if(parsed&&parsed.speakers.length&&!String(sc.dialogueSpeaker||"").trim())
+        sc.dialogueSpeaker=parsed.speakers.join(", ");
+      var body=(parsed?parsed.body:line).replace(/["“”]/g,"").trim();
       var words=body.split(/\s+/).filter(Boolean).length;
-      ok("thoại nguyên văn trong prompt",prompt.indexOf(body.slice(0,40))>=0,
+      var verbatimOk=parsed?parsed.lines.every(function(l){
+        var core=l.body.replace(/["“”]/g,"").trim();
+        return !core||prompt.indexOf(core.slice(0,40))>=0;})
+        :prompt.indexOf(body.slice(0,40))>=0;
+      ok("thoại nguyên văn trong prompt",verbatimOk,
         "prompt cảnh thiếu nguyên văn thoại");
-      ok("người nói rõ",!!String(sc.dialogueSpeaker||"").trim(),
-        "thoại chưa rõ người nói");
+      ok("người nói rõ",!!(parsed&&parsed.speakers.length),
+        "thoại chưa rõ người nói — nhiều nhân vật trong cảnh mà thoại/phân công không ghi ai nói, gán người nói trước khi tạo");
       ok("khẩu hình tiếng Việt",/DIALOGUE LOCK|lip-sync/i.test(prompt),
         "prompt thiếu khẩu hình khớp thoại");
       ok("thoại vừa "+Math.round(dur)+"s",words<=dur*2.2+4,
@@ -23898,8 +24074,14 @@ function filmPreVideoQC(scenes,proj,clipDur){
     /* 13 giao đấu chi tiết + 14 chân thật vật lý */
     prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
     if(typeof filmIsCombatScene==="function"&&filmIsCombatScene(sc)){
-      var fighters=sc.ageVariants||[];
-      var opponentNamed=fighters.length>=2||/giao đấu với [A-ZÀ-Ỹ]|đấu với [A-ZÀ-Ỹ]|opponent [A-ZÀ-Ỹ]/i.test(prompt);
+      var fighters=filmInferCombatFighters(sc,proj);
+      var opponentNamed=fighters.length>=2;
+      if(opponentNamed&&!fighters.every(function(f){return prompt.indexOf(f.name)>=0})){
+        sc.motionPrompt=String(sc.motionPrompt||"").trim()+" COMBAT FIGHTERS LOCK: "
+          +fighters.map(function(f){return f.name+(f.age?" ("+f.age+" tuổi)":"")}).join(" vs ")
+          +" — these two named sides fight each other, winner/outcome per script held readable at the end.";
+        prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
+      }
       ok("giao đấu: rõ đối thủ",opponentNamed,
         "cảnh giao đấu chưa rõ ai đấu với ai — gán đủ hai phía giao đấu (tên+tuổi) trước khi tạo, tránh tốn tiền cảnh đánh nhau vô nghĩa");
       ok("giao đấu: beat + kết quả ai thắng",

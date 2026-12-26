@@ -1,3 +1,9 @@
+# MV Whisk Studio v1.7.5 — Cổng QC hết chặn oan thoại/giao đấu
+
+- **Suy người nói mọi định dạng**: `Tên: "..."`, `Tên (28 tuổi): "..."`, nhiều dòng nhiều người nói, `"..." — Tên`, `Tên nói: ...`, trường dialogueSpeaker, "Tên speaks/nói" trong prompt/phân công, tên ngắn (Hành Chu, Thanh Yến) và cảnh chỉ một nhân vật. Tool tự gán người nói + bổ sung DIALOGUE LOCK nguyên văn/mốc giây/khẩu hình vào prompt thay vì chặn.
+- **Suy hai phía giao đấu** từ nhân vật trong cảnh + tên roster (kể cả tên ngắn) trong hành động/phân công/thoại; tự gán ảnh tham chiếu cho phía giao đấu suy ra và ghi tên hai phía vào prompt.
+- Chỉ còn chặn khi **thật sự mơ hồ**: nhiều nhân vật mà không đâu ghi ai nói, hoặc giao đấu không suy ra được đủ hai phía có tên. Sửa lỗi thật QC đạt 25/60, chặn oan 35 cảnh "thoại chưa rõ người nói".
+
 # MV Whisk Studio v1.7.4 — Giao đấu chi tiết + chân thật vật lý
 
 - **COMBAT CHOREOGRAPHY LOCK**: cảnh giao đấu ghi rõ ai đấu với ai (tên+tuổi), vũ khí từng người, khoảng cách/vị trí khung hình, beat theo giây 0-2 thế đứng, 2-4 đòn đầu, 4-6 đỡ/né, 6-8 phản đòn ai chiếm ưu thế, 8-10 kết quả ai thắng/khống chế/bắt sống/thoát/cliffhanger; camera wide/medium đọc rõ ai đánh ai, tiếp xúc vật lý thật, SFX va chạm đồng bộ từng đòn, thoại trong lúc đấu giữ nguyên văn.
