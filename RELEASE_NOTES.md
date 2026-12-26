@@ -1,3 +1,10 @@
+## v1.8.9 — Thoại cân bằng 1 ảnh người nói (nhất quán + tiếng nói)
+
+- Lee lo thoại ưu tiên bỏ tham chiếu thì mất nhất quán. Nay 3 chế độ ở bảng QC: Thoại ưu tiên không tham chiếu (0 ảnh, tiếng nói chắc nhất), Cân bằng 1 ảnh người nói (mặc định), Khóa mặt đầy đủ (Full/khung cuối/nhiều ảnh, nhất quán mạnh nhất nhưng rủi ro mất tiếng nói).
+- Cân bằng gửi đúng 1 avatar cận mặt hoặc ảnh kho của người nói, không Full sheet/khung cuối/nhiều ảnh, prompt tiếng Việt đơn giản thoại đầu, payload tối thiểu; đúng người nói vẫn được giữ (Mẹ nói, Bùi Tịch nghe).
+- QC/log giải thích đánh đổi; API từ chối audio kèm ảnh thì ghi chú chuyển Thoại ưu tiên cho cảnh đó.
+- Kiểm chứng mock payload: priority 0 ảnh, balanced đúng 1 avatar Mẹ, lock đầy đủ; validate + update-compat PASS.
+
 ## v1.8.8 — Sửa gán sai người nói (Mẹ nói, Bùi Tịch nghe)
 
 - Lee thật cảnh 2: thoại rõ, khẩu miệng chuẩn nhưng Bùi Tịch nói câu của Mẹ "Đại nhân, con gái tôi mất tích ba hôm rồi!" vì dialogueSpeaker cũ lưu sai thắng ghi chú tường minh trong kịch bản.

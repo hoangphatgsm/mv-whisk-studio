@@ -72,7 +72,7 @@ else ok("index.html co nut Kiem tra nang cap");
         {id:"c1",name:"Bùi Tịch",faction:"Team chính",ageYoung:28,
          personality:"chủ đạo, điềm tĩnh, bí ẩn, quân tử liêm minh, giác quan thứ 6, mặt dài góc cạnh"},
         {id:"c2",name:"Mẹ",faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",
-         ageYoung:45,supportingPrompt:"SUPPORTING CHARACTER DETAILED IDENTITY LOCK — Mẹ (45 tuổi)"}]};
+         ageYoung:45,avatarYoung:"data:image/jpeg;base64,ME_AVATAR",faceAvatar:"data:image/jpeg;base64,ME_AVATAR",fullYoung:"data:image/jpeg;base64,ME_FULL_SHEET",supportingPrompt:"SUPPORTING CHARACTER DETAILED IDENTITY LOCK — Mẹ (45 tuổi)"}]};
     const sc={index:2,lyricSegment:"Đại nhân, con gái tôi mất tích ba hôm rồi!",
       dialogueSpeaker:"Bùi Tịch",location:"Miếu hoang, đêm mưa",
       ageVariants:[{charId:"c1",name:"Bùi Tịch",age:28},{charId:"c2",name:"Mẹ",age:45}]};
@@ -85,6 +85,23 @@ else ok("index.html co nut Kiem tra nang cap");
       fail("prompt thieu Bui Tich la nguoi nghe khong noi");
     if(prompt.startsWith("Bùi Tịch")) fail("prompt van gan thoai cho Bui Tich");
     else ok("v1.8.8 nguoi noi tuong minh Me thang dialogueSpeaker cu, Bui Tich chi nghe");
+    // v1.8.9: ba che do thoai — priority 0 anh, balanced dung 1 avatar
+    // nguoi noi (khong Full sheet), lock day du; mac dinh balanced.
+    if(sandbox.filmDialogueMode(proj)!=="balanced") fail("mac dinh thoai phai balanced");
+    proj.filmDialogueMode="priority";
+    let plan=sandbox.filmDialogueRefPlan(sc,proj);
+    if(plan.refs.length!==0||plan.image) fail("priority phai 0 anh");
+    proj.filmDialogueMode="balanced";
+    plan=sandbox.filmDialogueRefPlan(sc,proj);
+    if(plan.refs.length!==1||!plan.image.includes("ME_AVATAR")||plan.image.includes("FULL"))
+      fail("balanced phai dung 1 avatar nguoi noi Me: "+JSON.stringify(plan));
+    if(plan.speaker.name!=="Mẹ") fail("balanced speaker phai Me");
+    proj.filmDialogueMode="lock";
+    plan=sandbox.filmDialogueRefPlan(sc,proj);
+    if(plan.refs!==null) fail("lock phai day du tham chieu");
+    const sum=sandbox.filmDialoguePayloadSummary(sc,{...proj,filmDialogueMode:"balanced"},10);
+    if(sum.payload.reference_count!==1) fail("payload balanced reference_count phai 1");
+    else ok("v1.8.9 thoai can bang 1 anh nguoi noi, priority 0, lock day du");
   } catch(e){ fail("fixture nguoi noi Me loi: "+(e&&e.message||e)); }
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
