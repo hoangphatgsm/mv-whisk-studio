@@ -20194,7 +20194,7 @@ function renderSong(){
       :'Tạo thư mục bài hát ở bước 1 để MV xuất xong tự lưu vào “'+SONG_SUBDIRS.fullmv+'”.')
     +'</p></div></div>'
     +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">'
-    +(film?'<button type="button" class="btn emerald big" data-act="film-auto-edit" title="Đưa mọi clip cảnh đã hoàn thành sang editor: timeline đúng thứ tự kịch bản, phụ đề thoại, thẻ tiêu đề tập, cảnh nối tiếp liền mạch không chuyển cảnh, cảnh độc lập mờ chồng nhẹ, xuất 16:9">🎬 Tự biên tập phim →</button>':"")
+    +(film?'<button type="button" class="btn emerald big" data-act="film-auto-edit" title="Đưa mọi clip cảnh đã hoàn thành sang editor: timeline đúng thứ tự kịch bản, phụ đề thoại, thẻ tiêu đề tập, cảnh nối tiếp liền mạch không chuyển cảnh, cảnh độc lập mờ chồng nhẹ, xuất 16:9">🎬 Tự biên tập phim →</button><button type="button" class="btn big" data-act="film-export-srt" title="Tải phụ đề .srt UTF-8 đúng mốc từng cảnh/thoại, kèm người nói, tên file theo tập">⬇ Xuất SRT</button>':"")
     +'<button type="button" class="btn emerald big" data-act="song-goto-editor">🎞 Chuyển sang trình biên tập video Tab 3 →</button>'
     +'<span class="stat">Video xong <b>'+st.withVideo+"/"+st.total+'</b> cảnh</span>'
     +(st.total&&st.missing.length?'<span class="note">Còn thiếu video: '+esc(st.missing.map(function(x){return "#"+x.index}).join(", "))+' — vẫn sang Tab 3 xem trước được, tạo đủ clip rồi xuất.</span>':"")
@@ -29251,7 +29251,7 @@ function edToolbarHtml(store,range){
     +ICON.dl+"Tải full MV</button>"
     +(edExport.running
       ?'<button type="button" class="btn rose" data-act="ed-export-cancel">'+ICON.pause+"Hủy xuất</button>"
-      :'<button type="button" class="btn ed-export-btn" data-act="ed-export">'+ICON.dl+"Xuất video</button>")
+      :'<button type="button" class="btn" data-act="film-export-srt" title="Tải phụ đề .srt UTF-8 đúng mốc thoại">⬇ Xuất SRT</button><button type="button" class="btn ed-export-btn" data-act="ed-export">'+ICON.dl+"Xuất video</button>")
     +"</div>";
   return h;
 }
@@ -32841,6 +32841,46 @@ function filmMusicBedWavBlob(plan){
   for(var i=0;i<samples.length;i++)
     v.setInt16(44+i*2,Math.max(-1,Math.min(1,samples[i]))*32767,true);
   return new Blob([buf],{type:"audio/wav"});
+}
+
+
+/* ===== v1.8.1 XUẤT PHỤ ĐỀ .SRT (lee) ===== */
+function filmSrtTime(sec){
+  sec=Math.max(0,Number(sec)||0);
+  var ms=Math.round((sec-Math.floor(sec))*1000);
+  var t=Math.floor(sec);if(ms===1000){t++;ms=0}
+  var h=Math.floor(t/3600),m=Math.floor(t%3600/60),ss=t%60;
+  function pad(n,l){return String(n).padStart(l||2,"0")}
+  return pad(h)+":"+pad(m)+":"+pad(ss)+","+pad(ms,3);
+}
+function filmSrtText(cues){
+  return (cues||[]).filter(function(c){return c&&String(c.text||"").trim()
+      &&Number(c.end)>Number(c.start)})
+    .sort(function(a,b){return a.start-b.start})
+    .map(function(c,i){
+      return (i+1)+"\n"+filmSrtTime(c.start)+" --> "+filmSrtTime(c.end)
+        +"\n"+String(c.text).trim()+"\n";
+    }).join("\n");
+}
+function filmExportSrt(){
+  var cues,title;
+  if(isFilmMode()&&song.scenes&&song.scenes.length){
+    var plan=filmAutoEditPlan(song);cues=plan.cues;title=plan.title;
+  }else{
+    var store=typeof edStore==="function"?edStore():{};
+    if(store.customCues&&store.customCues.entries&&store.customCues.entries.length){
+      cues=store.customCues.entries;
+      title=(store.filmAutoEdit&&store.filmAutoEdit.title)||song.songTitle||"tap-phim";
+    }else if(typeof edCues==="function"&&typeof edRangeInfo==="function"){
+      cues=edCues(edRangeInfo()).filter(function(c){return !c.hidden});
+      title=song.songTitle||"tap-phim";
+    }else cues=[];
+  }
+  var text=filmSrtText(cues);
+  if(!text){toast("Chưa có phụ đề thoại để xuất SRT — phân tích kịch bản/tự biên tập trước nhé.");return}
+  var name=String(title||"tap-phim").replace(/[\\/:*?"<>|]/g,"-").trim()||"tap-phim";
+  downloadBlob(new Blob(["\ufeff"+text],{type:"text/plain;charset=utf-8"}),name+".srt");
+  toast("⬇ Đã xuất phụ đề "+name+".srt ("+cues.length+" mốc, UTF-8, đúng thời gian từng cảnh/thoại + người nói).");
 }
 
 function filmAutoEditPlan(src){
@@ -41419,6 +41459,7 @@ document.addEventListener("click",function(e){
       if(ssc3){clearSceneVideoFields(ssc3);saveSong();renderSong()}break}
     /* Tab 2: chuyển sang Tab 3 để biên tập + xuất */
     case "film-auto-edit":filmAutoEdit();break;
+    case "film-export-srt":filmExportSrt();break;
     case "song-goto-editor":switchTab("editor");window.scrollTo({top:0,behavior:"smooth"});break;
     /* ảnh tham chiếu nối tiếp thủ công */
     case "ref-upload-image":handleReferenceUploadImage(el.dataset.tab,id,el.dataset.prev);break;

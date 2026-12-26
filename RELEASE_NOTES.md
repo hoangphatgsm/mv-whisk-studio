@@ -1,3 +1,8 @@
+# MV Whisk Studio v1.8.1 — Xuất phụ đề .srt tải về PC
+
+- Nút **⬇ Xuất SRT** ở **LÀM PHIM Tab 3** (cạnh Tự biên tập phim) và trong **editor tự biên tập** (cạnh Xuất video).
+- File .srt UTF-8 (BOM), đúng mốc thời gian từng cảnh/thoại, kèm người nói và thẻ tiêu đề tập, tên file theo tên tập, định dạng timestamp chuẩn `HH:MM:SS,mmm --> HH:MM:SS,mmm`.
+
 # MV Whisk Studio v1.8.0 — Nhạc nền tự tạo + Kho nhân vật phụ theo Phần + QC hết chặn nguyên văn thoại
 
 - **Nhạc nền thật khi xuất phim**: tool tự render nhạc cổ phong procedural (tiêu/cổ cầm ngũ cung Rê thứ 72 BPM, không file ngoài/không bản quyền) theo mood mở đầu bí ẩn/điều tra/hành động/cảm xúc/kết, liên tục xuyên cảnh, duck -12dB dưới thoại, gắn làm nhạc chính khi Tự biên tập. Tiếng thoại/SFX của clip cảnh được giữ bằng lớp audio từng cảnh khi xuất. Lee thay MP3 riêng được; QC/báo cáo tự biên tập xác nhận nhạc nền có mặt.
