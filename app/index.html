@@ -256,6 +256,10 @@ body.tab-filmchar main,body.tab-film main{max-width:none;width:100%;margin:0;pad
 /* v1.5.5 lee: mau chon gioi tinh phim diu, khong vang choi */
 .filmchar .genderrow button[data-g="male"].on{background:rgba(176,141,87,.38);color:#ecd9ae;border-color:rgba(201,168,106,.75)}
 .filmchar .genderrow button[data-g="female"].on{background:rgba(183,121,150,.34);color:#f3cfdd;border-color:rgba(215,160,184,.7)}
+.film-createall-bar{position:fixed;right:18px;bottom:18px;z-index:900;display:flex;flex-direction:column;gap:7px;align-items:stretch;max-width:min(420px,calc(100vw - 36px));padding:12px 14px;border-radius:16px;background:rgba(24,24,32,.94);border:1px solid rgba(201,168,106,.55);box-shadow:0 14px 44px rgba(0,0,0,.55);backdrop-filter:blur(8px)}
+.film-createall-bar .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.film-createall-bar .prog{font-size:13px;line-height:1.45;color:#f0e6cf}
+.film-createall-bar label{font-size:12.5px;display:flex;gap:5px;align-items:center;cursor:pointer;color:#d8d2c4}
 .formgrid{display:grid;grid-template-columns:1fr;gap:14px}
 @media(min-width:800px){.formgrid{grid-template-columns:2fr 1fr 1.4fr}}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
@@ -9988,6 +9992,14 @@ function filmNecklaceLockText(ch){
     +(id?("Signature identity for "+name+": "+id+". "):"")
     +"Costume colours stay distinct per character and never swap between characters.";
 }
+function filmForeheadMarkLockText(ch){
+  var hay=String((ch&&ch.name)||"")+" "+String((ch&&ch.personality)||"")+" "
+    +String((ch&&ch.avatarPrompt)||"")+" "+String((ch&&ch.fullPrompt)||"");
+  var isBui=/Bùi Tịch/i.test(String((ch&&ch.name)||""));
+  var mentions=/chấm đỏ|mắt thứ ba|third[- ]eye|forehead mark|vermilion/i.test(hay);
+  if(!isBui&&!mentions)return "";
+  return "MANDATORY FOREHEAD MARK LOCK: "+ch.name+" ALWAYS has a clearly visible small vermilion-red flame-shaped mark at the exact center of the forehead like a third eye (chấm đỏ chu sa hình ngọn lửa giữa trán), present and readable in every Avatar close-up, every Full view and every close scene, same position, same shape, same red colour; forehead must NEVER be bare or empty; negative: bare forehead, no forehead mark, missing third-eye mark, faded invisible mark.";
+}
 function filmPersonalityLockText(ch){
   var per=filmPersonalityOf(ch);
   var g=hairGenderOf(ch)==="male"?"male":"female";
@@ -9999,6 +10011,7 @@ function filmPersonalityLockText(ch){
     +"old-age version keeps the same hairstyle shape, ornament and costume identity, only hair greys and skin ages naturally. "
     +"Signature antique accessories stay identical in every view and scene: ONLY Cố Hành Chu (tiny hồ lô) and Diệp Thanh Yến (tiny ngọc bội lá thuốc) wear a necklace — a high choker snug at the base of the neck, pendant only 2-3 cm like a small ancient coin in the hollow of the throat, never hanging to the chest, never large; every other character wears NO necklace; no extra waist pendants, gourds or coins in clusters, belt only minimal weapon/profession pouch. "
     +filmNecklaceLockText(ch)+" "
+    +(filmForeheadMarkLockText(ch)?filmForeheadMarkLockText(ch)+" ":"")
     +filmDistinctIdentityText(ch)+" "
     +"No hairstyle variants, no randomization, no modern haircut or clothing.";
 }
@@ -10011,6 +10024,7 @@ function filmHairLockText(ch){
     +"No modern haircut, no fringe/bangs cut, no other hairstyle variant.";
 }
 var filmAvatarBusy={};
+var filmCreateAll={running:false,stop:false,ctrl:null,progress:"",summary:"",includeOld:false,recreate:false};
 function filmImgBtns(kind,ch,variant,img,busy){
   /* Mọi ảnh đều: Tạo lại / Tải về JPG-PNG thật / Tải lên từ PC thay thế.
      Ảnh cũ giữ nguyên tới khi ảnh mới tạo/tải thành công mới thay. */
@@ -19504,6 +19518,89 @@ function filmDeleteAllCharacters(){
       +" Giờ dán prompt tổng mới rồi bấm Gán nhé.");
   };
 }
+
+function filmCreateAllBarHtml(){
+  var st=filmCreateAll;
+  return '<div class="film-createall-bar" id="filmCreateAllBar">'
+    +'<div class="row"><button type="button" class="btn amber" data-act="song-film-create-all"'
+    +(st.running?" disabled":"")+' title="Tạo tuần tự từng nhân vật: Avatar trẻ xong chờ OK có ảnh tham chiếu thật rồi mới tạo Full trẻ, xong mới qua nhân vật tiếp theo">▶ Tạo all nhân vật</button>'
+    +'<button type="button" class="btn rose-soft" data-act="song-film-create-all-stop"'
+    +(st.running?"":" disabled")+' title="Dừng hàng đợi, ảnh đã tạo xong giữ nguyên">⏹ Dừng</button></div>'
+    +'<div class="row"><label><input type="checkbox" id="filmCreateAllOld"'+(st.includeOld?" checked":"")+(st.running?" disabled":"")+'> Kèm tuổi già</label>'
+    +'<label><input type="checkbox" id="filmCreateAllRecreate"'+(st.recreate?" checked":"")+(st.running?" disabled":"")+'> Tạo lại cả ảnh đã có</label></div>'
+    +((st.progress||st.summary)?'<div class="prog">'+esc(st.progress||st.summary)+'</div>':"")
+    +'</div>';
+}
+function filmCreateAllStop(){
+  if(!filmCreateAll.running)return;
+  filmCreateAll.stop=true;
+  filmCreateAll.progress="⏹ Đang dừng… ảnh đã tạo xong được giữ nguyên.";
+  if(filmCreateAll.ctrl)try{filmCreateAll.ctrl.abort()}catch(e){}
+  renderSong();
+}
+async function filmCreateAllRun(){
+  if(filmCreateAll.running)return;
+  bindSongProject("film");
+  if(!requireKey())return;
+  var ids=(song.characters||[]).map(function(c){return c.id});
+  if(!ids.length){toast("Chưa có nhân vật nào — dán prompt tổng rồi bấm Gán trước nhé.");return}
+  var includeOld=!!filmCreateAll.includeOld,recreate=!!filmCreateAll.recreate;
+  filmCreateAll.running=true;filmCreateAll.stop=false;filmCreateAll.summary="";
+  filmCreateAll.ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var signal=filmCreateAll.ctrl?filmCreateAll.ctrl.signal:null;
+  var done=0,skipped=0,failed=[];
+  try{
+    for(var i=0;i<ids.length;i++){
+      if(filmCreateAll.stop)break;
+      var ch=songChar(ids[i]);if(!ch)continue;
+      normalizeFilmAgeChar(ch);
+      var variants=includeOld?["young","old"]:["young"];
+      var need=variants.some(function(v){
+        return recreate||!(v==="old"?ch.avatarOld:ch.avatarYoung)||!(v==="old"?ch.fullOld:ch.fullYoung);});
+      if(!need){skipped++;
+        filmCreateAll.progress="⏭ Bỏ qua "+ch.name+" (đã có Avatar + Full trẻ) · "+(i+1)+"/"+ids.length;
+        renderSong();continue;}
+      var charOk=true;
+      for(var vi=0;vi<variants.length;vi++){
+        var v=variants[vi],vLabel=v==="old"?"già":"trẻ";
+        ch=songChar(ids[i]);if(!ch){charOk=false;break}
+        var hasAv=!!(v==="old"?ch.avatarOld:ch.avatarYoung);
+        if(recreate||!hasAv){
+          filmCreateAll.progress="🎨 "+(i+1)+"/"+ids.length+" · "+ch.name+" — đang tạo Avatar "+vLabel+"…";
+          renderSong();
+          var okAv=await genFilmAvatar(ids[i],v,{signal:signal});
+          if(filmCreateAll.stop)break;
+          ch=songChar(ids[i]);
+          if(!okAv||!ch||!(v==="old"?ch.avatarOld:ch.avatarYoung)){
+            charOk=false;failed.push(ch?ch.name:ids[i]);break;}
+        }
+        if(filmCreateAll.stop)break;
+        ch=songChar(ids[i]);if(!ch){charOk=false;break}
+        var hasFull=!!(v==="old"?ch.fullOld:ch.fullYoung);
+        if(recreate||!hasFull){
+          filmCreateAll.progress="🖼 "+(i+1)+"/"+ids.length+" · "+ch.name+" — Avatar "+vLabel+" OK, đang tạo Full "+vLabel+" từ avatar tham chiếu…";
+          renderSong();
+          var okFull=await genFilmFull(ids[i],v,{signal:signal});
+          if(filmCreateAll.stop)break;
+          ch=songChar(ids[i]);
+          if(!okFull||!ch||!(v==="old"?ch.fullOld:ch.fullYoung)){
+            charOk=false;failed.push(ch?ch.name:ids[i]);break;}
+        }
+      }
+      if(charOk&&!filmCreateAll.stop)done++;
+    }
+  }finally{
+    var stopped=filmCreateAll.stop;
+    filmCreateAll.running=false;filmCreateAll.ctrl=null;
+    filmCreateAll.progress="";
+    filmCreateAll.summary=(stopped?"⏹ Đã dừng. ":"✅ Tạo all xong. ")
+      +"Hoàn thành "+done+" · Bỏ qua (đã có ảnh) "+skipped
+      +(failed.length?" · Lỗi: "+failed.join(", ")+" (xem lỗi trên thẻ, bấm Tạo all lại để thử tiếp phần còn thiếu)":"")
+      +(includeOld?"":" · Tuổi già: bỏ qua (chưa cần).");
+    saveSongProjects();renderSong();
+    toast(filmCreateAll.summary);
+  }
+}
 function renderFilmChar(){
   bindSongProject("film");
   var h='<div class="notice info" style="margin:0 0 14px">👤 <b>LÀM PHIM Tab 2 — Tạo nhân vật nhất quán</b>: '
@@ -19537,7 +19634,7 @@ function renderFilmChar(){
     +'</div>'
     +'<div class="filmchars film-n'+Math.min(10,song.characters.length)+(song.characters.length>10?" film-nmany":"")+'">'
     +song.characters.filter(function(ch){return filmCharFilter==="all"||filmFactionOf(ch)===filmCharFilter}).map(function(ch){return filmCharCardHtml(ch)}).join("")
-    +'</div></div>';
+    +'</div></div>'+filmCreateAllBarHtml();
   $("pane-filmchar").innerHTML=h;
   bindFilmCharPane();
   renderHeader();
@@ -19545,6 +19642,10 @@ function renderFilmChar(){
 function bindFilmCharPane(){
   var root="#pane-filmchar";
   bindFilmGenreBar(root,renderFilmChar);
+  var cao=document.querySelector(root+" #filmCreateAllOld");
+  if(cao)cao.addEventListener("change",function(){filmCreateAll.includeOld=cao.checked});
+  var car=document.querySelector(root+" #filmCreateAllRecreate");
+  if(car)car.addEventListener("change",function(){filmCreateAll.recreate=car.checked});
   var sl=document.querySelector(root+" #filmStyleLock");
   if(sl){sl.addEventListener("input",function(){song.filmStyleLock=sl.value;saveSong()});
     sl.addEventListener("change",function(){toast("Đã khóa phong cách chung cho ALL nhân vật — áp khi tạo Avatar/Full.")});}
@@ -23012,7 +23113,8 @@ function filmAssignFull(ch,variant,url){
       ch.fullVariants[ch.selectedHairVariant].image=url;}
   return ch;
 }
-async function genFilmAvatar(charId,variant){
+async function genFilmAvatar(charId,variant,opts){
+  opts=opts||{};
   variant=variant==="old"?"old":"young";
   var ch=songChar(charId);if(!ch)return;
   normalizeFilmAgeChar(ch);normalizeHairCharacter(ch);
@@ -23051,12 +23153,12 @@ async function genFilmAvatar(charId,variant){
       +filmPersonalityLockText(ch)+" "+contrastText+" "
       +"GLOBAL STYLE LOCK (applies to all characters): "+filmStyleLockOf();
     var allRefs=(refImg?[refImg]:[]).concat(contrastRefs.map(function(r){return r.url}));
-    var rawUrl=await genImage(prompt,"1:1",{referenceImage:refImg||allRefs[0]||undefined,
+    var rawUrl=await genImage(prompt,"1:1",{signal:opts.signal||null,referenceImage:refImg||allRefs[0]||undefined,
       referenceImages:allRefs.length>1?allRefs:undefined,
       referenceLabel:(refImg?"Avatar trẻ của "+ch.name+" + ":"")
         +"đối chiếu âm chống giống mặt: "+contrastRefs.map(function(r){return r.name}).join(", "),
       timeoutMs:360000});
-    var checked=await ensureImageDisplayable(rawUrl,{deadlineAt:Date.now()+120000});
+    var checked=await ensureImageDisplayable(rawUrl,{signal:opts.signal||null,deadlineAt:Date.now()+120000});
     var target=songChar(charId);if(!target)throw new Error("Nhân vật đã bị xóa trong lúc tạo Avatar.");
     filmAssignAvatar(target,variant,checked.url);
     saveSongProjects();renderSong();
@@ -23068,24 +23170,25 @@ async function genFilmAvatar(charId,variant){
     return false;
   }finally{filmAvatarBusy[key]=false;renderSong()}
 }
-async function genFilmFull(charId,variant){
+async function genFilmFull(charId,variant,opts){
+  opts=opts||{};
   variant=variant==="old"?"old":"young";
-  var ch=songChar(charId);if(!ch)return;
+  var ch=songChar(charId);if(!ch)return false;
   normalizeFilmAgeChar(ch);normalizeHairCharacter(ch);
   if(!requireKey())return;
   var reasons=songFullReasons(ch);
-  if(reasons.length){full3Err[charId]="Chưa tạo Full được — còn thiếu: "+reasons.join(", ")+".";renderSong();return}
+  if(reasons.length){full3Err[charId]="Chưa tạo Full được — còn thiếu: "+reasons.join(", ")+".";renderSong();return false}
   var key=charId+":"+variant;
-  if(full3Busy[key])return;
+  if(full3Busy[key])return false;
   /* Luồng lee: chưa có Avatar thì AI tạo Avatar từ prompt trước, tự gán làm
      tham chiếu mặt, rồi mới tạo Full. */
   ensureFilmPrompts(ch);
   var avatarImg=variant==="old"?(ch.avatarOld||ch.avatarYoung):ch.avatarYoung;
   if(!avatarImg){
-    var okAv=await genFilmAvatar(charId,variant);
+    var okAv=await genFilmAvatar(charId,variant,opts);
     ch=songChar(charId);if(!ch)return;
     avatarImg=variant==="old"?(ch.avatarOld||ch.avatarYoung):ch.avatarYoung;
-    if(!okAv||!avatarImg){full3Err[charId]="Chưa tạo được Avatar trước nên chưa tạo Full — xem lỗi Avatar ở trên rồi bấm Tạo Full lại nhé.";renderSong();return}
+    if(!okAv||!avatarImg){full3Err[charId]="Chưa tạo được Avatar trước nên chưa tạo Full — xem lỗi Avatar ở trên rồi bấm Tạo Full lại nhé.";renderSong();return false}
   }
   full3Busy[key]=true;full3Err[charId]="";full3Warn[charId]="";renderSong();
   var logs=[];
@@ -23103,7 +23206,7 @@ async function genFilmFull(charId,variant){
       ageVariant:variant,age:age,filmHairText:filmPersonalityLockText(ch),
       fixedOutfit:(variant==="old"&&ch.outfitNote&&ch.outfitNote.trim())?ch.outfitNote.trim():undefined,
       fixedOutfitSource:"ai",
-      beautyMark:null,beautyMarkOff:true});
+      beautyMark:null,beautyMarkOff:true,signal:opts.signal||null});
     var target=songChar(charId);if(!target)throw new Error("Nhân vật đã bị xóa trong lúc tạo Full.");
     normalizeFilmAgeChar(target);normalizeHairCharacter(target);
     filmAssignFull(target,variant,made.url);
@@ -23114,8 +23217,10 @@ async function genFilmFull(charId,variant){
     toast("Đã tạo Full "+(variant==="old"?"già":"trẻ")+" · "+filmAgeDisplay(target,variant)
       +" — đã tự gán vào ảnh tham chiếu nhân vật bên Tab 3 tạo phim đúng ô "+(variant==="old"?"già":"trẻ")
       +". Chưa ưng thì ↻ Tạo lại / ⬇ Tải về / ⬆ Tải lên thay thế.");
+    return true;
   }catch(e){
     full3Err[charId]=scrubSecrets((e&&e.message)||String(e));renderSong();
+    return false;
   }finally{full3Busy[key]=false;renderSong()}
 }
 /* ---- tạo Full nhân vật Tab 2 ---- */
@@ -40071,6 +40176,8 @@ document.addEventListener("click",function(e){
         song.characters=song.characters.filter(function(c){return c.id!==id});saveSong();renderSong()});
       break}
     case "song-film-del-all-chars":filmDeleteAllCharacters();break;
+    case "song-film-create-all":filmCreateAllRun();break;
+    case "song-film-create-all-stop":filmCreateAllStop();break;
     case "song-gender":{var sc1=songChar(id);if(sc1){sc1.gender=el.dataset.g;normalizeHairCharacter(sc1);saveSong();renderSong()}break}
     case "song-outfit-mode":{var sc1m=songChar(id);if(sc1m){sc1m.outfitMode=el.dataset.mode==="keep"?"keep":"ai";saveSong();renderSong();toast(sc1m.outfitMode==="keep"?"Ảnh Full 3 góc: tùy chọn phụ — giữ trang phục tham chiếu, chỉ tinh chỉnh may đo.":"Ảnh Full 3 góc: mặc định AI tự thay trang phục theo phong cách MV + kịch bản/lời bài hát.")}break}
     case "song-upload-full":{var sc2=songChar(id);if(sc2){normalizeHairCharacter(sc2);var upIdx=sc2.selectedHairVariant;
