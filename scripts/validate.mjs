@@ -62,6 +62,30 @@ else ok("index.html co nut Kiem tra nang cap");
   try { vm.runInNewContext(main, sandbox, { timeout: 5000 }); } catch { /* dung som do DOM gia, chi can khai bao ham */ }
   const required = ["renderSong", "renderFilmChar", "renderVideo", "renderEditor",
     "renderThumb", "renderWorkflow", "renderResearch", "renderAll", "switchTab"];
+
+  // v1.8.8: ghi chu nguoi noi tuong minh "Me:" thang dialogueSpeaker cu sai
+  // (Bui Tich). Prompt thoai phai bat dau bang Me, Bui Tich chi la nguoi nghe.
+  try {
+    const proj={projectKind:"film",filmPart:"Phần 1",
+      lyrics:"Cảnh 1. Miếu hoang, đêm mưa. Bùi Tịch cầm đèn lồng bước vào.\nMẹ: Đại nhân, con gái tôi mất tích ba hôm rồi!",
+      characters:[
+        {id:"c1",name:"Bùi Tịch",faction:"Team chính",ageYoung:28,
+         personality:"chủ đạo, điềm tĩnh, bí ẩn, quân tử liêm minh, giác quan thứ 6, mặt dài góc cạnh"},
+        {id:"c2",name:"Mẹ",faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",
+         ageYoung:45,supportingPrompt:"SUPPORTING CHARACTER DETAILED IDENTITY LOCK — Mẹ (45 tuổi)"}]};
+    const sc={index:2,lyricSegment:"Đại nhân, con gái tôi mất tích ba hôm rồi!",
+      dialogueSpeaker:"Bùi Tịch",location:"Miếu hoang, đêm mưa",
+      ageVariants:[{charId:"c1",name:"Bùi Tịch",age:28},{charId:"c2",name:"Mẹ",age:45}]};
+    const parsed=sandbox.filmParseDialogue(sc,proj);
+    if(!parsed||parsed.speakers[0]!=="Mẹ")
+      fail(`nguoi noi canh 2 phai la Me, nhan: ${parsed&&parsed.speakers}`);
+    const prompt=sandbox.filmSimpleDialoguePrompt(sc,proj);
+    if(!prompt.startsWith("Mẹ")) fail(`prompt thoai phai bat dau bang Me: ${prompt.slice(0,80)}`);
+    if(!prompt.includes("Bùi Tịch đứng đối diện lắng nghe, không nói câu này"))
+      fail("prompt thieu Bui Tich la nguoi nghe khong noi");
+    if(prompt.startsWith("Bùi Tịch")) fail("prompt van gan thoai cho Bui Tich");
+    else ok("v1.8.8 nguoi noi tuong minh Me thang dialogueSpeaker cu, Bui Tich chi nghe");
+  } catch(e){ fail("fixture nguoi noi Me loi: "+(e&&e.message||e)); }
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);

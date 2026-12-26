@@ -1,3 +1,11 @@
+## v1.8.8 — Sửa gán sai người nói (Mẹ nói, Bùi Tịch nghe)
+
+- Lee thật cảnh 2: thoại rõ, khẩu miệng chuẩn nhưng Bùi Tịch nói câu của Mẹ "Đại nhân, con gái tôi mất tích ba hôm rồi!" vì dialogueSpeaker cũ lưu sai thắng ghi chú tường minh trong kịch bản.
+- Ghi chú người nói tường minh trong kịch bản/thoại ("Mẹ: ...") nay thắng dialogueSpeaker cũ và nhân vật chính đứng đầu cảnh; nhân vật phụ trong kho được giữ làm người nói.
+- Prompt thoại bắt đầu bằng mô tả ngắn của đúng người nói (Mẹ 45 tuổi, trang phục tươm tất), camera trung cận mặt người nói; Bùi Tịch ghi riêng là người nghe không nói câu này, phản ứng vi biểu cảm, chấm đỏ giữa trán.
+- Cổng QC kiểm tra prompt đúng người nói, tự sửa dialogueSpeaker theo ghi chú tường minh; bỏ log mẫu tóc/2K không liên quan ở cảnh thoại phim.
+- Kiểm chứng fixture đúng cảnh 2 trong validate: parse ra Mẹ dù dialogueSpeaker cũ là Bùi Tịch, prompt bắt đầu bằng Mẹ. Validate + update-compat PASS.
+
 ## v1.8.6 — Sửa video phim không nói thoại
 
 - Nguyên nhân: prompt cảnh phim vẫn còn lệnh mâu thuẫn "no lip-sync" từ khóa diễn xuất MV, prompt gửi model còn dài và payload chưa gửi cờ âm thanh; nhạc/SFX trong cùng prompt tranh với giọng nói.

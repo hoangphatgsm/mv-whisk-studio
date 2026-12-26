@@ -15455,24 +15455,47 @@ function filmDialoguePriorityOn(proj){return !proj||proj.filmDialoguePriority!==
 function filmSimpleDialoguePrompt(sc,proj){
   var parsed=null;try{parsed=filmParseDialogue(sc,proj||song)}catch(e){}
   if(!parsed||!parsed.lines.length)return "";
-  var chars=sceneCharacters((proj||song).characters||[],sc);
+  var allChars=(proj||song).characters||[];
+  function charOf(name){
+    return allChars.filter(function(x){return x.name===name})[0]||null;
+  }
   function desc(name){
-    var c=chars.filter(function(x){return x.name===name})[0]
-      ||((proj||song).characters||[]).filter(function(x){return x.name===name})[0];
-    var d=c?trimPromptText(String(c.supportingPrompt||c.personality||c.outfitNote||"").replace(/\s+/g," "),220):"";
+    var c=charOf(name);
+    if(c&&(c.supportingVault||/Nhân vật phụ/.test(String(c.faction||"")))){
+      var r=(typeof filmSupportingRoleOf==="function")
+        ?filmSupportingRoleOf(name,"mất tích con gái mưa"):null;
+      var bits=[(c.ageYoung||(r&&r.age)||45)+" tuổi"];
+      if(r)bits.push(r.role.split(",")[0],r.costume.split(",")[0]);
+      return name+" ("+trimPromptText(bits.join(", "),170)+")";
+    }
+    var d=c?trimPromptText(String(c.personality||c.outfitNote||"")
+      .replace(/\([^)]*\)/g," ").replace(/\s+/g," "),110):"";
     return name+(d?(" ("+d+")"):"");
   }
-  var setting=trimPromptText(firstSentences(sanitizeEntranceText(sc.visualPrompt||sc.startState||""),1),220);
+  var speakerNames=parsed.lines.map(function(l){return l.speaker||parsed.speakers[0]});
+  var listeners=[];
+  (sc.ageVariants||[]).forEach(function(av){
+    if(av.name&&speakerNames.indexOf(av.name)<0&&listeners.indexOf(av.name)<0)
+      listeners.push(av.name);});
+  var setting=trimPromptText(firstSentences(
+    sanitizeEntranceText(sc.location||sc.geography||""),1),140);
   var spoken=parsed.lines.map(function(l){
-    return desc(l.speaker||parsed.speakers[0])+' nhìn người đối diện, nói to rõ bằng tiếng Việt: "'
+    return desc(l.speaker||parsed.speakers[0])
+      +' nhìn người đối diện, nói to rõ bằng tiếng Việt: "'
       +String(l.body||"").replace(/^[\"“]|[\"”]$/g,"").trim()+'"';
   }).join(". Rồi ");
-  var mark=/Bùi Tịch/.test(spoken)?" Bùi Tịch có chấm đỏ ngọn lửa nhỏ rõ giữa trán.":"";
+  var listenerText=listeners.length
+    ?" "+listeners.join(", ")+" đứng đối diện lắng nghe, không nói câu này, "
+      +"nhìn đúng người nói và phản ứng bằng vi biểu cảm."
+      +(/Bùi Tịch/.test(listeners.join(" "))
+        ?" Bùi Tịch có chấm đỏ ngọn lửa nhỏ rõ giữa trán.":"")
+    :"";
   return (spoken+". Khẩu hình khớp từng chữ, giọng nói rõ là âm thanh chính, "
-    +"camera trung cận ngang mặt người nói thấy rõ miệng, người nghe phản ứng nhìn đúng người nói. "
+    +"camera trung cận ngang mặt "+(speakerNames[0]||"người nói")
+    +" thấy rõ miệng."+listenerText+" "
     +(setting?("Bối cảnh: "+setting+". "):"")
     +"Người thật điện ảnh cổ phong, da thật, trang phục tươm tất, chuyển động tự nhiên, "
-    +"tiếng môi trường rất nhỏ phía sau."+mark).replace(/\s+/g," ").slice(0,900);
+    +"tiếng môi trường rất nhỏ phía sau.").replace(/\s+/g," ").slice(0,900);
 }
 function filmDialoguePayloadSummary(sc,proj,dur){
   var prompt=filmSimpleDialoguePrompt(sc,proj);
@@ -24076,6 +24099,38 @@ function filmSpeakerPickerHtml(sc){
       return '<button type="button" class="btn small amber" data-act="song-film-speaker-pick" data-id="'+sc.id+'" data-name="'+esc(n)+'">'+esc(n)+' nói</button>'}).join("")
     +'</div></div>';
 }
+
+/* v1.8.8: ghi chú người nói TƯỜNG MINH trong kịch bản ("Mẹ: ...") thắng
+   dialogueSpeaker cũ lưu sai và nhân vật chính đứng đầu cảnh. Lee thật:
+   cảnh 2 Mẹ nói "Đại nhân, con gái tôi mất tích ba hôm rồi!" nhưng prompt
+   lại cho Bùi Tịch nói vì dialogueSpeaker cũ = Bùi Tịch. */
+function filmExplicitScriptSpeaker(sc,proj,body){
+  var core=String(body||"").replace(/["“”]/g,"").trim();
+  if(core.length<6)return "";
+  var script=[proj&&proj.lyrics,proj&&proj.script,proj&&proj.screenplay,
+    proj&&proj.filmScript,proj&&proj.story]
+    .map(function(x){return String(x||"")}).join("\n");
+  if(!script)return "";
+  var probes=[core.slice(0,60),core.split(/\s+/).slice(0,8).join(" ")];
+  for(var pi=0;pi<probes.length;pi++){
+    var at=script.indexOf(probes[pi]);
+    if(at<0)continue;
+    var before=script.slice(Math.max(0,at-200),at);
+    /* Nhãn "Tên:" / "Tên (45 tuổi):" / "Tên khóc nói:" ngay trước thoại */
+    var labels=[...before.matchAll(/(?:^|[\n.;])\s*[-—–]?\s*([A-ZÀ-Ỹ][\wÀ-ỹ]*(?:\s+[A-ZÀ-Ỹ][\wÀ-ỹ]*){0,3})\s*(?:\([^)]*tuổi[^)]*\))?\s*(?:khóc|nói|hỏi|đáp|quát|thì thầm|kêu|than)?\s*[:：]\s*["“]?\s*$/g)];
+    if(labels.length){
+      var cand=filmCleanSpeakerName(labels[labels.length-1][1],proj,sc);
+      if(cand)return cand;
+    }
+    /* "Tên nói/hỏi/đáp" sát trước thoại, ưu tiên tên gần nhất */
+    var verbs=[...before.matchAll(/([A-ZÀ-Ỹ][\wÀ-ỹ]*(?:\s+[A-ZÀ-Ỹ][\wÀ-ỹ]*){0,3})\s*(?:\([^)]*tuổi[^)]*\))?\s+(?:khóc\s+)?(?:nói|hỏi|đáp|quát|thì thầm|gằn giọng|kêu|than)\b[^:：]{0,30}[:：]?\s*["“]?\s*$/g)];
+    if(verbs.length){
+      var cand2=filmCleanSpeakerName(verbs[verbs.length-1][1],proj,sc);
+      if(cand2)return cand2;
+    }
+  }
+  return "";
+}
 function filmParseDialogue(sc,proj,ctx){
   var line=filmDialogueSource(sc);
   if(!line||/^\[.*\]$/.test(line))return null;
@@ -24103,6 +24158,14 @@ function filmParseDialogue(sc,proj,ctx){
     }
     lines.push({speaker:speaker,body:body});
     if(speaker&&speakers.indexOf(speaker)<0)speakers.push(speaker);
+  });
+  /* Người nói tường minh trong kịch bản thắng dialogueSpeaker cũ. */
+  lines.forEach(function(l){
+    if(!l.speaker){
+      var explicit=filmExplicitScriptSpeaker(sc,proj,l.body);
+      if(explicit){l.speaker=explicit;
+        if(speakers.indexOf(explicit)<0)speakers.push(explicit);}
+    }
   });
   if(!speakers.length){
     var field=String(sc.dialogueSpeaker||"").trim();
@@ -24383,8 +24446,11 @@ function filmPreVideoQC(scenes,proj,clipDur){
     var hasDlg=!!line;
     if(hasDlg){
       var parsed=filmParseDialogue(sc,proj,{scenes:scenes,index:i});
-      if(parsed&&parsed.speakers.length&&!String(sc.dialogueSpeaker||"").trim())
+      if(parsed&&parsed.speakers.length
+        &&String(sc.dialogueSpeaker||"").trim()!==parsed.speakers.join(", ")){
         sc.dialogueSpeaker=parsed.speakers.join(", ");
+        notes.push("đã sửa người nói thành "+sc.dialogueSpeaker+" theo ghi chú tường minh trong kịch bản/thoại");
+      }
       var body=(parsed?parsed.body:line).replace(/["“”]/g,"").trim();
       var words=body.split(/\s+/).filter(Boolean).length;
       var verbatimOk=parsed?parsed.lines.every(function(l){
@@ -24405,6 +24471,13 @@ function filmPreVideoQC(scenes,proj,clipDur){
         "prompt cảnh thiếu nguyên văn thoại");
       if(parsed&&parsed.inferred)
         notes.push("tự gán người nói: "+parsed.inferred.name+" (suy từ kịch bản)");
+      var simplePrompt=(typeof filmSimpleDialoguePrompt==="function")
+        ?filmSimpleDialoguePrompt(sc,proj):"";
+      ok("prompt đúng người nói (không gán nhầm nhân vật chính)",
+        !parsed||!parsed.speakers.length||!simplePrompt
+          ||simplePrompt.indexOf(parsed.speakers[0])===0,
+        "prompt cảnh gán thoại cho sai người — người nói đúng là "
+          +((parsed&&parsed.speakers[0])||"?"));
       ok("người nói rõ",!!(parsed&&parsed.speakers.length),
         "thoại chưa rõ người nói — nhiều nhân vật trong cảnh mà thoại/phân công không ghi ai nói, chọn người nói một chạm trên thẻ cảnh trước khi tạo");
       ok("khẩu hình tiếng Việt",/DIALOGUE LOCK|lip-sync/i.test(prompt),
@@ -24710,13 +24783,15 @@ async function genSongScene(sc,shortRetry,owner,anchor){
     :(shortRetry?"Thử lại prompt rút gọn 8s…":"Đang chuẩn bị ảnh tham chiếu…");
   saveSong();renderSong();
   function logLine(line){pushVideoLog(sc,line,"data-songlog")}
+  var simpleDlgEarly=(isFilmMode()&&filmDialoguePriorityOn(song))
+    ?filmSimpleDialoguePrompt(sc,song):"";
   if(hairAutoLocked.length){
     var hairMsg="🔒 Chưa khóa mẫu tóc — tool đã tự chọn đúng 1 mẫu và tự khóa xuyên suốt MV "
       +performanceModeLabel(performanceModeOf(song))+": "+hairAutoLocked.join("; ")
       +". Không đổi mẫu tóc giữa MV.";
     logLine("["+refNow()+"] "+hairMsg);toast(hairMsg);
   }
-  logLine("["+refNow()+"] Mẫu tóc cảnh #"+sc.index+": "
+  if(!isFilmMode())logLine("["+refNow()+"] Mẫu tóc cảnh #"+sc.index+": "
     +sceneCharacters(song.characters,sc).map(function(c){
       return c.name+" = Mẫu tóc "+(hairMapScene[c.id]+1)+" ("
         +hairImageDef(c,hairMapScene[c.id],song.selectedStyle).label+")";
@@ -24750,10 +24825,10 @@ async function genSongScene(sc,shortRetry,owner,anchor){
       :(anchor?"Tạo lại bám khung cuối cảnh trước…"
       :(shortRetry?"Thử lại prompt rút gọn 8s, vẫn giữ ảnh tham chiếu…":"Đang tạo task video…")));
     setLiveCurrent(ref.image?("Ảnh tham chiếu đã sẵn sàng · cảnh #"+sc.index):("cảnh #"+sc.index));
-    if(quality2kOn()&&!(song.selectedStyle&&isAnimatedStyle(song.selectedStyle)))
+    if(quality2kOn()&&!simpleDlg&&!(song.selectedStyle&&isAnimatedStyle(song.selectedStyle)))
       logLine("["+refNow()+"] Chuẩn Ảnh/Video 2K siêu thực đang bật: prompt video cảnh #"+sc.index
         +" đã chèn khối 2K (Canon EOS R5, da sáng mịn subsurface scattering, vóc dáng người mẫu, negative nhựa/uncanny/hoạt hình/CGI). API video có thể trả clip thấp hơn 2K thật.");
-    if(simpleDlg)logLine("[thoại ưu tiên v1.8.7] Cảnh thoại gửi prompt tiếng Việt đơn giản như prompt test API, KHÔNG ảnh tham chiếu/khung cuối, không negative/seed/khóa dài — tránh image-to-video làm mất tiếng nói. Prompt: "+simpleDlg);
+    if(simpleDlg)logLine("[thoại ưu tiên v1.8.8] Cảnh thoại gửi prompt tiếng Việt đơn giản như prompt test API, KHÔNG ảnh tham chiếu/khung cuối, không negative/seed/khóa dài — tránh image-to-video làm mất tiếng nói. Prompt: "+simpleDlg);
     var res=await genVideo(simpleDlg||songTextFor(sc,wantDur,!!anchor,ref),
       wantDur,song.aspectRatio,onPoll,
       function(){return songStop},simpleDlg?"":ref.image,
