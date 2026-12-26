@@ -20124,6 +20124,7 @@ function renderSong(){
       :'Tạo thư mục bài hát ở bước 1 để MV xuất xong tự lưu vào “'+SONG_SUBDIRS.fullmv+'”.')
     +'</p></div></div>'
     +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">'
+    +(film?'<button type="button" class="btn emerald big" data-act="film-auto-edit" title="Đưa mọi clip cảnh đã hoàn thành sang editor: timeline đúng thứ tự kịch bản, phụ đề thoại, thẻ tiêu đề tập, cảnh nối tiếp liền mạch không chuyển cảnh, cảnh độc lập mờ chồng nhẹ, xuất 16:9">🎬 Tự biên tập phim →</button>':"")
     +'<button type="button" class="btn emerald big" data-act="song-goto-editor">🎞 Chuyển sang trình biên tập video Tab 3 →</button>'
     +'<span class="stat">Video xong <b>'+st.withVideo+"/"+st.total+'</b> cảnh</span>'
     +(st.total&&st.missing.length?'<span class="note">Còn thiếu video: '+esc(st.missing.map(function(x){return "#"+x.index}).join(", "))+' — vẫn sang Tab 3 xem trước được, tạo đủ clip rồi xuất.</span>':"")
@@ -32008,6 +32009,109 @@ async function edCreateProject(source,aspectRatio,name){
   if(dirInfo)edSaveProject(true);
   return proj;
 }
+
+/* ===== LÀM PHIM: TỰ BIÊN TẬP PHIM (lee 2026-12-26) =====
+   Sau khi tạo clip từng cảnh ở Tab 3 Tạo phim, một nút đưa mọi clip đã
+   hoàn thành (đúng thứ tự kịch bản) sang Trình biên tập thành dự án phim
+   riêng: timeline tuần tự, cảnh nối tiếp liền mạch KHÔNG chuyển cảnh,
+   cảnh độc lập mờ chồng nhẹ 0,5s (lee đổi tay trong editor, lần tự biên
+   tập sau giữ lựa chọn riêng từng điểm nối), phụ đề thoại theo từng clip,
+   thẻ tiêu đề tập đầu phim, ô nhạc nền để lee thêm MP3, xuất 16:9.
+   Thiếu clip: báo rõ cảnh thiếu trước, lee xác nhận mới biên tập phần đã
+   có. Dự án phim gốc và dự án MV không bị đụng. */
+function filmAutoEditPlan(src){
+  var scenes=(src&&src.scenes)||[];
+  var done=[],missing=[],cues=[],joints=[],acc=0;
+  var title=String((src&&src.songTitle)||"Tập phim").trim()||"Tập phim";
+  cues.push({start:0,end:3,text:title,titleCard:true});
+  scenes.forEach(function(sc,i){
+    if(!sc.videoUrl){missing.push(sc.index||(i+1));return}
+    var dur=songSceneDur(sc)>0?songSceneDur(sc):(Number(src.clipDuration)||10);
+    var clip=JSON.parse(JSON.stringify(sc));
+    clip.dur=dur;clip.edDur=dur;
+    clip.startTime=fmtMmSs(acc);clip.endTime=fmtMmSs(acc+dur);
+    if(done.length){
+      var prev=done[done.length-1];
+      var seamless=jointIsSeamless(prev,sc);
+      joints.push({key:String(clip.id),seamless:seamless,
+        type:seamless?"cut":"crossfade",dur:seamless?0:0.5});
+    }
+    var line=String(sc.lyricSegment||"").trim();
+    if(line&&!/^\[.*\]$/.test(line)){
+      var speaker=String(sc.dialogueSpeaker||"").trim();
+      var text=(speaker&&line.indexOf(speaker)<0)?speaker+": "+line:line;
+      var cs=acc+0.2,ce=acc+dur-0.2;
+      if(done.length===0&&dur>4)cs=Math.max(cs,3);
+      if(ce>cs)cues.push({start:Math.round(cs*10)/10,
+        end:Math.round(ce*10)/10,text:text,sceneIndex:sc.index||(i+1)});
+    }
+    done.push(clip);acc+=dur;
+  });
+  return{title:title,clips:done,missing:missing,cues:cues,joints:joints,
+    total:acc,sceneTotal:scenes.length};
+}
+function filmAutoEdit(){
+  if(!isFilmMode()){toast("Tự biên tập phim chỉ dùng ở LÀM PHIM Tab 3.");return}
+  var plan=filmAutoEditPlan(song);
+  if(!plan.clips.length){
+    toast("Chưa có clip cảnh nào hoàn thành — tạo video từng cảnh trước rồi bấm Tự biên tập phim nhé.");
+    return;
+  }
+  if(plan.missing.length){
+    var ok=window.confirm("Còn thiếu clip cảnh: "
+      +plan.missing.map(function(n){return "#"+n}).join(", ")
+      +" ("+plan.clips.length+"/"+plan.sceneTotal+" cảnh đã có clip).\n\n"
+      +"Bấm OK để tự biên tập phần đã có (timeline chỉ gồm clip hoàn thành, đúng thứ tự kịch bản), hoặc Cancel để tạo đủ clip trước.");
+    if(!ok)return;
+  }
+  var now=Date.now();
+  var proj=null;
+  for(var i=0;i<edProjects.length;i++)
+    if(edProjects[i].sourceFilmId===song.id){proj=edProjects[i];break}
+  var prevStore=proj?(edStoreAll[proj.id]||{}):{};
+  var prevJoints=(prevStore.transitions&&prevStore.transitions.joints)||{};
+  if(!proj){
+    proj={id:uid("edproj"),folder:edNextFolderName(),source:"film-autoedit",
+      sourceFilmId:song.id,createdAt:now,mainClips:[],scenes:[],
+      srtEntries:[],lyrics:"",characters:[],musicName:"",musicDuration:0,
+      shortAnalyzed:null,transition:"crossfade",quality:"high",
+      exportRes:"fhd",fadeMusic:true,dirName:edDirDisplay()};
+    edProjects.push(proj);
+  }
+  proj.name=plan.title;proj.songTitle=plan.title;
+  proj.aspectRatio="16:9";proj.exportRes="fhd";
+  proj.mainClips=plan.clips;
+  proj.duration=fmtMmSs(plan.total);
+  proj.characters=JSON.parse(JSON.stringify(song.characters||[]));
+  proj.updatedAt=now;
+  var joints={};
+  plan.joints.forEach(function(j){
+    if(j.seamless)return; /* nối tiếp: khóa liền mạch, không hiệu ứng */
+    joints[j.key]=prevJoints[j.key]||{type:j.type,dur:j.dur};
+  });
+  var store=prevStore;
+  store.customCues={name:"Thoại phim — "+plan.title,
+    entries:plan.cues.map(function(c){
+      return{start:c.start,end:c.end,text:c.text}})};
+  store.enabled=true;
+  store.transitions={all:{type:"crossfade",dur:0.5},explicit:false,joints:joints};
+  store.cues=store.cues||{};
+  store.cues.u0={style:{sizePct:150,posY:42,wordsPerLine:8}};
+  store.filmAutoEdit={sourceFilmId:song.id,title:plan.title,
+    clips:plan.clips.length,missing:plan.missing,total:plan.total,
+    musicSlot:"Thêm MP3 nhạc nền trong editor (nhạc chính), tool tự fade cuối tập",
+    updatedAt:now};
+  edStoreAll[proj.id]=store;
+  edSaveProjects();edSave();
+  edEnterProject(proj);
+  switchTab("editor");window.scrollTo({top:0,behavior:"smooth"});
+  toast("🎬 Đã tự biên tập “"+plan.title+"”: "+plan.clips.length+" clip đúng thứ tự kịch bản, "
+    +plan.cues.length+" phụ đề thoại + thẻ tiêu đề, cảnh nối tiếp liền mạch không chuyển cảnh, "
+    +"cảnh độc lập mờ chồng 0,5s"
+    +(plan.missing.length?"; còn thiếu cảnh "+plan.missing.map(function(n){return "#"+n}).join(", "):"")
+    +". Thêm MP3 nhạc nền rồi bấm Xuất video 16:9 nhé.");
+}
+
 function edSerializeProject(proj){
   var store=edStoreAll[proj.id]||{};
   var data={
@@ -40442,6 +40546,7 @@ document.addEventListener("click",function(e){
     case "song-clear-video":{var ssc3=songScene(id);
       if(ssc3){clearSceneVideoFields(ssc3);saveSong();renderSong()}break}
     /* Tab 2: chuyển sang Tab 3 để biên tập + xuất */
+    case "film-auto-edit":filmAutoEdit();break;
     case "song-goto-editor":switchTab("editor");window.scrollTo({top:0,behavior:"smooth"});break;
     /* ảnh tham chiếu nối tiếp thủ công */
     case "ref-upload-image":handleReferenceUploadImage(el.dataset.tab,id,el.dataset.prev);break;
