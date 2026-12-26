@@ -73,20 +73,55 @@ else ok("index.html co nut Kiem tra nang cap");
          personality:"chủ đạo, điềm tĩnh, bí ẩn, quân tử liêm minh, giác quan thứ 6, mặt dài góc cạnh"},
         {id:"c2",name:"Mẹ",faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",
          ageYoung:45,avatarYoung:"data:image/jpeg;base64,ME_AVATAR",faceAvatar:"data:image/jpeg;base64,ME_AVATAR",fullYoung:"data:image/jpeg;base64,ME_FULL_SHEET",supportingPrompt:"SUPPORTING CHARACTER DETAILED IDENTITY LOCK — Mẹ (45 tuổi)"}]};
-    const sc={index:2,lyricSegment:"Đại nhân, con gái tôi mất tích ba hôm rồi!",
-      dialogueSpeaker:"Bùi Tịch",location:"Miếu hoang, đêm mưa",
-      ageVariants:[{charId:"c1",name:"Bùi Tịch",age:28},{charId:"c2",name:"Mẹ",age:45}]};
+    proj.characters.push({id:"c3",name:"Cố Hành Chu",faction:"Team chính",ageYoung:30});
+    const sc={index:2,lyricSegment:"Mẹ: Đại nhân, con gái tôi mất tích ba hôm rồi!",
+      dialogueSpeaker:"Mẹ",location:"Miếu hoang, đêm mưa",
+      visualPrompt:"Bà Chu kneeling frame-right, Bùi Tịch at the gate frame-left. AGE LOCK: Cố Hành Chu (30 tuổi) (YOUNG reference variant).",
+      motionPrompt:"Me, the mother, speaks. Bùi Tịch listens.",
+      ageVariants:[{charId:"c1",name:"Bùi Tịch",age:28},{charId:"c2",name:"Mẹ",age:45},
+        {charId:"c3",name:"Cố Hành Chu",age:30}]};
+    proj.scenes=[sc];
+    // v1.9.4: "Me" khong ro me cua ai -> ten rieng Ba Chu (me cua Chu
+    // Linh), giu nguyen anh kho/prompt, thoai/phu de/prompt doi ten.
+    const vaultRes=sandbox.filmEnsureSupportingVault(proj);
+    const baChu=proj.characters.filter(c=>c.id==="c2")[0];
+    if(baChu.name!=="Bà Chu")fail("kho Me phai doi ten Ba Chu: "+baChu.name);
+    if(baChu.roleDescriptor!=="mẹ của Chu Linh, thiếu nữ mất tích")
+      fail("descriptor Ba Chu sai: "+baChu.roleDescriptor);
+    if(baChu.avatarYoung!=="data:image/jpeg;base64,ME_AVATAR")
+      fail("anh kho Ba Chu phai giu nguyen");
+    if(!vaultRes.renamed.some(r=>r.from==="Mẹ"&&r.to==="Bà Chu"))
+      fail("renamed phai ghi Me -> Ba Chu");
+    if(!sc.lyricSegment.startsWith("Bà Chu:"))
+      fail("thoai/phu de phai la Ba Chu: "+sc.lyricSegment);
+    if(sc.dialogueSpeaker!=="Bà Chu")fail("dialogueSpeaker phai Ba Chu");
+    if(!sc.motionPrompt.startsWith("Ba Chu,"))
+      fail("prompt cu Me phai thanh Ba Chu: "+sc.motionPrompt);
+    if(!sandbox.filmIsGenericRoleName("Mẹ")||sandbox.filmIsGenericRoleName("Bà Chu"))
+      fail("generic role detection sai");
+    // refs chi nhan vat that trong canh, bo Hanh Chu khong xuat hien
+    const prune=sandbox.filmPruneSceneRefs(sc,proj);
+    if(sc.ageVariants.map(a=>a.name).join(",")!=="Bùi Tịch,Bà Chu")
+      fail("ageVariants chi giu nguoi trong canh: "+JSON.stringify(sc.ageVariants));
+    if(!prune.pruned.includes("Cố Hành Chu"))fail("phai loc Hanh Chu khoi refs canh");
+    if(sc.characterRef!=="Bùi Tịch, Bà Chu")fail("characterRef sai: "+sc.characterRef);
+    if(sandbox.sceneCharacters(proj.characters,sc).map(c=>c.name).join(",")!=="Bùi Tịch,Bà Chu")
+      fail("sceneCharacters phai chi nguoi trong canh");
+    for(const needle of ["PROPER PERSONAL NAME","Bà Chu (mẹ của Chu Linh)",
+        "nhân vật phụ có tên riêng","ONLY characters actually present"])
+      if(!html.includes(needle))fail("thieu "+needle);
+    ok("v1.9.4 Me -> Ba Chu (me cua Chu Linh), anh kho giu nguyen, refs chi nguoi trong canh");
     const parsed=sandbox.filmParseDialogue(sc,proj);
-    if(!parsed||parsed.speakers[0]!=="Mẹ")
-      fail(`nguoi noi canh 2 phai la Me, nhan: ${parsed&&parsed.speakers}`);
+    if(!parsed||parsed.speakers[0]!=="Bà Chu")
+      fail(`nguoi noi canh 2 phai la Ba Chu, nhan: ${parsed&&parsed.speakers}`);
     const prompt=sandbox.filmSimpleDialoguePrompt(sc,proj);
-    if(!prompt.startsWith("Me,")) fail(`prompt thoai phai bat dau bang Me khong dau: ${prompt.slice(0,80)}`);
+    if(!prompt.startsWith("Ba Chu,")) fail(`prompt thoai phai bat dau bang Ba Chu khong dau: ${prompt.slice(0,80)}`);
     if(!prompt.includes('speaks clearly and naturally in Vietnamese, saying ONLY once: "Đại nhân, con gái tôi mất tích ba hôm rồi!"'))
       fail("prompt thieu cau truc lee test saying ONLY once nguyen van");
     if(!prompt.includes("Bui Tich stands opposite listening silently, does NOT say this line"))
       fail("prompt thieu Bui Tich la nguoi nghe khong noi");
     if(prompt.startsWith("Bùi Tịch")) fail("prompt van gan thoai cho Bui Tich");
-    else ok("v1.8.8 nguoi noi tuong minh Me thang dialogueSpeaker cu, Bui Tich chi nghe");
+    else ok("v1.8.8/v1.9.4 nguoi noi tuong minh Ba Chu thang dialogueSpeaker cu, Bui Tich chi nghe");
     // v1.8.9: ba che do thoai — priority 0 anh, balanced dung 1 avatar
     // nguoi noi (khong Full sheet), lock day du; mac dinh balanced.
     if(sandbox.filmDialogueMode(proj)!=="balanced") fail("mac dinh thoai phai balanced");
@@ -97,7 +132,7 @@ else ok("index.html co nut Kiem tra nang cap");
     plan=sandbox.filmDialogueRefPlan(sc,proj);
     if(plan.refs.length<1||!plan.image.includes("ME_AVATAR"))
       fail("balanced phai GIU tham chieu nguoi noi Me: "+JSON.stringify(plan));
-    if(plan.speaker.name!=="Mẹ") fail("balanced speaker phai Me");
+    if(plan.speaker.name!=="Bà Chu") fail("balanced speaker phai Ba Chu");
     proj.filmDialogueMode="lock";
     plan=sandbox.filmDialogueRefPlan(sc,proj);
     if(plan.refs!==null) fail("lock phai day du tham chieu");

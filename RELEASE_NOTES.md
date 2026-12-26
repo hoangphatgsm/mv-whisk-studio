@@ -1,3 +1,11 @@
+## v1.9.4 — Nhân vật phụ phải có tên riêng (Bà Chu, mẹ của Chu Linh)
+
+- Lee chỉ rõ sai sót: thoại ghi "Mẹ:" không rõ mẹ của ai. Nay mọi nhân vật phụ có thoại/có tên đều được đặt tên riêng hợp thời/vai/thân phận (vd Bà Chu), vai chỉ là mô tả sau tên: Bà Chu (mẹ của Chu Linh, thiếu nữ mất tích). Không còn nhãn chung chung Mẹ/Bà lão/Người phụ nữ/Thiếu nữ/Sát thủ làm tên nhân vật hay người nói.
+- Kho nhân vật phụ cũ "Mẹ" tự đổi tên thành Bà Chu, giữ nguyên ảnh chụp kho và prompt chi tiết; thoại, phụ đề, prompt cảnh và prompt video (Ba Chu không dấu) tự đổi sang tên riêng. Kịch bản gốc ghi "Mẹ:" vẫn đọc đúng nhờ alias.
+- Protocol phân tích (STEP 12/STEP 9) bắt AI đặt tên riêng cho nhân vật phụ ngay từ đầu; cổng QC chặn người nói còn là nhãn vai chung chung.
+- Tham chiếu cảnh chỉ gồm nhân vật thật sự xuất hiện trong cảnh đó, không liệt kê cả roster 12 người ở mọi cảnh (cột Nhân vật (Ref) trong CSV và ảnh tham chiếu gửi tạo video đều theo cảnh).
+- Kiểm chứng mock: Mẹ -> Bà Chu khắp nơi, ảnh kho giữ nguyên, Hành Chu không xuất hiện bị lọc khỏi refs cảnh 1; validate + update-compat PASS.
+
 ## v1.9.3 — Công thức prompt ảnh tĩnh và video động của lee
 
 - Ảnh tĩnh: Chủ thể & trang phục → Tư thế/Biểu cảm → Bối cảnh → Góc máy & Bố cục → Ánh sáng & Màu sắc/Phong cách. Mọi prompt tạo ảnh (Avatar, Full, thumbnail, workflow) tự sắp xếp theo công thức này tại chốt chặn cuối, một đoạn liền mạch, giữ tham chiếu và tên không dấu.

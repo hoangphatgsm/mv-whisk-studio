@@ -9395,9 +9395,17 @@ function charLeadLabel(c,animated){
 function sceneCharacters(chars,sc){
   chars=(chars||[]).filter(Boolean);
   if(!chars.length||!sc)return chars;
-  var text=[sc.visualPrompt,sc.startState,sc.endState,sc.motionPrompt,sc.lyricSegment,sc.dialogueSpeaker,
-    sc.characterRef,sc.wardrobeStart,sc.wardrobeEnd,sc.performanceOutfit]
-    .join(" ").toLowerCase();
+  /* v1.9.4: canh phim chi gan tham chieu nhan vat THAT SU trong canh
+     (ageVariants da duoc QC loc), khong liet ke ca roster 12 nguoi. */
+  if(sc.ageVariants&&sc.ageVariants.length){
+    var inScene={};sc.ageVariants.forEach(function(av){if(av&&av.name)inScene[av.name]=1});
+    var picked=chars.filter(function(c){return inScene[c.name]});
+    if(picked.length)return picked;
+  }
+  var rawText=[sc.visualPrompt,sc.startState,sc.endState,sc.motionPrompt,sc.lyricSegment,sc.dialogueSpeaker,
+    sc.characterRef,sc.wardrobeStart,sc.wardrobeEnd,sc.performanceOutfit].join(" ");
+  if(typeof filmStripLockBlocks==="function")rawText=filmStripLockBlocks(rawText);
+  var text=rawText.toLowerCase();
   var named=chars.filter(function(c){
     var name=String(c.name||"").trim().toLowerCase();
     return name.length>=2&&text.indexOf(name)>=0;
@@ -15688,7 +15696,7 @@ function filmSimpleDialoguePrompt(sc,proj){
   var spoken=parsed.lines.map(function(l){
     var name=l.speaker||parsed.speakers[0];
     var c=charOf(name);
-    var female=c&&(c.gender==="female"||/Thanh Yến|Hồng Nương|Mẹ/.test(name));
+    var female=c&&(c.gender==="female"||/Thanh Yến|Hồng Nương|Mẹ|^Bà |^Cô /.test(name));
     var pronoun=female?"She":"He";
     var body=String(l.body||"").replace(/^["“]|["”]$/g,"").trim();
     return filmUnaccentedName(name)+", "+filmShortCostumeDesc(name,c)
@@ -24041,10 +24049,10 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
 +"\nSTEP 11 — DIALOGUE LOCK (every scene with dialogue, no exceptions): the scene prompt (motionPrompt) MUST contain the dialogue explicitly — named speaker + EXACT verbatim Vietnamese line in quotes + speaking time window inside the "+clipDur+"s clip (e.g. speaks at 1.0-5.5s) + lip-sync mouth shapes matching the Vietnamese words + the listener reaction/eyeline while listening + no overlapping speech unless the script says so. lyricSegment MUST hold the exact dialogue line with speaker for every dialogue scene, and dialogue fields must never be dropped. Dialogue video prompt format (lee-tested on the API WITH reference images): English, unaccented character name (Bui Tich, Co Hanh Chu, Diep Thanh Yen, Hua Nghien), short costume descriptor, gaze/action, then: speaks clearly and naturally in Vietnamese, saying ONLY once: \"exact line\" Immediately after finishing this single sentence, closes mouth, stops speaking completely, silently holds expression. Subtle natural lip-syncing, realistic blinking, gentle breathing, exact character consistency and filmic realism. Keep reference images; reduce other commands instead of dropping references. Dialogue is never only in lyricSegment metadata: if it is not written in the prompt, the video model will not speak it. Keep script dialogue verbatim, never paraphrase, never invent replacement lines. If a line is too long for "+clipDur+"s (over about "+dlgWords+" words), split it across CONTINUING scenes at a clause boundary keeping the full sentence intact across the join, reaction shot on the listener between parts."
 +"\nSTEP 12 — COMBAT CHOREOGRAPHY LOCK (every fight/duel/ambush/chase-combat scene, no exceptions): name WHO fights WHOM exactly as Name (NN tuổi) for every fighter, each fighter weapon, starting distance in steps/metres and frame positions (frame-left/right/deep background), and WHO WINS or the exact cliffhanger/restraint/capture outcome of THIS scene. Choreograph beat-by-beat TIMED inside the "+clipDur+"s clip: 0-2s stance/distance/eyelines locked, 2-4s first strike with named attacker, target line and weapon trajectory, 4-6s block/parry/dodge with named defender and footwork, 6-8s counter and who gains advantage and why, 8-"+clipDur+"s outcome beat (disarm, restrain, capture alive, wound, retreat or cliffhanger) held readable, never slaughter unless scripted. Contact physics: blades meet with sparks only at real contact, bodies react to impact direction, no teleporting weapons, no intersecting limbs, no impossible flips, weapons stay in the correct hand/back/waist state before and after. Camera wide or medium readable for the whole exchange, never so close the audience cannot tell who hit whom; extras react and clear the fighting space; scripted dialogue during the fight keeps speaker, verbatim line and timing between strikes; SFX hits synced to each contact (blade clash, cloth tear, grunt, footsteps) under dialogue ducking. A fight scene without opponent, beats or outcome is a FAILED scene."
 +"\nSTEP 13 — PHYSICAL REALISM LOCK (every scene, cinematic truth, no fake inserted effects): every action and object is REAL with visible cause, trajectory and readable duration. Objects ENTER the frame visibly: a falling leaf is seen detaching from the branch above, fluttering and spiralling down through the frame for several seconds, and only then the hand rises to meet and catch it — the audience must see the leaf falling BEFORE it lands in the hand, never so fast it looks conjured, never appearing in the palm. Same for thrown/caught/dropped/handed objects, rain, dust, papers, coins: source visible or established, gravity and wind consistent, trajectory continuous, hand-object contact shown (reach, grip, weight, withdraw), object permanence before and after. Key actions are never too fast to read: the action STARTS visible, develops, HOLDS a readable beat, then completes inside the clip. No conjured/appearing/vanishing objects, no fake glow or particle effects; the ONLY permitted supernatural sign is Bùi Tịch vermilion-red forehead mark glowing faintly with the soft sixth-sense chime. Hair, cloth, sleeves and tassels move with the same wind and body motion; feet keep ground contact and weight."
-+"\nSTEP 12 — SUPPORTING CHARACTER PROMPT QUALITY (mandatory, main-cast parity): every supporting/minor character who speaks or is named in a scene (e.g. Mẹ, the mother) MUST receive a full detailed identity prompt written by YOU in visualPrompt, never a rough generic extra: name + estimated age + gender, unique face geometry not resembling any main/antagonist character, hairstyle, natural skin texture with pores and age-true lines, expression and aura fitting the exact script moment, body/build/posture, neat proper period costume fitting role/status/weather/scene with real fabric texture (tươm tất đàng hoàng, same care as main cast, never rags unless scripted poverty), justified signature prop with hand contact, personality. Acting realism: blinking, breathing, micro-expressions, weight shifts — never stiff mannequin, doll face, plastic skin or obvious AI look. The SAME detailed identity must repeat verbatim in every later scene/episode of the part (supporting vault consistency)."
++"\nSTEP 12 — SUPPORTING CHARACTER PROMPT QUALITY (mandatory, main-cast parity): every supporting/minor character who speaks or is named in a scene MUST first receive a PROPER PERSONAL NAME fitting era/role/status (e.g. Bà Chu, mother of the missing daughter Chu Linh) — NEVER a bare role label like Mẹ/Bà lão/Người phụ nữ/Thiếu nữ/Sát thủ as the character name or dialogue speaker, because nobody knows whose mother she is; the role stays only as a descriptor after the name, e.g. Bà Chu (mẹ của Chu Linh), and dialogue attribution/subtitles/prompts all use the proper name (Ba Chu unaccented in sent video prompts). She MUST also receive a full detailed identity prompt written by YOU in visualPrompt, never a rough generic extra: name + estimated age + gender, unique face geometry not resembling any main/antagonist character, hairstyle, natural skin texture with pores and age-true lines, expression and aura fitting the exact script moment, body/build/posture, neat proper period costume fitting role/status/weather/scene with real fabric texture (tươm tất đàng hoàng, same care as main cast, never rags unless scripted poverty), justified signature prop with hand contact, personality. Acting realism: blinking, breathing, micro-expressions, weight shifts — never stiff mannequin, doll face, plastic skin or obvious AI look. The SAME detailed identity must repeat verbatim in every later scene/episode of the part (supporting vault consistency)."
   +"\nSTEP 14 — SINGLE-PARAGRAPH VIDEO PROMPT (CRITICAL, API rule): visualPrompt and motionPrompt must each be ONE continuous paragraph with ZERO line breaks, no bullet lists, no headings, no blank lines — the video API splits a prompt into separate scenes at every newline, so a line break destroys the scene. Write flowing sentences joined by spaces only; dialogue quotes stay verbatim inside the paragraph."
   +"\nSTEP 15 — PROMPT ORDER FORMULA (CRITICAL, parser rule): one prose paragraph is read as ONE linked shot; separate ideas risk being read as a new cut or truncated. Order every visualPrompt and motionPrompt by priority: SUBJECT first (named character, unaccented name in the sent video prompt, short costume descriptor) -> ACTION / DIALOGUE next (what the subject does, exact verbatim line with saying ONLY once) -> EXPRESSION / SECONDARY DETAILS (micro-expression, lip-sync, blinking, breathing, props, setting, ambience) -> CAMERA MOVEMENT (shot size, movement, lens) -> LIGHTING & STYLE last. Dialogue carries its stop command (closes mouth, stops speaking completely, holds expression); timed beats and continuous camera/body motion fill the whole clip so nothing freezes and the model invents no new scene or cut. STILL IMAGE prompts (Avatar/Full/thumbnail) use: SUBJECT & COSTUME -> POSE/EXPRESSION -> SETTING -> CAMERA & COMPOSITION -> LIGHTING & COLOR/STYLE. Never open with camera or lighting, never bury dialogue after camera/lighting sentences."
-  +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (14) SINGLE PARAGRAPH: visualPrompt and motionPrompt contain zero line breaks, no bullets/headings; (16) PROMPT ORDER: subject first, action/dialogue next, expression/secondary details after, camera and lighting last in every prompt; (15) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
+  +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (17) PROPER NAMES + SCENE REFS: every speaking/named supporting character has a proper personal name (Bà Chu, not Mẹ/Bà lão/Người phụ nữ), role only as descriptor, dialogueSpeaker/lyricSegment use the proper name, and each scene lists ONLY characters actually present in that scene as references, never the full roster; (14) SINGLE PARAGRAPH: visualPrompt and motionPrompt contain zero line breaks, no bullets/headings; (16) PROMPT ORDER: subject first, action/dialogue next, expression/secondary details after, camera and lighting last in every prompt; (15) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
 }
 
 /* ===== SOUND DESIGN phim (lee 2026-12-26) =====
@@ -24134,20 +24142,22 @@ function filmStripLockBlocks(text){
     .replace(/ANTAGONIST CONSISTENCY LOCK:[^.]*\./gi," ")
     .replace(/Eyeline lock:[^.]*\./gi," ")
     .replace(/Prop physics:[^.]*\./gi," ")
-    .replace(/AGE LOCK:[^.]*\./gi," ");
+    .replace(/AGE LOCK:[^.]*\./gi," ")
+    .replace(/SUPPORTING CHARACTER (?:VAULT|DETAILED IDENTITY) LOCK[\s\S]*?(?=Negative:|$)/g," ")
+    .replace(/DISTINCT IDENTITY:[^.]*\./gi," ");
 }
 function filmNameAliases(name){
   var n=String(name||"").trim();if(!n)return[];
   var parts=n.split(/\s+/),out=[n];
   if(parts.length>=3)out.push(parts.slice(-2).join(" "));
-  if(parts.length>=2&&parts[parts.length-1].length>=3)out.push(parts[parts.length-1]);
+  if(parts.length>=2&&parts[parts.length-1].length>=4)out.push(parts[parts.length-1]); /* v1.9.4: alias 1 tu ngan (Chu) khop nham Ba Chu */
   return out.filter(function(a,i){return a&&out.indexOf(a)===i});
 }
 function filmRosterEntries(proj,sc){
   var out=[],seen={};
   ((proj&&proj.characters)||[]).forEach(function(c){
     if(c&&c.name&&!seen[c.name]){seen[c.name]=1;
-      out.push({name:c.name,char:c,aliases:filmNameAliases(c.name)});}
+      out.push({name:c.name,char:c,aliases:filmNameAliases(c.name).concat(c.aliases||[])});}
   });
   ((sc&&sc.ageVariants)||[]).forEach(function(av){
     if(av&&av.name&&!seen[av.name]){seen[av.name]=1;
@@ -24478,6 +24488,7 @@ function filmAnalysisQC(scenes,totalSec,clipDur){
     vaultRes.added.forEach(function(n){repairs.push("nhân vật phụ "+n+" tự vào Kho nhân vật phụ "+filmCurrentPart(song)+" — cảnh đầu tạo xong tool tự chụp tham chiếu")});
     vaultRes.captured.forEach(function(n){repairs.push("đã chụp "+n+" vào Kho nhân vật phụ từ khung cảnh đầu tiên")});
     (vaultRes.detailed||[]).forEach(function(n){repairs.push("nhân vật phụ "+n+": tool tự viết prompt danh tính chi tiết chuẩn điện ảnh (mặt riêng, trang phục tươm tất, da thật, vi biểu cảm) ngang nhân vật chính")});
+    (vaultRes.renamed||[]).forEach(function(r){repairs.push("nhân vật phụ \""+r.from+"\" chưa rõ là ai — tool tự đặt tên riêng "+r.to+" ("+r.descriptor+"), giữ nguyên ảnh kho/prompt, thoại và phụ đề đổi sang "+r.to)});
   }catch(e){}
   var cams=["medium shot, eye level, slow dolly in","wide shot, slight high angle, slow pan right",
     "close-up, eye level, gentle tracking","medium close-up, over-the-shoulder, slow orbit",
@@ -24485,6 +24496,9 @@ function filmAnalysisQC(scenes,totalSec,clipDur){
   var total=0,charsUsed={};
   scenes.forEach(function(sc,i){
     var dur=Math.max(1,(sc.endTime||0)-(sc.startTime||0))||clipDur;total+=dur;
+    var pruneRes=filmPruneSceneRefs(sc,song);
+    if(pruneRes.pruned.length)
+      repairs.push("cảnh "+sc.index+" tham chiếu chỉ giữ nhân vật thật trong cảnh ("+sc.characterRef+"), bỏ "+pruneRes.pruned.join(", ")+" không xuất hiện");
     if(!String(sc.camera||"").trim()){sc.camera=cams[i%cams.length];
       repairs.push("cảnh "+sc.index+" thiếu camera — tool tự gán "+sc.camera)}
     if(i>0&&String(sc.camera).trim()===String(scenes[i-1].camera||"").trim())
@@ -24742,6 +24756,9 @@ function filmPreVideoQC(scenes,proj,clipDur){
           ||simplePrompt.indexOf(filmUnaccentedName(parsed.speakers[0]))===0,
         "prompt cảnh gán thoại cho sai người — người nói đúng là "
           +((parsed&&parsed.speakers[0])||"?"));
+      ok("nhân vật phụ có tên riêng (không Mẹ/Bà lão/Người phụ nữ)",
+        !(parsed&&parsed.speakers.some(function(n){return filmIsGenericRoleName(n)})),
+        "người nói còn là nhãn vai chung chung — tool phải đặt tên riêng (vd Bà Chu, mẹ của Chu Linh) trước khi tạo");
       ok("người nói rõ",!!(parsed&&parsed.speakers.length),
         "thoại chưa rõ người nói — nhiều nhân vật trong cảnh mà thoại/phân công không ghi ai nói, chọn người nói một chạm trên thẻ cảnh trước khi tạo");
       ok("khẩu hình tiếng Việt",/DIALOGUE LOCK|lip-sync/i.test(prompt),
@@ -24860,7 +24877,7 @@ function filmPreVideoQcHtml(){
     +'</b> cảnh · thiếu/chặn <b>'+qc.blocked+'</b> cảnh · sẽ tạo <b>'
     +qc.willCreate+'</b> cảnh đạt chuẩn. Checklist: nhân vật+tuổi+ảnh tham chiếu, '
     +'dấu ấn riêng, trang phục/dây chuyền, thoại nguyên văn nằm đầu prompt+khẩu hình, nhạc+SFX+liên tục âm thanh, '
-    +'nối tiếp khung cuối, eyeline, đạo cụ vật lý, người nền vừa, camera không lặp, thoại vừa 10s, phe đối lập nhất quán, giao đấu rõ ai đấu ai/ai thắng, chân thật vật lý quỹ đạo vật thể, nhân vật phụ prompt chi tiết chuẩn điện ảnh, prompt một đoạn liền mạch 0 xuống dòng, thứ tự video Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách; ảnh tĩnh Chủ thể & trang phục → Tư thế/Biểu cảm → Bối cảnh → Góc máy & Bố cục → Ánh sáng & Màu sắc/Phong cách. '
+    +'nối tiếp khung cuối, eyeline, đạo cụ vật lý, người nền vừa, camera không lặp, thoại vừa 10s, phe đối lập nhất quán, giao đấu rõ ai đấu ai/ai thắng, chân thật vật lý quỹ đạo vật thể, nhân vật phụ tên riêng + prompt chi tiết chuẩn điện ảnh, tham chiếu chỉ nhân vật thật trong cảnh, prompt một đoạn liền mạch 0 xuống dòng, thứ tự video Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách; ảnh tĩnh Chủ thể & trang phục → Tư thế/Biểu cảm → Bối cảnh → Góc máy & Bố cục → Ánh sáng & Màu sắc/Phong cách. '
     +'Cảnh thiếu tool đã tự sửa prompt; không sửa được thì chặn tạo, Tạo all không chạy qua cảnh lỗi.'
     +(qc.rows.some(function(r){return r.notes&&r.notes.length})
       ?'<br><b>Tự gán người nói:</b> '+qc.rows.filter(function(r){return r.notes&&r.notes.length})
@@ -25295,13 +25312,18 @@ function exportSongCsv(){
       fmtMmSs(Math.max(0,mmssToSec(sc.startTime)-offset))+" - "
         +fmtMmSs(Math.max(0,mmssToSec(sc.endTime)-offset)),
       sc.startTime+" - "+sc.endTime,songSceneDur(sc).toFixed(1),sc.lyricSegment||"[Nhạc dạo]",
-      names,song.selectedStyle,
+      (song.projectKind==="film"
+        ?((sc.ageVariants||[]).map(function(av){return av.name}).join(", ")||sc.characterRef||names)
+        :names),song.selectedStyle,
       sc.sequenceId||"",sc.continuityType||"",sc.startState||"",sc.endState||"",
       sc.entrance||"",sc.geography||"",sc.camera||"",
       sc.propsState||"",sc.propsStart||"",sc.propsEnd||"",
       extrasPlanText(sc.extrasPlan),sc.wardrobeStart||"",sc.wardrobeEnd||"",
       performanceModeLabel(performanceModeOf(song)),
-      song.characters.map(function(c){var hv=sc.hairAssignments?sc.hairAssignments[c.id]:sc.hairVariant;return c.name+": Mẫu tóc "+((hv||0)+1)}).join(" | "),
+      (song.projectKind==="film"
+        ?song.characters.filter(function(c){return (sc.ageVariants||[]).some(function(av){return av.name===c.name})})
+        :song.characters)
+        .map(function(c){var hv=sc.hairAssignments?sc.hairAssignments[c.id]:sc.hairVariant;return c.name+": Mẫu tóc "+((hv||0)+1)}).join(" | "),
       sc.performanceLocation||"",
       sc.performanceOutfit||"",sc.performanceCamera||"",sc.continuityNote||"",
       sc.psychSubtext||"",sc.metaphorScene||"",sc.weatherTime||"",sc.propReason||"",
@@ -33352,6 +33374,147 @@ function filmCurrentPart(proj){
   proj=proj||(typeof song!=="undefined"?song:null);
   return String((proj&&proj.filmPart)||"Phần 1").trim()||"Phần 1";
 }
+
+/* ===== v1.9.4: NHAN VAT PHU PHAI CO TEN RIENG (lee 2026-12-26) =====
+   "Me:" khong ro me cua ai. Nhan vat phu co thoai/co ten bat buoc duoc
+   dat ten rieng hop thoi/vai (vd Ba Chu, me cua Chu Linh), vai chi la
+   mo ta sau ten. Kho cu "Me" tu doi ten giu nguyen anh/prompt, alias
+   cu van doc duoc kich ban goc. */
+function filmIsGenericRoleName(name){
+  return /^(mẹ|cha|bố|ba|bà|bà lão|ông|ông lão|người phụ nữ|người đàn ông|thiếu nữ|cô gái|chàng trai|thanh niên|cô|chị|anh|chú|quan|quan huyện|huyện lệnh|lính|quan binh|bộ đầu|chủ tiệm|bà chủ|ông chủ|thương nhân|sát thủ|thổ phỉ|kẻ bắt cóc|nhân chứng|nạn nhân|dân làng|người dân|tiểu nhị|phu xe|ngư dân|nông dân|thầy thuốc|lang y|bà đỡ|con gái|cậu bé|cô bé)$/i
+    .test(String(name||"").trim());
+}
+function filmProperSupportingName(role,proj){
+  role=String(role||"").trim();
+  var hay=[proj&&proj.lyrics,proj&&proj.script,proj&&proj.screenplay,
+    ((proj&&proj.scenes)||[]).map(function(sc){
+      return [sc.lyricSegment,sc.visualPrompt,sc.motionPrompt,sc.taskAssignment].join(" ")}).join(" ")]
+    .map(function(x){return String(x||"")}).join(" ");
+  var missingDaughter=/con gái[^.]{0,60}mất tích|mất tích[^.]{0,60}con gái|missing daughter/i.test(hay);
+  if(/^mẹ$/i.test(role)&&missingDaughter)
+    return{name:"Bà Chu",descriptor:"mẹ của Chu Linh, thiếu nữ mất tích",related:"Chu Linh"};
+  if(/^(thiếu nữ|cô gái|con gái)$/i.test(role)&&missingDaughter)
+    return{name:"Chu Linh",descriptor:"thiếu nữ mất tích, con gái của Bà Chu",related:"Bà Chu"};
+  var surnames=["Chu","Trần","Lý","Vương","Trương","Lưu","Dương","Hoàng","Ngô","Đỗ"];
+  var givenF=["Ngọc Lan","Thu Hà","Minh Châu","Thanh Mai","Hồng Đào","Tuyết Nhi"];
+  var givenM=["Văn Sơn","Đức Hải","Quốc Bảo","Minh Khang","Hữu Phúc","Trọng Nghĩa"];
+  var taken={};((proj&&proj.characters)||[]).forEach(function(c){taken[String(c.name||"").toLowerCase()]=1});
+  var seed=filmSupportingHash(role+"|"+filmCurrentPart(proj));
+  function pick(list){for(var i=0;i<list.length;i++){var v=list[(seed+i)%list.length];
+    if(!taken[v.toLowerCase()])return v}return list[seed%list.length]}
+  function titled(title,descriptor){
+    for(var i=0;i<surnames.length;i++){var nm=title+" "+surnames[(seed+i)%surnames.length];
+      if(!taken[nm.toLowerCase()])return{name:nm,descriptor:descriptor}}
+    return{name:title+" "+surnames[seed%surnames.length],descriptor:descriptor}}
+  if(/^mẹ$/i.test(role))return titled("Bà","người mẹ trong câu chuyện");
+  if(/^(bà|bà lão|bà chủ|bà đỡ)$/i.test(role))
+    return titled("Bà",/chủ/.test(role)?"bà chủ tiệm":/đỡ/.test(role)?"bà đỡ trong trấn":"bà lão trong trấn");
+  if(/^(cha|bố|ba)$/i.test(role))return titled("Ông","người cha trong câu chuyện");
+  if(/^(ông|ông lão|ông chủ)$/i.test(role))
+    return titled("Ông",/chủ/.test(role)?"ông chủ tiệm":"ông lão trong trấn");
+  if(/^(quan|quan huyện|huyện lệnh)$/i.test(role)){
+    var q=titled("","quan huyện");q.name=q.name.trim()+" đại nhân";return q}
+  if(/^(thiếu nữ|cô gái|cô|chị|con gái|cô bé)$/i.test(role))
+    return{name:pick(givenF),descriptor:"thiếu nữ trong trấn"};
+  if(/^(chàng trai|thanh niên|anh|cậu bé)$/i.test(role))
+    return{name:pick(givenM),descriptor:"chàng trai trong trấn"};
+  if(/sát thủ|thổ phỉ|kẻ bắt cóc/i.test(role))
+    return{name:pick(givenM),descriptor:role.toLowerCase()+" làm thuê cho kẻ giấu mặt"};
+  if(/lính|quan binh|bộ đầu/i.test(role))
+    return{name:pick(givenM),descriptor:"bộ đầu nha môn"};
+  if(/chủ tiệm|thương nhân/i.test(role))
+    return titled("Ông","chủ tiệm trong trấn");
+  if(/thầy thuốc|lang y/i.test(role))
+    return{name:pick(givenM),descriptor:"thầy thuốc trong trấn"};
+  if(/người phụ nữ/i.test(role))return titled("Bà","người phụ nữ trong trấn");
+  if(/người đàn ông/i.test(role))return titled("Ông","người đàn ông trong trấn");
+  return{name:pick(givenM),descriptor:role.toLowerCase()+" trong trấn"};
+}
+function filmReplaceStandaloneName(text,oldName,newName){
+  var t=String(text||"");if(!t||!oldName||oldName===newName)return t;
+  var esc=oldName.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  t=t.replace(new RegExp("(^|[^A-Za-zÀ-ỹ])"+esc+"(?=$|[^a-zà-ỹ])","g"),"$1"+newName);
+  if(/^mẹ$/i.test(oldName))
+    t=t.replace(/(^|[\s"“])Me(?=[,\s])/g,"$1Ba Chu");
+  return t;
+}
+function filmRenameGenericSupporting(proj){
+  proj=proj||song;var renamed=[];
+  if(!proj||proj.projectKind!=="film")return renamed;
+  proj.characters=proj.characters||[];
+  proj.characters.forEach(function(c){
+    if(!c||!(c.supportingVault||filmFactionOf(c)==="Nhân vật phụ"))return;
+    if(!filmIsGenericRoleName(c.name))return;
+    var old=c.name,proper=filmProperSupportingName(old,proj);
+    c.aliases=(c.aliases||[]).concat([old]);
+    c.roleDescriptor=proper.descriptor;c.relatedName=proper.related||"";
+    c.name=proper.name;
+    ["supportingPrompt","identityPrompt","avatarPrompt","fullPrompt","personality","outfitNote"]
+      .forEach(function(k){if(c[k])c[k]=filmReplaceStandaloneName(c[k],old,proper.name)});
+    if(proper.related==="Chu Linh"&&c.supportingPrompt)
+      c.supportingPrompt=c.supportingPrompt.replace(/the mother of a missing daughter/gi,
+        "the mother of Chu Linh, the missing daughter");
+    if(c.personality&&c.personality.indexOf(proper.descriptor)<0)
+      c.personality=proper.name+" ("+proper.descriptor+"). "+c.personality;
+    renamed.push({from:old,to:proper.name,descriptor:proper.descriptor});
+  });
+  /* Alias cu (Me) trong canh/phu de/prompt -> ten rieng, giu nguyen
+     anh kho va noi dung thoai. */
+  var aliasMap=[];
+  proj.characters.forEach(function(c){
+    (c.aliases||[]).forEach(function(a){
+      if(filmIsGenericRoleName(a)&&a!==c.name)aliasMap.push({from:a,to:c.name})});});
+  if(aliasMap.length)(proj.scenes||[]).forEach(function(sc){
+    aliasMap.forEach(function(m){
+      (sc.ageVariants||[]).forEach(function(av){if(av.name===m.from)av.name=m.to});
+      if(sc.dialogueSpeaker)sc.dialogueSpeaker=sc.dialogueSpeaker.split(",")
+        .map(function(x){return x.trim()===m.from?m.to:x.trim()}).join(", ");
+      ["lyricSegment","dialogue","dialogueText","dialogueLine","subtitle",
+       "visualPrompt","motionPrompt","startState","endState","taskAssignment",
+       "geography","entrance","characterRef"].forEach(function(k){
+        if(sc[k])sc[k]=filmReplaceStandaloneName(sc[k],m.from,m.to)});
+      if(sc.combatFighters)sc.combatFighters=sc.combatFighters
+        .map(function(n){return n===m.from?m.to:n});
+    });
+  });
+  return renamed;
+}
+/* Nhan vat THAT SU trong canh: nhac trong thoai/phan cong/hanh dong,
+   khong tinh ten liet ke trong khoa danh tinh/AGE LOCK. */
+function filmScenePresentNames(sc,proj){
+  var fields=[sc.lyricSegment,sc.dialogueSpeaker,sc.taskAssignment,
+    sc.startState,sc.endState,sc.entrance,sc.location,sc.characterRef,
+    sc.visualPrompt,sc.motionPrompt].map(function(x){return String(x||"")}).join("\n");
+  var clean=filmStripLockBlocks(fields)
+    .split(/(?<=[.!?])\s+/).filter(function(sent){
+      return !/must NOT resemble|DISTINCT IDENTITY|no necklace|wear NO necklace/i.test(sent);
+    }).join(" ");
+  var names=filmRosterInText(clean,proj,sc).map(function(e){return e.name});
+  var parsed=null;try{parsed=filmParseDialogue(sc,proj)}catch(e){}
+  if(parsed)(parsed.speakers||[]).forEach(function(n){
+    if(names.indexOf(n)<0)names.push(n)});
+  return names;
+}
+function filmPruneSceneRefs(sc,proj){
+  var present=filmScenePresentNames(sc,proj);
+  if(!present.length)return{present:present,pruned:[]};
+  var before=(sc.ageVariants||[]).map(function(av){return av.name});
+  present.sort(function(x,y){var ix=before.indexOf(x),iy=before.indexOf(y);
+    return (ix<0?99:ix)-(iy<0?99:iy)});
+  var pruned=before.filter(function(n){return present.indexOf(n)<0});
+  sc.ageVariants=present.map(function(name){
+    var old=(sc.ageVariants||[]).filter(function(av){return av.name===name})[0];
+    if(old)return old;
+    var c=((proj&&proj.characters)||[]).filter(function(x){return x.name===name})[0];
+    if(!c)return null;
+    normalizeFilmAgeChar(c);
+    var av=filmAgeVariantFor(c,sc,proj);
+    return{charId:c.id,name:c.name,age:av?av.age:(c.ageYoung||28),
+      variant:av?av.variant:"young"};
+  }).filter(Boolean);
+  sc.characterRef=sc.ageVariants.map(function(av){return av.name}).join(", ");
+  return{present:present,pruned:pruned};
+}
 function filmVaultChars(proj){
   proj=proj||song;
   return ((proj&&proj.characters)||[]).filter(function(c){
@@ -33383,8 +33546,8 @@ function filmSupportingHash(str){
 }
 function filmSupportingRoleOf(name,hay){
   hay=String(hay||"").toLowerCase();name=String(name||"");
-  if(/^mẹ$/i.test(name))return{age:45,gender:"female",
-    role:/mất tích|con gái/.test(hay)?"the mother of a missing daughter, a respectable frontier-town commoner woman":"a respectable frontier-town mother, a commoner woman of modest means",
+  if(/^mẹ$/i.test(name)||/^bà chu$/i.test(name))return{age:45,gender:"female",
+    role:/mất tích|con gái|chu linh/i.test(hay)?"the mother of Chu Linh, the missing daughter, a respectable frontier-town commoner woman":"a respectable frontier-town mother, a commoner woman of modest means",
     aura:"maternal dignity under grief, restrained tears, hands clasped tight, never theatrical wailing",
     costume:"neat layered muted plum-brown linen robe with a clean cream inner collar, dark woven sash tied properly at the waist, long skirt hem just above cloth shoes, sleeves tidy and intact",
     hair:"black hair with a few silver strands gathered into a neat low bun with a plain wooden hairpin, two soft strands framing the face",
@@ -33495,17 +33658,25 @@ function filmEnsureSupportingDetailed(ch,sc,proj){
 
 function filmEnsureSupportingVault(proj){
   proj=proj||song;
-  if(!proj||proj.projectKind!=="film")return{added:[],captured:[],detailed:[]};
+  if(!proj||proj.projectKind!=="film")return{added:[],captured:[],detailed:[],renamed:[]};
   proj.characters=proj.characters||[];
   var part=filmCurrentPart(proj),added=[],captured=[],detailed=[];
+  var renamed=filmRenameGenericSupporting(proj);
   (proj.scenes||[]).forEach(function(sc){
     var names=[];
     var parsed=null;
     try{parsed=filmParseDialogue(sc,proj)}catch(e){}
     if(parsed)names=names.concat(parsed.speakers||[]);
     (sc.ageVariants||[]).forEach(function(av){if(av&&av.name)names.push(av.name)});
-    names.forEach(function(name){
-      name=String(name||"").trim();
+    names.forEach(function(rawName){
+      var name=String(rawName||"").trim();
+      var properInfo=null;
+      if(filmIsGenericRoleName(name)){
+        var byAlias=proj.characters.filter(function(c){
+          return (c.aliases||[]).indexOf(name)>=0})[0];
+        if(byAlias)name=byAlias.name;
+        else{properInfo=filmProperSupportingName(name,proj);name=properInfo.name}
+      }
       if(!filmVaultNameOk(name,proj))return;
       var existing=proj.characters.filter(function(c){
         return String(c.name||"").trim().toLowerCase()===name.toLowerCase()})[0];
@@ -33516,6 +33687,9 @@ function filmEnsureSupportingVault(proj){
       }
       var age=/^mẹ$|^cha$|^bố$|^bà$|^ông$/i.test(name)?45:30;
       var ch={id:uid("song_char"),name:name,
+        aliases:properInfo?[String(rawName).trim()]:[],
+        roleDescriptor:properInfo?properInfo.descriptor:"",
+        relatedName:properInfo?(properInfo.related||""):"",
         gender:/^mẹ$|^bà$|^cô$|^chị$|^em gái/i.test(name)?"female":
           (/^cha$|^bố$|^ông$|^chú$|^anh$/i.test(name)?"male":""),
         faction:"Nhân vật phụ",part:part,supportingVault:true,
@@ -33535,7 +33709,8 @@ function filmEnsureSupportingVault(proj){
     captured=captured.concat(filmCaptureSupportingFromScene(sc,proj));
   });
   filmVaultChars(proj).forEach(function(ch){if(filmEnsureSupportingDetailed(ch,null,proj))detailed.push(ch.name)});
-  return{added:added,captured:captured,detailed:detailed};
+  renamed=renamed.concat(filmRenameGenericSupporting(proj));
+  return{added:added,captured:captured,detailed:detailed,renamed:renamed};
 }
 function filmCaptureSupportingFromScene(sc,proj){
   proj=proj||song;
@@ -33575,11 +33750,11 @@ function filmVaultHtml(){
     return '<div style="display:flex;gap:10px;align-items:center;padding:8px;border:1px solid rgba(255,255,255,.12);border-radius:10px">'
       +(img?'<img src="'+esc(img)+'" alt="'+esc(c.name)+'" style="width:64px;height:64px;object-fit:cover;border-radius:8px">'
         :'<div style="width:64px;height:64px;border-radius:8px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center">👤</div>')
-      +'<div><b>'+esc(c.name)+'</b> <span class="note">· '+esc(part)
+      +'<div><b>'+esc(c.name)+'</b>'+(c.roleDescriptor?' <span class="note">('+esc(c.roleDescriptor)+')</span>':'')+' <span class="note">· '+esc(part)
       +' · xuất hiện đầu cảnh #'+esc(c.firstSceneIndex||"?")+'</span><br><span class="note">'
       +(c.supportingPrompt?"✓ Prompt chi tiết chuẩn điện ảnh đã tự viết · ":"")+(img?"✓ Đã chụp tham chiếu từ cảnh #"+esc(c.capturedFromScene||c.firstSceneIndex||"?")+" — cảnh/tập sau tự gắn, không lệch mặt"
         :"Chưa có clip cảnh đầu — tạo xong cảnh đầu tiên tool tự chụp vào kho")+'</span></div></div>';
-  }).join(""):'<p class="note">Chưa có nhân vật phụ nào trong '+esc(part)+' — phân tích kịch bản Tab 3, người nói phụ như “Mẹ” sẽ tự vào kho.</p>';
+  }).join(""):'<p class="note">Chưa có nhân vật phụ nào trong '+esc(part)+' — phân tích kịch bản Tab 3, người nói phụ sẽ tự được đặt tên riêng (vd Bà Chu, mẹ của Chu Linh) rồi vào kho.</p>';
   return '<div class="card" style="margin:0 0 12px;padding:12px"><b>🗄 Kho nhân vật phụ — '+esc(part)+'</b> '
     +'<span class="note">Nhân vật phụ xuất hiện lần đầu tự được đặt tên, chụp khung cảnh đầu làm tham chiếu và lưu theo Phần; cảnh/tập sau trong Phần tự gắn ảnh kho vào prompt. Sang Phần mới xóa kho để chụp dàn phụ mới, team chính/phe đối lập giữ nguyên.</span>'
     +'<div style="display:grid;gap:8px;margin-top:10px">'+rows+'</div>'
