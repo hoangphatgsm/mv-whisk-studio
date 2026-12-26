@@ -775,6 +775,25 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("thieu "+needle);
     ok("v2.0.9 loai tuyen truyen/boi canh/flashback/giao dau/moc tap, Bui Tich tre gop the goc giu anh");
 
+    // v2.1.0 nut Tao all anh + Dung luon hien Tab 2 moi trang thai
+    for(const needle of ["filmCreateAllToolbarHtml","filmCreateAllBarHtml",
+        "▶ Tạo all ảnh nhân vật","song-film-create-all-stop",
+        "song-film-supporting-avatars","song-film-supporting-avatars-stop",
+        "Tạo Avatar + Full còn thiếu"])
+      if(!html.includes(needle))fail("v2.1.0 thieu nut "+needle);
+    if((html.match(/data-act="song-film-create-all"/g)||[]).length<2)
+      fail("v2.1.0 Tao all phai co toolbar + floating");
+    if((html.match(/data-act="song-film-create-all-stop"/g)||[]).length<2)
+      fail("v2.1.0 Dung Tao all phai co toolbar + floating");
+    sandbox.song={projectKind:"film",characters:[{id:"m1",name:"Bà Chu",gender:"female",ageYoung:45}],scenes:[]};
+    sandbox.filmCreateAll={running:false,progress:"",summary:"",includeOld:false,recreate:false};
+    const bar=sandbox.filmCreateAllBarHtml(),tool=sandbox.filmCreateAllToolbarHtml();
+    for(const h of [bar,tool])
+      if(!h.includes("▶ Tạo all ảnh nhân vật")||!h.includes("⏹ Dừng")
+        ||!h.includes("Tạo Avatar + Full còn thiếu"))
+        fail("v2.1.0 bar/toolbar thieu nut: "+h.slice(0,200));
+    ok("v2.1.0 khoi phuc Tao all anh nhan vat + Dung noi bat toolbar+floating Tab2, tao con thieu luon hien");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);

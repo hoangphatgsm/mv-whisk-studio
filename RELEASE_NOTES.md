@@ -1,3 +1,9 @@
+## v2.1.0 — Khôi phục nút Tạo all ảnh nhân vật + Dừng nổi bật Tab 2
+
+- Lee hỏi nút tạo all ảnh và Dừng đâu rồi. Kiểm tra: nút cũ nhãn "Tạo all nhân vật" chỉ ở thanh nổi góc dưới phải, nút Dừng bị disabled mờ khi chưa chạy, nút tạo Avatar+Full còn thiếu bị ẩn khi không còn nhân vật thiếu — lee không thấy là đúng.
+- Nay Tab 2 có thanh công cụ nổi bật ngay đầu trang: ▶ Tạo all ảnh nhân vật, ⏹ Dừng, 🎨 Tạo Avatar + Full còn thiếu (kèm số lượng), ⏹ Dừng. Thanh nổi góc dưới phải giữ nguyên cùng các nút, luôn hiện mọi trạng thái, Dừng luôn bấm được (chưa chạy thì báo rõ).
+- Regression validate v2.1.0: toolbar + floating đều đủ Tạo all/Dừng/tạo còn thiếu. Validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v2.0.9 — Chỉ người thật mới là nhân vật, biến thể tuổi gộp thẻ gốc
 
 - Lee bắt lỗi: dòng mục kỹ thuật trong Excel (Tuyến Truyện / Bối Cảnh, Intro & Hiện tại (Đêm mưa), Flashback (8 năm trước), Hầm ngầm & Giao đấu, Rạng sáng & Móc tập sau) bị đưa vào làm nhân vật nhất quán. Nay bộ nhận diện người thật loại mọi tiêu đề mục, tuyến truyện/bối cảnh, mốc thời gian, flashback, giao đấu, móc tập — tổng quát mọi Phần, không gán cố định theo tên.

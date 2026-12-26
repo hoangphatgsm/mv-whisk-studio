@@ -256,7 +256,7 @@ body.tab-filmchar main,body.tab-film main{max-width:none;width:100%;margin:0;pad
 /* v1.5.5 lee: mau chon gioi tinh phim diu, khong vang choi */
 .filmchar .genderrow button[data-g="male"].on{background:rgba(176,141,87,.38);color:#ecd9ae;border-color:rgba(201,168,106,.75)}
 .filmchar .genderrow button[data-g="female"].on{background:rgba(183,121,150,.34);color:#f3cfdd;border-color:rgba(215,160,184,.7)}
-.film-createall-bar{position:fixed;right:18px;bottom:18px;z-index:900;display:flex;flex-direction:column;gap:7px;align-items:stretch;max-width:min(420px,calc(100vw - 36px));padding:12px 14px;border-radius:16px;background:rgba(24,24,32,.94);border:1px solid rgba(201,168,106,.55);box-shadow:0 14px 44px rgba(0,0,0,.55);backdrop-filter:blur(8px)}
+.film-createall-bar{position:fixed;right:18px;bottom:18px;z-index:1400;display:flex;flex-direction:column;gap:7px;align-items:stretch;max-width:min(420px,calc(100vw - 36px));padding:12px 14px;border-radius:16px;background:rgba(24,24,32,.94);border:1px solid rgba(201,168,106,.55);box-shadow:0 14px 44px rgba(0,0,0,.55);backdrop-filter:blur(8px)}
 .film-createall-bar .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .film-createall-bar .prog{font-size:13px;line-height:1.45;color:#f0e6cf}
 .film-createall-bar label{font-size:12.5px;display:flex;gap:5px;align-items:center;cursor:pointer;color:#d8d2c4}
@@ -20388,16 +20388,18 @@ function filmCreateAllBarHtml(){
   var st=filmCreateAll;
   return '<div class="film-createall-bar" id="filmCreateAllBar">'
     +'<div class="row"><button type="button" class="btn amber" data-act="song-film-create-all"'
-    +(st.running?" disabled":"")+' title="Tạo tuần tự từng nhân vật: Avatar trẻ xong chờ OK có ảnh tham chiếu thật rồi mới tạo Full trẻ, xong mới qua nhân vật tiếp theo">▶ Tạo all nhân vật</button>'
-    +'<button type="button" class="btn rose-soft" data-act="song-film-create-all-stop"'
-    +(st.running?"":" disabled")+' title="Dừng hàng đợi, ảnh đã tạo xong giữ nguyên">⏹ Dừng</button></div>'
+    +(st.running?" disabled":"")+' title="Tạo tuần tự từng nhân vật: Avatar trẻ xong chờ OK có ảnh tham chiếu thật rồi mới tạo Full trẻ, xong mới qua nhân vật tiếp theo">▶ Tạo all ảnh nhân vật</button>'
+    +'<button type="button" class="btn rose" data-act="song-film-create-all-stop"'
+    +' title="Dừng hàng đợi tạo all ảnh, ảnh đã tạo xong giữ nguyên">⏹ Dừng</button></div>'
+    +'<div class="row"><button type="button" class="btn emerald" data-act="song-film-supporting-avatars" title="Chỉ tạo Avatar + Full cho nhân vật còn thiếu, mọi phe">🎨 Tạo Avatar + Full còn thiếu</button>'
+    +'<button type="button" class="btn rose" data-act="song-film-supporting-avatars-stop" title="Dừng tạo Avatar + Full còn thiếu">⏹ Dừng</button></div>'
     +'<div class="row"><label><input type="checkbox" id="filmCreateAllOld"'+(st.includeOld?" checked":"")+(st.running?" disabled":"")+'> Kèm tuổi già</label>'
     +'<label><input type="checkbox" id="filmCreateAllRecreate"'+(st.recreate?" checked":"")+(st.running?" disabled":"")+'> Tạo lại cả ảnh đã có</label></div>'
     +((st.progress||st.summary)?'<div class="prog">'+esc(st.progress||st.summary)+'</div>':"")
     +'</div>';
 }
 function filmCreateAllStop(){
-  if(!filmCreateAll.running)return;
+  if(!filmCreateAll.running){toast("Chưa có hàng đợi Tạo all ảnh nào đang chạy.");return}
   filmCreateAll.stop=true;
   filmCreateAll.progress="⏹ Đang dừng… ảnh đã tạo xong được giữ nguyên.";
   if(filmCreateAll.ctrl)try{filmCreateAll.ctrl.abort()}catch(e){}
@@ -20466,6 +20468,17 @@ async function filmCreateAllRun(){
     toast(filmCreateAll.summary);
   }
 }
+function filmCreateAllToolbarHtml(){
+  var st=filmCreateAll,missing=(typeof filmAllMissingAvatarFull==="function")?filmAllMissingAvatarFull(song).length:0;
+  return '<div class="card" id="filmCreateAllToolbar" style="margin:0 0 12px;padding:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border:1px solid rgba(201,168,106,.65)">'
+    +'<b>🎨 Tạo ảnh nhân vật:</b>'
+    +'<button type="button" class="btn amber big" data-act="song-film-create-all"'+(st.running?" disabled":"")+'>▶ Tạo all ảnh nhân vật</button>'
+    +'<button type="button" class="btn rose big" data-act="song-film-create-all-stop">⏹ Dừng</button>'
+    +'<button type="button" class="btn emerald big" data-act="song-film-supporting-avatars">🎨 Tạo Avatar + Full còn thiếu ('+missing+')</button>'
+    +'<button type="button" class="btn rose big" data-act="song-film-supporting-avatars-stop">⏹ Dừng</button>'
+    +((st.progress||st.summary)?'<span class="note">'+esc(st.progress||st.summary)+'</span>':"")
+    +'</div>';
+}
 function renderFilmChar(){
   bindSongProject("film");
   try{var strippedNarrator=filmStripNarratorCharacter(song);
@@ -20486,7 +20499,7 @@ function renderFilmChar(){
     +'<button type="button" class="btn amber" data-act="song-add-char" style="margin-left:auto">'+ICON.plus+'Thêm nhân vật</button>'
     +'<button type="button" class="btn rose-soft" data-act="song-film-del-all-chars" style="margin-left:8px" title="Dọn sạch nhân vật cũ trước khi nhập prompt mới">🗑 Xóa tất cả nhân vật</button>'
     +'<button type="button" class="btn emerald" data-act="nav" data-nav="film" style="margin-left:8px">🎬 Sang Tab 3 tạo phim →</button></div>'
-    +filmGenreBarHtml()
+    +filmGenreBarHtml()+filmCreateAllToolbarHtml()
     +'<div class="card" style="margin:0 0 12px;padding:12px"><b>📋 Prompt tổng nhân vật</b> '
     +'<span class="note">Dán toàn bộ file prompt (mọi thể loại phim) hoặc tải file .txt/.md lên, bấm <b>Gán</b> — tool tự đọc, tự đặt tên, tự gán prompt Avatar/Full/cá tính/giới tính/tuổi cho từng nhân vật. Không tự điền sẵn prompt.</span>'
     +'<textarea class="txt" id="filmMasterPrompt" rows="5" style="width:100%;margin-top:6px;resize:vertical" placeholder="Dán prompt tổng vào đây (khóa phong cách chung + mục từng nhân vật: Avatar mặt cận, Ảnh Full ba góc, cá tính...) hoặc tải file .txt/.md" aria-label="Ô nhập prompt tổng nhân vật"></textarea>'
@@ -35014,7 +35027,7 @@ var filmSupportingAvatarRun={running:false,stop:false,ctrl:null,progress:"",summ
 function filmSupportingAvatarBarHtml(){
   var missing=filmSupportingMissingAvatar(song);
   var st=(typeof filmSupportingAvatarRun!=="undefined"?filmSupportingAvatarRun:{running:false,progress:"",summary:""});
-  if(!missing.length&&!st.running&&!st.summary)return "";
+  /* v2.1.0: nut tao con thieu + Dung luon hien, khong an theo trang thai */
   return '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;align-items:center">'
     +'<button type="button" class="btn amber" data-act="song-film-supporting-avatars"'
     +(st.running||!missing.length?" disabled":"")
@@ -35026,7 +35039,7 @@ function filmSupportingAvatarBarHtml(){
     +'</div>';
 }
 function filmSupportingAvatarsStop(){
-  if(!filmSupportingAvatarRun.running)return;
+  if(!filmSupportingAvatarRun.running){toast("Chưa có hàng đợi tạo Avatar + Full nào đang chạy.");return}
   filmSupportingAvatarRun.stop=true;
   filmSupportingAvatarRun.progress="⏹ Đang dừng… avatar đã tạo xong giữ nguyên trong kho.";
   if(filmSupportingAvatarRun.ctrl)try{filmSupportingAvatarRun.ctrl.abort()}catch(e){}
