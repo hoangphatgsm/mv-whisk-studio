@@ -9312,20 +9312,37 @@ function filmHairOf(ch){
 }
 
 var FILM_PERSONALITY_SEED={
- "Bùi Tịch":"Điềm tĩnh, bí ẩn, quân tử, ít nói mà sắc bén, thám tử chủ đạo có giác quan thứ 6; tóc dài nửa búi cài trâm ngọc đen, áo cổ phong xanh thẫm thêu viền bạc, kiếm ngắn đeo hông, nửa đồng xu đeo cổ tay",
- "Cố Hành Chu":"Quân tử lãng tử giang hồ, hào sảng nhân đạo, giỏi võ nhất team, người bảo vệ và cứu team; tóc đuôi ngựa cao dây vải xanh, áo kiếm khách nâu xám phong trần xắn tay, thương tháo hai khúc đầu lá liễu tua xanh, bầu rượu bên hông",
- "Diệp Thanh Yến":"Thần y điềm tĩnh dứt khoát, bốc thuốc hái thuốc cứu dân, pháp y tinh tế; tóc nửa búi trâm ngọc trắng điểm lá thuốc xanh, áo thầy thuốc trắng ngọc thanh nhã, túi thuốc và hộp kim châm bên hông, giỏ hái thuốc đeo vai",
- "Hứa Nghiễn":"Sư gia tỉ mỉ sắc lạnh, hồ sơ chữ viết luật lệ chứng cứ, văn nhân thư sinh; tóc búi thư sinh dây xám gọn gàng, áo xám tro viền mực đen, thước sắt/bút phán quan, hộp hồ sơ và nghiên mực",
+ "Bùi Tịch":"Điềm tĩnh, bí ẩn, quân tử, ít nói mà sắc bén, thám tử chủ đạo có giác quan thứ 6; tóc dài nửa búi cài trâm ngọc đen, áo cổ phong xanh thẫm thêu viền bạc, kiếm ngắn đeo hông, nửa đồng xu đeo cổ tay, dây chuyền cổ đeo ngọc bội xanh thẫm khắc mây (ngọc bội) phong trần lãng tử quân tử",
+ "Cố Hành Chu":"Quân tử lãng tử giang hồ, hào sảng nhân đạo, giỏi võ nhất team, người bảo vệ và cứu team; tóc đuôi ngựa cao dây vải xanh, áo kiếm khách nâu xám phong trần xắn tay, thương tháo hai khúc đầu lá liễu tua xanh, bầu rượu bên hông, dây chuyền cổ đeo hồ lô rượu nhỏ (hồ lô) bụi bặm lãng tử quân tử giang hồ",
+ "Diệp Thanh Yến":"Thần y điềm tĩnh dứt khoát, bốc thuốc hái thuốc cứu dân, pháp y tinh tế; tóc nửa búi trâm ngọc trắng điểm lá thuốc xanh, áo thầy thuốc trắng ngọc thanh nhã, túi thuốc và hộp kim châm bên hông, giỏ hái thuốc đeo vai, dây chuyền cổ đeo ngọc bội hình lá thuốc (ngọc bội) thanh nhã",
+ "Hứa Nghiễn":"Sư gia tỉ mỉ sắc lạnh, hồ sơ chữ viết luật lệ chứng cứ, văn nhân thư sinh; tóc búi thư sinh dây xám gọn gàng, áo xám tro viền mực đen, thước sắt/bút phán quan, hộp hồ sơ và nghiên mực, dây chuyền cổ đeo ngọc bội hình nghiên mực (ngọc bội) văn nhân phong trần",
  "Hồng Nương":"Chủ quán trọ ấm áp lanh lợi, nhanh miệng gây cười, tai mắt phố chợ; tóc búi lệch trâm hoa đỏ, áo đỏ rượu duyên dáng, chùm chìa khóa quán trọ và bàn tính nhỏ bên eo",
  "Tiểu Thạch":"Đệ tử mồ côi nhỏ tuổi lanh lẹ trung thành, chạy việc giữ đạo cụ dấu vết; tóc búi cao dây vải đơn giản, áo vải nâu đất cũ vá, túi chứng cứ nhỏ và thẻ gỗ bên hông",
  "Đường Minh Dạ":"Kiếm khách đêm huyền bí trầm lặng, chỉ xuất hiện cứu team khi Hành Chu vắng mặt; tóc dài buông nửa vòng tóc bạc, áo choàng đen viền bạc, mặt nạ đen nửa mặt viền bạc, kiếm ngắn lưỡi cong, mùi trầm lạnh, không lộ mặt thật",
  "Thẩm Vô Ưu":"Cựu quan thanh lịch lạnh lùng, mắt cười mà nguy hiểm, trùm Bạch Diện Hội; tóc búi trọn cài quan ngọc trắng, áo quan trắng bạc thêu hạc, quạt xếp trắng, nhẫn ngọc trắng, cầm mặt nạ trắng trơn"
 };
+var FILM_ACCESSORY_NOTE={
+ "Bùi Tịch":", dây chuyền cổ đeo ngọc bội xanh thẫm khắc mây (ngọc bội) phong trần lãng tử quân tử",
+ "Cố Hành Chu":", dây chuyền cổ đeo hồ lô rượu nhỏ (hồ lô) bụi bặm lãng tử quân tử giang hồ",
+ "Diệp Thanh Yến":", dây chuyền cổ đeo ngọc bội hình lá thuốc (ngọc bội) thanh nhã",
+ "Hứa Nghiễn":", dây chuyền cổ đeo ngọc bội hình nghiên mực (ngọc bội) văn nhân phong trần"
+};
+var FILM_PERSONALITY_SEED_OLD={
+ "Bùi Tịch":"Điềm tĩnh, bí ẩn, quân tử, ít nói mà sắc bén, thám tử chủ đạo có giác quan thứ 6; tóc dài nửa búi cài trâm ngọc đen, áo cổ phong xanh thẫm thêu viền bạc, kiếm ngắn đeo hông, nửa đồng xu đeo cổ tay",
+ "Cố Hành Chu":"Quân tử lãng tử giang hồ, hào sảng nhân đạo, giỏi võ nhất team, người bảo vệ và cứu team; tóc đuôi ngựa cao dây vải xanh, áo kiếm khách nâu xám phong trần xắn tay, thương tháo hai khúc đầu lá liễu tua xanh, bầu rượu bên hông",
+ "Diệp Thanh Yến":"Thần y điềm tĩnh dứt khoát, bốc thuốc hái thuốc cứu dân, pháp y tinh tế; tóc nửa búi trâm ngọc trắng điểm lá thuốc xanh, áo thầy thuốc trắng ngọc thanh nhã, túi thuốc và hộp kim châm bên hông, giỏ hái thuốc đeo vai",
+ "Hứa Nghiễn":"Sư gia tỉ mỉ sắc lạnh, hồ sơ chữ viết luật lệ chứng cứ, văn nhân thư sinh; tóc búi thư sinh dây xám gọn gàng, áo xám tro viền mực đen, thước sắt/bút phán quan, hộp hồ sơ và nghiên mực"
+};
 function filmPersonalityOf(ch){
   if(!ch)return "";
-  if(!(ch.personality||"").trim()){
-    var seed=FILM_PERSONALITY_SEED[String(ch.name||"").trim()];
+  var name=String(ch.name||"").trim();
+  var cur=String(ch.personality||"").trim();
+  if(!cur){
+    var seed=FILM_PERSONALITY_SEED[name];
     if(seed)ch.personality=seed;
+  }else if(FILM_PERSONALITY_SEED_OLD[name]&&cur===FILM_PERSONALITY_SEED_OLD[name]&&FILM_ACCESSORY_NOTE[name]){
+    /* Dự án cũ chưa sửa cá tính: bổ sung hồ lô/ngọc bội. Lee đã tự sửa thì giữ nguyên. */
+    ch.personality=cur+FILM_ACCESSORY_NOTE[name];
   }
   return String(ch.personality||"").trim();
 }
@@ -9338,6 +9355,7 @@ function filmPersonalityLockText(ch){
     +"(hair bun/ponytail position, hairpin/ornament, costume colours and signature props as described) and keep that "
     +"identical hairstyle, front hairline, ornament and costume identity in every Full view and every scene; "
     +"old-age version keeps the same hairstyle shape, ornament and costume identity, only hair greys and skin ages naturally. "
+    +"Signature antique accessories stay identical in every view and scene: wandering gentlemen (quân tử lãng tử) wear an antique cord necklace with a gourd pendant (hồ lô) or carved jade pendant (ngọc bội) as described in the personality, dusty lãng tử quân tử look, same pendant shape, cord and wearing position, never swapped, added or removed at random. "
     +"No hairstyle variants, no randomization, no modern haircut or clothing.";
 }
 function filmHairLockText(ch){
@@ -9370,7 +9388,7 @@ function filmCharCardHtml(ch){
     +'<button type="button" class="btn small rose-soft" data-act="song-del-char" data-id="'+ch.id+'" title="Xóa nhân vật">'+ICON.trash+'</button></div>'
     +'<label class="note" style="display:block;margin-top:7px">Cá tính / phong cách nhân vật'
     +'<textarea class="txt song-film-personality" data-id="'+ch.id+'" rows="3" style="width:100%;margin-top:3px;resize:vertical" '
-    +'placeholder="VD: điềm tĩnh, bí ẩn, quân tử, tóc nửa búi trâm ngọc đen, áo xanh thẫm..." aria-label="Cá tính phong cách của '+esc(ch.name)+'">'
+    +'placeholder="VD: điềm tĩnh, quân tử lãng tử, tóc nửa búi trâm ngọc đen, áo xanh thẫm, dây chuyền cổ ngọc bội/hồ lô..." aria-label="Cá tính phong cách của '+esc(ch.name)+'">'
     +esc(filmPersonalityOf(ch))+'</textarea></label>'
     +'<div class="filmages"><label>Trẻ <input class="txt song-age-young" type="number" min="1" max="49" data-id="'+ch.id+'" value="'+ch.ageYoung+'" aria-label="Tuổi lúc trẻ 20-49"> tuổi</label>'
     +'<label>Già <input class="txt song-age-old" type="number" min="50" max="100" data-id="'+ch.id+'" value="'+ch.ageOld+'" aria-label="Tuổi lúc già 50-100"> tuổi</label></div>'
@@ -22438,7 +22456,7 @@ async function doAnalyzeSong(totalSec,range){
           +"; "+filmAgeDisplay(c,"old")+" = OLD reference (50-100)"
           +(c.refOld?" [old reference image loaded]":" [no old image yet, fallback allowed]")
           +" | CHARACTER PERSONALITY & STYLE LOCK: "+filmPersonalityOf(c)
-          +" (derive ONE ancient Chinese gufeng hairstyle/costume from this personality, identical in every scene, never change or randomize)";}
+          +" (derive ONE ancient Chinese gufeng hairstyle/costume from this personality, identical in every scene, never change or randomize; antique hồ lô gourd / ngọc bội jade pendant cord necklace exactly as described, dusty lãng tử quân tử, consistent per character, never random)";}
       return "- "+c.name.trim()+" ("+gl+")"+ageRoster+(c.outfitNote&&c.outfitNote.trim()
         ?(performanceModeOf(song)==="scenic"
           ?" | Reference Outfit FORBIDDEN in scenic scenes (OUTFIT IN REFERENCE MUST BE REPLACED, design a brand-new outfit for each scenic chain, identical inside the chain): "+c.outfitNote.trim()
@@ -22452,7 +22470,7 @@ async function doAnalyzeSong(totalSec,range){
     var usedScenic=perfMode==="scenic"?scenicUsedRegistry(song):[];
     var system=analyzeSystemPrompt("video",era,song.selectedStyle,song.clipDuration,grid.length,song.extrasLevel,perfMode,usedScenic)
       +"\n"+ACTING_RULES
-      +(isFilmMode()?"\nFILM EPISODE OVERRIDE (CRITICAL): This is a live-action detective TV/film episode script, NOT a music video. The input text is the episode screenplay/dialogue: map each script beat/dialogue line into the fixed scene grid in story order, lyricSegment holds the exact dialogue/narration line for that window (never invent song lyrics, never lip-sync singing). Direct as narrative cinema: matched eyelines and gaze targets, shared physical space, responsive micro-expressions, physical entrances already visible in deep background or crossing frame edge (never pop/fade/materialize), hand-prop contact with trajectory and object permanence, props justified by weather/place with a real support, lively background extras moving in physically correct directions in public places, continuing scenes start exactly at the previous final frame/state with seamless joins and no transition effect. Martial arts: Cố Hành Chu is the strongest fighter and team rescuer/protector; Diệp Thanh Yến is a divine physician/herbalist and forensic examiner; Đường Minh Dạ is a masked night swordsman who only rescues when Hành Chu is absent and never solves the case. AGE VARIANT RULE (CRITICAL): film characters have YOUNG (20-49, ages 46-49 still use the young reference) and OLD (50-100) reference variants listed in the roster as Name (NN tuổi). When the script writes a name with an age such as Bùi Tịch (20 tuổi) or Bùi Tịch (60 tuổi), or a flashback/young/old context, that scene MUST cite the character exactly as Name (NN tuổi) in visualPrompt and wardrobe/state text, describe age-appropriate hair/skin/bearing for that exact age, and never mix the young and old versions in one scene unless the script explicitly shows both. Bùi Tịch origin starts at 20 years old, never a 12-year-old child. PROMPT LOCK EVERY SCENE: exact style Cổ phong điện ảnh Trung Hoa, exact 16:9 cinematic frame, exact scene duration, locked wardrobe start state and end state per character, fixed set geography, locked weather/time/light direction, every prop with a physical support and visible hand-prop contact trajectory, one clear physical action beat, named camera size/angle/movement, dialogue/narration line assigned to this window, continuity start state equals previous end state for continuing scenes. NEGATIVE: no on-screen text, subtitles, watermark, logo, modern objects/clothing, face change, identity drift, extra fingers/hands/limbs, deformed hands, floating props, people materializing. Style is Cổ phong điện ảnh Trung Hoa: ancient Chinese gufeng concept-art influence ONLY in costume/set/color/composition, photographed live-action real actors, natural skin/hair/fabric, never 3D/CGI/cartoon/doll/painting.":"")
+      +(isFilmMode()?"\nFILM EPISODE OVERRIDE (CRITICAL): This is a live-action detective TV/film episode script, NOT a music video. The input text is the episode screenplay/dialogue: map each script beat/dialogue line into the fixed scene grid in story order, lyricSegment holds the exact dialogue/narration line for that window (never invent song lyrics, never lip-sync singing). Direct as narrative cinema: matched eyelines and gaze targets, shared physical space, responsive micro-expressions, physical entrances already visible in deep background or crossing frame edge (never pop/fade/materialize), hand-prop contact with trajectory and object permanence, props justified by weather/place with a real support, lively background extras moving in physically correct directions in public places, continuing scenes start exactly at the previous final frame/state with seamless joins and no transition effect. Martial arts: Cố Hành Chu is the strongest fighter and team rescuer/protector; Diệp Thanh Yến is a divine physician/herbalist and forensic examiner; Đường Minh Dạ is a masked night swordsman who only rescues when Hành Chu is absent and never solves the case. AGE VARIANT RULE (CRITICAL): film characters have YOUNG (20-49, ages 46-49 still use the young reference) and OLD (50-100) reference variants listed in the roster as Name (NN tuổi). When the script writes a name with an age such as Bùi Tịch (20 tuổi) or Bùi Tịch (60 tuổi), or a flashback/young/old context, that scene MUST cite the character exactly as Name (NN tuổi) in visualPrompt and wardrobe/state text, describe age-appropriate hair/skin/bearing for that exact age, and never mix the young and old versions in one scene unless the script explicitly shows both. Bùi Tịch origin starts at 20 years old, never a 12-year-old child. ACCESSORY RULE: Chinese cổ phong wandering gentlemen wear antique cord necklaces with gourd pendants (hồ lô) or carved jade pendants (ngọc bội), stylish dusty lãng tử quân tử look; each character keeps exactly the pendant described in their personality lock (Hành Chu hồ lô rượu nhỏ, Bùi Tịch ngọc bội xanh thẫm khắc mây, Hứa Nghiễn ngọc bội hình nghiên mực, Thanh Yến ngọc bội lá thuốc) in every scene, same shape/cord/position, never random changing, never modern jewellery. PROMPT LOCK EVERY SCENE: exact style Cổ phong điện ảnh Trung Hoa, exact 16:9 cinematic frame, exact scene duration, locked wardrobe start state and end state per character, fixed set geography, locked weather/time/light direction, every prop with a physical support and visible hand-prop contact trajectory, one clear physical action beat, named camera size/angle/movement, dialogue/narration line assigned to this window, continuity start state equals previous end state for continuing scenes. NEGATIVE: no on-screen text, subtitles, watermark, logo, modern objects/clothing, face change, identity drift, extra fingers/hands/limbs, deformed hands, floating props, people materializing. Style is Cổ phong điện ảnh Trung Hoa: ancient Chinese gufeng concept-art influence ONLY in costume/set/color/composition, photographed live-action real actors, natural skin/hair/fabric, never 3D/CGI/cartoon/doll/painting.":"")
       +(perfMode==="stage"?"\nSTAGE OVERRIDE TO ACTING RULES: lip-sync singing into the handheld microphone on the fixed stage IS required, audience seated below; the no-lip-sync and metaphor-only rules do not apply to the performance itself."
         :perfMode==="scenic"?"\nSCENIC OVERRIDE TO ACTING RULES: scenes are grouped into 2-3 clip scenic location CHAINS; inside a chain location+action+outfit+hairstyle+vehicle+light stay identical, clip 2/3 continues seamlessly from the previous last frame with no transition, and only chain boundaries change location/action/outfit/hairstyle; OUTFIT IN REFERENCE MUST BE REPLACED — never repeat the Full/avatar/full-body reference outfit or another chain outfit, wardrobeStart=wardrobeEnd=performanceOutfit identical inside the chain and different next chain."
         :"");
