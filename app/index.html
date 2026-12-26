@@ -8733,10 +8733,23 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
       refImages=basePayload[f].filter(function(u){return u&&String(u).trim()});
   });
   var lastFrame=opts.lastFrame||basePayload.last_frame||basePayload.end_image||"";
-  if(lastFrame&&imageUrl&&refImages.indexOf(lastFrame)<0){
+  /* v1.9.5: khung cuoi canh truoc la KHUNG DAU canh noi tiep — phai dung
+     IMAGE 1 (dau mang), khong bao gio noi cuoi mang sau avatar/Full nhu
+     truoc (model lo khung cuoi, tao canh khac). */
+  var startFrame=opts.startFrame||"";
+  if(startFrame){
+    refImages=[startFrame].concat(refImages.filter(function(u){return u!==startFrame}));
+    if(imageUrl&&imageUrl!==startFrame&&refImages.indexOf(imageUrl)<0)
+      refImages.push(imageUrl);
+    imageUrl=startFrame;
+  }else if(lastFrame&&imageUrl&&refImages.indexOf(lastFrame)<0){
     if(!refImages.length)refImages=[imageUrl];
     refImages=refImages.concat([lastFrame]);
   }
+  if(logFn&&(opts.referenceRoles&&opts.referenceRoles.length))
+    logFn("Thứ tự ảnh payload: "+opts.referenceRoles.map(function(r,i){
+      return "IMAGE "+(i+1)+" = "+r}).join("; ")
+      +" — IMAGE 1 là khung hình đầu tiên nguyên văn, các ảnh sau chỉ khóa danh tính/kho nhân vật phụ.");
   basePayload=stripImageFields(basePayload);
   if(!imageUrl&&refImages.length)imageUrl=refImages[0];
   var multi=refImages.length>1;
@@ -10475,7 +10488,7 @@ function referenceBackgroundNegativeText(){
     +"labels, collage, studio pose on a blank background";
 }
 function identityLayoutNorm(layout,refs){
-  if(layout==="composite"||layout==="last-frame-only"||layout==="generic")
+  if(layout==="composite"||layout==="last-frame-only"||layout==="generic"||layout==="film-start-frame")
     return layout;
   return "identity"; /* full/multi-full cũ -> thẻ danh tính, không nguyên tấm */
 }
@@ -10540,7 +10553,15 @@ function identityLockPrompt(refs,opts){
   var parts=[];
   /* Thắng Cảnh: tuyên bố thay trang phục đứng ĐẦU prompt, trước khóa mặt. */
   if(scenic)parts.push(scenicOutfitReplaceText(opts.scene||null,opts.project));
-  if(layout!=="generic")parts.push("IDENTITY REFERENCE ONLY, highest priority: "
+  if(layout==="film-start-frame")parts.push("IMAGE 1 IS THE EXACT FIRST FRAME, highest priority: "
+    +"begin exactly from the provided first frame (IMAGE 1, the previous shot's final frame) "
+    +"with the same positions, distance, eyelines, wardrobe, prop states, geography, background "
+    +"extras and camera framing, then continue the action without replaying any entrance or "
+    +"resetting anything. IMAGE 2 onward are identity references only for "+who
+    +": copy those exact faces, hairstyles and costumes onto the matching people already in "
+    +"IMAGE 1 and correct any drift; never replace IMAGE 1 with a different scene, composition "
+    +"or background");
+  else if(layout!=="generic")parts.push("IDENTITY REFERENCE ONLY, highest priority: "
     +"the attached image is an identity reference card for "+who+" and it is "
     +"NOT frame one, NOT the scene, NOT the background and NOT a composition "
     +"to reproduce. Use it ONLY to copy the exact face, the assigned hairstyle, age, skin "
@@ -10566,7 +10587,11 @@ function identityLockPrompt(refs,opts){
   if(avatarText)parts.push(avatarText);
   var ageLock=filmAgeLockText(refs);
   if(ageLock)parts.push(ageLock.replace(/\.+$/,""));
-  if(layout==="composite"){
+  if(layout==="film-start-frame"){
+    parts.push("REFERENCE IMAGE ORDER: IMAGE 1 = exact first frame to begin from, "
+      +"IMAGE 2 onward = identity/vault references for "+who+" only. The output is one clean "
+      +"full-frame film shot continuing IMAGE 1, never panels, borders, labels or a collage");
+  }else if(layout==="composite"){
     parts.push("REFERENCE IMAGE LAYOUT: the TOP panel is the exact final frame of the "
       +"previous shot, copy only its composition, positions, geography, outfit layers "
       +"and prop states as frame one. The BOTTOM panel is an identity-only face/chest "
@@ -10625,6 +10650,11 @@ function identityShortLock(refs,opts){
       +"copy the exact face from that avatar above all; the smaller hair-variant crop "
       +"supplies only the hairstyle/fringe/parting. Avatar wins for face, hair variant "
       +"wins for hair, never blend two faces. ":"";
+  if(layout==="film-start-frame")
+    return "Begin exactly from the provided first frame (IMAGE 1): same positions, wardrobe, "
+      +"props, geography and camera framing as that exact frame, then continue without replaying "
+      +"any entrance. IMAGE 2 onward lock the exact faces/costumes of "+who+". "+ageShort
+      +beautyShort+sigShort;
   if(layout==="generic")
     return scenicPrefix+"FACE LOCK: copy the exact same face as the reference image for "+who
       +", identical eyes, nose, lips, face shape, age and hairstyle, "+lead+". "+ageShort
@@ -10644,7 +10674,11 @@ function identityShortLock(refs,opts){
     +"HAIR VARIANT LOCK: "+hairShort
     +"; keep that exact hairstyle every frame and never switch to another hair variant. "
     +avatarShort+beautyShort+sigShort
-    +(layout==="composite"
+    +(layout==="film-start-frame"
+      ?"IMAGE 1 is the exact first frame: begin exactly from IMAGE 1 with the same positions, "
+        +"wardrobe, props, geography and camera framing, then continue; IMAGE 2 onward only "
+        +"lock the exact faces/costumes of the people already in IMAGE 1. "
+      :layout==="composite"
       ?"Reference layout: top panel is the previous final frame composition only, "
         +"bottom panel is the identity-only face crop to copy. "
       :"");
@@ -11201,6 +11235,52 @@ async function prepareReferenceForScene(opts){
           +"Bấm “Thử trích lại”, “Tải video lên trích tay” (hoặc tải ảnh khung cuối) trên card cảnh này, "
           +"hoặc “Bỏ qua khung cuối” nếu lee chủ động chấp nhận chỉ khóa bằng text.");
       }
+    }
+    /* v1.9.5 PHIM noi tiep (lee bao loi nang): khung cuoi canh truoc phai
+       la KHUNG DAU nguyen van cua canh sau. Truoc day phim thoai di tat
+       khong qua cong nay (chi gui avatar nguoi noi, khung cuoi khong he
+       duoc gui) va canh khong thoai ghep to hop 2 panel (khung cuoi bi
+       giam thanh "composition only" + khoa "NOT frame one" mau thuan)
+       nen AI bo qua, tao canh khac. MV giu nguyen to hop dang bam sat.
+       Phim: IMAGE 1 = khung cuoi nguyen khung, IMAGE 2+ = avatar/kho
+       nhan vat phu/Full cua nguoi trong canh. */
+    if(opts.filmStartFrame){
+      warnMissingFull();
+      var filmRefs=[prev.lastFrame],filmRoles=[
+        "khung đầu nối tiếp nguyên văn = khung cuối "+prevLabel+" (khung hình đầu tiên)"];
+      identityRefs.forEach(function(r){
+        var img=r.faceAvatar||r.image;
+        if(img&&filmRefs.indexOf(img)<0&&filmRefs.length<6){
+          filmRefs.push(img);
+          filmRoles.push((r.baseName||r.name)+" — "
+            +((r.char&&(r.char.supportingVault||filmFactionOf(r.char)==="Nhân vật phụ"))
+              ?"ảnh kho nhân vật phụ khóa mặt/trang phục"
+              :"avatar/Full khóa mặt/trang phục"));
+        }});
+      var filmLabel="IMAGE 1 khung đầu nối tiếp nguyên văn (khung cuối "+prevLabel
+        +") + "+(filmRefs.length-1)+" ảnh danh tính/kho: "+filmRoles.slice(1).join("; ");
+      stage("composing-identity-reference",
+        "Đang gắn khung đầu nối tiếp cho "+curLabel+"…",
+        "Cảnh nối tiếp phim "+curLabel+": gửi "+filmRefs.length+" ảnh đúng thứ tự — "
+          +filmRoles.map(function(r,i){return "IMAGE "+(i+1)+" = "+r}).join("; ")
+          +". Không ghép panel, không giảm khung cuối thành bố cục tham khảo.");
+      var gateF=await preparePayloadGate(prev.lastFrame,filmLabel,true);
+      if(gateF.blockedResult)return gateF.blockedResult;
+      if(item){
+        item.referenceBlocked=false;item.referenceError="";
+        item.referenceSourceLabel=filmLabel;item.referenceSentLabel=filmLabel;
+        item.referenceSentThumb="";item.referenceReadyAt=Date.now();
+        item.referenceSentField=api.imageFieldConfirmed||api.imageField||"images";
+      }
+      stage("last-frame-ready",
+        "Khung đầu nối tiếp đã sẵn sàng, đang tạo "+curLabel+"…",
+        "Khung đầu nối tiếp ĐÃ SẴN SÀNG cho "+curLabel+": "+filmLabel
+          +" · payload POST chứa mảng ảnh đúng thứ tự IMAGE 1.."+filmRefs.length+".");
+      return{image:prev.lastFrame,prepared:gateF.prepared,
+        referenceImages:filmRefs,referenceRoles:filmRoles,
+        source:filmLabel,blocked:false,readyAt:Date.now(),
+        layout:"film-start-frame",refs:identityRefs,
+        missingFull:missingFull,hairAssignments:hairAssignments};
     }
     /* Khóa mặt: cảnh nối tiếp KHÔNG gửi khung cuối trơ trọi nữa (mặt trôi thì
        trôi tiếp) — ghép tổ hợp khung cuối (trên, bố cục) + crop mặt danh tính
@@ -15637,16 +15717,26 @@ function filmDialogueRefPlan(sc,proj){
     note:"0 ảnh tham chiếu — tiếng nói chắc nhất, nhất quán dựa vào mô tả chữ"};
   if(mode==="lock")return{mode:mode,speaker:spk,refs:null,image:null,
     note:"đầy đủ ảnh khóa mặt/khung cuối — nhất quán mạnh nhất, có rủi ro model bỏ tiếng nói"};
-  var refs=spk&&spk.image?[{name:spk.name,image:spk.image,faceAvatar:spk.image}]:[];
-  ((sc&&sc.ageVariants)||[]).forEach(function(av){
-    if(refs.length>=3||!av.name||av.name===(spk&&spk.name))return;
-    var c=((proj&&proj.characters)||[]).filter(function(x){return x.name===av.name})[0];
-    var img=c?(c.avatarYoung||c.faceAvatar||c.front||c.fullYoung||""):"";
+  var refs=spk&&spk.image?[{name:spk.name,image:spk.image,faceAvatar:spk.image,
+    role:spk.name+" — "+(spk.source||"avatar người nói")}]:[];
+  var planNames=((sc&&sc.ageVariants)||[]).map(function(av){return av.name});
+  /* v1.9.5: nhan vat phu trong kho co mat trong canh (ke ca chua co
+     ageVariant) bat buoc duoc gan anh kho, khong de sai nhan vat. */
+  try{filmScenePresentNames(sc,proj).forEach(function(n){
+    if(planNames.indexOf(n)<0)planNames.push(n)})}catch(e){}
+  planNames.forEach(function(nm){
+    if(refs.length>=5||!nm||nm===(spk&&spk.name))return;
+    var c=((proj&&proj.characters)||[]).filter(function(x){return x.name===nm})[0];
+    if(!c)return;
+    var img=c.avatarYoung||c.faceAvatar||c.front||c.fullYoung||c.fullBody||"";
     if(img&&!refs.some(function(r){return r.image===img}))
-      refs.push({name:av.name,image:img,faceAvatar:img});
+      refs.push({name:nm,image:img,faceAvatar:img,
+        role:nm+" — "+((c.supportingVault||filmFactionOf(c)==="Nhân vật phụ")
+          ?"ảnh kho nhân vật phụ khóa mặt/trang phục":"avatar/Full khóa mặt/trang phục")});
   });
   return{mode:mode,speaker:spk,refs:refs,image:refs.length?refs[0].image:"",
-    note:refs.length?("GIỮ "+refs.length+" ảnh tham chiếu ("+refs.map(function(r){return r.name}).join(", ")+") — lee test có tham chiếu vẫn nói tốt khi prompt chuẩn tên không dấu, chỉ giảm câu lệnh")
+    roles:refs.map(function(r){return r.role||r.name}),
+    note:refs.length?("GIỮ "+refs.length+" ảnh tham chiếu ("+refs.map(function(r){return r.name}).join(", ")+") gửi đủ cả mảng — lee test có tham chiếu vẫn nói tốt khi prompt chuẩn tên không dấu, chỉ giảm câu lệnh")
       :"chưa có avatar/kho của người nói nên tạm 0 ảnh — tạo Avatar hoặc chụp kho trước để giữ nhất quán"};
 }
 function filmUnaccentedName(name){
@@ -15681,7 +15771,8 @@ function filmShortCostumeDesc(name,c){
    speaks clearly and naturally in Vietnamese, saying ONLY once: "..." +
    dong mieng dung noi giu bieu cam + lip-sync/chop mat/tho +
    exact character consistency and filmic realism. */
-function filmSimpleDialoguePrompt(sc,proj){
+function filmSimpleDialoguePrompt(sc,proj,opts){
+  opts=opts||{};
   var parsed=null;try{parsed=filmParseDialogue(sc,proj||song)}catch(e){}
   if(!parsed||!parsed.lines.length)return "";
   var allChars=(proj||song).characters||[];
@@ -15693,14 +15784,19 @@ function filmSimpleDialoguePrompt(sc,proj){
       listeners.push(av.name);});
   var setting=trimPromptText(firstSentences(
     sanitizeEntranceText(sc.location||sc.geography||""),1),120);
-  var spoken=parsed.lines.map(function(l){
+  var spoken=parsed.lines.map(function(l,li){
     var name=l.speaker||parsed.speakers[0];
     var c=charOf(name);
     var female=c&&(c.gender==="female"||/Thanh Yến|Hồng Nương|Mẹ|^Bà |^Cô /.test(name));
     var pronoun=female?"She":"He";
     var body=String(l.body||"").replace(/^["“]|["”]$/g,"").trim();
+    /* v1.9.5: canh noi tiep bat dau dung khung dau IMAGE 1, chu the +
+       continuity nam ngay cau dau (uu tien dau dong), roi moi thoai. */
+    var contLead=(opts.continuation&&li===0)
+      ?" begins exactly from the provided first frame (IMAGE 1), keeping the same positions, wardrobe, props, geography and camera framing as that exact frame, then"
+      :"";
     return filmUnaccentedName(name)+", "+filmShortCostumeDesc(name,c)
-      +", slowly turns "+(female?"her":"his")+" gaze toward "
+      +contLead+" slowly turns "+(female?"her":"his")+" gaze toward "
       +(listeners.length?filmUnaccentedName(listeners[0]):"the camera")
       +" with a calm, emotional expression. "+pronoun
       +" speaks clearly and naturally in Vietnamese, saying ONLY once: \""
@@ -15806,6 +15902,7 @@ function continuityVideoText(sc,proj,bible,opts){
      tuyệt đối không "match reference as frame one" — đó là gốc lỗi video đầu
      lấy nền trắng ảnh Full làm bối cảnh. */
   if(opts.anchor&&cont&&idLayout==="composite")parts.push("Match the TOP panel of the reference image exactly as frame one (same positions, geography, background extras, outfit layers) with the faces corrected to the BOTTOM identity reference faces, then continue");
+  else if(cont&&idLayout==="film-start-frame")parts.push("Begin exactly from the provided first frame (IMAGE 1): same people, same positions, distance, eyelines, wardrobe, prop states, geography, background extras and camera framing as that exact frame, then continue the action; IMAGE 2 onward only lock the exact faces and costumes of the people already in IMAGE 1, never a different scene");
   else if(opts.anchor&&cont&&idLayout==="last-frame-only")parts.push("Match the reference image (previous final frame) exactly as frame one, then continue: same people, same positions, same geography, same background extras, same outfit layers");
   var firstLoc=cont?"":firstFrameLocationText(sc,proj);
   parts.push("FIRST FRAME, exact frame one: "
@@ -24683,9 +24780,11 @@ function filmPreVideoQC(scenes,proj,clipDur){
     ok("nhân vật+tuổi",avs.length,"chưa rõ nhân vật/tuổi trong cảnh — phân tích lại hoặc gán nhân vật");
     avs.forEach(function(av){
       var ch=(proj.characters||[]).filter(function(c){return c.id===av.charId||c.name===av.name})[0];
-      var ref=ch?(av.variant==="old"?(ch.refOld||ch.fullOld||ch.refYoung||ch.faceAvatar||ch.fullBody)
-        :(ch.refYoung||ch.fullYoung||ch.faceAvatar||ch.fullBody)):"";
-      ok("ảnh tham chiếu "+av.name,!!ref,
+      var ref=ch?(av.variant==="old"?(ch.refOld||ch.fullOld||ch.avatarOld||ch.refYoung||ch.avatarYoung||ch.faceAvatar||ch.front||ch.fullBody)
+        :(ch.refYoung||ch.fullYoung||ch.avatarYoung||ch.faceAvatar||ch.front||ch.fullBody)):"";
+      var isVault=ch&&(ch.supportingVault||filmFactionOf(ch)==="Nhân vật phụ");
+      if(!ref&&isVault)notes.push(av.name+" nhân vật phụ xuất hiện lần đầu chưa có ảnh kho — tạo xong cảnh này tool tự chụp khung đầu vào Kho nhân vật phụ, cảnh sau tự gắn");
+      ok("ảnh tham chiếu "+av.name,!!ref||!!isVault,
         av.name+" chưa có ảnh tham chiếu Avatar/Full — sang Tab 2 tạo Avatar + Full trẻ trước, tránh tốn tiền tạo sai mặt");
       /* 2 dấu ấn riêng */
       if(ch&&typeof filmSignatureMarksOf==="function"){
@@ -25100,13 +25199,33 @@ async function genSongScene(sc,shortRetry,owner,anchor){
   }
   var prevSc=songPrevScene(sc);
   var cont=isContinuation(sc)&&!!prevSc;
-  var simpleDlg=(isFilmMode()&&filmDialoguePriorityOn(song))?filmSimpleDialoguePrompt(sc,song):"";
+  var simpleDlg=(isFilmMode()&&filmDialoguePriorityOn(song))
+    ?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"";
   var dlgPlan=simpleDlg?filmDialogueRefPlan(sc,song):null;
   try{
     var songChars=sceneCharacters(song.characters,sc);
-    var ref=simpleDlg?{image:dlgPlan.image||"",refs:dlgPlan.refs||[],layout:undefined,source:filmDialogueModeLabel(dlgPlan.mode)+": "+dlgPlan.note,prepared:null,textOnly:!dlgPlan.image}
+    /* v1.9.5: nhan vat phu trong kho co mat ma chua co trong ageVariants
+       van phai vao danh sach tham chieu cua canh. */
+    if(isFilmMode()){try{
+      var presentNames=filmScenePresentNames(sc,song);
+      (song.characters||[]).forEach(function(c){
+        if(c&&(c.supportingVault||filmFactionOf(c)==="Nhân vật phụ")
+          &&presentNames.indexOf(c.name)>=0
+          &&!songChars.some(function(x){return x.id===c.id}))songChars.push(c);});
+    }catch(e){}}
+    /* v1.9.5 LOI NANG lee bao: canh thoai phim truoc day di tat, khong
+       qua cong khung cuoi, chi gui avatar nguoi noi (mang refs con lai
+       khong he duoc gui) nen khung cuoi canh truoc khong ton tai trong
+       payload, AI tao canh khac. Nay canh noi tiep phim (thoai hay
+       khong) deu qua cong: IMAGE 1 = khung cuoi nguyen van lam khung
+       dau, IMAGE 2+ = avatar/kho nhan vat phu/Full. */
+    var ref=(simpleDlg&&!cont)?{image:dlgPlan.image||"",refs:dlgPlan.refs||[],layout:undefined,
+        referenceImages:(dlgPlan.refs||[]).map(function(r){return r.image}),
+        referenceRoles:dlgPlan.roles||[],
+        source:filmDialogueModeLabel(dlgPlan.mode)+": "+dlgPlan.note,prepared:null,textOnly:!dlgPlan.image}
       :await prepareReferenceForScene({
       item:sc,prev:prevSc,continuation:cont,anchor:!!anchor,
+      filmStartFrame:isFilmMode()&&cont,
       characters:songChars,project:song,hairAssignments:hairMapScene,
       fallbackImage:"",fallbackLabel:"ảnh Full nhân vật",
       saveFn:saveSong,renderFn:renderSong,logFn:logLine,onStatus:onPoll,
@@ -25124,7 +25243,9 @@ async function genSongScene(sc,shortRetry,owner,anchor){
     if(quality2kOn()&&!simpleDlg&&!(song.selectedStyle&&isAnimatedStyle(song.selectedStyle)))
       logLine("["+refNow()+"] Chuẩn Ảnh/Video 2K siêu thực đang bật: prompt video cảnh #"+sc.index
         +" đã chèn khối 2K (Canon EOS R5, da sáng mịn subsurface scattering, vóc dáng người mẫu, negative nhựa/uncanny/hoạt hình/CGI). API video có thể trả clip thấp hơn 2K thật.");
-    if(simpleDlg)logLine("[thoại v1.9.0 · "+filmDialogueModeLabel(dlgPlan.mode)+"] Cảnh thoại prompt tiếng Anh tên không dấu đúng mẫu lee test, GIỮ tham chiếu, "+dlgPlan.note+", không negative/seed/khóa dài. Nếu API từ chối audio kèm ảnh tham chiếu, chuyển Thoại ưu tiên không tham chiếu cho cảnh này. Prompt: "+simpleDlg);
+    if(simpleDlg)logLine("[thoại v1.9.5 · "+filmDialogueModeLabel(dlgPlan.mode)+"] Cảnh thoại prompt tiếng Anh tên không dấu đúng mẫu lee test, GIỮ tham chiếu"
+      +(cont?" + khung đầu nối tiếp IMAGE 1 nguyên văn (khung cuối cảnh trước), ảnh kho/avatar theo sau":"")
+      +", "+dlgPlan.note+", không negative/seed/khóa dài. Prompt: "+simpleDlg);
     var res=await genVideo(simpleDlg||songTextFor(sc,wantDur,!!anchor,ref),
       wantDur,song.aspectRatio,onPoll,
       function(){return songStop},ref.image,
@@ -25135,8 +25256,13 @@ async function genSongScene(sc,shortRetry,owner,anchor){
        identityPrefix:simpleDlg?"":(ref.image?identityShortLock(ref.refs||[],{
          layout:ref.layout,project:song,scene:sc,
          animated:!!(song.selectedStyle&&isAnimatedStyle(song.selectedStyle))}):""),
-       referenceSource:ref.source,preparedReference:simpleDlg?null:ref.prepared,
-       referenceRequired:!simpleDlg&&!!ref.image&&api.sendReferenceImage&&!ref.textOnly,
+       referenceSource:ref.source,preparedReference:(simpleDlg&&!cont)?null:ref.prepared,
+       referenceImages:ref.referenceImages&&ref.referenceImages.length>1
+         ?ref.referenceImages:undefined,
+       referenceRoles:ref.referenceRoles||undefined,
+       startFrame:(isFilmMode()&&cont&&prevSc)?(prevSc.lastFrame||""):"",
+       referenceRequired:!!ref.image&&api.sendReferenceImage&&!ref.textOnly
+         &&(!simpleDlg||cont),
        referenceFallback:songReferenceFallbackDecision,
        onReferenceFallbackDecision:function(choice){songReferenceFallbackDecision=choice},
        onLog:logLine});
@@ -25170,10 +25296,28 @@ async function genSongScene(sc,shortRetry,owner,anchor){
       logLine("["+refNow()+"] Chưa trích được khung cuối cảnh #"+sc.index
         +" — cảnh nối tiếp sau sẽ bị cổng ảnh tham chiếu dừng lại chờ upload thủ công.");
     }
-    if(isFilmMode()){try{var capNames=filmCaptureSupportingFromScene(sc,song);
-      if(capNames.length){logLine("[kho nhân vật phụ] Đã chụp "+capNames.join(", ")
-        +" vào Kho nhân vật phụ "+filmCurrentPart(song)+" từ cảnh #"+sc.index
-        +" — cảnh/tập sau tự gắn tham chiếu, không lệch mặt.");saveSong();}}catch(e){}}
+    if(isFilmMode()){try{
+      /* Dam bao kho co du nguoi phu cua canh nay truoc khi chup (canh
+         tao truoc khi phan tich/QC lap kho la truot chup). */
+      try{filmEnsureSupportingVault(song)}catch(e){}
+      var capNames=filmCaptureSupportingFromScene(sc,song);
+      for(var ci=0;ci<capNames.length;ci++){
+        var capCh=(song.characters||[]).filter(function(c){return c.name===capNames[ci]})[0];
+        if(capCh){var cropped=await filmCropSupportingCapture(capCh.avatarYoung);
+          if(cropped&&cropped!==capCh.avatarYoung){
+            capCh.avatarYoung=cropped;capCh.faceAvatar=cropped;capCh.front=cropped;
+            capCh.refPool=[cropped].concat((capCh.refPool||[]).slice(1)).slice(0,5);}}
+      }
+      if(capNames.length){logLine("[kho nhân vật phụ] Đã tự chụp "+capNames.join(", ")
+        +" vào Kho nhân vật phụ "+filmCurrentPart(song)+" từ khung cảnh #"+sc.index
+        +" (crop giữa khung) — cảnh nối tiếp/tập sau tự gắn ảnh kho sau IMAGE 1, không lệch mặt.");saveSong();}
+      var uncaptured=filmVaultChars(song).filter(function(c){
+        return !c.capturedFromScene&&!(c.avatarYoung||c.faceAvatar)
+          &&filmScenePresentNames(sc,song).indexOf(c.name)>=0});
+      if(uncaptured.length)logLine("[kho nhân vật phụ] ⚠ Chưa chụp được "
+        +uncaptured.map(function(c){return c.name}).join(", ")
+        +" từ cảnh #"+sc.index+" (chưa có khung đầu/cuối trích được) — trích khung lại hoặc tạo lại cảnh đầu để tool chụp vào kho.");
+    }catch(e){}}
     var savedClipPath=await saveToSongFolder("clips",sc.videoUrl,
       zipEntryName(sc.index,sc.startTime,sc.endTime,"mp4"));
     if(savedClipPath)logLine("["+refNow()+"] 📁 Đã tự lưu clip cảnh #"+sc.index+" vào "+savedClipPath);
@@ -33717,16 +33861,41 @@ function filmCaptureSupportingFromScene(sc,proj){
   var frame=sc&&(sc.firstFrame||sc.lastFrame);
   if(!frame||!sc.videoUrl)return[];
   var out=[];
+  /* v1.9.5 (lee: chua thay tu chup vao kho): nhan dien nguoi phu co mat
+     bang ageVariants + nguoi noi + alias cu (Me) + ten trong canh, khong
+     chi tim ten rieng trong 4 truong text (canh cu ghi "Me:" la truot).
+     Da chup tu canh nao roi thi giu, chua chup thi chup ngay canh nay
+     ke ca da co avatar tam. */
+  var present={};
+  (sc.ageVariants||[]).forEach(function(av){if(av&&av.name)present[av.name]=1});
+  try{filmScenePresentNames(sc,proj).forEach(function(n){present[n]=1})}catch(e){}
+  var hay=[sc.lyricSegment,sc.dialogueSpeaker,sc.visualPrompt,sc.motionPrompt,
+    sc.startState,sc.endState,sc.characterRef]
+    .map(function(x){return String(x||"")}).join(" ");
   filmVaultChars(proj).forEach(function(ch){
-    if(ch.avatarYoung||ch.faceAvatar)return;
-    var hay=[sc.lyricSegment,sc.dialogueSpeaker,sc.visualPrompt,sc.motionPrompt]
-      .map(function(x){return String(x||"")}).join(" ");
-    if(hay.indexOf(ch.name)<0)return;
+    if(ch.capturedFromScene)return;
+    var names=[ch.name].concat(ch.aliases||[]);
+    var here=present[ch.name]||names.some(function(n){return n&&hay.indexOf(n)>=0});
+    if(!here)return;
     ch.avatarYoung=frame;ch.faceAvatar=frame;ch.front=frame;
-    ch.refPool=[frame];ch.capturedFromScene=sc.index||0;
+    ch.refPool=[frame].concat((ch.refPool||[]).filter(function(u){return u!==frame})).slice(0,5);
+    ch.capturedFromScene=sc.index||0;
     ch.capturedAt=Date.now();out.push(ch.name);
   });
   return out;
+}
+/* Crop giua khung canh dau lam anh kho (bot bot hai ben chua nguoi khac/
+   boi canh), loi thi giu nguyen khung. */
+async function filmCropSupportingCapture(frame){
+  try{
+    var img=await loadRefImage(frame,{timeoutMs:20000});
+    var iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+    if(!iw||!ih)return frame;
+    var sw=Math.round(iw*0.62),sx=Math.round((iw-sw)/2);
+    var cv=document.createElement("canvas");cv.width=sw;cv.height=ih;
+    cv.getContext("2d").drawImage(img,sx,0,sw,ih,0,0,sw,ih);
+    return cv.toDataURL("image/jpeg",0.88);
+  }catch(e){return frame}
 }
 function filmVaultLockText(sc,proj){
   proj=proj||song;

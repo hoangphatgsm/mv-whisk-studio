@@ -232,6 +232,61 @@ else ok("index.html co nut Kiem tra nang cap");
         "STILL IMAGE","orderVideoPrompt(prompt,{motion:true})"])
       if(!html.includes(needle)) fail("thieu "+needle);
     ok("v1.9.3 cong thuc anh tinh + video dong, camera truoc anh sang, chong dung hinh");
+    // v1.9.5: kho nhan vat phu tu chup + gan canh sau; khung cuoi canh
+    // truoc la IMAGE 1 khung dau nguyen van canh noi tiep phim.
+    const proj2={projectKind:"film",filmPart:"Phần 1",filmDialogueMode:"balanced",
+      lyrics:"Mẹ: Đại nhân, con gái tôi mất tích ba hôm rồi!",
+      characters:[
+        {id:"d1",name:"Bùi Tịch",faction:"Team chính",ageYoung:28,avatarYoung:"data:image/jpeg;base64,BT_AVATAR"},
+        {id:"d2",name:"Bà Chu",aliases:["Mẹ"],faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",ageYoung:45}]};
+    const scFirst={index:2,videoUrl:"https://example.invalid/sc2.mp4",
+      firstFrame:"data:image/jpeg;base64,FRAME_SC2",lastFrame:"data:image/jpeg;base64,LAST_SC2",
+      lyricSegment:"Mẹ: Đại nhân, con gái tôi mất tích ba hôm rồi!",dialogueSpeaker:"Mẹ",
+      visualPrompt:"Bà Chu kneeling, Bùi Tịch listening.",motionPrompt:"Ba Chu speaks.",
+      ageVariants:[{charId:"d1",name:"Bùi Tịch",age:28},{charId:"d2",name:"Bà Chu",age:45}]};
+    proj2.scenes=[scFirst];
+    const cap=sandbox.filmCaptureSupportingFromScene(scFirst,proj2);
+    const baChu2=proj2.characters[1];
+    if(!cap.includes("Bà Chu"))fail("phai tu chup Ba Chu vao kho tu canh dau (alias Me): "+JSON.stringify(cap));
+    if(baChu2.avatarYoung!=="data:image/jpeg;base64,FRAME_SC2"||baChu2.capturedFromScene!==2)
+      fail("anh kho Ba Chu phai la khung canh dau: "+baChu2.avatarYoung);
+    if(sandbox.filmCaptureSupportingFromScene(scFirst,proj2).length)
+      fail("da chup roi khong chup de lai");
+    // canh noi tiep sau: prompt bat dau chu the + khung dau IMAGE 1,
+    // plan gan anh kho Ba Chu + avatar Bui Tich
+    const scNext={index:3,continuityType:"continuous",
+      lyricSegment:"Bà Chu: Tôi chỉ còn chiếc khăn này của con bé.",dialogueSpeaker:"Bà Chu",
+      location:"Miếu hoang, đêm mưa",
+      visualPrompt:"Bà Chu holds a handkerchief, Bùi Tịch opposite.",
+      motionPrompt:"Ba Chu speaks, Bui Tich listens.",
+      ageVariants:[{charId:"d1",name:"Bùi Tịch",age:28},{charId:"d2",name:"Bà Chu",age:45}]};
+    proj2.scenes=[scFirst,scNext];
+    const promptCont=sandbox.filmSimpleDialoguePrompt(scNext,proj2,{continuation:true});
+    if(!promptCont.startsWith("Ba Chu,"))fail("prompt noi tiep phai bat dau chu the Ba Chu: "+promptCont.slice(0,80));
+    if(!promptCont.includes("begins exactly from the provided first frame (IMAGE 1)"))
+      fail("prompt noi tiep thieu khung dau IMAGE 1: "+promptCont);
+    if(!(promptCont.indexOf("IMAGE 1")<promptCont.indexOf("saying ONLY once")))
+      fail("continuity khung dau phai truoc thoai");
+    if(!promptCont.includes("same positions, wardrobe, props, geography and camera framing"))
+      fail("prompt noi tiep thieu khoa vi tri/trang phuc/dao cu/goc may");
+    const planNext=sandbox.filmDialogueRefPlan(scNext,proj2);
+    if(!planNext.refs.some(r=>r.name==="Bà Chu"&&r.image.includes("FRAME_SC2")))
+      fail("canh sau phai tu gan anh kho Ba Chu: "+JSON.stringify(planNext.refs));
+    if(!planNext.refs.some(r=>r.name==="Bùi Tịch"&&r.image.includes("BT_AVATAR")))
+      fail("canh sau phai gan avatar Bui Tich");
+    if(!planNext.roles.some(r=>/kho nhân vật phụ/.test(r)))
+      fail("roles phai ghi anh kho nhan vat phu");
+    // payload: start frame dung IMAGE 1, khong noi cuoi mang; canh thoai
+    // noi tiep qua cong khung cuoi; MV giu to hop cu
+    for(const needle of ["filmStartFrame:isFilmMode()&&cont",
+        "refImages=[startFrame].concat","IMAGE 1 là khung hình đầu tiên nguyên văn",
+        "referenceImages:ref.referenceImages","startFrame:(isFilmMode()&&cont&&prevSc)",
+        "filmCropSupportingCapture","Đã tự chụp ","IMAGE 1 IS THE EXACT FIRST FRAME",
+        "TOP: PREVIOUS FINAL FRAME"])
+      if(!html.includes(needle))fail("thieu "+needle);
+    if(html.includes("refImages=refImages.concat([lastFrame])")&&!html.includes("refImages=[startFrame].concat"))
+      fail("khung cuoi van bi noi cuoi mang");
+    ok("v1.9.5 tu chup kho Ba Chu, canh sau gan anh kho, IMAGE 1 khung dau noi tiep");
   } catch(e){ fail("fixture nguoi noi Me loi: "+(e&&e.stack||e)); }
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
