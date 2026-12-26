@@ -472,6 +472,55 @@ else ok("index.html co nut Kiem tra nang cap");
     for(const needle of ["STEP 11B — VOICE LOCK","song-film-voice","khóa giọng cố định nguyên văn"])
       if(!html.includes(needle))fail("thieu "+needle);
     ok("v2.0.0 khoa giong Bui Tich/Thanh Yen nguyen van, im lang nguoi khong noi, luu profile");
+
+    // v2.0.2 QC tu sua thay vi chan: intro khoa giong, giao dau suy
+    // hai phia, Ta Vo Cuu seo thoi khong mat na.
+    const chars202=[
+      {id:"bt",name:"Bùi Tịch",gender:"male",ageYoung:28,avatarYoung:"data:image/jpeg;base64,BT",faction:"Team chính",personality:"chấm đỏ giữa trán"},
+      {id:"tv",name:"Tạ Vô Cửu",gender:"male",ageYoung:35,avatarYoung:"data:image/jpeg;base64,TV",faction:"Phe đối lập",part:"Phần 1",personality:"sát thủ mặt sẹo, thuộc Bạch Diện Hội mặt nạ trắng, sẹo chéo má trái"},
+      {id:"tu",name:"Thẩm Vô Ưu",gender:"male",ageYoung:45,avatarYoung:"data:image/jpeg;base64,TU",faction:"Phe đối lập",part:"Phần 1",personality:"trùm mặt nạ trắng"},
+      {id:"md",name:"Đường Minh Dạ",gender:"male",ageYoung:32,avatarYoung:"data:image/jpeg;base64,MD",faction:"Vệ tinh",personality:"mặt nạ đen nửa mặt"}];
+    const marksTa=sandbox.filmSignatureMarksOf(chars202[1]).map(m=>m.kind);
+    if(marksTa.join(",")!=="scar")fail("Ta Vo Cuu chi seo, khong mat na: "+marksTa);
+    if(!sandbox.filmSignatureMarksOf(chars202[2]).some(m=>m.kind==="mask"&&/white mask/.test(m.text)))
+      fail("Tham Vo Uu phai mat na trang");
+    if(!sandbox.filmSignatureMarksOf(chars202[3]).some(m=>m.kind==="mask"&&/black half-face mask/.test(m.text)))
+      fail("Duong Minh Da phai mat na den nua mat");
+    const base202={projectKind:"film",clipDuration:10,filmIntroEnabled:true,
+      songTitle:"Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc",
+      lyrics:"Cảnh hầm miếu. Mã Tam kẻ bắt cóc cầm dao. Bùi Tịch giao đấu khống chế Mã Tam. Tạ Vô Cửu sát thủ truy sát.",
+      characters:chars202,scenes:[]};
+    const introScenes=sandbox.filmIntroSceneObjects(base202,10,0);
+    introScenes.forEach(sc=>{sc.motionPrompt="Bui Tich stands in rain, eyeline lock, PHYSICAL REALISM LOCK.";});
+    const combat=[47,49,50,51].map((n,i)=>({id:"cb"+n,index:n,startTime:400+i*10,endTime:410+i*10,
+      lyricSegment:"",dialogueSpeaker:"",location:"Hầm miếu tối",camera:"wide shot "+i+", slow tracking",
+      visualPrompt:"Bui Tich in the dark shrine basement, vermilion forehead mark, eyeline locked, fight ambush in the shadows, medium wide shot.",
+      motionPrompt:"Bui Tich giao đấu trong hầm miếu, đao kiếm va chạm, eyeline lock, PHYSICAL REALISM LOCK.",
+      taskAssignment:"Bùi Tịch giao đấu khống chế kẻ bắt cóc trong hầm",
+      ageVariants:[{charId:"bt",name:"Bùi Tịch",age:28}]}));
+    const sc54={id:"s54",index:54,startTime:530,endTime:540,lyricSegment:"",dialogueSpeaker:"",
+      location:"Rừng đêm",camera:"medium close-up, slow orbit",
+      visualPrompt:"Ta Vo Cuu stands in night forest, eyeline cold, medium close-up.",
+      motionPrompt:"Ta Vo Cuu watches silently, eyeline lock, PHYSICAL REALISM LOCK.",
+      ageVariants:[{charId:"tv",name:"Tạ Vô Cửu",age:35}]};
+    base202.scenes=[...introScenes,...combat,sc54];
+    sandbox.song=base202;
+    const qc202=sandbox.filmPreVideoQC(base202.scenes,base202,10);
+    const blocked202=qc202.rows.filter(r=>!r.pass);
+    if(blocked202.length)fail("v2.0.2 QC phai tu sua het 8 canh mau: "+JSON.stringify(blocked202.map(r=>[r.index,r.blockers])));
+    if(!introScenes.every(sc=>/Nguoi Dan Chuyen \(speaking in a deep, warm, cinematic/.test(sc.motionPrompt)
+      &&/every mouth stays closed/.test(sc.motionPrompt)
+      &&/Consistent vocal timbre throughout/.test(sc.motionPrompt)))
+      fail("intro phai tu chen khoa giong dan + im lang");
+    if(!combat.every(sc=>/COMBAT CHOREOGRAPHY LOCK/.test(sc.motionPrompt)
+      &&/Bùi Tịch \(28 tuổi\) vs/.test(sc.motionPrompt)))
+      fail("giao dau phai suy hai phia + beat: "+combat.map(sc=>sc.motionPrompt.slice(-220)).join(" | "));
+    if(!/SIGNATURE SCAR LOCK/.test(sc54.visualPrompt)||/SIGNATURE MASK LOCK/.test(sc54.visualPrompt+sc54.motionPrompt))
+      fail("canh 54 Ta Vo Cuu chi chen seo, khong mat na");
+    for(const needle of ["canonScar","tự suy hai phía giao đấu","đã tự chèn khóa giọng cố định"])
+      if(!html.includes(needle))fail("thieu "+needle);
+    ok("v2.0.2 QC tu sua intro khoa giong, giao dau suy hai phia, Ta Vo Cuu seo thoi");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);

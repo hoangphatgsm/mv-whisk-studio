@@ -1,3 +1,11 @@
+## v2.0.2 — Cổng QC tự sửa cảnh bị chặn thay vì chặn lee
+
+- Lee QC thật 55/63, chặn 8 cảnh: #1-3 giới thiệu thiếu khóa giọng Người dẫn chuyện/lệnh im lặng, #47/#49/#50/#51 giao đấu chưa rõ hai phía, #54 Tạ Vô Cửu thiếu sẹo + mặt nạ. Nay QC tự sửa cả ba loại, chỉ chặn khi thật sự không sửa được.
+- Cảnh giới thiệu/thoại thiếu khóa giọng: tool tự chèn cụm khóa giọng cố định gắn tên không dấu (Nguoi Dan Chuyen...) + lệnh im lặng cho người không nói + consistent vocal timbre vào prompt, ghi chú gom nhóm.
+- Giao đấu: tool suy hai phía từ nhân vật trong cảnh, cảnh kề, kịch bản gốc và roster phe đối lập (vd Bùi Tịch vs Mã Tam/Tạ Vô Cửu), gán tên+tuổi, tự bổ sung beat đánh-đỡ-phản đòn và kết quả ai thắng/khống chế, ghi chú "tự suy hai phía giao đấu".
+- Dấu ấn chuẩn theo tên: Tạ Vô Cửu chỉ sẹo chéo má trái (không mặt nạ — chữ "mặt nạ" trong mô tả phe Bạch Diện Hội không còn gán nhầm), Thẩm Vô Ưu mặt nạ trắng, Đường Minh Dạ mặt nạ đen nửa mặt, Bùi Tịch chấm đỏ. Thiếu dấu ấn QC tự chèn khóa vào prompt.
+- Kiểm chứng mock đúng mẫu 8 cảnh lee báo (3 intro + 4 giao đấu + cảnh 54): QC tự sửa hết, không cảnh nào bị chặn; validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v2.0.1 — Thẻ tiêu đề sau đoạn dẫn: Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc
 
 - Lee chốt: dẫn truyện xong mới hiện thẻ "Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc" rồi bắt đầu vào phim. Thẻ tiêu đề tự biên tập chuyển từ 3 giây cuối đoạn giới thiệu sang ngay sau khi đoạn dẫn kết thúc (intro 30s thì thẻ 30-33s, phủ đầu cảnh phim, phụ đề thoại cảnh 1 lùi sau thẻ).

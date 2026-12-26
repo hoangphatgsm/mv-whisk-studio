@@ -10280,21 +10280,26 @@ function filmSignatureMarksOf(ch){
   var hay=name+" "+String(ch.personality||"")+" "+String(ch.avatarPrompt||"")
     +" "+String(ch.fullPrompt||"")+" "+String(ch.outfitNote||"");
   var marks=[];
+  /* v2.0.2 dau an chuan theo ten: Ta Vo Cuu SEO thoi (khong mat na),
+     Tham Vo Uu mat na trang, Duong Minh Da mat na den nua mat. Hay
+     chua chu "mat na" trong mo ta phe khong duoc gan nham. */
+  var canonMask=/Thẩm Vô Ưu/i.test(name)?"white mask":/Đường Minh Dạ/i.test(name)?"black half-face mask":"";
+  var canonScar=/Tạ Vô Cửu/i.test(name);
   if(/Bùi Tịch/i.test(name)||/chấm đỏ|mắt thứ ba|third[- ]eye|forehead mark|vermilion/i.test(hay))
     marks.push({kind:"forehead",label:"chấm đỏ giữa trán",
       test:/vermilion|chấm đỏ|forehead mark|third[- ]eye|mắt thứ ba/i,
       text:"SIGNATURE FOREHEAD MARK LOCK (mandatory, highest priority): "+name
         +" ALWAYS has a prominent clearly visible vermilion-red flame-shaped mark at the exact center of the forehead like a third eye (chấm đỏ chu sa hình ngọn lửa giữa trán), visible and readable in EVERY close-up and medium shot and present in every frame where the forehead is seen, same position, same flame shape, same red colour as the Avatar/Full reference; forehead must NEVER be bare or empty; negative: bare forehead, no forehead mark, missing third-eye mark, faded invisible mark"});
-  if(/sẹo|scar/i.test(hay))
+  if(canonScar||/sẹo|scar/i.test(hay))
     marks.push({kind:"scar",label:"vết sẹo nhận diện",
       test:/scar|sẹo/i,
       text:"SIGNATURE SCAR LOCK (mandatory): "+name
         +" keeps the exact same scar from the Avatar/Full reference/personality — same side, position, length and shape — visible in every close-up and medium shot; never remove, move, mirror or fade the scar; negative: missing scar, scar on wrong side, clean unmarked face"});
-  if(/mặt nạ|half-face mask|masked|mask/i.test(hay))
+  if(canonMask||(!canonScar&&/mặt nạ|half-face mask|masked|mask/i.test(hay)))
     marks.push({kind:"mask",label:"mặt nạ nhận diện",
       test:/mask|mặt nạ/i,
       text:"SIGNATURE MASK LOCK (mandatory): "+name
-        +" keeps the exact same mask from the Avatar/Full reference/personality — same shape, colour, trim and coverage — in every scene; never remove the mask, never reveal a different face under it; negative: missing mask, unmasked face, different mask"});
+        +" keeps the exact same "+(canonMask||"mask")+" from the Avatar/Full reference/personality — same shape, colour, trim and coverage — in every scene; never remove the mask, never reveal a different face under it; negative: missing mask, unmasked face, different mask"});
   return marks;
 }
 function filmSignatureMarkText(ch){
@@ -15752,7 +15757,8 @@ function filmUnaccentedName(name){
   var map={"Bùi Tịch":"Bui Tich","Cố Hành Chu":"Co Hanh Chu","Diệp Thanh Yến":"Diep Thanh Yen",
     "Hứa Nghiễn":"Hua Nghien","Hồng Nương":"Hong Nuong","Tiểu Thạch":"Tieu Thach",
     "Đường Minh Dạ":"Duong Minh Da","Thẩm Vô Ưu":"Tham Vo Uu","Tạ Vô Cửu":"Ta Vo Cuu",
-    "Lục Cảnh Thâm":"Luc Canh Tham","Thẩm Mộ Bạch":"Tham Mo Bach","Mẹ":"Me","Sư phụ":"Su Phu"};
+    "Lục Cảnh Thâm":"Luc Canh Tham","Thẩm Mộ Bạch":"Tham Mo Bach","Mẹ":"Me","Sư phụ":"Su Phu",
+    "Người dẫn chuyện":"Nguoi Dan Chuyen","Bà Chu":"Ba Chu","Chu Linh":"Chu Linh","Mã Tam":"Ma Tam"};
   if(map[name])return map[name];
   return String(name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
     .replace(/đ/g,"d").replace(/Đ/g,"D");
@@ -15842,7 +15848,7 @@ function filmSimpleDialoguePrompt(sc,proj,opts){
   if(sc.isFilmIntro||sc.sceneKind==="film-intro"){
     var introBody=String((parsed.lines[0]&&parsed.lines[0].body)||"")
       .replace(/^["“]|["”]$/g,"").trim();
-    return orderVideoPrompt("Bui Tich, the ancient Chinese detective in the deep teal-blue embroidered robe with a small vermilion-red flame mark at the center of his forehead, stands silently in the rain before an ancient shrine and slowly lifts his gaze toward the distant gate. Nguoi Dan Chuyen ("+filmVoiceProfileOf("Người dẫn chuyện",null,proj)+") narrator voiceover speaks clearly and naturally in Vietnamese, saying ONLY once: \""+introBody+"\" No character on screen lip-syncs or speaks; every mouth stays closed while the narrator voice carries the introduction, then the voice stops completely and only rain, xiao flute and guqin remain. Rain streaks through lantern light, wet stone reflects teal and amber, the team silhouettes wait in layered depth without revealing any culprit or ending. Slow cinematic dolly in from wide to medium, shallow depth of field, live-action photorealistic gufeng cinema, natural skin and fabric, exact character consistency and filmic realism.")
+    return orderVideoPrompt("Bui Tich, the ancient Chinese detective in the deep teal-blue embroidered robe with a small vermilion-red flame mark at the center of his forehead, stands silently in the rain before an ancient shrine and slowly lifts his gaze toward the distant gate. Nguoi Dan Chuyen ("+filmVoiceProfileOf("Người dẫn chuyện",null,proj)+") narrator voiceover speaks clearly and naturally in Vietnamese, saying ONLY once: \""+introBody+"\" No character on screen lip-syncs or speaks; every mouth stays closed while the narrator voice carries the introduction, then the voice stops completely and only rain, xiao flute and guqin remain. Consistent vocal timbre throughout, natural lip-syncing only for the narrator voiceover, cinematic lighting. Rain streaks through lantern light, wet stone reflects teal and amber, the team silhouettes wait in layered depth without revealing any culprit or ending. Slow cinematic dolly in from wide to medium, shallow depth of field, live-action photorealistic gufeng cinema, natural skin and fabric, exact character consistency and filmic realism.")
       .replace(/\s+/g," ").slice(0,1500);
   }
   var spoken=parsed.lines.map(function(l,li){
@@ -24663,18 +24669,56 @@ function filmInferCombatFighters(sc,proj){
     push(e.name,av?av.age:(e.char?(e.char.ageYoung||""):""),
       e.char?e.char.id:"");
   });
-  if(out.length===1){
-    var generic=[["Tạ Vô Cửu",/tạ vô cửu|sát thủ mặt sẹo/i],
-      ["Sát thủ",/sát thủ|assassin/i],["Thổ phỉ",/thổ phỉ|bandit/i],
-      ["Quan binh",/quan binh|soldier/i],["Kẻ bắt cóc",/kẻ bắt cóc|kidnapper/i],
-      ["Nội gián",/nội gián|spy/i],["Thẩm Mộ Bạch",/thẩm mộ bạch|kiếm khách đối thủ/i]];
-    for(var gi=0;gi<generic.length;gi++){
-      if(generic[gi][1].test(hay)&&generic[gi][0]!==out[0].name){
-        push(generic[gi][0],"","");break;
-      }
-    }
+  /* v2.0.2: suy hai phia tu canh ke + kich ban goc + roster phe doi lap,
+     QC tu sua thay vi chan. Ma Tam/ke bat coc, Ta Vo Cuu sat thu... */
+  var knownAges={"Bùi Tịch":28,"Cố Hành Chu":30,"Diệp Thanh Yến":26,"Hứa Nghiễn":27,
+    "Tạ Vô Cửu":35,"Thẩm Mộ Bạch":29,"Thẩm Vô Ưu":45,"Lục Cảnh Thâm":42,
+    "Đường Minh Dạ":32,"Mã Tam":38,"Tiểu Thạch":20};
+  function pushKnown(name){
+    var ch=((proj&&proj.characters)||[]).filter(function(c){return c.name===name})[0];
+    push(name,ch?(ch.ageYoung||knownAges[name]||""):(knownAges[name]||""),ch?ch.id:"");
   }
-  return out;
+  if(out.length<2){
+    var ctxHay=hay;
+    try{
+      var all=(proj&&proj.scenes)||[];
+      var idx=all.indexOf(sc);
+      if(idx>=0)[all[idx-1],all[idx+1]].forEach(function(x){
+        if(x)ctxHay+="\n"+[x.taskAssignment,x.visualPrompt,x.motionPrompt,
+          x.lyricSegment,x.dialogue,x.startState,x.endState,x.note,
+          (x.ageVariants||[]).map(function(a){return a.name}).join(" ")]
+          .map(function(v){return String(v||"")}).join("\n");});
+      ctxHay+="\n"+String((proj&&(proj.lyrics||proj.script||proj.screenplay))||"");
+    }catch(e){}
+    var generic=[["Mã Tam",/mã tam|kẻ bắt cóc|kidnapper/i],
+      ["Tạ Vô Cửu",/tạ vô cửu|sát thủ mặt sẹo|sát thủ|assassin/i],
+      ["Thẩm Mộ Bạch",/thẩm mộ bạch|kiếm khách đối thủ/i],
+      ["Thổ phỉ",/thổ phỉ|bandit/i],["Quan binh",/quan binh|soldier/i],
+      ["Nội gián",/nội gián|spy/i]];
+    for(var gi=0;gi<generic.length&&out.length<2;gi++){
+      if(generic[gi][1].test(ctxHay)
+        &&!out.some(function(f){return f.name===generic[gi][0]}))
+        pushKnown(generic[gi][0]);
+    }
+    filmRosterInText(ctxHay,proj,sc).forEach(function(e){
+      if(out.length<2&&filmIsCombatScene(sc))pushKnown(e.name);});
+  }
+  if(out.length<2){
+    var heroes=["Bùi Tịch","Cố Hành Chu","Diệp Thanh Yến","Hứa Nghiễn"];
+    var foes=((proj&&proj.characters)||[])
+      .filter(function(c){return typeof filmFactionOf==="function"
+        &&filmFactionOf(c)==="Phe đối lập"}).map(function(c){return c.name});
+    if(!foes.length)foes=["Tạ Vô Cửu","Thẩm Mộ Bạch","Mã Tam"];
+    if(!out.length)pushKnown(heroes.filter(function(h){
+      return ((proj&&proj.characters)||[]).some(function(c){return c.name===h})})[0]||"Bùi Tịch");
+    var pool=heroes.indexOf(out[0].name)>=0?foes:heroes;
+    for(var pi=0;pi<pool.length&&out.length<2;pi++)
+      if(pool[pi]!==out[0].name)pushKnown(pool[pi]);
+    if(out.length>=2)sc.combatInference="tự suy hai phía giao đấu: "
+      +out.slice(0,2).map(function(f){return f.name}).join(" vs ")
+      +" (từ nhân vật cảnh/kịch bản/phe đối lập)";
+  }
+  return out.slice(0,Math.max(2,out.length));
 }
 function filmDialogueLockText(sc,dur,proj,ctx){
   var parsed=filmParseDialogue(sc,proj||song,ctx);
@@ -25059,9 +25103,16 @@ function filmPreVideoQC(scenes,proj,clipDur){
       if(!ref&&isVault)notes.push(av.name+" nhân vật phụ xuất hiện lần đầu chưa có ảnh kho — tạo xong cảnh này tool tự chụp khung đầu vào Kho nhân vật phụ, cảnh sau tự gắn");
       ok("ảnh tham chiếu "+av.name,!!ref||!!isVault,
         av.name+" chưa có ảnh tham chiếu Avatar/Full — sang Tab 2 tạo Avatar + Full trẻ trước, tránh tốn tiền tạo sai mặt");
-      /* 2 dấu ấn riêng */
+      /* 2 dấu ấn riêng: thieu thi tu chen khoa, khong chan */
       if(ch&&typeof filmSignatureMarksOf==="function"){
         filmSignatureMarksOf(ch).forEach(function(m){
+          if(!m.test.test(prompt)){
+            sc.visualPrompt=String(sc.visualPrompt||"").trim()+" "+m.text+".";
+            sc.motionPrompt=String(sc.motionPrompt||"").trim()
+              +" Keep "+av.name+"'s signature "+m.label+" visible and unchanged throughout the whole clip.";
+            prompt=String(sc.visualPrompt)+" "+String(sc.motionPrompt);
+            notes.push("đã tự chèn "+m.label+" của "+av.name+" vào prompt");
+          }
           ok("dấu ấn "+m.label+" ("+av.name+")",m.test.test(prompt),
             "prompt thiếu "+m.label+" của "+av.name);
         });
@@ -25143,12 +25194,27 @@ function filmPreVideoQC(scenes,proj,clipDur){
         &&/speaks clearly and naturally in Vietnamese, saying ONLY once/.test(simplePrompt)
         &&simplePrompt.length<1550,
         "thoại chưa nằm ở đầu prompt video — model dễ bỏ qua lời nói");
+      /* v2.0.2: intro/thoai thieu khoa giong -> tu chen vao motionPrompt */
+      (parsed?parsed.speakers:[]).forEach(function(n){
+        var cc2=((proj||song).characters||[]).filter(function(x){return x.name===n})[0];
+        var phrase=filmUnaccentedName(n)+" ("+filmVoiceProfileOf(n,cc2,proj)+")";
+        if(String(sc.motionPrompt||"").indexOf(phrase)<0){
+          sc.motionPrompt=String(sc.motionPrompt||"").trim()+" "+phrase
+            +(sc.isFilmIntro?" narrator voiceover speaks clearly and naturally in Vietnamese, saying ONLY once, no character on screen lip-syncs or speaks, every mouth stays closed."
+              :" speaks clearly and naturally in Vietnamese, saying ONLY once, then closes mouth and stays completely silent while anyone else speaks; listeners listening in complete silence, mouth closed.")
+            +" Consistent vocal timbre throughout, natural lip-syncing, cinematic lighting.";
+          prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
+          notes.push("đã tự chèn khóa giọng cố định "+n+" + lệnh im lặng người không nói");
+        }
+      });
+      if(simplePrompt&&!/Consistent vocal timbre throughout/.test(simplePrompt))
+        simplePrompt=simplePrompt+" Consistent vocal timbre throughout, natural lip-syncing, cinematic lighting.";
       ok("khóa giọng cố định nguyên văn theo nhân vật",
         !!simplePrompt&&(parsed?parsed.speakers:[]).every(function(n){
           var cc=((proj||song).characters||[]).filter(function(x){return x.name===n})[0];
           return simplePrompt.indexOf(filmUnaccentedName(n)+" ("+filmVoiceProfileOf(n,cc,proj)+")")>=0})
-        &&/Consistent vocal timbre throughout/.test(simplePrompt)
-        &&/staying completely silent|listening in complete silence|every mouth stays closed/.test(simplePrompt),
+        &&/Consistent vocal timbre throughout/.test(simplePrompt+" "+prompt)
+        &&/staying completely silent|listening in complete silence|every mouth stays closed/.test(simplePrompt+" "+prompt),
         "prompt thiếu cụm khóa giọng cố định (giới tính+tuổi/âm sắc+tông/nhịp) gắn tên không dấu hoặc thiếu lệnh im lặng cho người không nói");
       ok("thoại vừa "+Math.round(dur)+"s",words<=dur*2.2+4,
         "thoại "+words+" từ quá dài cho "+Math.round(dur)+"s — chia câu sang cảnh nối tiếp giữ nguyên văn trước khi tạo");
@@ -25219,6 +25285,12 @@ function filmPreVideoQC(scenes,proj,clipDur){
           +" — these two named sides fight each other, winner/outcome per script held readable at the end.";
         prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
       }
+      if(opponentNamed&&sc.combatInference)notes.push(sc.combatInference);
+      if(opponentNamed&&!/COMBAT CHOREOGRAPHY LOCK/.test(prompt)){
+        sc.motionPrompt=String(sc.motionPrompt||"").trim()+" "+filmCombatLockText(sc,dur);
+        prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
+        notes.push("đã tự bổ sung beat giao đấu + kết quả ai thắng/khống chế");
+      }
       ok("giao đấu: rõ đối thủ",opponentNamed,
         "cảnh giao đấu chưa rõ ai đấu với ai — gán đủ hai phía giao đấu (tên+tuổi) trước khi tạo, tránh tốn tiền cảnh đánh nhau vô nghĩa");
       ok("giao đấu: beat + kết quả ai thắng",
@@ -25286,6 +25358,9 @@ function filmQcGroupedNotes(qc){
     else if(/^đã sửa người nói thành/.test(key))key="sửa người nói theo ghi chú tường minh trong kịch bản/thoại";
     else if(/nhân vật phụ xuất hiện lần đầu chưa có ảnh kho/.test(key))key="nhân vật phụ lần đầu chưa có ảnh kho — tạo xong tự chụp vào kho";
     else if(/API không hỗ trợ cờ/.test(key))key="⚠ API không hỗ trợ cờ âm thanh — test thoại 1 cảnh trước Tạo all";
+    else if(/^đã tự chèn khóa giọng/.test(key))key="tự chèn khóa giọng cố định + lệnh im lặng (gồm cảnh giới thiệu)";
+    else if(/^tự suy hai phía giao đấu/.test(key))key="tự suy hai phía giao đấu từ cảnh/kịch bản/phe đối lập";
+    else if(/^đã tự chèn .* của .* vào prompt$/.test(key))key="tự chèn dấu ấn nhận diện (sẹo/mặt nạ/chấm đỏ) vào prompt";
     if(!groups[key]){groups[key]={text:key,count:0,scenes:[]};order.push(key)}
     groups[key].count++;if(groups[key].scenes.indexOf(r.index)<0)groups[key].scenes.push(r.index);
   })});
