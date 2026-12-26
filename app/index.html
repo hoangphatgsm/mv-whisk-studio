@@ -15209,7 +15209,9 @@ function mergeGridScenes(grid,aiScenes,opts){
     ai=ai||{};
     return{
       index:slot.index,startTime:slot.startTime,endTime:slot.endTime,
-      lyricSegment:opts.lyricAuthoritative?slot.lyricSegment:(ai.lyricSegment||slot.lyricSegment||"[Nhạc / lời đoạn này]"),
+      lyricSegment:opts.lyricAuthoritative?slot.lyricSegment:(ai.lyricSegment||ai.dialogue||ai.dialogueText||ai.dialogueLine||ai.scriptLine||ai.spokenLine||ai.line||ai.subtitle||ai.thoai||slot.lyricSegment||"[Nhạc / lời đoạn này]"),
+      dialogue:ai.dialogue||"",dialogueText:ai.dialogueText||"",dialogueLine:ai.dialogueLine||"",
+      scriptLine:ai.scriptLine||"",spokenLine:ai.spokenLine||"",subtitle:ai.subtitle||"",thoai:ai.thoai||"",
       visualPrompt:ai.visualPrompt||(opts.performanceMode==="stage"
         ?"Cinematic concert MV shot: the singer holds a handheld microphone and sings on one fixed stage, seated audience below listening, stage lighting following the "+(opts.style||"")+" MV style"
         :opts.performanceMode==="scenic"
@@ -15463,7 +15465,7 @@ function filmDialogueMode(proj){
 }
 function filmDialogueModeLabel(mode){
   return mode==="priority"?"Thoại ưu tiên không tham chiếu"
-    :mode==="lock"?"Khóa mặt đầy đủ":"Cân bằng 1 ảnh người nói";
+    :mode==="lock"?"Khóa mặt đầy đủ":"Giữ tham chiếu + prompt thoại chuẩn (mặc định)";
 }
 function filmDialoguePriorityOn(proj){return filmDialogueMode(proj)!=="lock"}
 function filmSpeakerReference(sc,proj){
@@ -15492,54 +15494,92 @@ function filmDialogueRefPlan(sc,proj){
   if(mode==="lock")return{mode:mode,speaker:spk,refs:null,image:null,
     note:"đầy đủ ảnh khóa mặt/khung cuối — nhất quán mạnh nhất, có rủi ro model bỏ tiếng nói"};
   var refs=spk&&spk.image?[{name:spk.name,image:spk.image,faceAvatar:spk.image}]:[];
+  ((sc&&sc.ageVariants)||[]).forEach(function(av){
+    if(refs.length>=3||!av.name||av.name===(spk&&spk.name))return;
+    var c=((proj&&proj.characters)||[]).filter(function(x){return x.name===av.name})[0];
+    var img=c?(c.avatarYoung||c.faceAvatar||c.front||c.fullYoung||""):"";
+    if(img&&!refs.some(function(r){return r.image===img}))
+      refs.push({name:av.name,image:img,faceAvatar:img});
+  });
   return{mode:mode,speaker:spk,refs:refs,image:refs.length?refs[0].image:"",
-    note:refs.length?("đúng 1 ảnh "+spk.source+" — giữ mặt người nói, không Full sheet/khung cuối/nhiều ảnh, prompt thoại đơn giản")
-      :"chưa có avatar/kho của người nói nên tạm 0 ảnh — tạo Avatar hoặc chụp kho trước để cân bằng nhất quán"};
+    note:refs.length?("GIỮ "+refs.length+" ảnh tham chiếu ("+refs.map(function(r){return r.name}).join(", ")+") — lee test có tham chiếu vẫn nói tốt khi prompt chuẩn tên không dấu, chỉ giảm câu lệnh")
+      :"chưa có avatar/kho của người nói nên tạm 0 ảnh — tạo Avatar hoặc chụp kho trước để giữ nhất quán"};
 }
+function filmUnaccentedName(name){
+  var map={"Bùi Tịch":"Bui Tich","Cố Hành Chu":"Co Hanh Chu","Diệp Thanh Yến":"Diep Thanh Yen",
+    "Hứa Nghiễn":"Hua Nghien","Hồng Nương":"Hong Nuong","Tiểu Thạch":"Tieu Thach",
+    "Đường Minh Dạ":"Duong Minh Da","Thẩm Vô Ưu":"Tham Vo Uu","Tạ Vô Cửu":"Ta Vo Cuu",
+    "Lục Cảnh Thâm":"Luc Canh Tham","Thẩm Mộ Bạch":"Tham Mo Bach","Mẹ":"Me","Sư phụ":"Su Phu"};
+  if(map[name])return map[name];
+  return String(name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/đ/g,"d").replace(/Đ/g,"D");
+}
+function filmShortCostumeDesc(name,c){
+  var known={"Bùi Tịch":"the ancient Chinese detective in the deep teal-blue embroidered robe with a small vermilion-red flame mark at the center of his forehead",
+    "Cố Hành Chu":"the wandering ancient Chinese swordsman in the weathered indigo robe, dao sabre worn on his back, tiny gourd choker at his throat",
+    "Diệp Thanh Yến":"the ancient Chinese female physician in the white-jade and pale-green robe, herb basket and medicine pouch, tiny leaf-jade choker at her throat",
+    "Hứa Nghiễn":"the ancient Chinese scholar-official in the grey-blue robe with a document satchel and iron ruler",
+    "Mẹ":"the middle-aged ancient Chinese mother in a neat brown robe, tears in her eyes, hands clasped",
+    "Hồng Nương":"the ancient Chinese innkeeper in a deep red robe with inn keys at her waist",
+    "Tiểu Thạch":"the young ancient Chinese apprentice in a patched earth-brown robe with an evidence pouch",
+    "Đường Minh Dạ":"the mysterious ancient Chinese swordsman in black with a black half-mask and crescent-curved short sword",
+    "Thẩm Vô Ưu":"the elegant ancient Chinese man in white and silver robes holding a white folding fan",
+    "Tạ Vô Cửu":"the ancient Chinese assassin in black-grey robes with a diagonal scar on his left cheek",
+    "Lục Cảnh Thâm":"the ancient Chinese strategist disguised as a merchant in dark brown brocade robes holding a black fan",
+    "Thẩm Mộ Bạch":"the arrogant ancient Chinese swordsman in white-grey robes with a long sword in a white scabbard"};
+  if(known[name])return known[name];
+  var pers=c?trimPromptText(String(c.personality||c.outfitNote||"").replace(/\s+/g," "),90):"";
+  return "the ancient Chinese character"+(pers?(" ("+pers+")"):" in neat period costume");
+}
+/* v1.9.0 (lee test truc tiep tren API): GIU anh tham chieu, chi giam
+   cau lenh. Prompt thoai dung cau truc lee da test noi ngon lanh: ten
+   tieng Anh khong dau + mo ta trang phuc ngan + hanh dong/anh mat +
+   speaks clearly and naturally in Vietnamese, saying ONLY once: "..." +
+   dong mieng dung noi giu bieu cam + lip-sync/chop mat/tho +
+   exact character consistency and filmic realism. */
 function filmSimpleDialoguePrompt(sc,proj){
   var parsed=null;try{parsed=filmParseDialogue(sc,proj||song)}catch(e){}
   if(!parsed||!parsed.lines.length)return "";
   var allChars=(proj||song).characters||[];
-  function charOf(name){
-    return allChars.filter(function(x){return x.name===name})[0]||null;
-  }
-  function desc(name){
-    var c=charOf(name);
-    if(c&&(c.supportingVault||/Nhân vật phụ/.test(String(c.faction||"")))){
-      var r=(typeof filmSupportingRoleOf==="function")
-        ?filmSupportingRoleOf(name,"mất tích con gái mưa"):null;
-      var bits=[(c.ageYoung||(r&&r.age)||45)+" tuổi"];
-      if(r)bits.push(r.role.split(",")[0],r.costume.split(",")[0]);
-      return name+" ("+trimPromptText(bits.join(", "),170)+")";
-    }
-    var d=c?trimPromptText(String(c.personality||c.outfitNote||"")
-      .replace(/\([^)]*\)/g," ").replace(/\s+/g," "),110):"";
-    return name+(d?(" ("+d+")"):"");
-  }
+  function charOf(name){return allChars.filter(function(x){return x.name===name})[0]||null}
   var speakerNames=parsed.lines.map(function(l){return l.speaker||parsed.speakers[0]});
   var listeners=[];
   (sc.ageVariants||[]).forEach(function(av){
     if(av.name&&speakerNames.indexOf(av.name)<0&&listeners.indexOf(av.name)<0)
       listeners.push(av.name);});
   var setting=trimPromptText(firstSentences(
-    sanitizeEntranceText(sc.location||sc.geography||""),1),140);
+    sanitizeEntranceText(sc.location||sc.geography||""),1),120);
   var spoken=parsed.lines.map(function(l){
-    return desc(l.speaker||parsed.speakers[0])
-      +' nhìn người đối diện, nói to rõ bằng tiếng Việt: "'
-      +String(l.body||"").replace(/^[\"“]|[\"”]$/g,"").trim()+'"';
-  }).join(". Rồi ");
+    var name=l.speaker||parsed.speakers[0];
+    var c=charOf(name);
+    var female=c&&(c.gender==="female"||/Thanh Yến|Hồng Nương|Mẹ/.test(name));
+    var pronoun=female?"She":"He";
+    var body=String(l.body||"").replace(/^["“]|["”]$/g,"").trim();
+    return filmUnaccentedName(name)+", "+filmShortCostumeDesc(name,c)
+      +", slowly turns "+(female?"her":"his")+" gaze toward "
+      +(listeners.length?filmUnaccentedName(listeners[0]):"the camera")
+      +" with a calm, emotional expression. "+pronoun
+      +" speaks clearly and naturally in Vietnamese, saying ONLY once: \""
+      +body+"\" Immediately after finishing this single sentence, "
+      +(female?"she":"he")+" closes "+(female?"her":"his")
+      +" mouth, stops speaking completely, and silently holds the expression, "
+      +"looking at "+(listeners.length?filmUnaccentedName(listeners[0]):"the camera")
+      +" for the rest of the video.";
+  }).join(" Then ");
   var listenerText=listeners.length
-    ?" "+listeners.join(", ")+" đứng đối diện lắng nghe, không nói câu này, "
-      +"nhìn đúng người nói và phản ứng bằng vi biểu cảm."
+    ?" "+listeners.map(filmUnaccentedName).join(", ")
+      +" stands opposite listening silently, does NOT say this line, "
+      +"looks at the speaker and reacts with subtle micro-expressions."
       +(/Bùi Tịch/.test(listeners.join(" "))
-        ?" Bùi Tịch có chấm đỏ ngọn lửa nhỏ rõ giữa trán.":"")
+        ?" Bui Tich has a small vermilion-red flame mark clearly visible at the center of his forehead.":"")
     :"";
-  return (spoken+". Khẩu hình khớp từng chữ, giọng nói rõ là âm thanh chính, "
-    +"camera trung cận ngang mặt "+(speakerNames[0]||"người nói")
-    +" thấy rõ miệng."+listenerText+" "
-    +(setting?("Bối cảnh: "+setting+". "):"")
-    +"Người thật điện ảnh cổ phong, da thật, trang phục tươm tất, chuyển động tự nhiên, "
-    +"tiếng môi trường rất nhỏ phía sau.").replace(/\s+/g," ").slice(0,900);
+  return (spoken+listenerText
+    +" Subtle, natural lip-syncing, realistic blinking, gentle breathing, and slight head movements. "
+    +(setting?("Setting: "+setting+". "):"")
+    +"Cinematic natural lighting, shallow depth of field, background softly blurred, "
+    +"maintaining exact character consistency and filmic realism. "
+    +"Very soft location ambience only, the spoken voice is clear and dominant.")
+    .replace(/\s+/g," ").slice(0,1100);
 }
 function filmDialoguePayloadSummary(sc,proj,dur){
   var prompt=filmSimpleDialoguePrompt(sc,proj);
@@ -23859,7 +23899,7 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
   +"\nSTEP 7 — MARTIAL ARTS: short, readable exchanges, restrain and capture alive rather than slaughter; correct weapon per character (Hành Chu dao sabre worn on the back, drawn over the shoulder, Bùi Tịch short sword, Thanh Yến needles/lightness skill, Nghiễn iron ruler, Minh Dạ curved short sword); clear distance and contact, no extra limbs, no intersecting bodies, no impossible flips; Hành Chu rescues the team against master-level opponents, Bùi Tịch wins by precision, traps and evidence."
   +"\nSTEP 8 — STYLE LOCK: Cổ phong điện ảnh Trung Hoa, live-action photorealistic cinema, real human actors, natural skin/hair/fabric texture, photographic depth, muted teal-and-amber grade; concept-art influence ONLY in costume, set, colour and composition. Exact 16:9 cinematic frame. NEGATIVE every scene: no on-screen text, subtitles, watermark, logo, modern objects or clothing, no face change, age drift or identity drift, no 3D render, CGI, game character, anime, cartoon, doll or plastic skin, no extra fingers/hands/limbs, no deformed hands, no bare forehead on Bùi Tịch, no missing/faded vermilion-red forehead mark, no missing scar or mask on characters who carry one, no necklace on Bùi Tịch/Hứa Nghiễn/Hồng Nương or any character except Hành Chu/Thanh Yến tiny choker, no large pendant, no pendant hanging to the chest, no multiple waist pendants, gourds or coins in clusters, no swapped costume colours between characters, no two characters resembling each other, no same-actor faces, no sibling/twin faces unless scripted, no floating or vanishing props, no people appearing from mist, no looking at camera, no frozen pose."
   +"\nSTEP 10 — SOUND DESIGN LOCK (every scene, no exceptions; each clip is only about "+clipDur+"s so audio must be exact or the next scene falls out of phase): fill audioDirection, musicMood, sfxCues and soundContinuity for EVERY scene. EPISODE MUSIC ARC: scene 1 opening = haunting melodious mystery theme (solo xiao flute + guqin plucks + low strings, slow, curiosity and unease, never cheerful), investigation = tension bed (sparse guqin, heartbeat-like low drum), confrontation/action = driving taiko + erhu, emotional/rescue = warm erhu + piano-like guqin, resolution/hook = opening mystery motif returns. KEY/TEMPO CONTINUITY: one episode key centre (D minor pentatonic) and one base tempo (72 BPM, action may double-time feel at 144) across the WHOLE episode; continuing scenes keep the SAME music bed, key and tempo with NO restart and NO abrupt change mid-sequence, beat/phase aligned so scene N ends on a beat scene N+1 continues; only independent scene/location/time changes crossfade music 0.5-1s. TIMED SFX CUES inside the "+clipDur+"s scene with second marks (rain on tiles, footsteps on wet stone, door creak, sword/dao drawn, cloth rustle, heartbeat, distant bell, sixth-sense soft chime exactly when Bùi Tịch red forehead mark glows) synced to the visual beats in motionPrompt, never random. MIX BALANCE: dialogue is king — music ducks -12dB under every dialogue line and rises back in pauses, SFX sit under dialogue (-6dB relative) and never mask speech, ambience lowest; state this ducking in audioDirection. No scene may be silent or music-free unless scripted silence is the dramatic point, and then state the silence cue explicitly."
-+"\nSTEP 11 — DIALOGUE LOCK (every scene with dialogue, no exceptions): the scene prompt (motionPrompt) MUST contain the dialogue explicitly — named speaker + EXACT verbatim Vietnamese line in quotes + speaking time window inside the "+clipDur+"s clip (e.g. speaks at 1.0-5.5s) + lip-sync mouth shapes matching the Vietnamese words + the listener reaction/eyeline while listening + no overlapping speech unless the script says so. Dialogue is never only in lyricSegment metadata: if it is not written in the prompt, the video model will not speak it. Keep script dialogue verbatim, never paraphrase, never invent replacement lines. If a line is too long for "+clipDur+"s (over about "+dlgWords+" words), split it across CONTINUING scenes at a clause boundary keeping the full sentence intact across the join, reaction shot on the listener between parts."
++"\nSTEP 11 — DIALOGUE LOCK (every scene with dialogue, no exceptions): the scene prompt (motionPrompt) MUST contain the dialogue explicitly — named speaker + EXACT verbatim Vietnamese line in quotes + speaking time window inside the "+clipDur+"s clip (e.g. speaks at 1.0-5.5s) + lip-sync mouth shapes matching the Vietnamese words + the listener reaction/eyeline while listening + no overlapping speech unless the script says so. lyricSegment MUST hold the exact dialogue line with speaker for every dialogue scene, and dialogue fields must never be dropped. Dialogue video prompt format (lee-tested on the API WITH reference images): English, unaccented character name (Bui Tich, Co Hanh Chu, Diep Thanh Yen, Hua Nghien), short costume descriptor, gaze/action, then: speaks clearly and naturally in Vietnamese, saying ONLY once: \"exact line\" Immediately after finishing this single sentence, closes mouth, stops speaking completely, silently holds expression. Subtle natural lip-syncing, realistic blinking, gentle breathing, exact character consistency and filmic realism. Keep reference images; reduce other commands instead of dropping references. Dialogue is never only in lyricSegment metadata: if it is not written in the prompt, the video model will not speak it. Keep script dialogue verbatim, never paraphrase, never invent replacement lines. If a line is too long for "+clipDur+"s (over about "+dlgWords+" words), split it across CONTINUING scenes at a clause boundary keeping the full sentence intact across the join, reaction shot on the listener between parts."
 +"\nSTEP 12 — COMBAT CHOREOGRAPHY LOCK (every fight/duel/ambush/chase-combat scene, no exceptions): name WHO fights WHOM exactly as Name (NN tuổi) for every fighter, each fighter weapon, starting distance in steps/metres and frame positions (frame-left/right/deep background), and WHO WINS or the exact cliffhanger/restraint/capture outcome of THIS scene. Choreograph beat-by-beat TIMED inside the "+clipDur+"s clip: 0-2s stance/distance/eyelines locked, 2-4s first strike with named attacker, target line and weapon trajectory, 4-6s block/parry/dodge with named defender and footwork, 6-8s counter and who gains advantage and why, 8-"+clipDur+"s outcome beat (disarm, restrain, capture alive, wound, retreat or cliffhanger) held readable, never slaughter unless scripted. Contact physics: blades meet with sparks only at real contact, bodies react to impact direction, no teleporting weapons, no intersecting limbs, no impossible flips, weapons stay in the correct hand/back/waist state before and after. Camera wide or medium readable for the whole exchange, never so close the audience cannot tell who hit whom; extras react and clear the fighting space; scripted dialogue during the fight keeps speaker, verbatim line and timing between strikes; SFX hits synced to each contact (blade clash, cloth tear, grunt, footsteps) under dialogue ducking. A fight scene without opponent, beats or outcome is a FAILED scene."
 +"\nSTEP 13 — PHYSICAL REALISM LOCK (every scene, cinematic truth, no fake inserted effects): every action and object is REAL with visible cause, trajectory and readable duration. Objects ENTER the frame visibly: a falling leaf is seen detaching from the branch above, fluttering and spiralling down through the frame for several seconds, and only then the hand rises to meet and catch it — the audience must see the leaf falling BEFORE it lands in the hand, never so fast it looks conjured, never appearing in the palm. Same for thrown/caught/dropped/handed objects, rain, dust, papers, coins: source visible or established, gravity and wind consistent, trajectory continuous, hand-object contact shown (reach, grip, weight, withdraw), object permanence before and after. Key actions are never too fast to read: the action STARTS visible, develops, HOLDS a readable beat, then completes inside the clip. No conjured/appearing/vanishing objects, no fake glow or particle effects; the ONLY permitted supernatural sign is Bùi Tịch vermilion-red forehead mark glowing faintly with the soft sixth-sense chime. Hair, cloth, sleeves and tassels move with the same wind and body motion; feet keep ground contact and weight."
 +"\nSTEP 12 — SUPPORTING CHARACTER PROMPT QUALITY (mandatory, main-cast parity): every supporting/minor character who speaks or is named in a scene (e.g. Mẹ, the mother) MUST receive a full detailed identity prompt written by YOU in visualPrompt, never a rough generic extra: name + estimated age + gender, unique face geometry not resembling any main/antagonist character, hairstyle, natural skin texture with pores and age-true lines, expression and aura fitting the exact script moment, body/build/posture, neat proper period costume fitting role/status/weather/scene with real fabric texture (tươm tất đàng hoàng, same care as main cast, never rags unless scripted poverty), justified signature prop with hand contact, personality. Acting realism: blinking, breathing, micro-expressions, weight shifts — never stiff mannequin, doll face, plastic skin or obvious AI look. The SAME detailed identity must repeat verbatim in every later scene/episode of the part (supporting vault consistency)."
@@ -24382,6 +24422,32 @@ function filmAnalysisQC(scenes,totalSec,clipDur){
       sc.motionPrompt=String(sc.motionPrompt||"").trim()+" "+filmPhysicalRealismText(sc);
       repairs.push("cảnh "+sc.index+" thiếu khóa chân thật vật lý — tool tự bổ sung quỹ đạo vật thể nhìn thấy được, không hiệu ứng ảo, hành động đủ chậm để đọc");
     }
+    /* v1.9.0: phan tich lai mat thoai (lee that: prompt nao cung khong
+       co loi thoai). Thoai trong kich ban goc la nguon su that: canh
+       thieu thoai ma kich ban co dong "Ten: ..." chua dung thi tu gan
+       theo ten nhan vat trong canh, khong bao gio xuat prompt thieu thoai. */
+    if(!filmDialogueSource(sc)||/^\[.*\]$/.test(filmDialogueSource(sc))){
+      var scriptText=[song.lyrics,song.script,song.screenplay].map(function(x){return String(x||"")}).join("\n");
+      var usedBodies=scenes.map(function(x){return filmNormDialogueText(filmDialogueSource(x))});
+      var scriptLines=[];
+      scriptText.split(/\n/).forEach(function(ln){
+        var m=ln.trim().match(/^([^:：]{1,45})[:：]\s*["“]?(.{4,}?)["”]?$/);
+        if(m&&filmCleanSpeakerName(m[1],song,sc))
+          scriptLines.push({speaker:filmCleanSpeakerName(m[1],song,sc),body:m[2].trim()});
+      });
+      var sceneHay=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"")+" "+String(sc.taskAssignment||"");
+      var cand=scriptLines.filter(function(l){
+        return usedBodies.indexOf(filmNormDialogueText(l.speaker+": "+l.body))<0
+          &&usedBodies.indexOf(filmNormDialogueText(l.body))<0;});
+      var pick=cand.filter(function(l){return sceneHay.indexOf(l.speaker)>=0
+        ||(sc.ageVariants||[]).some(function(av){return av.name===l.speaker})})[0]
+        ||(cand.length===1?cand[0]:null);
+      if(pick){
+        sc.lyricSegment=pick.speaker+": "+pick.body;
+        sc.dialogueSpeaker=pick.speaker;
+        repairs.push("cảnh "+sc.index+" phân tích thiếu thoại — tool tự khôi phục nguyên văn từ kịch bản: "+pick.speaker+": \""+pick.body+"\"");
+      }
+    }
     /* DIALOGUE LOCK: suy người nói mọi định dạng, thiếu thì tự bổ sung */
     var parsedDlg=filmParseDialogue(sc,song,{scenes:scenes,index:i});
     if(parsedDlg&&parsedDlg.speakers.length
@@ -24524,7 +24590,7 @@ function filmPreVideoQC(scenes,proj,clipDur){
         ?filmSimpleDialoguePrompt(sc,proj):"";
       ok("prompt đúng người nói (không gán nhầm nhân vật chính)",
         !parsed||!parsed.speakers.length||!simplePrompt
-          ||simplePrompt.indexOf(parsed.speakers[0])===0,
+          ||simplePrompt.indexOf(filmUnaccentedName(parsed.speakers[0]))===0,
         "prompt cảnh gán thoại cho sai người — người nói đúng là "
           +((parsed&&parsed.speakers[0])||"?"));
       ok("người nói rõ",!!(parsed&&parsed.speakers.length),
@@ -24535,9 +24601,9 @@ function filmPreVideoQC(scenes,proj,clipDur){
       if(typeof api!=="undefined"&&api.audioFlagsSupported===false)
         notes.push("⚠ API không hỗ trợ cờ enable_audio/generate_audio — tool dựa vào thoại đầu prompt; test thoại 1 cảnh trước khi Tạo all");
       ok("thoại nằm đầu prompt video (dialogue-first)",
-        /^AUDIO FIRST — DIALOGUE:/.test(audioHead)
-        &&audioHead.indexOf(body.slice(0,30))>=0
-        &&audioHead.length<700,
+        !!simplePrompt&&simplePrompt.indexOf(body.slice(0,30))>=0
+        &&/speaks clearly and naturally in Vietnamese, saying ONLY once/.test(simplePrompt)
+        &&simplePrompt.length<1150,
         "thoại chưa nằm ở đầu prompt video — model dễ bỏ qua lời nói");
       ok("thoại vừa "+Math.round(dur)+"s",words<=dur*2.2+4,
         "thoại "+words+" từ quá dài cho "+Math.round(dur)+"s — chia câu sang cảnh nối tiếp giữ nguyên văn trước khi tạo");
@@ -24643,10 +24709,10 @@ function filmPreVideoQcHtml(){
         .map(function(r){return "#"+r.index+" "+esc(r.notes.join("; "))}).join(" · "):"")
         +'<br><div style="margin-top:8px"><b>🎙 Chế độ cảnh thoại:</b> '
     +[["priority","Thoại ưu tiên không tham chiếu","0 ảnh — tiếng nói chắc nhất, mặt dựa mô tả chữ"],
-       ["balanced","Cân bằng 1 ảnh người nói (mặc định)","đúng 1 avatar/ảnh kho người nói — giữ mặt mà vẫn prompt đơn giản"],
+       ["balanced","Giữ tham chiếu + prompt thoại chuẩn (mặc định)","ảnh người nói + nhân vật liên quan, prompt tiếng Anh tên không dấu đúng mẫu lee test"],
        ["lock","Khóa mặt đầy đủ","Full/khung cuối/nhiều ảnh — nhất quán mạnh nhất, rủi ro model bỏ tiếng nói"]]
       .map(function(o){return '<label style="display:inline-flex;gap:5px;align-items:center;margin:4px 10px 0 0;cursor:pointer" title="'+o[2]+'"><input type="radio" name="filmDialogueMode" data-act="film-dialogue-mode" data-mode="'+o[0]+'" '+(filmDialogueMode(song)===o[0]?"checked":"")+'> '+o[1]+'</label>'}).join("")
-    +'<br><span class="note">Đánh đổi: càng nhiều ảnh khóa mặt càng nhất quán nhưng càng dễ mất tiếng nói; cân bằng giữ đúng 1 ảnh người nói, không Full sheet/khung cuối. Nếu API từ chối audio kèm ảnh tham chiếu, tool ghi chú và lee chuyển Thoại ưu tiên cho cảnh đó.</span></div>'
+    +'<br><span class="note">Lee test trực tiếp: có ảnh tham chiếu vẫn nói rõ khi prompt ghi đúng tên không dấu (Bui Tich) và câu lệnh gọn. Mặc định giữ tham chiếu, chỉ giảm câu lệnh; thoại ưu tiên không tham chiếu chỉ là phương án dự phòng.</span></div>'
     +(blocked.length?'<br><b>Cảnh bị chặn:</b> '+blocked.map(function(r){
       return "#"+r.index+": "+esc(r.blockers.join("; "))}).join(" · "):"")
     +blocked.filter(function(r){
@@ -24883,7 +24949,7 @@ async function genSongScene(sc,shortRetry,owner,anchor){
     if(quality2kOn()&&!simpleDlg&&!(song.selectedStyle&&isAnimatedStyle(song.selectedStyle)))
       logLine("["+refNow()+"] Chuẩn Ảnh/Video 2K siêu thực đang bật: prompt video cảnh #"+sc.index
         +" đã chèn khối 2K (Canon EOS R5, da sáng mịn subsurface scattering, vóc dáng người mẫu, negative nhựa/uncanny/hoạt hình/CGI). API video có thể trả clip thấp hơn 2K thật.");
-    if(simpleDlg)logLine("[thoại v1.8.9 · "+filmDialogueModeLabel(dlgPlan.mode)+"] Cảnh thoại prompt tiếng Việt đơn giản, "+dlgPlan.note+", không negative/seed/khóa dài. Nếu API từ chối audio kèm ảnh tham chiếu, chuyển Thoại ưu tiên không tham chiếu cho cảnh này. Prompt: "+simpleDlg);
+    if(simpleDlg)logLine("[thoại v1.9.0 · "+filmDialogueModeLabel(dlgPlan.mode)+"] Cảnh thoại prompt tiếng Anh tên không dấu đúng mẫu lee test, GIỮ tham chiếu, "+dlgPlan.note+", không negative/seed/khóa dài. Nếu API từ chối audio kèm ảnh tham chiếu, chuyển Thoại ưu tiên không tham chiếu cho cảnh này. Prompt: "+simpleDlg);
     var res=await genVideo(simpleDlg||songTextFor(sc,wantDur,!!anchor,ref),
       wantDur,song.aspectRatio,onPoll,
       function(){return songStop},ref.image,

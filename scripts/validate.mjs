@@ -80,8 +80,10 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!parsed||parsed.speakers[0]!=="Mẹ")
       fail(`nguoi noi canh 2 phai la Me, nhan: ${parsed&&parsed.speakers}`);
     const prompt=sandbox.filmSimpleDialoguePrompt(sc,proj);
-    if(!prompt.startsWith("Mẹ")) fail(`prompt thoai phai bat dau bang Me: ${prompt.slice(0,80)}`);
-    if(!prompt.includes("Bùi Tịch đứng đối diện lắng nghe, không nói câu này"))
+    if(!prompt.startsWith("Me,")) fail(`prompt thoai phai bat dau bang Me khong dau: ${prompt.slice(0,80)}`);
+    if(!prompt.includes('speaks clearly and naturally in Vietnamese, saying ONLY once: "Đại nhân, con gái tôi mất tích ba hôm rồi!"'))
+      fail("prompt thieu cau truc lee test saying ONLY once nguyen van");
+    if(!prompt.includes("Bui Tich stands opposite listening silently, does NOT say this line"))
       fail("prompt thieu Bui Tich la nguoi nghe khong noi");
     if(prompt.startsWith("Bùi Tịch")) fail("prompt van gan thoai cho Bui Tich");
     else ok("v1.8.8 nguoi noi tuong minh Me thang dialogueSpeaker cu, Bui Tich chi nghe");
@@ -93,16 +95,19 @@ else ok("index.html co nut Kiem tra nang cap");
     if(plan.refs.length!==0||plan.image) fail("priority phai 0 anh");
     proj.filmDialogueMode="balanced";
     plan=sandbox.filmDialogueRefPlan(sc,proj);
-    if(plan.refs.length!==1||!plan.image.includes("ME_AVATAR")||plan.image.includes("FULL"))
-      fail("balanced phai dung 1 avatar nguoi noi Me: "+JSON.stringify(plan));
+    if(plan.refs.length<1||!plan.image.includes("ME_AVATAR"))
+      fail("balanced phai GIU tham chieu nguoi noi Me: "+JSON.stringify(plan));
     if(plan.speaker.name!=="Mẹ") fail("balanced speaker phai Me");
     proj.filmDialogueMode="lock";
     plan=sandbox.filmDialogueRefPlan(sc,proj);
     if(plan.refs!==null) fail("lock phai day du tham chieu");
     const sum=sandbox.filmDialoguePayloadSummary(sc,{...proj,filmDialogueMode:"balanced"},10);
-    if(sum.payload.reference_count!==1) fail("payload balanced reference_count phai 1");
-    else ok("v1.8.9 thoai can bang 1 anh nguoi noi, priority 0, lock day du");
-  } catch(e){ fail("fixture nguoi noi Me loi: "+(e&&e.message||e)); }
+    if(!(sum.payload.reference_count>=1)) fail("payload balanced phai giu tham chieu");
+    else ok("v1.9.0 thoai giu tham chieu, ten khong dau, saying ONLY once, priority 0, lock day du");
+    // v1.9.0: phan tich mat thoai -> QC khoi phuc tu kich ban; merge giu dialogue field
+    if(!html.includes("ai.dialogue||ai.dialogueText")) fail("merge lam mat dialogue field");
+    if(sandbox.filmUnaccentedName("Bùi Tịch")!=="Bui Tich") fail("ten khong dau sai");
+  } catch(e){ fail("fixture nguoi noi Me loi: "+(e&&e.stack||e)); }
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);
