@@ -1,3 +1,23 @@
+# MV Whisk Studio v1.2.1 — menu nhóm xổ/thu, hết chồng Tab 1, tự kiểm tra API
+
+- **Menu nhóm dạng accordion:** bấm nhóm nào (QUẢN LÝ / TẠO MV /
+  AFFILIATE / LÀM PHIM) thì chỉ nhóm đó xổ danh sách bên trong, nhóm
+  khác thu gọn; bấm lại nhóm đang mở để thu. Chuyển tab tự mở đúng
+  nhóm chứa tab.
+- **Hết hòa trộn/chồng menu với Tab 1 Thumbnail:** nền menu overlay
+  trước đây bị trong suốt do một khai báo CSS hỏng, nay menu đặc,
+  nằm trên hẳn lớp biên tập; đang thu gọn biểu tượng mà mở menu ở
+  Tab 1/Workflow vẫn hiện đầy đủ chữ, nút thu gọn trong menu overlay
+  đóng menu sạch thay vì để lại dải biểu tượng chồng lên panel.
+- **Click ngoài menu tự đóng:** menu đang mở (Tab 1, Workflow, màn
+  hẹp) bấm bất kỳ điểm nào ngoài vùng menu là menu đóng ngay, cú
+  bấm đó không chạm vào canvas/panel phía dưới. Esc cũng đóng.
+- **Tự kiểm tra API khi mở tool/F5:** có key đã lưu là tool tự kiểm
+  tra ngay, báo **API OK** kèm giờ kiểm tra + model khả dụng (cảnh
+  báo nếu thiếu model đang chọn), hoặc **API LỖI** kèm nguyên nhân và
+  cách xử lý. Đổi key/Base URL cũng tự kiểm tra lại sau ít giây.
+  Không còn trạng thái “đã nhập key — chưa kiểm tra” mỗi lần mở.
+
 # MV Whisk Studio v1.2.0 — LÀM PHIM Tab 1: Nghiên cứu thị trường & đối thủ
 
 Nhóm **LÀM PHIM** có tab đầu tiên thật: **Tab 1 Nghiên cứu thị trường**
