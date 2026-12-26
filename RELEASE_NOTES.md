@@ -1,3 +1,10 @@
+## v2.0.5 — Nhân vật phụ tự điền hồ sơ + tạo avatar còn thiếu (tổng quát mọi Phần)
+
+- Lee: nhân vật phụ từ storyboard chưa có giới tính, prompt Avatar hay prompt Full, không có điểm nào để tool tạo. Nay hệ thống TỔNG QUÁT mọi Phần: bất kỳ nhân vật phụ nào từ storyboard/kịch bản cũng tự suy giới tính, tuổi, cá tính, khóa giọng, prompt Avatar và Full 3 góc từ sheet nhân vật (vai trò, anchor ngoại hình, ghi chú) + ngữ cảnh cảnh/thoại — không gán cố định theo tên, Phần sau dàn phụ mới vẫn tự điền.
+- Sửa parser sheet nhân vật: hàng nhân vật phụ anchor nằm cột Mô Tả Tạo Hình được đọc đúng kèm vai trò/ghi chú, anchor chuẩn vàng gắn nguyên văn vào prompt Avatar/Full.
+- Kho nhân vật phụ Tab 2 hiện giới tính/tuổi + dấu prompt Avatar/Full đã tự điền, nút "Tạo avatar nhân vật phụ còn thiếu" tạo tuần tự, tiến độ + Dừng, bỏ qua người đã có avatar, lưu kho và gắn mọi cảnh xuất hiện. Bảng QC Tab 3 cũng báo nhân vật phụ chưa có avatar kèm nút tạo ngay.
+- Kiểm chứng mock fixture Bà Chu/Chu Linh/Mã Tam/Lão Ngô (chỉ là dữ liệu test): tự điền đúng giới tính/tuổi/cá tính/khóa giọng/prompt Avatar+Full mặt riêng, missing avatar đếm đúng và bỏ qua người đã có. Validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v2.0.4 — Storyboard chuẩn vàng Excel/CSV (bộ 63 cảnh của lee)
 
 - Lee gửi bộ prompt chuẩn Tham_Tu_Bui_Tich_Tap_1_Prompts.xlsx: 3 sheet Tong_Quan_Dashboard, Phan_Canh_63_Prompts (63 cảnh, 13 cột), Nhan_Vat_Ky_Thuat (ngoại hình + khóa giọng). Đây là chuẩn phân tích/viết kịch bản của tool.

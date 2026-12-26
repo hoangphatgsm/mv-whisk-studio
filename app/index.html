@@ -15802,15 +15802,26 @@ function filmVoiceSeed(){return {
  "Lục Cảnh Thâm":"speaking in a sly, nasal, calculating middle-aged male tenor voice, measured and cunning pace",
  "Thẩm Mộ Bạch":"speaking in a sharp, proud, clear young male tenor voice, brisk and arrogant pace",
  "Sư phụ":"speaking in a deep, weathered, wise elderly male bass voice, slow and steady pace",
- "Bà Chu":"speaking in a trembling, warm, sorrowful middle-aged female alto voice, slow and emotional pace",
- "Chu Linh":"speaking in a soft, clear, frightened young female soprano voice, gentle and trembling pace",
  "Người dẫn chuyện":"speaking in a deep, warm, cinematic adult male Vietnamese narrator baritone voice, slow and impressive pace"}}
 function filmVoiceProfileOf(name,c,proj){
   var FILM_VOICE_SEED=filmVoiceSeed();
   name=String(name||"").trim();
-  if(c&&String(c.voiceProfile||"").trim())return String(c.voiceProfile).trim();
   if(FILM_VOICE_SEED[name]){if(c)c.voiceProfile=FILM_VOICE_SEED[name];return FILM_VOICE_SEED[name]}
-  var female=(c&&c.gender==="female")||/^Bà |^Cô |^Chị |Nương|Yến|Linh/.test(name);
+  var female=(c&&c.gender==="female")||/^Bà |^Cô |^Chị |Nương/.test(name);
+  var vctx=((c&&[c.roleDescriptor,c.goldenAppearanceAnchor,c.personality].join(" "))||"").toLowerCase()
+    +" "+String((proj||song).lyrics||(proj||song).script||"").toLowerCase()
+    +" "+(((proj||song).scenes||[]).filter(function(sc){
+      return String(sc.dialogueSpeaker||"")===name
+        ||(sc.ageVariants||[]).some(function(av){return av.name===name})})
+      .map(function(sc){return [sc.lyricSegment,sc.actionVi,sc.taskAssignment].join(" ")}).join(" ")).toLowerCase();
+  var traitVoice=/mother|mẹ|grief|missing daughter|con gái[^.]{0,40}mất tích/.test(vctx)?"speaking in a trembling, warm, sorrowful middle-aged female alto voice, slow and emotional pace"
+    :/maiden|thiếu nữ|frightened|nạn nhân|victim/.test(vctx)?"speaking in a soft, clear, frightened young female soprano voice, gentle and trembling pace"
+    :/kidnapper|bắt cóc|sát thủ|thug|menace/.test(vctx)?"speaking in a rough, aggressive, gravelly adult male voice, clipped and threatening pace"
+    :/village chief|trưởng thôn|elderly|già|lão/.test(vctx)?"speaking in a harsh, loud, raspy elderly male voice, slow and commanding pace"
+    :/assistant|trợ lý|earnest/.test(vctx)?"speaking in a clear, youthful, earnest young male tenor voice, quick and eager pace":"";
+  if(traitVoice&&!(c&&c.voiceProfileSource==="manual")){
+    if(c)c.voiceProfile=traitVoice;return traitVoice}
+  if(c&&String(c.voiceProfile||"").trim())return String(c.voiceProfile).trim();
   var age=Number(c&&(c.ageYoung||c.ageOld))||30;
   var hash=0;for(var i=0;i<name.length;i++)hash=(hash*31+name.charCodeAt(i))>>>0;
   var maleT=["deep warm baritone","clear resonant tenor","low gravelly bass-baritone","bright firm tenor","soft thoughtful baritone"];
@@ -20306,6 +20317,7 @@ async function filmCreateAllRun(){
 }
 function renderFilmChar(){
   bindSongProject("film");
+  try{if(filmAutoFillSupporting(song).length)saveSong()}catch(e){}
   var h='<div class="notice info" style="margin:0 0 14px">👤 <b>LÀM PHIM Tab 2 — Tạo nhân vật nhất quán</b>: '
     +'tạo <b>Avatar</b> trước (tự gán làm tham chiếu mặt), rồi <b>Tạo Full 3 góc trẻ/già</b> (tự gán vào ảnh tham chiếu nhân vật bên <b>Tab 3 Tạo phim từ kịch bản</b> đúng ô tuổi). '
     +'<b>Không cần ảnh tham chiếu ban đầu</b> — nhân vật tạo từ prompt mô tả: khóa phong cách chung nhập 1 lần áp mọi nhân vật, mỗi người có prompt Avatar + prompt Full riêng. '
@@ -20379,7 +20391,7 @@ function bindFilmCharPane(){
       if(c)toast("Đã khóa cá tính cho "+c.name+" — đồng bộ Tab 3, tạo lại Avatar/Full để áp lên ảnh.")});
   });
   document.querySelectorAll(root+" .song-film-voice").forEach(function(ta){
-    ta.addEventListener("input",function(){var c=songChar(ta.dataset.id);if(c){c.voiceProfile=ta.value;saveSong()}});});
+    ta.addEventListener("input",function(){var c=songChar(ta.dataset.id);if(c){c.voiceProfile=ta.value;c.voiceProfileSource="manual";saveSong()}});});
   document.querySelectorAll(root+" .song-film-faction").forEach(function(sel){
     sel.addEventListener("change",function(){var c=songChar(sel.dataset.id);if(c){c.faction=sel.value;saveSong();renderFilmChar();toast(c.name+" → "+c.faction+" · "+filmPartOf(c)+" — đồng bộ Tab 3.");}});});
   document.querySelectorAll(root+" .song-film-part").forEach(function(inp){
@@ -25149,7 +25161,10 @@ function filmGoldenApplyCharacterSheet(chars,sheetRows){
     if(!name||name.length>40||/^(\d+\.|Tên Nhân Vật|Nhân Vật|HỒ SƠ|Trưởng thôn Lão Ngô$)/.test(name)&&name!=="Trưởng thôn Lão Ngô")return;
     if(name==="Trưởng thôn Lão Ngô")name="Lão Ngô";
     if(/^(Tên|Nhân|HỒ|\d)/.test(name))return;
-    var anchor=String(r[4]||r[3]||"").trim();
+    var anchor=String(r[4]||"").trim();
+    var roleCol=String(r[1]||"").trim(),noteCol=String(r[4]||"").trim();
+    if((!anchor||anchor.length<12||!/\(|woman|man|maiden|kidnapper|chief|assistant/i.test(anchor))
+      &&String(r[3]||"").trim().length>=12){anchor=String(r[3]).trim();noteCol=String(r[4]||"").trim()}
     if(!anchor||anchor.length<12)return;
     var c=(chars||[]).filter(function(x){return x.name===name})[0];
     if(!c){c={id:(typeof uid==="function"?uid("char"):"char"+added),name:name,
@@ -25157,6 +25172,8 @@ function filmGoldenApplyCharacterSheet(chars,sheetRows){
       if(c.faction==="Khác"){c.faction="Nhân vật phụ";c.supportingVault=true}
       chars.push(c);added++;}
     c.goldenAppearanceAnchor=anchor;
+    if(roleCol&&!/\.jpg|\.png/i.test(roleCol)&&!c.roleDescriptor)c.roleDescriptor=roleCol;
+    if(noteCol&&noteCol!==anchor&&!c.goldenNote)c.goldenNote=noteCol;
   });
   return added;
 }
@@ -25233,6 +25250,7 @@ function filmGoldenImportData(sheetsOrRows,proj){
   var voices=filmGoldenApplyVoiceAnchors(preChars,voiceRows);
   var built=filmGoldenRowsToScenes(rows,Object.assign({},proj,{characters:preChars}));
   filmGoldenApplyVoiceAnchors(built.characters,voiceRows);
+  filmAutoFillSupporting({projectKind:"film",filmPart:(proj&&proj.filmPart)||"Phần 1",characters:built.characters,scenes:built.scenes});
   var cand=Object.assign({},proj,{characters:built.characters});
   var intro=built.scenes.filter(function(s){return s.isFilmIntro}).length;
   var pf=filmAnalysisPreflight(built.scenes,cand,{
@@ -25863,6 +25881,11 @@ function filmPreVideoQcHtml(){
       +'</div>'
       :'<div style="margin-top:6px">✅ Không cảnh nào bị chặn — Tạo all chạy được cả tập.</div>')
     /* Ghi chú tự sửa GOM NHÓM theo loại, đếm số cảnh, không lặp từng cảnh */
+    +(filmSupportingMissingAvatar(song).length
+      ?'<div style="margin-top:8px"><b>👤 Nhân vật phụ chưa có avatar:</b> '
+        +esc(filmSupportingMissingAvatar(song).map(function(c){return c.name}).join(", "))
+        +' — tool đã tự điền giới tính/tuổi/cá tính/khóa giọng/prompt Avatar+Full từ storyboard, bấm tạo trước khi tạo video để mặt nhất quán.'
+        +filmSupportingAvatarBarHtml()+'</div>':"")
     +(grouped.length?'<div style="margin-top:8px"><b>🔧 Tool đã tự sửa:</b> '
       +grouped.map(function(g){return esc(g.text)+' ('+g.scenes.length+' cảnh: '
         +g.scenes.slice(0,8).map(function(i){return "#"+i}).join(", ")
@@ -34602,57 +34625,62 @@ function filmSupportingHash(str){
 }
 function filmSupportingRoleOf(name,hay){
   hay=String(hay||"").toLowerCase();name=String(name||"");
-  if(/^mẹ$/i.test(name)||/^bà chu$/i.test(name))return{age:45,gender:"female",
-    role:/mất tích|con gái|chu linh/i.test(hay)?"the mother of Chu Linh, the missing daughter, a respectable frontier-town commoner woman":"a respectable frontier-town mother, a commoner woman of modest means",
-    aura:"maternal dignity under grief, restrained tears, hands clasped tight, never theatrical wailing",
-    costume:"neat layered muted plum-brown linen robe with a clean cream inner collar, dark woven sash tied properly at the waist, long skirt hem just above cloth shoes, sleeves tidy and intact",
-    hair:"black hair with a few silver strands gathered into a neat low bun with a plain wooden hairpin, two soft strands framing the face",
-    prop:"a folded cloth handkerchief held in both hands"};
-  if(/^bà$|bà lão/i.test(name))return{age:66,gender:"female",role:"an elderly frontier-town grandmother, sharp-eyed and kind",
-    aura:"weathered wisdom, slow deliberate movements, warm but watchful eyes",
-    costume:"neat dark indigo layered robe with a clean grey inner collar, woven sash, cloth shoes, every layer tidy and period-true",
-    hair:"silver-streaked hair in a tidy bun with a dark wooden hairpin",
-    prop:"a bamboo walking stick held with a real grip"};
-  if(/^ông$|ông lão/i.test(name))return{age:66,gender:"male",role:"an elderly frontier-town grandfather, a retired craftsman",
-    aura:"quiet dignity, slow measured speech, eyes that have seen much",
-    costume:"neat faded charcoal-brown layered robe, clean inner collar, cloth belt, cloth shoes, tidy and period-true",
-    hair:"grey hair in a topknot with a plain wooden pin, short grey beard",
-    prop:"a bamboo walking stick held with a real grip"};
-  if(/thiếu nữ|cô gái/i.test(name))return{age:18,gender:"female",role:"a young frontier-town girl from a respectable family",
-    aura:"frightened but brave, quick glances, trembling hands she tries to steady",
-    costume:"neat pale celadon layered dress with a clean white inner collar, soft sash tied in a small bow, cloth shoes, modest and tidy",
-    hair:"long black hair half tied with a pale green ribbon, soft strands at the temples",
-    prop:"a small embroidered pouch clutched in one hand"};
-  if(/quan|huyện/i.test(name))return{age:48,gender:"male",role:"a county magistrate official of the frontier town",
-    aura:"bureaucratic authority, measured gestures, appraising eyes",
-    costume:"neat dark official robe with rank-appropriate trim, clean white inner collar, formal belt, official hat, every layer crisp and proper",
-    hair:"black hair in a formal topknot under the official hat, trimmed moustache",
-    prop:"a folded official document held in one hand"};
-  if(/lính|quan binh|bộ đầu/i.test(name))return{age:32,gender:"male",role:"a yamen runner / town guard",
-    aura:"alert discipline, hand near the weapon, scanning the crowd",
-    costume:"neat dark navy guard uniform robe with leather belt and arm wraps, cloth boots, tidy and functional",
-    hair:"black hair in a tight topknot with a cloth band",
-    prop:"a sheathed dao at the waist, hand resting near the hilt"};
-  if(/chủ tiệm|thương nhân|ông chủ|bà chủ/i.test(name))return{age:42,gender:/bà/.test(name)?"female":"male",role:"a frontier-town shopkeeper of modest prosperity",
-    aura:"shrewd politeness, calculating smile that never reaches the eyes",
-    costume:"neat brown brocade-trimmed robe, clean inner collar, sash with a small abacus pouch, cloth shoes, prosperous but not gaudy",
-    hair:/bà/.test(name)?"black hair in a neat bun with a silver hairpin":"black hair in a topknot with a dark jade pin, trimmed beard",
-    prop:"a wooden abacus held naturally in one hand"};
-  if(/kẻ bắt cóc|sát thủ|thổ phỉ/i.test(name))return{age:35,gender:"male",role:"a rough hired thug working for hidden masters",
-    aura:"nervous menace, darting eyes, weight shifting ready to run",
-    costume:"worn but intact dark grey short robe, cloth belt, wrapped leggings, cloth shoes, dusty from the road yet properly worn",
-    hair:"black hair in a rough low ponytail with a cloth band, stubbled jaw",
-    prop:"a short blade sheathed at the waist"};
-  var female=/^cô$|^chị$|^em gái|nương|nữ/i.test(name);
-  return{age:female?30:34,gender:female?"female":"male",
-    role:"a frontier-town commoner with a clear place in this story, dressed with the same care as the main cast",
-    aura:"lived-in dignity, natural reactions, a person with a life beyond this scene",
-    costume:female?"neat muted rose-grey layered dress, clean cream inner collar, woven sash, cloth shoes, tidy and period-true"
-      :"neat faded slate-blue layered robe, clean inner collar, cloth belt, cloth shoes, tidy and period-true",
-    hair:female?"black hair in a neat half-bun with a plain hairpin, soft temple strands"
-      :"black hair in a topknot with a cloth band",
-    prop:female?"a small cloth pouch at the sash":"a cloth pouch at the belt"};
+  /* v2.0.5 tong quat moi Phan: suy tu ho so storyboard + ngu canh,
+     KHONG gan co dinh theo ten nhan vat phu nao. */
+  var ctx=(name+" "+hay).toLowerCase();
+  var female=/^(bà|cô|chị|em gái|mẹ)\b|nương|thiếu nữ|cô gái|người phụ nữ|woman|female|maiden|girl|mother|mrs\.|daughter|she\/her/.test(ctx);
+  var male=/^(ông|chú|anh|cha|bố)\b|người đàn ông|\bman\b|male|kidnapper|village chief|elderly bearded|assistant|thug|guard|official|magistrate/.test(ctx);
+  var gender=female&&!male?"female":"male";
+  var ageM=ctx.match(/(\d{2})\s*(?:yo|tuổi)/);
+  var age=ageM?Number(ageM[1]):/elderly|già|lão|ông lão|bà lão|salt-and-pepper|grey beard|râu hoa râm/.test(ctx)?64
+    :/middle-aged|trung niên|mẹ của|mother of/.test(ctx)?45
+    :/late-teens|thiếu nữ|maiden|con gái/.test(ctx)?18
+    :/child|cậu bé|cô bé|đứa trẻ/.test(ctx)?11
+    :/young|trẻ|thanh niên|chàng trai|cô gái/.test(ctx)?24:34;
+  var trait=/kidnapper|bắt cóc|sát thủ|thổ phỉ|thug|scarred/.test(ctx)?"menace"
+    :/village chief|trưởng thôn|magistrate|quan huyện|official/.test(ctx)?"authority"
+    :/assistant|trợ lý|evidence keeper|giữ chứng cứ/.test(ctx)?"earnest"
+    :/mother|mẹ|missing daughter|con gái mất tích/.test(ctx)?"grief"
+    :/maiden|thiếu nữ|missing|mất tích|nạn nhân|victim/.test(ctx)?"frightened"
+    :/shopkeeper|chủ tiệm|thương nhân/.test(ctx)?"shrewd"
+    :/guard|bộ đầu|quan binh|lính/.test(ctx)?"alert"
+    :/healer|thầy thuốc|lang y|physician/.test(ctx)?"gentle":"dignity";
+  var auras={menace:"nervous menace, darting eyes, cornered aggression ready to flee",
+    authority:"firm local authority, appraising eyes, measured commanding gestures",
+    earnest:"earnest and quick, eager to help, sharp eyes for small traces",
+    grief:"maternal dignity under grief, restrained tears, hands clasped tight, never theatrical wailing",
+    frightened:"frightened but brave, tearful relief, trembling hands she tries to steady",
+    shrewd:"shrewd politeness, calculating smile that never reaches the eyes",
+    alert:"alert discipline, hand near the weapon, scanning the crowd",
+    gentle:"calm healing presence, careful hands, observant kind eyes",
+    dignity:"lived-in dignity, natural reactions, a person with a life beyond this scene"};
+  var costumes={menace:"worn but intact rugged dark charcoal short tunic, cloth belt, wrapped leggings, cloth shoes, dusty road-worn yet properly worn",
+    authority:"coarse neat brown layered robe, clean inner collar, woven belt, cloth shoes, period-true elder dress",
+    earnest:"neat rough grey-blue commoner tunic, cloth belt, wrapped leggings, cloth shoes, tidy and period-true",
+    grief:"neat layered muted plum-brown linen robe, clean cream inner collar, dark woven sash, long skirt, cloth shoes, sleeves tidy and intact",
+    frightened:"neat rumpled pale cream-blue commoner layered dress, clean white inner collar, soft sash, cloth shoes, modest and period-true",
+    shrewd:"neat brown brocade-trimmed robe, clean inner collar, sash with a small pouch, cloth shoes, prosperous but not gaudy",
+    alert:"neat dark navy guard uniform robe, leather belt and arm wraps, cloth boots, tidy and functional",
+    gentle:"neat pale sage layered robe, clean white inner collar, herb pouch at the sash, cloth shoes",
+    dignity:gender==="female"?"neat muted rose-grey layered dress, clean cream inner collar, woven sash, cloth shoes, tidy and period-true":"neat faded slate-blue layered robe, clean inner collar, cloth belt, cloth shoes, tidy and period-true"};
+  var prop=/dagger|dao găm|short blade/.test(ctx)?"a steel dagger sheathed at the waist, hand hovering near the hilt"
+    :/torch|đuốc/.test(ctx)?"a lit fire torch held firmly in one hand"
+    :/evidence pouch|túi.*chứng cứ/.test(ctx)?"a leather evidence pouch at the belt held with one hand"
+    :/handkerchief|khăn.*hoa mai|khăn tay/.test(ctx)?"an embroidered handkerchief held in both hands"
+    :/abacus|bàn tính/.test(ctx)?"a wooden abacus held naturally in one hand"
+    :/document|văn thư|hồ sơ/.test(ctx)?"a folded document held in one hand"
+    :/walking stick|gậy/.test(ctx)?"a bamboo walking stick held with a real grip"
+    :gender==="female"?"a small cloth pouch at the sash":"a cloth pouch at the belt";
+  var hair=age>=55?(gender==="female"?"silver-streaked hair in a tidy bun with a dark wooden hairpin":"grey-streaked hair in a topknot, salt-and-pepper beard")
+    :gender==="female"?(age<=22?"long black hair half tied with a pale ribbon, soft strands at the temples":"black hair with a few silver strands in a neat low bun, plain wooden hairpin, soft strands framing the face")
+    :trait==="menace"?"black hair in a rough low ponytail with a dark cloth band, stubbled jaw"
+    :"black hair in a topknot with a cloth band, a few loose strands";
+  var roleText=String(hay||"").replace(/\s+/g," ").slice(0,180);
+  return{age:age,gender:gender,
+    role:"a supporting character of this story part"+(roleText?(", from the storyboard profile: "+roleText):", with a clear place in the story"),
+    aura:auras[trait],costume:costumes[trait],hair:hair,prop:prop};
 }
+
 function filmSupportingIdentityPrompt(ch,sc,proj){
   var hay=[sc&&sc.lyricSegment,sc&&sc.dialogueSpeaker,sc&&sc.visualPrompt,
     sc&&sc.motionPrompt,sc&&sc.location,sc&&sc.geography]
@@ -34712,6 +34740,110 @@ function filmEnsureSupportingDetailed(ch,sc,proj){
   return true;
 }
 
+/* v2.0.5 (lee): nhan vat phu tu storyboard chua co gioi tinh/prompt
+   Avatar/Full thi tool tu dien tu sheet nhan vat + ngu canh canh. */
+function filmSupportingAutoFill(ch,proj){
+  proj=proj||song;if(!ch||!ch.name)return false;
+  var changed=false;
+  var ctx=[ch.roleDescriptor,ch.goldenAppearanceAnchor,ch.goldenVoiceAnchor,
+    ch.personality,ch.outfitNote].concat((proj.scenes||[]).filter(function(sc){
+      return (sc.ageVariants||[]).some(function(av){return av.name===ch.name})
+        ||String(sc.dialogueSpeaker||"")===ch.name
+        ||String(sc.goldenRefText||"").indexOf(ch.name)>=0;
+    }).map(function(sc){return [sc.actionVi,sc.lyricSegment,sc.goldenPrompt].join(" ")}))
+    .map(function(x){return String(x||"")}).join(" ");
+  var r=filmSupportingRoleOf(ch.name,ctx);
+  var anchor=String(ch.goldenAppearanceAnchor||"");
+  var ageM=anchor.match(/(\d{2})\s*(?:yo|tuổi)/i);
+  if(!ch.gender){ch.gender=r.gender;changed=true}
+  if(!ch.ageYoung||ch.ageYoung===25){ch.ageYoung=ageM?Number(ageM[1]):r.age;changed=true}
+  if(!ch.ageOld)ch.ageOld=Math.min(100,Math.max(50,(ch.ageYoung||r.age)+22));
+  if(!ch.faction){ch.faction="Nhân vật phụ";changed=true}
+  if(ch.faction==="Nhân vật phụ"&&!ch.supportingVault){ch.supportingVault=true;changed=true}
+  if(!ch.part)ch.part=filmCurrentPart(proj);
+  var needPrompt=!String(ch.avatarPrompt||"").trim()||!String(ch.fullPrompt||"").trim()
+    ||String(ch.avatarPrompt||"").length<200||String(ch.fullPrompt||"").length<200;
+  if(needPrompt){ch.supportingPrompt="";ch.identityPrompt="";
+    filmEnsureSupportingDetailed(ch,null,proj);changed=true}
+  else if(filmEnsureSupportingDetailed(ch,null,proj))changed=true;
+  if(anchor&&String(ch.avatarPrompt||"").indexOf(anchor.slice(0,40))<0){
+    ch.avatarPrompt=String(ch.avatarPrompt||"")+" GOLDEN APPEARANCE ANCHOR (verbatim): "+anchor+".";
+    ch.fullPrompt=String(ch.fullPrompt||"")+" GOLDEN APPEARANCE ANCHOR (verbatim): "+anchor+".";
+    changed=true}
+  if(!String(ch.personality||"").trim()){ch.supportingPrompt="";filmEnsureSupportingDetailed(ch,null,proj);changed=true}
+  filmVoiceProfileOf(ch.name,ch,proj);
+  return changed;
+}
+function filmAutoFillSupporting(proj){
+  proj=proj||song;var filled=[];
+  ((proj&&proj.characters)||[]).forEach(function(c){
+    if(c&&(c.supportingVault||filmFactionOf(c)==="Nhân vật phụ")
+      &&filmSupportingAutoFill(c,proj))filled.push(c.name)});
+  return filled;
+}
+function filmSupportingMissingAvatar(proj){
+  proj=proj||song;
+  return filmVaultChars(proj).filter(function(c){return !(c.avatarYoung||c.faceAvatar)});
+}
+var filmSupportingAvatarRun={running:false,stop:false,ctrl:null,progress:"",summary:""};
+function filmSupportingAvatarBarHtml(){
+  var missing=filmSupportingMissingAvatar(song);
+  var st=(typeof filmSupportingAvatarRun!=="undefined"?filmSupportingAvatarRun:{running:false,progress:"",summary:""});
+  if(!missing.length&&!st.running&&!st.summary)return "";
+  return '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;align-items:center">'
+    +'<button type="button" class="btn amber" data-act="song-film-supporting-avatars"'
+    +(st.running||!missing.length?" disabled":"")
+    +' title="Tự điền giới tính/tuổi/cá tính/khóa giọng/prompt Avatar+Full rồi tạo tuần tự avatar nhân vật phụ còn thiếu, lưu kho Tab 2 và gắn mọi cảnh">🎨 Tạo avatar nhân vật phụ còn thiếu'
+    +(missing.length?" ("+missing.length+": "+esc(missing.map(function(c){return c.name}).join(", "))+")":"")+'</button>'
+    +'<button type="button" class="btn rose-soft" data-act="song-film-supporting-avatars-stop"'
+    +(st.running?"":" disabled")+'>⏹ Dừng</button>'
+    +((st.progress||st.summary)?'<span class="note">'+esc(st.progress||st.summary)+'</span>':"")
+    +'</div>';
+}
+function filmSupportingAvatarsStop(){
+  if(!filmSupportingAvatarRun.running)return;
+  filmSupportingAvatarRun.stop=true;
+  filmSupportingAvatarRun.progress="⏹ Đang dừng… avatar đã tạo xong giữ nguyên trong kho.";
+  if(filmSupportingAvatarRun.ctrl)try{filmSupportingAvatarRun.ctrl.abort()}catch(e){}
+  renderSong();
+}
+async function filmSupportingAvatarsRun(){
+  if(filmSupportingAvatarRun.running)return;
+  bindSongProject("film");
+  filmAutoFillSupporting(song);saveSong();
+  var ids=filmSupportingMissingAvatar(song).map(function(c){return c.id});
+  if(!ids.length){toast("Nhân vật phụ đã đủ avatar trong kho rồi lee.");renderSong();return}
+  if(!requireKey())return;
+  var st=filmSupportingAvatarRun;
+  st.running=true;st.stop=false;st.summary="";
+  st.ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var done=0,failed=[];
+  try{
+    for(var i=0;i<ids.length;i++){
+      if(st.stop)break;
+      var ch=songChar(ids[i]);if(!ch)continue;
+      if(ch.avatarYoung||ch.faceAvatar)continue;
+      filmSupportingAutoFill(ch,song);
+      st.progress="🎨 "+(i+1)+"/"+ids.length+" · "+ch.name+" ("+(ch.gender==="female"?"Nữ":"Nam")+", "+ch.ageYoung+" tuổi) — đang tạo avatar…";
+      renderSong();
+      var ok=await genFilmAvatar(ids[i],"young",{signal:st.ctrl?st.ctrl.signal:null});
+      ch=songChar(ids[i]);
+      if(ok&&ch&&(ch.avatarYoung||ch.faceAvatar)){done++;
+        (song.scenes||[]).forEach(function(sc){
+          (sc.ageVariants||[]).forEach(function(av){if(av.name===ch.name)av.charId=ch.id})});
+        saveSongProjects();
+      }else if(!st.stop)failed.push(ch?ch.name:ids[i]);
+    }
+  }finally{
+    var stopped=st.stop;st.running=false;st.ctrl=null;st.progress="";
+    st.summary=(stopped?"⏹ Đã dừng. ":"✅ Tạo avatar nhân vật phụ xong. ")
+      +"Hoàn thành "+done+"/"+ids.length
+      +(failed.length?" · Lỗi: "+failed.join(", ")+" (bấm lại để thử tiếp phần còn thiếu)":"")
+      +" · Avatar đã lưu kho Tab 2 và gắn mọi cảnh nhân vật xuất hiện.";
+    saveSongProjects();renderSong();toast(st.summary);
+  }
+}
+
 function filmEnsureSupportingVault(proj){
   proj=proj||song;
   if(!proj||proj.projectKind!=="film")return{added:[],captured:[],detailed:[],renamed:[]};
@@ -34738,7 +34870,7 @@ function filmEnsureSupportingVault(proj){
         return String(c.name||"").trim().toLowerCase()===name.toLowerCase()})[0];
       if(existing){
         if((existing.supportingVault||filmFactionOf(existing)==="Nhân vật phụ")
-          &&filmEnsureSupportingDetailed(existing,sc,proj))detailed.push(name);
+          &&filmSupportingAutoFill(existing,proj))detailed.push(name);
         return;
       }
       var age=/^mẹ$|^cha$|^bố$|^bà$|^ông$/i.test(name)?45:30;
@@ -34764,7 +34896,7 @@ function filmEnsureSupportingVault(proj){
     });
     captured=captured.concat(filmCaptureSupportingFromScene(sc,proj));
   });
-  filmVaultChars(proj).forEach(function(ch){if(filmEnsureSupportingDetailed(ch,null,proj))detailed.push(ch.name)});
+  filmVaultChars(proj).forEach(function(ch){if(filmSupportingAutoFill(ch,proj))detailed.push(ch.name)});
   filmEnsureVoiceProfiles(proj);
   renamed=renamed.concat(filmRenameGenericSupporting(proj));
   return{added:added,captured:captured,detailed:detailed,renamed:renamed};
@@ -34834,6 +34966,8 @@ function filmVaultHtml(){
         :'<div style="width:64px;height:64px;border-radius:8px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center">👤</div>')
       +'<div><b>'+esc(c.name)+'</b>'+(c.roleDescriptor?' <span class="note">('+esc(c.roleDescriptor)+')</span>':'')+' <span class="note">· '+esc(part)
       +' · xuất hiện đầu cảnh #'+esc(c.firstSceneIndex||"?")+'</span><br><span class="note">'
+      +((c.gender==="female"?"Nữ":c.gender==="male"?"Nam":"Chưa rõ giới tính")+" · "+(c.ageYoung||"?")+" tuổi · ")
+      +(c.avatarPrompt&&c.fullPrompt?"✓ Prompt Avatar + Full đã tự điền · ":"")
       +(c.supportingPrompt?"✓ Prompt chi tiết chuẩn điện ảnh đã tự viết · ":"")+(img?"✓ Đã chụp tham chiếu từ cảnh #"+esc(c.capturedFromScene||c.firstSceneIndex||"?")+" — cảnh/tập sau tự gắn, không lệch mặt"
         :"Chưa có clip cảnh đầu — tạo xong cảnh đầu tiên tool tự chụp vào kho")+'</span></div></div>';
   }).join(""):'<p class="note">Chưa có nhân vật phụ nào trong '+esc(part)+' — phân tích kịch bản Tab 3, người nói phụ sẽ tự được đặt tên riêng (vd Bà Chu, mẹ của Chu Linh) rồi vào kho.</p>';
@@ -34843,7 +34977,8 @@ function filmVaultHtml(){
     +'<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;align-items:center">'
     +'<label class="note">Phần hiện tại <input class="txt" id="filmPartInput" value="'+esc(part)+'" style="width:110px" aria-label="Phần hiện tại của kho nhân vật phụ"></label>'
     +'<button type="button" class="btn rose-soft" data-act="song-film-clear-vault"'
-    +(vault.length?"":" disabled")+'>🗑 Xóa kho nhân vật phụ '+esc(part)+'</button></div></div>';
+    +(vault.length?"":" disabled")+'>🗑 Xóa kho nhân vật phụ '+esc(part)+'</button></div>'
+    +filmSupportingAvatarBarHtml()+'</div>';
 }
 function filmClearSupportingVault(){
   bindSongProject("film");
@@ -43368,6 +43503,8 @@ document.addEventListener("click",function(e){
     case "song-film-clear-vault":filmClearSupportingVault();break;
     case "song-film-create-all":filmCreateAllRun();break;
     case "song-film-create-all-stop":filmCreateAllStop();break;
+    case "song-film-supporting-avatars":filmSupportingAvatarsRun();break;
+    case "song-film-supporting-avatars-stop":filmSupportingAvatarsStop();break;
     case "song-gender":{var sc1=songChar(id);if(sc1){sc1.gender=el.dataset.g;normalizeHairCharacter(sc1);saveSong();renderSong()}break}
     case "song-outfit-mode":{var sc1m=songChar(id);if(sc1m){sc1m.outfitMode=el.dataset.mode==="keep"?"keep":"ai";saveSong();renderSong();toast(sc1m.outfitMode==="keep"?"Ảnh Full 3 góc: tùy chọn phụ — giữ trang phục tham chiếu, chỉ tinh chỉnh may đo.":"Ảnh Full 3 góc: mặc định AI tự thay trang phục theo phong cách MV + kịch bản/lời bài hát.")}break}
     case "song-upload-full":{var sc2=songChar(id);if(sc2){normalizeHairCharacter(sc2);var upIdx=sc2.selectedHairVariant;

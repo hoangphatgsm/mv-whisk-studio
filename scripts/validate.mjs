@@ -643,6 +643,35 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("thieu "+needle);
     ok("v2.0.4 golden storyboard 63 canh import/preflight/exact prompt/voice/CSV+XLSX roundtrip/QC");
 
+    // v2.0.5 supporting auto-fill + missing avatar button (lee: the trong)
+    const sProj={projectKind:"film",filmPart:"Phần 1",songTitle:"Thám Tử Bùi Tịch | Tập 1",lyrics:"",
+      characters:[
+        {id:"s1",name:"Bà Chu",faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",roleDescriptor:"Mẹ nạn nhân",goldenAppearanceAnchor:"Mrs. Chu (middle-aged village woman, worn dark grey-brown cloth garments, damp disheveled hair bun)"},
+        {id:"s2",name:"Chu Linh",faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",roleDescriptor:"Thiếu nữ mất tích",goldenAppearanceAnchor:"Chu Linh (late-teens village maiden in rumpled pale cream-blue commoner robes, disheveled hair)"},
+        {id:"s3",name:"Mã Tam",faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",roleDescriptor:"Kẻ bắt cóc",goldenAppearanceAnchor:"Ma Tam (36yo fierce scarred kidnapper in rugged dark charcoal tunic, steel dagger)"},
+        {id:"s4",name:"Lão Ngô",faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",roleDescriptor:"Trưởng thôn flashback",goldenAppearanceAnchor:"Village Chief Lao Ngo (elderly bearded man in coarse brown robe, fire torch)"}],
+      scenes:[{index:1,ageVariants:[{charId:"s1",name:"Bà Chu"}],dialogueSpeaker:"Bà Chu",
+        lyricSegment:'Bà Chu: "Đại nhân, con gái tôi mất tích ba hôm rồi!"',actionVi:"Bà Chu quỳ khóc trong miếu hoang"}]};
+    sandbox.song=sProj;
+    sandbox.filmAutoFillSupporting(sProj);
+    const expect={ "Bà Chu":["female",45],"Chu Linh":["female",18],"Mã Tam":["male",36],"Lão Ngô":["male",64]};
+    for(const c of sProj.characters){
+      if(c.gender!==expect[c.name][0])fail("auto-fill gioi tinh "+c.name+": "+c.gender);
+      if(c.ageYoung!==expect[c.name][1])fail("auto-fill tuoi "+c.name+": "+c.ageYoung);
+      if(!c.personality||c.personality.length<80)fail("auto-fill ca tinh "+c.name);
+      if(!c.voiceProfile||!/speaking in a/.test(c.voiceProfile))fail("auto-fill khoa giong "+c.name);
+      if(!c.avatarPrompt||c.avatarPrompt.length<300)fail("auto-fill prompt Avatar "+c.name);
+      if(!c.fullPrompt||!/three full-body views/.test(c.fullPrompt))fail("auto-fill prompt Full 3 goc "+c.name);
+      if(!/DISTINCT IDENTITY/.test(c.avatarPrompt))fail("auto-fill mat rieng "+c.name);
+    }
+    if(sandbox.filmSupportingMissingAvatar(sProj).length!==4)fail("missing avatar phai 4");
+    sProj.characters[0].avatarYoung="data:image/jpeg;base64,BC";
+    if(sandbox.filmSupportingMissingAvatar(sProj).length!==3)fail("skip avatar da co");
+    for(const needle of ["filmSupportingAutoFill","Tạo avatar nhân vật phụ còn thiếu",
+        "song-film-supporting-avatars","Nhân vật phụ chưa có avatar"])
+      if(!html.includes(needle))fail("thieu "+needle);
+    ok("v2.0.5 auto-fill Ba Chu/Chu Linh/Ma Tam/Lao Ngo gioi tinh tuoi ca tinh giong prompt Avatar+Full, nut tao avatar thieu");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);
