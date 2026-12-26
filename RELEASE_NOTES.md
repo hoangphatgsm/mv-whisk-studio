@@ -1,3 +1,10 @@
+## v1.8.5 — Sửa màn đen Tab phim (hồi quy v1.8.4)
+
+- Nguyên nhân: khối thanh nhảy nhanh 4 mục bị chèn nhầm vào `renderVideo` và thiếu dấu đóng ngoặc, nuốt `renderSong`/`renderFilmChar` vào trong hàm đó nên LÀM PHIM Tab 3 không render được, hiện panel "Giao diện chưa nạp được nội dung". Dữ liệu dự án không mất.
+- Chuyển thanh nhảy nhanh về đúng `renderSong` (chỉ hiện ở chế độ phim), khôi phục `renderVideo`.
+- Thêm kiểm tra hồi quy vào `scripts/validate.mjs`: hàm render cấp cao nhất phải ở scope toàn cục, bị lồng nhầm là validate fail trước phát hành.
+- Kiểm chứng: jsdom mở toàn bộ build với dự án phim 60 cảnh + nhân vật + kho phụ, Tab phim hiện đủ QC và thanh nhảy nhanh, cả 9 tab render không lỗi.
+
 # MV Whisk Studio v1.8.4 — Thanh nhảy nhanh gọn góc + prompt video thoại nằm đầu (dialogue-first)
 
 - **Thanh trạng thái thu gọn góc + nhảy nhanh 4 mục (LÀM PHIM Tab 3)**: bỏ stepper/summarybar dài, thay bằng pill nổi nhỏ góc dưới trái luôn hiện số video/điều kiện và 4 nút **1 Kịch bản · 2 Nhân vật · 3 Cài đặt · 4 Tạo video** — bấm là cuộn mượt tới đúng mục (1. Kịch bản & thông tin tập phim, 2. Nhân vật phim, 3. Cài đặt phân tích, 4. Tạo video từng cảnh), mục đang xem tự sáng vàng. Không còn lăn chuột dài.

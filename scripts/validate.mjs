@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 let failed = false;
@@ -38,6 +39,33 @@ scripts.forEach((code, i) => {
 });
 if (!html.includes('id="mvsUpdateBtn"')) fail("index.html thieu nut Kiem tra nang cap");
 else ok("index.html co nut Kiem tra nang cap");
+
+// 2b) Ham render cap cao nhat phai o scope toan cuc. Loi v1.8.4: khoi
+// quicknav chen nham vao renderVideo thieu dau dong ngoac, nuot
+// renderSong/renderFilmChar vao trong ham do -> Tab phim den du cu phap dung.
+// Chay script chinh trong vm sandbox: khai bao ham cap cao nhat duoc khoi tao
+// truoc khi thuc thi, ham bi long nham se khong xuat hien tren sandbox.
+{
+  const main = scripts.reduce((a, b) => (a.length > b.length ? a : b), "");
+  const sandbox = { console, setTimeout, clearTimeout, setInterval, clearInterval };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  sandbox.document = {
+    addEventListener() {}, querySelector: () => null, querySelectorAll: () => [],
+    getElementById: () => null,
+    body: { classList: { add() {}, remove() {}, toggle() {} }, appendChild() {} },
+  };
+  sandbox.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  sandbox.location = { protocol: "http:", hostname: "127.0.0.1", port: "8765",
+    origin: "http://127.0.0.1:8765", href: "http://127.0.0.1:8765/" };
+  sandbox.navigator = { userAgent: "node-validate" };
+  try { vm.runInNewContext(main, sandbox, { timeout: 5000 }); } catch { /* dung som do DOM gia, chi can khai bao ham */ }
+  const required = ["renderSong", "renderFilmChar", "renderVideo", "renderEditor",
+    "renderThumb", "renderWorkflow", "renderResearch", "renderAll", "switchTab"];
+  const missing = required.filter((n) => typeof sandbox[n] !== "function");
+  if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
+  else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);
+}
 
 // 3) Khong binary nang / bi mat trong repo (ngoai .git, build, dist)
 const skipDirs = new Set([".git", "build", "dist", "node_modules", ".export-jobs", "backups"]);

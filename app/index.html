@@ -3134,7 +3134,7 @@ body.side-collapsed .side-version{display:none}
     <button type="button" class="side-item" data-act="side-settings" title="Cài đặt hiển thị và vận hành"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span class="side-label">Cài đặt</span></button>
     <button type="button" class="side-item" id="mvsLanBtn" title="Dùng MV Whisk Studio trên iPhone cùng WiFi với PC"><span aria-hidden="true" style="font-size:17px">📱</span><span class="side-label">iPhone cùng WiFi</span></button>
     <div class="side-version" id="mvsVersionBox">
-      <div>Phiên bản <b id="mvsVersionText">v1.1.0</b></div>
+      <div>Phiên bản <b id="mvsVersionText">v1.8.5</b></div>
       <button type="button" id="mvsUpdateBtn">⬆ Kiểm tra nâng cấp</button>
     </div>
     <button type="button" class="side-status" data-act="nav" data-nav="api" title="Trạng thái kết nối API — bấm để mở Login API">
@@ -17076,17 +17076,6 @@ function renderVideo(){
   var orphans=vid.scenes.filter(function(s){return s.removed});
   var canMerge=mergeReady(st).ok;
   var h="";
-  /* v1.8.4: phim dùng thanh nổi gọn góc + nhảy nhanh 4 mục, bỏ stepper/summarybar dài */
-  if(film){
-    h+='<nav class="film-quicknav" id="filmQuickNav" aria-label="Nhảy nhanh tới mục phim">'
-      +'<span class="fq-status" title="'+esc(song.songTitle||"")+'">🎬 '+st.withVideo+"/"+st.total+' video · ĐK '+checksOk+"/"+checks.length+'</span>'
-      +[["song-step-1","1 Kịch bản","1. Kịch bản & thông tin tập phim"],
-         ["song-step-2","2 Nhân vật","2. Nhân vật phim"],
-         ["song-step-3","3 Cài đặt","3. Cài đặt phân tích"],
-         ["song-step-4","4 Tạo video","4. Tạo video từng cảnh"]].map(function(x){
-        return '<button type="button" data-act="song-goto" data-target="'+x[0]+'" title="'+x[2]+'">'+x[1]+"</button>"}).join("")
-      +'<button type="button" data-act="song-goto-editor" title="Biên tập & xuất tập phim">🎞</button></nav>';
-  }else{
   /* stepper */
   h+='<div class="stepper">'
     +[["vid-step-1","1","Nguồn ảnh","Dự án Tab 1 hoặc tải ảnh từ máy"],
@@ -19944,6 +19933,17 @@ function renderSong(){
           :'<span class="mp3hint">Bắt buộc nạp MP3 trước — chưa nạp thì các khâu phía dưới đang khóa.</span>')
         +'<button type="button" class="btn amber" data-act="song-pick-mp3">🎵 Nạp MP3</button>')
     +"</div>";
+  /* v1.8.4: phim dùng thanh nổi gọn góc + nhảy nhanh 4 mục, bỏ stepper/summarybar dài */
+  if(film){
+    h+='<nav class="film-quicknav" id="filmQuickNav" aria-label="Nhảy nhanh tới mục phim">'
+      +'<span class="fq-status" title="'+esc(song.songTitle||"")+'">🎬 '+st.withVideo+"/"+st.total+' video · ĐK '+checksOk+"/"+checks.length+'</span>'
+      +[["song-step-1","1 Kịch bản","1. Kịch bản & thông tin tập phim"],
+         ["song-step-2","2 Nhân vật","2. Nhân vật phim"],
+         ["song-step-3","3 Cài đặt","3. Cài đặt phân tích"],
+         ["song-step-4","4 Tạo video","4. Tạo video từng cảnh"]].map(function(x){
+        return '<button type="button" data-act="song-goto" data-target="'+x[0]+'" title="'+x[2]+'">'+x[1]+"</button>"}).join("")
+      +'<button type="button" data-act="song-goto-editor" title="Biên tập & xuất tập phim">🎞</button></nav>';
+  }else{
   /* stepper */
   h+='<div class="stepper">'
     +[["song-step-1","1",film?"Kịch bản & thông tin tập phim":"Nhạc & thông tin bài hát",film?"Tên tập · phong cách · kịch bản/thoại":"MP3 · tên bài · phong cách · lời/SRT"],
