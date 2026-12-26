@@ -1,3 +1,20 @@
+# MV Whisk Studio v1.2.6 — Tham chiếu nhân vật theo tuổi (trẻ/già) cho LÀM PHIM
+
+- **LÀM PHIM → Tab 2: Tạo phim từ kịch bản**: mỗi nhân vật phim có thêm
+  2 ô tham chiếu **③ Lúc trẻ (20–45 tuổi)** và **④ Lúc già (50–100 tuổi)**
+  bên cạnh ô ① toàn thân + ② avatar mặt, kèm ô sửa số tuổi từng ô
+  (mặc định Bùi Tịch 20/60, Hành Chu 30/60, Thanh Yến 26/60,
+  Hứa Nghiễn 27/60, Hồng Nương 34/60, Tiểu Thạch 20/60, Minh Dạ 30/60).
+- Tên hiển thị kèm tuổi, ví dụ **Bùi Tịch (20 tuổi)** / **Bùi Tịch
+  (60 tuổi)**. Kịch bản ghi tên kèm tuổi (hoặc ngữ cảnh lúc trẻ/lúc
+  già/flashback) thì AI viết prompt trích dẫn đúng tên+tuổi và tool
+  gắn đúng ảnh tham chiếu của ô tuổi đó vào thẻ danh tính khi tạo
+  cảnh; thiếu ô đúng tuổi thì fallback ô tuổi còn lại rồi ô ①/②,
+  prompt vẫn khóa đúng số tuổi.
+- Xuất thân Bùi Tịch đổi từ 12 tuổi thành **20 tuổi** trong kịch bản
+  mẫu và luật prompt, giữ khuôn mặt nhất quán trẻ→già.
+- Dự án phim v1.2.5 tự migrate thêm ô tuổi, dự án MV không đổi.
+
 # MV Whisk Studio v1.2.5 — LÀM PHIM Tab 2: Tạo phim từ kịch bản
 
 - Thêm **LÀM PHIM → Tab 2: Tạo phim từ kịch bản**, dùng chung máy của

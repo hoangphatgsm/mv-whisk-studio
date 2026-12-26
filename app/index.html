@@ -3751,7 +3751,7 @@ function bigStripMedia(v,ultra){
   bigWalk(copy,function(obj,k,val){
     if(val.indexOf("blob:")===0){obj[k]="";return}
     if(val.indexOf("data:")!==0)return;
-    if(/^(front|faceAvatar|fullBody|left|right)$/.test(k))return;
+    if(/^(front|faceAvatar|fullBody|left|right|refYoung|refOld)$/.test(k))return;
     if(ultra||/(frame|thumb|history|bg|url|image|ref)/i.test(k))obj[k]="";
   });
   return copy;
@@ -9162,7 +9162,73 @@ function sceneCharacters(chars,sc){
   });
   return named.length?named:chars;
 }
-function identityCharRefs(chars,hairAssignments,proj){
+
+/* ===== LÀM PHIM: tham chiếu theo tuổi (trẻ 20–45 / già 50–100) =====
+   Kịch bản ghi "Bùi Tịch (20 tuổi)" -> prompt trích dẫn đúng tên+tuổi và
+   ảnh gắn vào thẻ danh tính là ô Lúc trẻ; "(60 tuổi)"/lúc già -> ô Lúc già.
+   Thiếu ô đúng tuổi thì fallback ô tuổi còn lại rồi ô ①/②, prompt vẫn ghi tuổi. */
+function filmAgeDefaults(name){
+  var map={"Bùi Tịch":[20,60],"Cố Hành Chu":[30,60],"Diệp Thanh Yến":[26,60],
+    "Hứa Nghiễn":[27,60],"Hồng Nương":[34,60],"Tiểu Thạch":[20,60],
+    "Đường Minh Dạ":[30,60]};
+  return map[String(name||"").trim()]||[25,60];
+}
+function normalizeFilmAgeChar(c){
+  if(!c)return c;
+  var d=filmAgeDefaults(c.name);
+  c.ageYoung=Math.max(1,Math.min(100,Math.round(Number(c.ageYoung))||d[0]));
+  c.ageOld=Math.max(1,Math.min(120,Math.round(Number(c.ageOld))||d[1]));
+  c.refYoung=c.refYoung||"";c.refOld=c.refOld||"";
+  return c;
+}
+function filmAgeDisplay(c,variant,age){
+  var a=age!=null?age:(variant==="old"?(c&&c.ageOld):(c&&c.ageYoung));
+  return String((c&&c.name)||"Nhân vật").trim()+" ("+(a||25)+" tuổi)";
+}
+function filmSceneText(sc){
+  if(!sc)return "";
+  return [sc.visualPrompt,sc.motionPrompt,sc.lyricSegment,sc.startState,sc.endState,
+    sc.characterRef,sc.wardrobeStart,sc.wardrobeEnd,sc.performanceOutfit,
+    sc.geography,sc.entrance].join(" ");
+}
+function filmAgeVariantFor(c,sc,proj){
+  if(!c||!proj||proj.projectKind!=="film"||!sc)return null;
+  normalizeFilmAgeChar(c);
+  var text=filmSceneText(sc);
+  var name=String(c.name||"").trim();
+  if(!name||text.toLowerCase().indexOf(name.toLowerCase())<0)return null;
+  var escName=name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  var m=text.match(new RegExp(escName+"\\s*\\(\\s*(\\d{1,3})\\s*(?:tuổi|tuoi|years? old|yo)\\s*\\)","i"))
+    ||text.match(new RegExp(escName+"[^.\\n]{0,24}?(\\d{1,3})\\s*(?:tuổi|tuoi)\\b","i"));
+  if(m){
+    var age=Math.max(1,Math.min(120,parseInt(m[1],10)||0));
+    return{variant:age>=48?"old":"young",age:age,explicit:true};
+  }
+  var low=text.toLowerCase();
+  if(/(lúc già|về già|tuổi già|khi già|già nua|elderly|old age|aged \d)/.test(low))
+    return{variant:"old",age:c.ageOld,explicit:false};
+  if(/(lúc trẻ|hồi trẻ|khi trẻ|thanh niên|tuổi trẻ|young|youth|flashback)/.test(low))
+    return{variant:"young",age:c.ageYoung,explicit:false};
+  return null;
+}
+function filmAgeRefImage(c,variant){
+  if(!c||!variant)return "";
+  normalizeFilmAgeChar(c);
+  if(variant==="old")return c.refOld||c.refYoung||"";
+  return c.refYoung||c.refOld||"";
+}
+function filmAgeLockText(refs){
+  var aged=(refs||[]).filter(function(r){return r&&r.ageVariant});
+  if(!aged.length)return "";
+  return "AGE VARIANT LOCK: "+aged.map(function(r){
+    return r.name+" must look exactly "+r.age+" years old in this scene, matching the attached "
+      +(r.ageVariant==="old"?"OLD-age (50-100)":"YOUNG-age (20-45)")
+      +" reference image of the same person — same identity and facial structure, age-appropriate "
+      +(r.ageVariant==="old"?"greying hair, mature skin texture and bearing":"youthful skin, hair and bearing")
+      +", never the other age version";
+  }).join("; ")+".";
+}
+function identityCharRefs(chars,hairAssignments,proj,sc){
   return (chars||[]).filter(Boolean).map(function(c){
     normalizeHairCharacter(c);
     var hv=hairAssignments&&hairAssignments[c.id]!=null
@@ -9173,12 +9239,17 @@ function identityCharRefs(chars,hairAssignments,proj){
     /* Thẻ danh tính cảnh MV ưu tiên avatar khuôn mặt gốc (ô ② Tab 2) cho
        khuôn mặt, kết hợp crop tấm Full mẫu tóc đã chọn cho kiểu tóc. */
     var faceAvatar=c.faceAvatar||"";
-    return{name:String(c.name||"Nhân vật").trim()||"Nhân vật",
+    var ageVar=filmAgeVariantFor(c,sc,proj);
+    var ageImg=ageVar?filmAgeRefImage(c,ageVar.variant):"";
+    return{name:ageVar?filmAgeDisplay(c,ageVar.variant,ageVar.age)
+        :(String(c.name||"Nhân vật").trim()||"Nhân vật"),
+      baseName:String(c.name||"Nhân vật").trim()||"Nhân vật",
+      ageVariant:ageVar?ageVar.variant:null,age:ageVar?ageVar.age:null,
       gender:charGenderOf(c),
-      image:variantImg||charFullImage(c)||faceAvatar,
-      faceAvatar:faceAvatar,
-      imageIsAvatar:!variantImg&&!charFullImage(c)&&!!faceAvatar,
-      hasFull:!!variantImg,hairVariant:hv,hairLabel:def.label,
+      image:ageImg||variantImg||charFullImage(c)||faceAvatar,
+      faceAvatar:ageImg||faceAvatar,
+      imageIsAvatar:!ageImg&&!variantImg&&!charFullImage(c)&&!!faceAvatar,
+      hasFull:!!ageImg||!!variantImg,hairVariant:hv,hairLabel:def.label,
       hairDesc:def.desc,hairFront:def.front,hairFrontVi:def.frontVi,
       beautyMark:normalizeBeautyMark(c),
       scenic:!!(proj&&performanceActiveMode(proj)==="scenic"),
@@ -9189,11 +9260,13 @@ function identityMissingFull(refs){
   return (refs||[]).filter(function(r){return !r.hasFull})
     .map(function(r){return r.name});
 }
-function identityNegativeText(){
+function identityNegativeText(refs){
+  var oldAge=(refs||[]).some(function(r){return r&&r.ageVariant==="old"});
   return "different face, changed identity, face swap, another person, "
-    +"ugly face, distorted face, deformed facial features, aged face, "
-    +"older-looking face, tired exhausted face, plain downgraded look, "
-    +"wet unkempt hair";
+    +"ugly face, distorted face, deformed facial features, "
+    +(oldAge?"wrong age version, young-looking face, "
+      :"aged face, older-looking face, ")
+    +"tired exhausted face, plain downgraded look, wet unkempt hair";
 }
 /* Negative chống model lấy nền/bố cục ảnh Full làm bối cảnh video. */
 function referenceBackgroundNegativeText(){
@@ -9291,6 +9364,8 @@ function identityLockPrompt(refs,opts){
     +"tired-looking version of the reference face");
   var avatarText=avatarIdentityText(refs,opts);
   if(avatarText)parts.push(avatarText);
+  var ageLock=filmAgeLockText(refs);
+  if(ageLock)parts.push(ageLock.replace(/\.+$/,""));
   if(layout==="composite"){
     parts.push("REFERENCE IMAGE LAYOUT: the TOP panel is the exact final frame of the "
       +"previous shot, copy only its composition, positions, geography, outfit layers "
@@ -9335,6 +9410,8 @@ function identityShortLock(refs,opts){
     return r.name+" Hair Variant "+(r.hairVariant+1)
       +(r.hairLabel?" ("+r.hairLabel+")":"")
       +" — FRONT: "+(r.hairFront||r.hairDesc)+"; "+r.hairDesc}).join("; ");
+  var ageShort=filmAgeLockText(refs);
+  if(ageShort)ageShort=ageShort+" ";
   var beautyShort=beautyMarkLockText(refs);
   if(beautyShort)beautyShort=" "+beautyShort+". ";
   var avatarShort=refs.some(function(r){return r.faceAvatar})
@@ -9344,13 +9421,13 @@ function identityShortLock(refs,opts){
       +"wins for hair, never blend two faces. ":"";
   if(layout==="generic")
     return scenicPrefix+"FACE LOCK: copy the exact same face as the reference image for "+who
-      +", identical eyes, nose, lips, face shape, age and hairstyle, "+lead
+      +", identical eyes, nose, lips, face shape, age and hairstyle, "+lead+". "+ageShort
       +". HAIR VARIANT LOCK: "+hairShort
       +"; never switch hair variant inside this clip, never a different, older, uglier or tired-looking face. "
       +beautyShort;
   return scenicPrefix+"IDENTITY REFERENCE ONLY - FACE LOCK: the attached image is only an identity "
     +"reference card for "+who+", NOT frame one and NOT the scene background; copy the "
-    +"exact same face, assigned hairstyle, age and build, "+lead
+    +"exact same face, assigned hairstyle, age and build, "+lead+". "+ageShort
     +(scenicShort?"; OUTFIT IN REFERENCE MUST BE REPLACED, never copy clothing from the card, "
       +"Full image, avatar or full-body reference":"")
     +", and absolutely ignore its "
@@ -9656,7 +9733,7 @@ async function composeIdentityReference(lastFrame,refs,opts){
    Trả {image, layout, label, refs, missingFull, thumb, compositeError} */
 async function buildIdentityReference(opts){
   opts=opts||{};
-  var refs=identityCharRefs(opts.characters||[],opts.hairAssignments,opts.project);
+  var refs=identityCharRefs(opts.characters||[],opts.hairAssignments,opts.project,opts.scene);
   var withImage=refs.filter(function(r){return r.image});
   var missingFull=identityMissingFull(refs);
   var lastFrame=opts.lastFrame||"";
@@ -9724,7 +9801,7 @@ function identityRefCardHtml(chars,scene,opts){
     &&performanceActiveMode(opts.project)==="scenic");
   var assignments=opts.hairAssignments
     ||(opts.project?hairAssignmentsForScene(opts.project,scene,chars||[]):null);
-  var refs=identityCharRefs(chars||[],assignments,opts.project);
+  var refs=identityCharRefs(chars||[],assignments,opts.project,scene);
   if(!refs.length&&!(scene&&scene.referenceSentLabel))return "";
   var h='<div class="idref"><div class="idtitle">Khóa khuôn mặt = avatar mặt gốc + Full mẫu tóc đã chọn</div>';
   if(refs.length){
@@ -9849,7 +9926,7 @@ async function prepareReferenceForScene(opts){
   }
   var hairAssignments=opts.hairAssignments
     ||(opts.project?hairAssignmentsForScene(opts.project,item,opts.characters||[]):null);
-  var identityRefs=identityCharRefs(opts.characters||[],hairAssignments,opts.project);
+  var identityRefs=identityCharRefs(opts.characters||[],hairAssignments,opts.project,item);
   var missingFull=identityMissingFull(identityRefs);
   function warnMissingFull(){
     if(!missingFull.length)return;
@@ -14294,7 +14371,7 @@ function continuityVideoText(sc,proj,bible,opts){
   var idChars=opts.characters||sceneCharacters(
     proj?(proj.mvCharacters||proj.characters||[]):[],sc);
   var hairMap=opts.hairAssignments||(proj?hairAssignmentsForScene(proj,sc,idChars):null);
-  var idRefs=identityCharRefs(idChars,hairMap,proj).filter(function(r){return r.image});
+  var idRefs=identityCharRefs(idChars,hairMap,proj,sc).filter(function(r){return r.image});
   var idLayout=identityLayoutNorm(opts.refLayout||(cont?"composite":"identity"),idRefs);
   var parts=[];
   if(idRefs.length)parts.push(identityLockPrompt(idRefs,{
@@ -14302,7 +14379,7 @@ function continuityVideoText(sc,proj,bible,opts){
     animated:!!(proj&&proj.selectedStyle&&isAnimatedStyle(proj.selectedStyle))}));
   else{
     if(scenicMode)parts.push(scenicOutfitReplaceText(sc,proj));
-    var hairOnly=hairLockPromptText(identityCharRefs(idChars,hairMap,proj),proj,sc);
+    var hairOnly=hairLockPromptText(identityCharRefs(idChars,hairMap,proj,sc),proj,sc);
     if(hairOnly)parts.push(hairOnly);
   }
   if(cont)parts.push("Continuing the previous shot from its exact final frame; "
@@ -14372,7 +14449,7 @@ function continuityVideoText(sc,proj,bible,opts){
     +"no location or geography change; no umbrella opening or closing unless scripted; "
     +"no extra main characters; background extras only as planned, never looking at camera, interacting, occluding or resembling the main characters; "
     +"no walking backwards, moonwalking, sliding in reverse or reversing direction; no porter pulling a luggage cart from in front or walking backwards with it — the cart stays in front of the porter who steps forward behind it; "
-    +"no face change, "+identityNegativeText()+"; no "+referenceBackgroundNegativeText()+"; "
+    +"no face change, "+identityNegativeText(idRefs)+"; no "+referenceBackgroundNegativeText()+"; "
     +(beautyMarkNegativeText(idRefs)?"no "+beautyMarkNegativeText(idRefs)+"; ":"")
     +"no adding or removing a coat, jacket or any clothing layer inside the clip; "
     +(perfMode2==="scenic"
@@ -14408,7 +14485,7 @@ function continuityCoreText(sc,proj,bible,opts){
     proj?(proj.mvCharacters||proj.characters||[]):[],sc);
   var coreHairMap=opts.hairAssignments
     ||(proj?hairAssignmentsForScene(proj,sc,coreChars):null);
-  var coreRefs=identityCharRefs(coreChars,coreHairMap,proj)
+  var coreRefs=identityCharRefs(coreChars,coreHairMap,proj,sc)
     .filter(function(r){return r.image});
   var coreLoc=cont?"":firstFrameLocationText(sc,proj);
   var coreText=(coreRefs.length?identityShortLock(coreRefs,{
@@ -14416,7 +14493,7 @@ function continuityCoreText(sc,proj,bible,opts){
       animated:!!(proj&&proj.selectedStyle&&isAnimatedStyle(proj.selectedStyle))})
       :(performanceActiveMode(proj)==="scenic"
         ?scenicOutfitReplaceText(sc,proj)+". ":"")
-        +hairLockPromptText(identityCharRefs(coreChars,coreHairMap,proj),proj,sc)+" ")
+        +hairLockPromptText(identityCharRefs(coreChars,coreHairMap,proj,sc),proj,sc)+" ")
     +(cont?"Continuing the previous shot from its exact final frame, do not replay any entrance; ":"")
     +"FIRST FRAME: "+(coreLoc?("already inside/at "+coreLoc+", character already present in that real location, never white studio/reference background; "):"")
     +first.replace(/\.$/,"")+"; FINAL FRAME: "+final.replace(/\.$/,"")
@@ -14428,7 +14505,7 @@ function continuityCoreText(sc,proj,bible,opts){
     +wardrobe+"; "+background+". "
     +"Entrants already visible small in the deep background from frame one or crossing the frame edge, "
     +"walking continuously; no pop-in, fade-in, teleport, location change or umbrella opening or closing unless scripted; "
-    +"no extra main characters; no "+identityNegativeText()+"; no "+referenceBackgroundNegativeText()+"; "
+    +"no extra main characters; no "+identityNegativeText(coreRefs)+"; no "+referenceBackgroundNegativeText()+"; "
     +(beautyMarkNegativeText(coreRefs)?"no "+beautyMarkNegativeText(coreRefs)+"; ":"")
     +"no walking backwards, moonwalking or sliding in reverse, pushed carts stay in front of the porter stepping forward; no adding or removing coat or clothing layers inside the clip; "
     +(performanceActiveMode(proj)==="scenic"?"OUTFIT IN REFERENCE MUST BE REPLACED, reference locks face and assigned hairstyle only, outfit is this scenic chain outfit, identical through the chain; "
@@ -17799,7 +17876,8 @@ function normalizeSongProject(p){
     c=Object.assign({name:"Nhân vật",gender:"",outfitNote:"",outfitNoteSource:"",outfitMode:"ai",front:"",faceAvatar:"",fullBody:""},c||{});
     if(c.outfitMode!=="keep")c.outfitMode="ai";
     if(!c.id||seenSongChar[c.id])c.id=uid("song_char");seenSongChar[c.id]=1;
-    ["front","faceAvatar","fullBody","outfitNote"].forEach(function(k){c[k]=c[k]||""});
+    ["front","faceAvatar","fullBody","outfitNote","refYoung","refOld"].forEach(function(k){c[k]=c[k]||""});
+    if(out.projectKind==="film")normalizeFilmAgeChar(c);
     c.outfitNoteSource=outfitNoteSourceOf(c);
     normalizeHairCharacter(c);
     return c;
@@ -17812,8 +17890,10 @@ function normalizeSongProject(p){
    active riêng (LS.activeFilmProject) nên không bao giờ đụng dự án MV.
    songTitle = tên tập phim, lyrics = kịch bản/thoại, duration = độ dài tập. */
 function filmChar(name,gender,note){
+  var ages=filmAgeDefaults(name);
   return{id:uid("song_char"),name:name,gender:gender,outfitNote:note,outfitNoteSource:"manual",
     outfitMode:"keep",front:"",faceAvatar:"",fullBody:"",
+    ageYoung:ages[0],ageOld:ages[1],refYoung:"",refOld:"",
     fullVariants:[{image:""},{image:""},{image:""}],selectedHairVariant:0,lockedHairVariant:null};
 }
 function blankFilmProject(name){
@@ -17826,7 +17906,7 @@ function blankFilmProject(name){
   f.aspectRatio="16:9";
   f.lyrics="[Dán kịch bản tập phim vào đây — mỗi đoạn một phân cảnh: bối cảnh, hành động, thoại/lời bình. Ví dụ:]\n"
     +"CẢNH 1 — MIẾU HOANG NGOÀI TRẤN, ĐÊM MƯA. Bùi Tịch cầm đèn lồng lần theo dấu chân ướt trên nền đất, dừng lại trước vệt bùn còn mới. Bùi Tịch (khẽ): Dấu này không phải của người đi lạc... là của kẻ quay lại xóa dấu.\n"
-    +"CẢNH 2 — HỒI ỨC, RỪNG SÂU 12 NĂM TRƯỚC. Bùi Tịch 12 tuổi đi lạc trong sương, lần đầu thấy những vệt sáng dấu vết người khác không thấy.";
+    +"CẢNH 2 — HỒI ỨC, RỪNG SÂU NHIỀU NĂM TRƯỚC. Bùi Tịch (20 tuổi) đi lạc trong sương, lần đầu thấy những vệt sáng dấu vết người khác không thấy.";
   f.characters=[
     filmChar("Bùi Tịch","male","Thám tử chủ đạo, giác quan thứ 6, liêm minh ít nói bí ẩn; áo cổ phong xanh thẫm thêu viền bạc, tóc búi cao cài trâm gỗ, kiếm ngắn đeo hông, nửa đồng xu đeo cổ tay, phong thái quân tử điềm tĩnh"),
     filmChar("Cố Hành Chu","male","Quân tử lãng tử giang hồ, giỏi võ nhất team, người bảo vệ Bùi Tịch và cứu team khỏi cao thủ; áo cổ phong nâu xám phong trần, thương tháo hai khúc đầu lá liễu tua xanh, hào sảng nhân đạo"),
@@ -18615,6 +18695,19 @@ function renderSong(){
       +slotHtml(ch.faceAvatar,"② Chính diện khuôn mặt · Avatar",'data-songslot="faceAvatar" data-id="'+ch.id+'"',
         {actions:true,paste:true,hint:"Cận mặt rõ nét · bấm/kéo-thả/dán Ctrl+V"})
       +"</div>"
+      +(isFilmMode()
+        ?(normalizeFilmAgeChar(ch),
+          '<div class="refpair" style="margin-top:8px">'
+          +slotHtml(ch.refYoung,"③ Lúc trẻ · "+filmAgeDisplay(ch,"young"),'data-songslot="refYoung" data-id="'+ch.id+'"',
+            {actions:true,paste:true,hint:"Tham chiếu tuổi trẻ 20–45 · kịch bản ghi “"+filmAgeDisplay(ch,"young")+"” sẽ lấy ô này"})
+          +slotHtml(ch.refOld,"④ Lúc già · "+filmAgeDisplay(ch,"old"),'data-songslot="refOld" data-id="'+ch.id+'"',
+            {actions:true,paste:true,hint:"Tham chiếu tuổi già 50–100 · kịch bản ghi “"+filmAgeDisplay(ch,"old")+"” sẽ lấy ô này"})
+          +"</div>"
+          +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">'
+          +'<label class="note">Tuổi trẻ <input class="txt song-age-young" type="number" min="1" max="100" data-id="'+ch.id+'" value="'+ch.ageYoung+'" style="width:72px" aria-label="Tuổi tham chiếu lúc trẻ"></label>'
+          +'<label class="note">Tuổi già <input class="txt song-age-old" type="number" min="1" max="120" data-id="'+ch.id+'" value="'+ch.ageOld+'" style="width:72px" aria-label="Tuổi tham chiếu lúc già"></label>'
+          +'<span class="note">Ghi trong kịch bản <b>'+esc(filmAgeDisplay(ch,"young"))+'</b> hoặc <b>'+esc(filmAgeDisplay(ch,"old"))+'</b> để AI viết prompt và gắn đúng ảnh tham chiếu theo tuổi. Thiếu ô đúng tuổi, tool fallback ô tuổi còn lại rồi ô ①/②.</span></div>')
+        :"")
       +'<p class="refnote">'
       +(ch.front&&ch.faceAvatar
         ?"✓ <b>Đủ 2 ô tham chiếu</b> — tạo Full sẽ ghép tổ hợp <b>FACE IDENTITY</b> (avatar lớn, mặt lấy từ đây) + <b>BODY PROPORTIONS</b> (toàn thân, dáng lấy từ đây), cùng một người, không trộn hai người."
@@ -18908,6 +19001,16 @@ function bindSongPane(){
             +" (mái trước: "+entry.frontVi+"). Bấm “Tạo mẫu "+(vIdx+1)+"” để tạo.");
     });
   });
+  document.querySelectorAll("#pane-song .song-age-young,#pane-song .song-age-old").forEach(function(inp){
+    inp.addEventListener("change",function(){
+      var c=songChar(inp.dataset.id);if(!c)return;
+      normalizeFilmAgeChar(c);
+      if(inp.classList.contains("song-age-young"))c.ageYoung=Math.max(1,Math.min(100,Math.round(Number(inp.value))||c.ageYoung));
+      else c.ageOld=Math.max(1,Math.min(120,Math.round(Number(inp.value))||c.ageOld));
+      saveSong();renderSong();
+      toast("Đã đặt tham chiếu tuổi cho "+c.name+": "+filmAgeDisplay(c,"young")+" / "+filmAgeDisplay(c,"old")+".");
+    });
+  });
   document.querySelectorAll("#pane-song .song-outfit").forEach(function(inp){
     inp.addEventListener("input",function(){var c=songChar(inp.dataset.id);if(c){c.outfitNote=inp.value;c.outfitNoteSource=inp.value.trim()?"manual":"";saveSong()}});
   });
@@ -18922,7 +19025,11 @@ function bindSongPane(){
      avatar khuôn mặt đủ rõ khi ghép tổ hợp FACE IDENTITY. */
   document.querySelectorAll("#pane-song .slot[data-songslot]").forEach(function(el){
     var slotKey=el.dataset.songslot;
-    var slotName=slotKey==="faceAvatar"?"② Chính diện khuôn mặt · Avatar":"① Chính diện toàn thân";
+    var slotChar=songChar(el.dataset.id);
+    var slotName=slotKey==="faceAvatar"?"② Chính diện khuôn mặt · Avatar"
+      :slotKey==="refYoung"?"③ Lúc trẻ · "+(slotChar?filmAgeDisplay(slotChar,"young"):"")
+      :slotKey==="refOld"?"④ Lúc già · "+(slotChar?filmAgeDisplay(slotChar,"old"):"")
+      :"① Chính diện toàn thân";
     function apply(url){
       var c=songChar(el.dataset.id);if(!c)return;
       c[slotKey]=url;
@@ -22012,7 +22119,14 @@ async function doAnalyzeSong(totalSec,range){
     var roster=song.characters.map(function(c){
       var g=c.gender||detectGender(c.name);
       var gl=g==="male"?"Male":g==="female"?"Female":"Unspecified";
-      return "- "+c.name.trim()+" ("+gl+")"+(c.outfitNote&&c.outfitNote.trim()
+      var ageRoster="";
+      if(isFilmMode()){normalizeFilmAgeChar(c);
+        ageRoster=" | AGE VARIANTS (cite name WITH age in every visualPrompt): "
+          +filmAgeDisplay(c,"young")+" = YOUNG reference (20-45)"
+          +(c.refYoung?" [young reference image loaded]":" [no young image yet, fallback allowed]")
+          +"; "+filmAgeDisplay(c,"old")+" = OLD reference (50-100)"
+          +(c.refOld?" [old reference image loaded]":" [no old image yet, fallback allowed]");}
+      return "- "+c.name.trim()+" ("+gl+")"+ageRoster+(c.outfitNote&&c.outfitNote.trim()
         ?(performanceModeOf(song)==="scenic"
           ?" | Reference Outfit FORBIDDEN in scenic scenes (OUTFIT IN REFERENCE MUST BE REPLACED, design a brand-new outfit for each scenic chain, identical inside the chain): "+c.outfitNote.trim()
           :" | Locked Outfit: "+c.outfitNote.trim()):"")
@@ -22025,7 +22139,7 @@ async function doAnalyzeSong(totalSec,range){
     var usedScenic=perfMode==="scenic"?scenicUsedRegistry(song):[];
     var system=analyzeSystemPrompt("video",era,song.selectedStyle,song.clipDuration,grid.length,song.extrasLevel,perfMode,usedScenic)
       +"\n"+ACTING_RULES
-      +(isFilmMode()?"\nFILM EPISODE OVERRIDE (CRITICAL): This is a live-action detective TV/film episode script, NOT a music video. The input text is the episode screenplay/dialogue: map each script beat/dialogue line into the fixed scene grid in story order, lyricSegment holds the exact dialogue/narration line for that window (never invent song lyrics, never lip-sync singing). Direct as narrative cinema: matched eyelines and gaze targets, shared physical space, responsive micro-expressions, physical entrances already visible in deep background or crossing frame edge (never pop/fade/materialize), hand-prop contact with trajectory and object permanence, props justified by weather/place with a real support, lively background extras moving in physically correct directions in public places, continuing scenes start exactly at the previous final frame/state with seamless joins and no transition effect. Martial arts: Cố Hành Chu is the strongest fighter and team rescuer/protector; Diệp Thanh Yến is a divine physician/herbalist and forensic examiner; Đường Minh Dạ is a masked night swordsman who only rescues when Hành Chu is absent and never solves the case. PROMPT LOCK EVERY SCENE: exact style Cổ phong điện ảnh Trung Hoa, exact 16:9 cinematic frame, exact scene duration, locked wardrobe start state and end state per character, fixed set geography, locked weather/time/light direction, every prop with a physical support and visible hand-prop contact trajectory, one clear physical action beat, named camera size/angle/movement, dialogue/narration line assigned to this window, continuity start state equals previous end state for continuing scenes. NEGATIVE: no on-screen text, subtitles, watermark, logo, modern objects/clothing, face change, identity drift, extra fingers/hands/limbs, deformed hands, floating props, people materializing. Style is Cổ phong điện ảnh Trung Hoa: ancient Chinese gufeng concept-art influence ONLY in costume/set/color/composition, photographed live-action real actors, natural skin/hair/fabric, never 3D/CGI/cartoon/doll/painting.":"")
+      +(isFilmMode()?"\nFILM EPISODE OVERRIDE (CRITICAL): This is a live-action detective TV/film episode script, NOT a music video. The input text is the episode screenplay/dialogue: map each script beat/dialogue line into the fixed scene grid in story order, lyricSegment holds the exact dialogue/narration line for that window (never invent song lyrics, never lip-sync singing). Direct as narrative cinema: matched eyelines and gaze targets, shared physical space, responsive micro-expressions, physical entrances already visible in deep background or crossing frame edge (never pop/fade/materialize), hand-prop contact with trajectory and object permanence, props justified by weather/place with a real support, lively background extras moving in physically correct directions in public places, continuing scenes start exactly at the previous final frame/state with seamless joins and no transition effect. Martial arts: Cố Hành Chu is the strongest fighter and team rescuer/protector; Diệp Thanh Yến is a divine physician/herbalist and forensic examiner; Đường Minh Dạ is a masked night swordsman who only rescues when Hành Chu is absent and never solves the case. AGE VARIANT RULE (CRITICAL): film characters have YOUNG (20-45) and OLD (50-100) reference variants listed in the roster as Name (NN tuổi). When the script writes a name with an age such as Bùi Tịch (20 tuổi) or Bùi Tịch (60 tuổi), or a flashback/young/old context, that scene MUST cite the character exactly as Name (NN tuổi) in visualPrompt and wardrobe/state text, describe age-appropriate hair/skin/bearing for that exact age, and never mix the young and old versions in one scene unless the script explicitly shows both. Bùi Tịch origin starts at 20 years old, never a 12-year-old child. PROMPT LOCK EVERY SCENE: exact style Cổ phong điện ảnh Trung Hoa, exact 16:9 cinematic frame, exact scene duration, locked wardrobe start state and end state per character, fixed set geography, locked weather/time/light direction, every prop with a physical support and visible hand-prop contact trajectory, one clear physical action beat, named camera size/angle/movement, dialogue/narration line assigned to this window, continuity start state equals previous end state for continuing scenes. NEGATIVE: no on-screen text, subtitles, watermark, logo, modern objects/clothing, face change, identity drift, extra fingers/hands/limbs, deformed hands, floating props, people materializing. Style is Cổ phong điện ảnh Trung Hoa: ancient Chinese gufeng concept-art influence ONLY in costume/set/color/composition, photographed live-action real actors, natural skin/hair/fabric, never 3D/CGI/cartoon/doll/painting.":"")
       +(perfMode==="stage"?"\nSTAGE OVERRIDE TO ACTING RULES: lip-sync singing into the handheld microphone on the fixed stage IS required, audience seated below; the no-lip-sync and metaphor-only rules do not apply to the performance itself."
         :perfMode==="scenic"?"\nSCENIC OVERRIDE TO ACTING RULES: scenes are grouped into 2-3 clip scenic location CHAINS; inside a chain location+action+outfit+hairstyle+vehicle+light stay identical, clip 2/3 continues seamlessly from the previous last frame with no transition, and only chain boundaries change location/action/outfit/hairstyle; OUTFIT IN REFERENCE MUST BE REPLACED — never repeat the Full/avatar/full-body reference outfit or another chain outfit, wardrobeStart=wardrobeEnd=performanceOutfit identical inside the chain and different next chain."
         :"");
@@ -22067,6 +22181,19 @@ async function doAnalyzeSong(totalSec,range){
       performanceMode:perfMode,usedScenic:usedScenic,
       charLock:bibleCharacterLock(song.continuityBible,perfMode==="scenic")});
     song.scenes=merged.scenes.map(function(sc){
+      if(isFilmMode()){
+        sc.ageVariants=song.characters.map(function(c){
+          var av=filmAgeVariantFor(c,sc,song);
+          return av?{charId:c.id,name:c.name,age:av.age,variant:av.variant}:null;
+        }).filter(Boolean);
+        sc.ageVariants.forEach(function(av){
+          var cite=av.name+" ("+av.age+" tuổi)";
+          if(String(sc.visualPrompt||"").indexOf(cite)<0)
+            sc.visualPrompt=String(sc.visualPrompt||"").trim()
+              +" AGE LOCK: "+cite+" ("+(av.variant==="old"?"OLD":"YOUNG")
+              +" reference variant, exact age "+av.age+").";
+        });
+      }
       return Object.assign(sc,{id:uid("song_scene"),
         videoUrl:"",videoStatus:"idle",videoError:"",note:"",clipDuration:0,
         videoLog:[],videoTextOnly:false});
@@ -38600,7 +38727,7 @@ document.addEventListener("click",function(e){
     case "song-clear-srt":song.srtEntries=[];song.srtAutoSource="";srtAlignCache=null;srtDiagLog=null;song.srtDiagLog=null;saveSong();renderSong();break;
     /* Tab 2: nhân vật */
     case "song-add-char":
-      song.characters.push({id:uid("song_char"),name:"Nhân vật "+(song.characters.length+1),gender:"",outfitNote:"",outfitNoteSource:"",outfitMode:"ai",front:"",faceAvatar:"",fullBody:"",fullVariants:[{image:""},{image:""},{image:""}],selectedHairVariant:0,lockedHairVariant:null});
+      song.characters.push(normalizeFilmAgeChar({id:uid("song_char"),name:"Nhân vật "+(song.characters.length+1),gender:"",outfitNote:"",outfitNoteSource:"",outfitMode:"ai",front:"",faceAvatar:"",fullBody:"",ageYoung:25,ageOld:60,refYoung:"",refOld:"",fullVariants:[{image:""},{image:""},{image:""}],selectedHairVariant:0,lockedHairVariant:null}));
       saveSong();renderSong();break;
     case "song-del-char":{
       var sc0=songChar(id);
