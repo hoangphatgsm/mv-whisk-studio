@@ -1,3 +1,10 @@
+# MV Whisk Studio v1.8.4 — Thanh nhảy nhanh gọn góc + prompt video thoại nằm đầu (dialogue-first)
+
+- **Thanh trạng thái thu gọn góc + nhảy nhanh 4 mục (LÀM PHIM Tab 3)**: bỏ stepper/summarybar dài, thay bằng pill nổi nhỏ góc dưới trái luôn hiện số video/điều kiện và 4 nút **1 Kịch bản · 2 Nhân vật · 3 Cài đặt · 4 Tạo video** — bấm là cuộn mượt tới đúng mục (1. Kịch bản & thông tin tập phim, 2. Nhân vật phim, 3. Cài đặt phân tích, 4. Tạo video từng cảnh), mục đang xem tự sáng vàng. Không còn lăn chuột dài.
+- **Nguyên nhân video không tiếng nói/không nhạc**: prompt gửi model quá dài, thoại + nhạc chôn giữa/cuối các khóa nên model bỏ qua (prompt đơn giản "nói xin chào" thì nói ngay). Nay prompt phim **bắt đầu bằng khối AUDIO FIRST**: người nói + nguyên văn thoại tiếng Việt trong ngoặc kép + speaks aloud/clear voice/exact lip-sync + mốc giây, rồi MUSIC + SFX, sau đó mới tới hình ảnh rút gọn; cuối prompt nhắc lại ngắn AUDIO REMINDER. Khóa mặt chèn sau VISUAL:, không đẩy thoại xuống.
+- **Prompt ngắn hơn hẳn**: bỏ khối trang phục/đạo diễn/2K lặp lại khi gửi model phim (ảnh tham chiếu gánh chi tiết), beat cắt khóa dài, trần prompt lần đầu 1900 ký tự thay vì 3300. Mọi lần retry/rút gọn/dịch tối giản đều giữ nguyên khối thoại ở đầu.
+- **Cổng QC** thêm mục thoại nằm đầu prompt video (dialogue-first). Nhạc nền tự tạo khi Tự biên tập vẫn là bảo hiểm xuất phim có nhạc.
+
 # MV Whisk Studio v1.8.3 — QC tự suy người nói từ ngữ cảnh + chọn người nói một chạm
 
 - **Hết chặn cảnh #31 kiểu thoại chưa rõ người nói**: thoại không ghi tên thì tool tự suy người nói từ nguyên văn thoại trong kịch bản gốc (tên + động từ nói/hỏi/đáp đứng trước), phân công nhiệm vụ, động từ nói trong prompt, nhân vật được camera lấy nét mặt/miệng, và lượt đối thoại cảnh kề. Đủ tin cậy thì tự gán kèm ghi chú QC "tự gán người nói: Tên (suy từ kịch bản)" thay vì chặn.
