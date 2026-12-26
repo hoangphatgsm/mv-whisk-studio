@@ -8091,7 +8091,8 @@ async function createFullBodyImage(proj,ch0,lyricsText,log,opts){
     ?" AGE VARIANT LOCK: this Full three-view sheet shows "+ch0.name+" at exactly "+opts.age+" years old ("
       +(opts.ageVariant==="old"?"OLD version 50-100: same identity and facial structure as the young reference, natural ageing only — silver/greying hair, fine wrinkles, mature skin texture, slightly slower dignified bearing, same signature costume colours":"YOUNG version 20-49: youthful skin, hair and bearing, same identity as every other age version")
       +"). The attached reference sheet contains up to 5 reference images of the SAME person — copy that one identity, never merge different people.":"";
-  var prompt=fullBodyPromptText(proj.selectedStyle,genderLabel,ch0.name,outfit,era,
+  var prompt=opts.customPrompt?String(opts.customPrompt)
+    :fullBodyPromptText(proj.selectedStyle,genderLabel,ch0.name,outfit,era,
     {hasReference:!!reference,outfitMode:mode,dualReference:dual,
      userOutfit:opts.fixedOutfit?outfit:userNote,songTitle:(proj.songTitle||"").trim(),
      hairVariant:opts.hairVariant,hairStyle:hairDef?hairDef.desc:"",
@@ -9226,6 +9227,7 @@ function normalizeFilmAgeChar(c){
   if(!c.faceAvatar&&c.refPool[1])c.faceAvatar=c.refPool[1];
   c.showRefs=!!c.showRefs;
   c.avatarYoung=c.avatarYoung||"";c.avatarOld=c.avatarOld||"";
+  ensureFilmPrompts(c);
   return c;
 }
 function filmAgeDisplay(c,variant,age){
@@ -9398,6 +9400,67 @@ var FILM_IDENTITY_LOCK={
  "Hồng Nương":"deep red innkeeper dress (đỏ rượu), small red ngọc bội pendant on a cord necklace worn OVER the inner robe at the centre of the chest, inn key ring and small abacus at the waist",
  "Hứa Nghiễn":"grey-blue scholar robe (xám xanh thư sinh) with ink-dark trim, inkstone-shaped ngọc bội pendant on a cord necklace worn OVER the inner robe at the centre of the chest, iron ruler and judge pen at the belt, document satchel with case files"
 };
+
+/* ===== v1.4.1: Tab 2 tạo nhân vật từ PROMPT MÔ TẢ, không cần ảnh tham chiếu =====
+   1 ô khóa phong cách chung nhập 1 lần áp mọi nhân vật + prompt Avatar/Full
+   riêng từng người (gieo sẵn từ prompt-nhan-vat-nhat-quan.md, sửa được).
+   Tạo Avatar từ prompt -> tự gán tham chiếu mặt -> Tạo Full dùng avatar đó. */
+var FILM_STYLE_LOCK_DEFAULT="Live-action photorealistic Chinese historical wuxia cinema, real human actor, natural skin texture with visible pores, natural hair strands and fabric weave, photographic depth of field, cinematic soft key light, muted teal-and-amber color grade, ancient Chinese frontier town costume design, concept-art influence only in costume, set, color and composition. No 3D render, no CGI game character, no anime, no cartoon, no doll face, no plastic skin, no modern objects, no text, no logo, no watermark.";
+function filmStyleLockOf(){
+  if(typeof song!=="undefined"&&song&&song.projectKind==="film"){
+    if(!String(song.filmStyleLock||"").trim())song.filmStyleLock=FILM_STYLE_LOCK_DEFAULT;
+    return song.filmStyleLock;
+  }
+  return FILM_STYLE_LOCK_DEFAULT;
+}
+var FILM_PROMPT_SEED={
+ "Bùi Tịch":{
+  avatar:"Close-up photographic portrait of Bùi Tịch, 28-year-old East Asian man, handsome calm face, sharp observant dark eyes looking slightly off camera as if reading traces at a crime scene, straight brows, clean-shaven, long black hair half tied up with a dark jade hairpin, loose strands at the temples, deep teal-blue ancient Chinese robe with a moderate open V collar exposing the neck and upper chest, a dark-green cloud-carved jade pendant (ngọc bội) on an antique cord necklace worn over the inner robe resting clearly visible at the centre of the chest, subtle silver cloud embroidery, natural skin texture with visible pores, cinematic soft light, shallow depth of field, live-action photorealistic real actor. No text, no logo, no modern objects, no 3D render, no anime, no plastic skin, no closed or high collar hiding the necklace.",
+  full:"Photographic studio portrait of the same East Asian man in three full-body views side by side: front view, left profile view, right profile view, identical face, hairstyle, body and outfit in all three views. Bùi Tịch, 28 years old, tall lean athletic build, handsome calm face, sharp observant eyes, straight brows, clean-shaven, long black hair half tied up with a dark jade hairpin, a few loose strands at the temples. Deep teal-blue layered ancient Chinese detective robe with a moderate open V collar exposing the neck and upper chest, a dark-green cloud-carved jade pendant (ngọc bội) on an antique cord necklace worn over the inner robe resting clearly visible at the centre of the chest, subtle silver cloud embroidery at the collar, black inner robe, dark leather belt, half of an ancient bronze coin hanging from the belt on a black cord, short sword with dark scabbard at his left waist, black cloth boots. Quiet, mysterious, incorruptible aura. Plain warm grey studio background, soft cinematic light, live-action photorealistic, real actor, natural skin and fabric texture. No text, no logo, no modern objects, no 3D render, no anime, no closed or high collar hiding the necklace."},
+ "Cố Hành Chu":{
+  avatar:"Close-up photographic portrait of Cố Hành Chu, 30-year-old East Asian man, tall heroic presence, warm righteous face, bright confident eyes with a hint of humour, slight stubble, long black hair in a high ponytail with blue cloth band, weathered faded indigo wandering swordsman robe (never clean white) with a moderate open V collar exposing the neck and upper chest, a small wine-gourd pendant (hồ lô) on an antique cord necklace worn over the inner robe resting clearly visible at the centre of the chest, deep green spear tassel blurred in foreground, natural skin texture, cinematic soft light, shallow depth of field, live-action photorealistic real actor. No text, no logo, no modern objects, no 3D render, no anime, no plastic skin, no closed or high collar hiding the necklace.",
+  full:"Photographic studio portrait of the same East Asian man in three full-body views side by side: front view, left profile view, right profile view, identical face, hairstyle, body and outfit in all three views. Cố Hành Chu, 30 years old, tall broad-shouldered heroic build, the strongest martial artist of the team, warm righteous face, bright confident eyes, slight stubble, long black hair in a high ponytail with a blue cloth band. Weathered faded indigo-blue wandering swordsman robe (never clean white), dusty lãng tử quân tử look, rolled sleeves, moderate open V collar exposing the neck and upper chest, a small wine-gourd pendant (hồ lô) on an antique cord necklace worn over the inner robe resting clearly visible at the centre of the chest, brown leather bracers, wide leather belt with a wine gourd, holding a two-section detachable spear with willow-leaf blade and deep green tassel, dark wood shaft with brass joints. Gallant, humane, wine-and-poetry wandering hero aura. Plain warm grey studio background, soft cinematic light, live-action photorealistic, real actor, natural skin and fabric texture. No text, no logo, no modern objects, no 3D render, no anime, no closed or high collar hiding the necklace."},
+ "Diệp Thanh Yến":{
+  avatar:"Close-up photographic portrait of Diệp Thanh Yến, 26-year-old East Asian woman, intelligent calm beautiful face, clear gentle decisive eyes, long black hair half-up with white jade hairpin and small green herb-leaf ornament, white jade and pale green physician robe (never deep blue) with an elegant open V neckline and a slight graceful hint of décolletage, tastefully alluring and refined, never vulgar or excessive, a herb-leaf jade pendant (ngọc bội) on a cord necklace resting at the centre of the chest accentuating the neckline, holding a fresh medicinal herb sprig near her hand, natural skin texture, cinematic soft light, shallow depth of field, live-action photorealistic real actress. No text, no logo, no modern objects, no 3D render, no anime, no plastic skin, no closed or high collar hiding the necklace.",
+  full:"Photographic studio portrait of the same East Asian woman in three full-body views side by side: front view, left profile view, right profile view, identical face, hairstyle, body and outfit in all three views. Diệp Thanh Yến, 26 years old, graceful slender build, intelligent calm beautiful face, clear gentle but decisive eyes, long black hair in an elegant half-up style with a white jade hairpin and a small green herb-leaf hair ornament. White jade and pale green layered ancient Chinese physician robe (never deep blue like Bùi Tịch) with subtle herb embroidery, elegant open V neckline with a slight graceful hint of décolletage, tastefully alluring and refined, never vulgar or excessive, a herb-leaf jade pendant (ngọc bội) on a cord necklace worn over the inner robe resting clearly visible at the centre of the chest, pale green sash, small embroidered medicine pouch and a rolled needle case at her waist, a woven herb basket on her back with fresh medicinal herbs, white cloth shoes. Divine physician aura, kind, composed, quietly formidable. Plain warm grey studio background, soft cinematic light, live-action photorealistic, real actress, natural skin and fabric texture. No text, no logo, no modern objects, no 3D render, no anime, no closed or high collar hiding the necklace."},
+ "Hứa Nghiễn":{
+  avatar:"Close-up photographic portrait of Hứa Nghiễn, 27-year-old East Asian man, slim scholar, refined meticulous face, calm analytical eyes, neat long black hair tied with grey cloth band, grey-blue scholar robe with ink-dark trim and a moderate open V collar exposing the neck and upper chest, an inkstone-shaped jade pendant (ngọc bội) on a cord necklace worn over the inner robe resting clearly visible at the centre of the chest, holding a case file scroll, natural skin texture, cinematic soft light, shallow depth of field, live-action photorealistic real actor. No text, no logo, no modern objects, no 3D render, no anime, no plastic skin, no closed or high collar hiding the necklace.",
+  full:"Photographic studio portrait of the same East Asian man in three full-body views side by side: front view, left profile view, right profile view, identical face, hairstyle, body and outfit in all three views. Hứa Nghiễn, 27 years old, slim scholar build, refined meticulous face, calm analytical eyes, neat long black hair tied with a grey cloth band. Grey-blue ancient Chinese scholar robe with ink-dark trim, moderate open V collar exposing the neck and upper chest, an inkstone-shaped jade pendant (ngọc bội) on a cord necklace worn over the inner robe resting clearly visible at the centre of the chest, a document satchel across the shoulder holding case files and scrolls, an iron ruler and a judge pen tucked at his belt, dark cloth shoes. Precise, loyal, quietly witty scribe aura. Plain warm grey studio background, soft cinematic light, live-action photorealistic, real actor, natural skin and fabric texture. No text, no logo, no modern objects, no 3D render, no anime, no closed or high collar hiding the necklace."},
+ "Hồng Nương":{
+  avatar:"Close-up photographic portrait of Hồng Nương, 34-year-old East Asian woman, warm lively innkeeper, shrewd smiling eyes, black hair in a practical bun with a red ribbon and brass hairpin, deep red ancient Chinese innkeeper dress with an elegant open V neckline and a slight graceful hint of décolletage, tastefully alluring and refined, never vulgar or excessive, a small red jade pendant (ngọc bội) on a cord necklace resting at the centre of the chest accentuating the neckline, natural skin texture, cinematic soft light, shallow depth of field, live-action photorealistic real actress. No text, no logo, no modern objects, no 3D render, no anime, no plastic skin, no closed or high collar hiding the necklace.",
+  full:"Photographic studio portrait of the same East Asian woman in three full-body views side by side: front view, left profile view, right profile view, identical face, hairstyle, body and outfit. Hồng Nương, 34 years old, warm lively innkeeper, fuller graceful build, shrewd smiling eyes, black hair in a practical bun with a red ribbon and a brass hairpin. Deep red and warm brown ancient Chinese innkeeper dress with an elegant open V neckline and a slight graceful hint of décolletage, tastefully alluring and refined, never vulgar or excessive, a small red jade pendant (ngọc bội) on a cord necklace worn over the inner robe resting clearly visible at the centre of the chest, apron sash, a ring of inn keys and a small abacus at her waist, holding a wine pot. Streetwise, funny, big-hearted informant aura. Plain warm grey studio background, soft cinematic light, live-action photorealistic, real actress, natural skin and fabric texture. No text, no logo, no modern objects, no 3D render, no anime, no closed or high collar hiding the necklace."},
+ "Tiểu Thạch":{
+  avatar:"Close-up photographic portrait of Tiểu Thạch, 20-year-old East Asian young man, small wiry build, bright loyal eyes, black hair in a messy topknot with a plain cloth band, a small stone pendant on a cord around his neck over patched earth-brown apprentice clothes, natural skin texture, cinematic soft light, shallow depth of field, live-action photorealistic real actor. No text, no logo, no modern objects, no 3D render, no anime, no plastic skin.",
+  full:"Photographic studio portrait of the same East Asian young man in three full-body views side by side: front view, left profile view, right profile view, identical face, hairstyle, body and outfit. Tiểu Thạch, 20 years old, small wiry build, bright loyal eyes, black hair in a messy topknot, a small stone pendant on a cord around his neck. Patched earth-brown ancient Chinese apprentice clothes, cloth belt with a small evidence pouch and a wooden tag, straw sandals, holding a broom. Orphan disciple aura, earnest, quick, endearing. Plain warm grey studio background, soft cinematic light, live-action photorealistic, real actor, natural skin and fabric texture. No text, no logo, no modern objects, no 3D render, no anime."},
+ "Đường Minh Dạ":{
+  avatar:"Close-up photographic portrait of Đường Minh Dạ, masked East Asian swordsman, black half-face mask with silver trim covering the upper face, only calm eyes and jaw visible, long black hair loose with a silver hair ring, black night robe with silver-grey trim, faint cold incense smoke around the collar, cinematic rim light, shallow depth of field, live-action photorealistic real actor. No text, no logo, no modern objects, no 3D render, no anime, no plastic skin.",
+  full:"Photographic studio portrait of the same masked East Asian swordsman in three full-body views side by side: front view, left profile view, right profile view, identical mask, hairstyle, body and outfit. Đường Minh Dạ, age unknown, tall lean build, black half-face mask with silver trim covering the upper face, only calm eyes and jaw visible, long black hair loose with a silver hair ring. Black night robe with silver-grey trim and a dark cloak, a short curved sword with crescent-moon guard at the waist, faint cold incense smoke around the cloak hem, half of an ancient bronze coin hanging from the sword cord. Mysterious night rescuer aura, silent, overwhelming presence. Plain dark grey studio background, dramatic cinematic rim light, live-action photorealistic, real actor, natural fabric texture. No text, no logo, no modern objects, no 3D render, no anime."}
+};
+function filmPromptTemplate(ch,kind){
+  var name=String((ch&&ch.name)||"Nhân vật").trim()||"Nhân vật";
+  var female=(ch&&ch.gender)==="female";
+  var who=female?"woman":"man",age=(ch&&ch.ageYoung)||25;
+  var per=String((ch&&ch.personality)||"").trim();
+  var perTxt=per?(" Personality and style: "+per+"."):"";
+  if(kind==="avatar")
+    return "Close-up photographic portrait of "+name+", "+age+"-year-old East Asian "+who
+      +", front-facing face and upper chest, looking slightly off camera, ancient Chinese gufeng cinematic costume with a moderate open V collar exposing the neck and upper chest"
+      +(female?", elegant neckline with a slight graceful hint of décolletage, tastefully alluring and refined, never vulgar or excessive":"")
+      +", an antique cord necklace with a gourd (hồ lô) or carved jade pendant (ngọc bội) worn over the inner robe resting clearly visible at the centre of the chest."
+      +perTxt+" Natural skin texture with visible pores, cinematic soft light, shallow depth of field, plain warm grey studio background, live-action photorealistic real actor. No text, no logo, no modern objects, no 3D render, no anime, no plastic skin, no closed or high collar hiding the necklace.";
+  return "Photographic studio portrait of the same East Asian "+who+" in three full-body views side by side: front view, left profile view, right profile view, identical face, hairstyle, body and outfit in all three views. "
+    +name+", "+age+" years old, ancient Chinese gufeng cinematic costume with a moderate open V collar exposing the neck and upper chest"
+    +(female?", elegant neckline with a slight graceful hint of décolletage, tastefully alluring and refined, never vulgar or excessive":"")
+    +", an antique cord necklace with a gourd (hồ lô) or carved jade pendant (ngọc bội) worn over the inner robe resting clearly visible at the centre of the chest."
+    +perTxt+" Plain warm grey studio background, soft cinematic light, live-action photorealistic, real actor, natural skin and fabric texture. No text, no logo, no modern objects, no 3D render, no anime, no closed or high collar hiding the necklace.";
+}
+function ensureFilmPrompts(ch){
+  if(!ch)return ch;
+  var seed=FILM_PROMPT_SEED[String(ch.name||"").trim()];
+  if(!String(ch.avatarPrompt||"").trim())ch.avatarPrompt=seed?seed.avatar:filmPromptTemplate(ch,"avatar");
+  if(!String(ch.fullPrompt||"").trim())ch.fullPrompt=seed?seed.full:filmPromptTemplate(ch,"full");
+  return ch;
+}
 function filmNecklaceLockText(ch){
   var name=String((ch&&ch.name)||"").trim();
   var id=FILM_IDENTITY_LOCK[name];
@@ -9470,28 +9533,26 @@ function filmCharCardHtml(ch){
       +(busy?" disabled":"")+'>'+(busy?"Đang tạo…":(img?"↻ Tạo lại Avatar ":"Tạo Avatar ")+(variant==="old"?"già":"trẻ"))+'</button>'
       +filmImgBtns("avatar",ch,variant,img,busy)+'</figure>';
   }
-  return '<div class="charbox filmchar"><div class="charhead">'
-    +'<input class="txt song-char-name" data-id="'+ch.id+'" value="'+esc(ch.name)+'" placeholder="Tên nhân vật" aria-label="Tên nhân vật phim">'
-    +'<span class="genderrow"><button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="male" class="'+(gender==="male"?"on":"")+'">♂</button>'
-    +'<button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="female" class="'+(gender==="female"?"on":"")+'">♀</button></span>'
+  var accent=gender==="female"?"#ff7eb6":"#f5c542"; /* nam vàng, nữ hồng (lee) */
+  ensureFilmPrompts(ch);
+  return '<div class="charbox filmchar" style="border-top:3px solid '+accent+'"><div class="charhead">'
+    +'<input class="txt song-char-name" data-id="'+ch.id+'" value="'+esc(ch.name)+'" placeholder="Tên nhân vật" aria-label="Tên nhân vật phim" style="color:'+accent+';font-weight:700;border-color:'+accent+'">'
+    +'<span class="genderrow"><button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="male" class="'+(gender==="male"?"on":"")+'" style="color:#f5c542" title="Nam (vàng)">♂ Nam</button>'
+    +'<button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="female" class="'+(gender==="female"?"on":"")+'" style="color:#ff7eb6" title="Nữ (hồng)">♀ Nữ</button></span>'
     +'<button type="button" class="btn small rose-soft" data-act="song-del-char" data-id="'+ch.id+'" title="Xóa nhân vật">'+ICON.trash+'</button></div>'
     +'<label class="note" style="display:block;margin-top:7px">Cá tính / phong cách nhân vật'
     +'<textarea class="txt song-film-personality" data-id="'+ch.id+'" rows="3" style="width:100%;margin-top:3px;resize:vertical" '
     +'placeholder="VD: điềm tĩnh, quân tử lãng tử, tóc nửa búi trâm ngọc đen, áo xanh thẫm, dây chuyền cổ ngọc bội/hồ lô..." aria-label="Cá tính phong cách của '+esc(ch.name)+'">'
     +esc(filmPersonalityOf(ch))+'</textarea></label>'
+    +'<label class="note" style="display:block;margin-top:7px">Prompt Avatar mặt cận (tạo từ mô tả, không cần ảnh tham chiếu)'
+    +'<textarea class="txt song-film-avatar-prompt" data-id="'+ch.id+'" rows="4" style="width:100%;margin-top:3px;resize:vertical" aria-label="Prompt Avatar của '+esc(ch.name)+'">'
+    +esc(ch.avatarPrompt)+'</textarea></label>'
+    +'<label class="note" style="display:block;margin-top:7px">Prompt ảnh Full ba góc (dùng Avatar vừa tạo làm tham chiếu mặt)'
+    +'<textarea class="txt song-film-full-prompt" data-id="'+ch.id+'" rows="5" style="width:100%;margin-top:3px;resize:vertical" aria-label="Prompt Full ba góc của '+esc(ch.name)+'">'
+    +esc(ch.fullPrompt)+'</textarea></label>'
     +'<div class="filmages"><label>Trẻ <input class="txt song-age-young" type="number" min="1" max="49" data-id="'+ch.id+'" value="'+ch.ageYoung+'" aria-label="Tuổi lúc trẻ 20-49"> tuổi</label>'
     +'<label>Già <input class="txt song-age-old" type="number" min="50" max="100" data-id="'+ch.id+'" value="'+ch.ageOld+'" aria-label="Tuổi lúc già 50-100"> tuổi</label></div>'
-    +'<div class="filmrefdrop" tabindex="0" role="button" data-filmref="'+ch.id+'" aria-label="Ô ảnh tham chiếu của '+esc(ch.name)+', tối đa 5 ảnh">'
-    +'🖼 Ảnh tham chiếu <b>'+pool.length+'/5</b>'
-    +'<span class="hint">1 ô duy nhất · bấm chọn nhiều ảnh / kéo-thả / dán Ctrl+V · tối đa 5</span></div>'
-    +'<button type="button" class="btn small" style="margin-top:6px" data-act="song-film-toggle-refs" data-id="'+ch.id+'">'
-    +(ch.showRefs?"Ẩn ảnh gốc":"Hiện ảnh gốc")+' ('+pool.length+'/5)</button>'
-    +(ch.showRefs
-      ?(pool.length?'<div class="filmrefthumbs">'+pool.map(function(u,i){
-          return '<div class="filmrefthumb"><img src="'+esc(u)+'" alt="Ảnh tham chiếu '+(i+1)+' của '+esc(ch.name)+'">'
-            +'<button type="button" data-act="song-film-del-ref" data-id="'+ch.id+'" data-idx="'+i+'" aria-label="Xóa ảnh tham chiếu '+(i+1)+'">✕</button></div>';}).join("")+'</div>'
-        :'<p class="note" style="margin:6px 0 0">Chưa có ảnh gốc nào.</p>')
-      :"")
+    +'<p class="note" style="margin:7px 0 0">Không cần ảnh tham chiếu ban đầu: bấm <b>Tạo Avatar</b> từ prompt mô tả trước, Avatar tự gán làm tham chiếu mặt để <b>Tạo Full</b>. Tải lên từ PC chỉ khi muốn thay ảnh kết quả.</p>'
     +'<div class="filmfulls">'+avatarFig("young")+avatarFig("old")+'</div>'
     +'<div class="filmfulls">'+fullFig("young",ch.fullYoung,busyY)+fullFig("old",ch.fullOld,busyO)+'</div>'
     +'<input class="txt song-outfit" data-id="'+ch.id+'" value="'+esc(ch.outfitNote)+'" placeholder="Trang phục (trống = AI tự thiết kế)..." style="width:100%;margin-top:8px" aria-label="Ghi chú trang phục phim">'
@@ -18196,7 +18257,7 @@ function filmChar(name,gender,note){
   var ages=filmAgeDefaults(name);
   return{id:uid("song_char"),name:name,gender:gender,outfitNote:note,outfitNoteSource:"manual",
     outfitMode:"keep",front:"",faceAvatar:"",fullBody:"",
-    ageYoung:ages[0],ageOld:ages[1],refYoung:"",refOld:"",personality:(typeof FILM_PERSONALITY_SEED!=="undefined"?FILM_PERSONALITY_SEED[name]||"":""),refPool:[],fullYoung:"",fullOld:"",showRefs:false,
+    ageYoung:ages[0],ageOld:ages[1],refYoung:"",refOld:"",personality:(typeof FILM_PERSONALITY_SEED!=="undefined"?FILM_PERSONALITY_SEED[name]||"":""),avatarPrompt:(typeof FILM_PROMPT_SEED!=="undefined"&&FILM_PROMPT_SEED[name]?FILM_PROMPT_SEED[name].avatar:""),fullPrompt:(typeof FILM_PROMPT_SEED!=="undefined"&&FILM_PROMPT_SEED[name]?FILM_PROMPT_SEED[name].full:""),refPool:[],fullYoung:"",fullOld:"",showRefs:false,
     fullVariants:[{image:""},{image:""},{image:""}],selectedHairVariant:0,lockedHairVariant:null};
 }
 function blankFilmProject(name){
@@ -18207,6 +18268,7 @@ function blankFilmProject(name){
   f.selectedStyle=FILM_STYLE_NAME;
   f.performanceMode="acting";
   f.aspectRatio="16:9";
+  f.filmStyleLock=(typeof FILM_STYLE_LOCK_DEFAULT!=="undefined"?FILM_STYLE_LOCK_DEFAULT:"");
   f.lyrics="[Dán kịch bản tập phim 10 phút vào đây — mỗi đoạn một phân cảnh: bối cảnh, hành động, thoại/lời bình. Ví dụ:]\n"
     +"CẢNH 1 — MIẾU HOANG NGOÀI TRẤN, ĐÊM MƯA. Bùi Tịch cầm đèn lồng lần theo dấu chân ướt trên nền đất, dừng lại trước vệt bùn còn mới. Bùi Tịch (khẽ): Dấu này không phải của người đi lạc... là của kẻ quay lại xóa dấu.\n"
     +"CẢNH 2 — HỒI ỨC, RỪNG SÂU NHIỀU NĂM TRƯỚC. Bùi Tịch (20 tuổi) đi lạc trong sương, lần đầu thấy những vệt sáng dấu vết người khác không thấy.";
@@ -18730,9 +18792,9 @@ function songFullReasons(ch){
     /* Tab 2 nhân vật đi trước kịch bản: tạo Avatar/Full không cần tên tập
        hay kịch bản, chỉ cần ảnh tham chiếu hoặc avatar đã tạo. */
     var rf=[];
-    if(ch){normalizeFilmAgeChar(ch);
-      if(!ch.refPool.length&&!ch.fullYoung&&!ch.avatarYoung&&!ch.faceAvatar)
-        rf.push("tải ít nhất 1 ảnh vào ô tham chiếu của nhân vật \u201c"+(ch.name||"")+"\u201d (tối đa 5 ảnh) hoặc bấm Tạo Avatar trước");}
+    if(ch){normalizeFilmAgeChar(ch);ensureFilmPrompts(ch);
+      if(!String(ch.fullPrompt||"").trim())
+        rf.push("nhập prompt ảnh Full ba góc cho nhân vật \u201c"+(ch.name||"")+"\u201d ở Tab 2");}
     return rf;
   }
   var r=songMissing(["title","style","lyrics"]);
@@ -18855,15 +18917,19 @@ function renderFilmChar(){
   bindSongProject("film");
   var h='<div class="notice info" style="margin:0 0 14px">👤 <b>LÀM PHIM Tab 2 — Tạo nhân vật nhất quán</b>: '
     +'tạo <b>Avatar</b> trước (tự gán làm tham chiếu mặt), rồi <b>Tạo Full 3 góc trẻ/già</b> (tự gán vào ảnh tham chiếu nhân vật bên <b>Tab 3 Tạo phim từ kịch bản</b> đúng ô tuổi). '
+    +'<b>Không cần ảnh tham chiếu ban đầu</b> — nhân vật tạo từ prompt mô tả: khóa phong cách chung nhập 1 lần áp mọi nhân vật, mỗi người có prompt Avatar + prompt Full riêng. '
     +'Nhân vật, cá tính và tuổi dùng chung một nguồn dữ liệu với Tab 3 — sửa ở đâu cũng đồng bộ, không nhập lại. '
     +'Mọi ảnh đều có <b>↻ Tạo lại</b> nếu chưa ưng, <b>⬇ Tải về</b> JPG/PNG thật và <b>⬆ Tải lên từ PC</b> thay thế (tự gán theo luồng Avatar → Full → Tab 3); ảnh cũ giữ nguyên tới khi ảnh mới thành công. '
     +'Cổ áo mở chữ V, hồ lô/ngọc bội nằm giữa ngực, nữ hở nhẹ vòng 1 thanh lịch, màu trang phục phân biệt từng người.</div>'
     +'<div class="card"><div class="stephead"><span class="num">2</span><div>'
     +'<h2>Nhân vật nhất quán — Avatar + Full 3 góc trẻ/già</h2>'
     +'<p class="sub">Dự án phim: <b>'+esc(song.songTitle||"chưa đặt tên tập phim")+'</b> · '+song.characters.length+' nhân vật · '
-    +'1 ô tham chiếu tối đa 5 ảnh/người (ảnh gốc ẩn mặc định). Kịch bản Tab 3 ghi <b>Tên (NN tuổi)</b> sẽ gắn đúng Full trẻ (20–49) / già (50–100).</p></div>'
+    +'Nam viền vàng, nữ viền hồng. Kịch bản Tab 3 ghi <b>Tên (NN tuổi)</b> sẽ gắn đúng Full trẻ (20–49) / già (50–100).</p></div>'
     +'<button type="button" class="btn amber" data-act="song-add-char" style="margin-left:auto">'+ICON.plus+'Thêm nhân vật</button>'
     +'<button type="button" class="btn emerald" data-act="nav" data-nav="film" style="margin-left:8px">🎬 Sang Tab 3 tạo phim →</button></div>'
+    +'<label class="note" style="display:block;margin:0 0 12px"><b>Prompt khóa phong cách chung</b> — nhập 1 lần duy nhất, áp dụng cho ALL nhân vật (Avatar + Full)'
+    +'<textarea class="txt" id="filmStyleLock" rows="3" style="width:100%;margin-top:4px;resize:vertical" aria-label="Prompt khóa phong cách chung cho mọi nhân vật phim">'
+    +esc(filmStyleLockOf())+'</textarea></label>'
     +'<div class="filmchars film-n'+Math.min(10,song.characters.length)+(song.characters.length>10?" film-nmany":"")+'">'
     +song.characters.map(function(ch){return filmCharCardHtml(ch)}).join("")
     +'</div></div>';
@@ -18873,6 +18939,13 @@ function renderFilmChar(){
 }
 function bindFilmCharPane(){
   var root="#pane-filmchar";
+  var sl=document.querySelector(root+" #filmStyleLock");
+  if(sl){sl.addEventListener("input",function(){song.filmStyleLock=sl.value;saveSong()});
+    sl.addEventListener("change",function(){toast("Đã khóa phong cách chung cho ALL nhân vật — áp khi tạo Avatar/Full.")});}
+  document.querySelectorAll(root+" .song-film-avatar-prompt").forEach(function(ta){
+    ta.addEventListener("input",function(){var c=songChar(ta.dataset.id);if(c){c.avatarPrompt=ta.value;saveSong()}});});
+  document.querySelectorAll(root+" .song-film-full-prompt").forEach(function(ta){
+    ta.addEventListener("input",function(){var c=songChar(ta.dataset.id);if(c){c.fullPrompt=ta.value;saveSong()}});});
   document.querySelectorAll(root+" .song-char-name").forEach(function(inp){
     inp.addEventListener("input",function(){var c=songChar(inp.dataset.id);if(c){c.name=inp.value;saveSong()}});
     inp.addEventListener("change",function(){renderFilmChar()});
@@ -18895,34 +18968,6 @@ function bindFilmCharPane(){
   document.querySelectorAll(root+" .song-outfit").forEach(function(inp){
     inp.addEventListener("input",function(){var c=songChar(inp.dataset.id);
       if(c){c.outfitNote=inp.value;c.outfitNoteSource=inp.value.trim()?"manual":"";saveSong()}});
-  });
-  document.querySelectorAll(root+" [data-filmref]").forEach(function(el){
-    function applyMany(urls){
-      var c=songChar(el.dataset.filmref);if(!c)return;
-      normalizeFilmAgeChar(c);
-      var added=filmAddRefs(c,urls);
-      saveSong();renderFilmChar();
-      toast(added?("Đã thêm "+added+" ảnh tham chiếu cho "+c.name+" — "+c.refPool.length+"/5. Bấm Tạo Avatar hoặc Tạo Full trẻ.")
-        :"Ô tham chiếu đã đủ 5/5 — bấm Hiện ảnh gốc để xóa bớt trước nhé.");
-    }
-    el.addEventListener("click",function(){
-      var c=songChar(el.dataset.filmref);if(!c)return;
-      normalizeFilmAgeChar(c);
-      if(c.refPool.length>=5){toast("Ô tham chiếu của "+c.name+" đã đủ 5/5.");return}
-      pickImages(applyMany,1024);
-    });
-    el.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();el.click()}});
-    el.addEventListener("dragover",function(e){e.preventDefault();el.classList.add("dragover")});
-    el.addEventListener("dragleave",function(){el.classList.remove("dragover")});
-    el.addEventListener("drop",function(e){
-      e.preventDefault();el.classList.remove("dragover");
-      var files=Array.prototype.slice.call((e.dataTransfer&&e.dataTransfer.files)||[])
-        .filter(function(f){return /^image\//.test(f.type)});
-      if(!files.length)return;
-      var urls=[],left=files.length;
-      files.forEach(function(f){readImageResized(f,function(u){urls.push(u);if(--left===0)applyMany(urls)},1024)});
-    });
-    bindPasteImage(el,function(u){applyMany([u])},1024);
   });
 }
 function renderSong(){
@@ -19410,6 +19455,10 @@ function bindSongPane(){
         +" — tạo lại Full trẻ/già để áp lên ảnh, prompt cảnh tự khóa theo cá tính này.");
     });
   });
+  document.querySelectorAll("#pane-song .song-film-avatar-prompt").forEach(function(ta){
+    ta.addEventListener("input",function(){var c=songChar(ta.dataset.id);if(c){c.avatarPrompt=ta.value;saveSong()}});});
+  document.querySelectorAll("#pane-song .song-film-full-prompt").forEach(function(ta){
+    ta.addEventListener("input",function(){var c=songChar(ta.dataset.id);if(c){c.fullPrompt=ta.value;saveSong()}});});
   document.querySelectorAll("#pane-song [data-filmref]").forEach(function(el){
     function applyMany(urls){
       var c=songChar(el.dataset.filmref);if(!c)return;
@@ -22359,26 +22408,27 @@ async function genFilmAvatar(charId,variant){
   filmAvatarBusy[key]=true;full3Err[charId]="";renderSong();
   try{
     var age=variant==="old"?ch.ageOld:ch.ageYoung;
-    var pool=ch.refPool.slice(0,5);
-    var composite=pool.length?await filmRefComposite(pool):"";
-    var gender=hairGenderOf(ch)==="male"?"man":"woman";
-    var prompt="Close-up photographic avatar portrait of "+filmAgeDisplay(ch,variant)
-      +", East Asian "+gender+", exactly "+age+" years old"
-      +(variant==="old"?" (OLD version: same identity and facial structure as the young reference, natural ageing only, silver/greying hair, fine wrinkles)":" (YOUNG version: youthful skin and bearing)")
-      +", front-facing face and upper chest, looking slightly off camera, natural skin texture with visible pores, cinematic soft light, shallow depth of field, plain warm grey studio background. "
-      +filmPersonalityLockText(ch)
-      +" Live-action photorealistic Chinese historical wuxia cinema, real human actor, concept-art influence only in costume/colour/composition. "
-      +"No text, no logo, no modern objects, no 3D render, no CGI, no anime, no doll, no plastic skin, no closed/high collar hiding the neck pendant.";
-    var rawUrl=await genImage(prompt,"1:1",{referenceImage:composite||undefined,
-      referenceLabel:"ảnh tham chiếu của "+ch.name,timeoutMs:360000});
+    ensureFilmPrompts(ch);
+    /* Tạo từ prompt mô tả, KHÔNG cần ảnh tham chiếu ban đầu. Riêng Avatar già
+       dùng Avatar trẻ làm tham chiếu để giữ đúng một khuôn mặt khi già đi. */
+    var refImg=variant==="old"?(ch.avatarYoung||""):"";
+    var prompt=String(ch.avatarPrompt||"").trim()
+      +" AGE LOCK: "+filmAgeDisplay(ch,variant)+", exactly "+age+" years old"
+      +(variant==="old"?" (OLD version: same identity and facial structure as the young avatar reference, natural ageing only, silver/greying hair, fine wrinkles)":" (YOUNG version: youthful skin and bearing)")+". "
+      +filmPersonalityLockText(ch)+" "
+      +"GLOBAL STYLE LOCK (applies to all characters): "+filmStyleLockOf();
+    var rawUrl=await genImage(prompt,"1:1",{referenceImage:refImg||undefined,
+      referenceLabel:"Avatar trẻ của "+ch.name,timeoutMs:360000});
     var checked=await ensureImageDisplayable(rawUrl,{deadlineAt:Date.now()+120000});
     var target=songChar(charId);if(!target)throw new Error("Nhân vật đã bị xóa trong lúc tạo Avatar.");
     filmAssignAvatar(target,variant,checked.url);
     saveSongProjects();renderSong();
     toast("Đã tạo Avatar "+(variant==="old"?"già":"trẻ")+" · "+filmAgeDisplay(target,variant)
       +" — đã tự gán làm tham chiếu mặt cho bước Tạo Full. Chưa ưng thì bấm ↻ Tạo lại, ⬇ Tải về hoặc ⬆ Tải lên thay thế.");
+    return true;
   }catch(e){
     full3Err[charId]=scrubSecrets((e&&e.message)||String(e));renderSong();
+    return false;
   }finally{filmAvatarBusy[key]=false;renderSong()}
 }
 async function genFilmFull(charId,variant){
@@ -22390,19 +22440,29 @@ async function genFilmFull(charId,variant){
   if(reasons.length){full3Err[charId]="Chưa tạo Full được — còn thiếu: "+reasons.join(", ")+".";renderSong();return}
   var key=charId+":"+variant;
   if(full3Busy[key])return;
+  /* Luồng lee: chưa có Avatar thì AI tạo Avatar từ prompt trước, tự gán làm
+     tham chiếu mặt, rồi mới tạo Full. */
+  ensureFilmPrompts(ch);
+  var avatarImg=variant==="old"?(ch.avatarOld||ch.avatarYoung):ch.avatarYoung;
+  if(!avatarImg){
+    var okAv=await genFilmAvatar(charId,variant);
+    ch=songChar(charId);if(!ch)return;
+    avatarImg=variant==="old"?(ch.avatarOld||ch.avatarYoung):ch.avatarYoung;
+    if(!okAv||!avatarImg){full3Err[charId]="Chưa tạo được Avatar trước nên chưa tạo Full — xem lỗi Avatar ở trên rồi bấm Tạo Full lại nhé.";renderSong();return}
+  }
   full3Busy[key]=true;full3Err[charId]="";full3Warn[charId]="";renderSong();
   var logs=[];
   function logLine(l){logs.push(l);full3Info[charId]=logs.join("\n")}
   try{
     var age=variant==="old"?ch.ageOld:ch.ageYoung;
-    var pool=ch.refPool.slice(0,5);
-    if(!pool.length&&ch.fullYoung)pool=[ch.fullYoung];
-    var composite=await filmRefComposite(pool);
+    var composite=avatarImg;
     logLine("Tạo Full "+(variant==="old"?"già":"trẻ")+" · "+filmAgeDisplay(ch,variant)
-      +" từ "+pool.length+"/5 ảnh gốc trong 1 ô tham chiếu (ghép 1 tấm tổ hợp gửi API, cùng một người).");
+      +" từ prompt Full ba góc + khóa phong cách chung, dùng Avatar vừa tạo làm tham chiếu mặt (cùng một người).");
     var made=await createFullBodyImage(song,ch,songLyricsText(),logLine,{
+      customPrompt:String(ch.fullPrompt||"").trim()
+        +" GLOBAL STYLE LOCK (applies to all characters): "+filmStyleLockOf(),
       referenceImage:composite,
-      referenceLabel:"tổ hợp "+pool.length+"/5 ảnh tham chiếu của "+ch.name,
+      referenceLabel:"Avatar tham chiếu mặt của "+ch.name,
       ageVariant:variant,age:age,filmHairText:filmPersonalityLockText(ch),
       fixedOutfit:(variant==="old"&&ch.outfitNote&&ch.outfitNote.trim())?ch.outfitNote.trim():undefined,
       fixedOutfitSource:"ai",
@@ -39357,9 +39417,11 @@ document.addEventListener("click",function(e){
     case "song-srt-redistribute":srtRedistributeLocked(false);break;
     case "song-clear-srt":song.srtEntries=[];song.srtAutoSource="";srtAlignCache=null;srtDiagLog=null;song.srtDiagLog=null;saveSong();renderSong();break;
     /* Tab 2: nhân vật */
-    case "song-add-char":
-      song.characters.push(normalizeFilmAgeChar({id:uid("song_char"),name:"Nhân vật "+(song.characters.length+1),gender:"",outfitNote:"",outfitNoteSource:"",outfitMode:"ai",front:"",faceAvatar:"",fullBody:"",ageYoung:25,ageOld:60,refYoung:"",refOld:"",fullVariants:[{image:""},{image:""},{image:""}],selectedHairVariant:0,lockedHairVariant:null}));
-      saveSong();renderSong();break;
+    case "song-add-char":{
+      var nc={id:uid("song_char"),name:"Nhân vật "+(song.characters.length+1),gender:song.projectKind==="film"?"male":"",outfitNote:"",outfitNoteSource:"",outfitMode:"ai",front:"",faceAvatar:"",fullBody:"",ageYoung:25,ageOld:60,refYoung:"",refOld:"",personality:"",avatarPrompt:"",fullPrompt:"",fullVariants:[{image:""},{image:""},{image:""}],selectedHairVariant:0,lockedHairVariant:null};
+      if(song.projectKind==="film"){nc.personality="Nhân vật cổ phong điện ảnh Trung Hoa, cá tính riêng theo kịch bản";ensureFilmPrompts(nc)}
+      song.characters.push(normalizeFilmAgeChar(nc));
+      saveSong();renderSong();break}
     case "song-del-char":{
       var sc0=songChar(id);
       askBox("Xóa nhân vật?","Xóa nhân vật “"+(sc0?sc0.name:"")+"” khỏi dự án Tab 2?","Xóa",function(){
