@@ -107,6 +107,24 @@ else ok("index.html co nut Kiem tra nang cap");
     // v1.9.0: phan tich mat thoai -> QC khoi phuc tu kich ban; merge giu dialogue field
     if(!html.includes("ai.dialogue||ai.dialogueText")) fail("merge lam mat dialogue field");
     if(sandbox.filmUnaccentedName("Bùi Tịch")!=="Bui Tich") fail("ten khong dau sai");
+    // v1.9.1: prompt video mot doan lien mach, 0 xuong dong moi che do
+    const multi="# Canh 2\n- Me speaks clearly and naturally in Vietnamese, saying ONLY once: \"Đại nhân, con gái tôi mất tích ba hôm rồi!\"\n\n  Bui Tich   listens.\r\nCamera slow push-in.";
+    const one=sandbox.singleParagraphVideoPrompt(multi);
+    if(/[\r\n]/.test(one)) fail("prompt con xuong dong: "+JSON.stringify(one));
+    if(!one.includes('\"Đại nhân, con gái tôi mất tích ba hôm rồi!\"')) fail("mat nguyen van thoai khi ep mot doan");
+    if(one.includes("#")||one.startsWith("-")) fail("con heading/bullet tach doan: "+one);
+    if(/  /.test(one)) fail("con khoang trang kep: "+one);
+    for(const [label,out] of [["clean",sandbox.cleanVideoPrompt(multi,900)],
+        ["minimal",sandbox.minimalVideoPrompt(multi,400)],
+        ["dialogue",prompt]])
+      if(/[\r\n]/.test(out)) fail(label+" prompt con xuong dong");
+    if(!html.includes("prompt=singleParagraphVideoPrompt(prompt)"))
+      fail("thieu chot chan cuoi genVideoOnceInner ep mot doan");
+    if(!html.includes("basePayload.prompt=singleParagraphVideoPrompt(basePayload.prompt)"))
+      fail("extraPayload.prompt chua duoc ep mot doan");
+    if(!html.includes("prompt một đoạn liền mạch, 0 xuống dòng"))
+      fail("QC thieu muc prompt mot doan lien mach");
+    else ok("v1.9.1 prompt video mot doan lien mach, 0 xuong dong, giu nguyen van thoai");
   } catch(e){ fail("fixture nguoi noi Me loi: "+(e&&e.stack||e)); }
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);

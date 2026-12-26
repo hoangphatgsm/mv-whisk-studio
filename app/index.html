@@ -8168,10 +8168,30 @@ function shortWardrobeLock(proj){
     }).join("; ");
   return notes?("Same outfit throughout: "+notes+"."):"";
 }
+/* ===== PROMPT VIDEO MỘT ĐOẠN LIỀN MẠCH (lee 2026-12-26) =====
+   API tách cảnh theo xuống dòng: prompt gửi đi TUYỆT ĐỐI một đoạn liền
+   mạch, 0 ký tự xuống dòng, không bullet/heading tách đoạn. Hiển thị
+   trên giao diện vẫn tự wrap; chỉ text gửi API bị ép một dòng. Thoại
+   trong ngoặc kép giữ nguyên văn. */
+function singleParagraphVideoPrompt(text){
+  return String(text||"")
+    .split(/\r\n|\r|\n|\u2028|\u2029/)
+    .map(function(line){
+      return line.trim()
+        .replace(/^#{1,6}\s+/,"")
+        .replace(/^[-*•]\s+/,"")
+        .trim();
+    })
+    .filter(Boolean)
+    .join(" ")
+    .replace(/[\t ]+/g," ")
+    .replace(/\s+([,.;:!?])/g,"$1")
+    .trim();
+}
 /* Bỏ câu chỉ thị meta (brief / "tạo video" / khóa dài / negative dài / quy tắc diễn xuất dài),
    giữ mô tả cảnh + chuyển động + nhân vật/trang phục/phong cách dạng ngắn, rồi cắt theo giới hạn ký tự. */
 function cleanVideoPrompt(prompt,maxChars){
-  var rawText=String(prompt||"").replace(/\s+/g," ").trim();
+  var rawText=singleParagraphVideoPrompt(prompt);
   /* v1.8.4: khối AUDIO FIRST (thoại+nhạc) giữ nguyên văn ở đầu, chỉ rút phần hình */
   if(/^AUDIO FIRST/.test(rawText)&&rawText.indexOf("VISUAL:")>0){
     var headEnd=rawText.indexOf("VISUAL:")+7;
@@ -8223,7 +8243,7 @@ function firstSentences(text,maxCount){
 /* Prompt tối giản cho lần thử 5s: đúng 1–2 câu — câu mô tả cảnh + câu chuyển động máy. */
 function minimalVideoPrompt(prompt,maxChars){
   maxChars=maxChars||320;
-  var rawMin=String(prompt||"").replace(/\s+/g," ").trim();
+  var rawMin=singleParagraphVideoPrompt(prompt);
   if(/^AUDIO FIRST/.test(rawMin)&&rawMin.indexOf("VISUAL:")>0){
     var hEnd=rawMin.indexOf("VISUAL:")+7;
     var aHead=rawMin.slice(0,hEnd).trim();
@@ -8568,6 +8588,11 @@ async function genVideoOnce(prompt,duration,size,onStatus,shouldStop,imageUrl,at
 }
 async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,opts){
   opts=opts||{};
+  /* Chốt chặn cuối mọi chế độ (phim/MV/workflow/thumbnail/retry): prompt
+     gửi API một đoạn liền mạch, 0 xuống dòng — xuống dòng là API tách cảnh. */
+  prompt=singleParagraphVideoPrompt(prompt);
+  if(logFn)logFn("Prompt video một đoạn liền mạch: 0 ký tự xuống dòng, "
+    +prompt.length+" ký tự (xuống dòng sẽ bị API tách thành cảnh riêng).");
   if(!opts.deadlineAt)opts.deadlineAt=Date.now()+(Number(opts.timeoutMs)||720000);
   function vidApiOpts(connectMs){
     if(opts.signal&&opts.signal.aborted)throw apiCancelledError("tạo video");
@@ -8587,6 +8612,8 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   if(opts&&opts.seed!=null&&opts.seed!=="")basePayload.seed=Number(opts.seed);
   if(opts&&opts.extraPayload&&typeof opts.extraPayload==="object")
     Object.assign(basePayload,opts.extraPayload);
+  basePayload.prompt=singleParagraphVideoPrompt(basePayload.prompt);
+  prompt=basePayload.prompt;
   /* Chuẩn hóa họ trường ảnh: mọi trường ảnh trong extraPayload bị tách ra,
      không bao giờ để mảng + trường đơn legacy cùng nằm trong một request
      (lỗi thật HTTP 400 "images cannot be used together with legacy
@@ -8789,7 +8816,7 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
   opts=opts||{};
   if(!opts.deadlineAt)opts.deadlineAt=Date.now()+(Number(opts.timeoutMs)||720000);
   var logFn=opts.onLog||null;
-  var idPrefix=String(opts.identityPrefix||"").trim();
+  var idPrefix=singleParagraphVideoPrompt(opts.identityPrefix||"");
   function withIdentityLock(text){
     text=String(text||"").trim();
     if(!idPrefix)return text;
@@ -8845,6 +8872,7 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
       if(onStatus)onStatus(msg);
       if(logFn)logFn(msg);
     }
+    step.prompt=singleParagraphVideoPrompt(step.prompt);
     try{
       var url=await genVideoOnce(step.prompt,step.dur,size,onStatus,shouldStop,step.image,i+1,logFn,opts);
       return{url:url,duration:step.dur,attempts:i+1,
@@ -23903,7 +23931,8 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
 +"\nSTEP 12 — COMBAT CHOREOGRAPHY LOCK (every fight/duel/ambush/chase-combat scene, no exceptions): name WHO fights WHOM exactly as Name (NN tuổi) for every fighter, each fighter weapon, starting distance in steps/metres and frame positions (frame-left/right/deep background), and WHO WINS or the exact cliffhanger/restraint/capture outcome of THIS scene. Choreograph beat-by-beat TIMED inside the "+clipDur+"s clip: 0-2s stance/distance/eyelines locked, 2-4s first strike with named attacker, target line and weapon trajectory, 4-6s block/parry/dodge with named defender and footwork, 6-8s counter and who gains advantage and why, 8-"+clipDur+"s outcome beat (disarm, restrain, capture alive, wound, retreat or cliffhanger) held readable, never slaughter unless scripted. Contact physics: blades meet with sparks only at real contact, bodies react to impact direction, no teleporting weapons, no intersecting limbs, no impossible flips, weapons stay in the correct hand/back/waist state before and after. Camera wide or medium readable for the whole exchange, never so close the audience cannot tell who hit whom; extras react and clear the fighting space; scripted dialogue during the fight keeps speaker, verbatim line and timing between strikes; SFX hits synced to each contact (blade clash, cloth tear, grunt, footsteps) under dialogue ducking. A fight scene without opponent, beats or outcome is a FAILED scene."
 +"\nSTEP 13 — PHYSICAL REALISM LOCK (every scene, cinematic truth, no fake inserted effects): every action and object is REAL with visible cause, trajectory and readable duration. Objects ENTER the frame visibly: a falling leaf is seen detaching from the branch above, fluttering and spiralling down through the frame for several seconds, and only then the hand rises to meet and catch it — the audience must see the leaf falling BEFORE it lands in the hand, never so fast it looks conjured, never appearing in the palm. Same for thrown/caught/dropped/handed objects, rain, dust, papers, coins: source visible or established, gravity and wind consistent, trajectory continuous, hand-object contact shown (reach, grip, weight, withdraw), object permanence before and after. Key actions are never too fast to read: the action STARTS visible, develops, HOLDS a readable beat, then completes inside the clip. No conjured/appearing/vanishing objects, no fake glow or particle effects; the ONLY permitted supernatural sign is Bùi Tịch vermilion-red forehead mark glowing faintly with the soft sixth-sense chime. Hair, cloth, sleeves and tassels move with the same wind and body motion; feet keep ground contact and weight."
 +"\nSTEP 12 — SUPPORTING CHARACTER PROMPT QUALITY (mandatory, main-cast parity): every supporting/minor character who speaks or is named in a scene (e.g. Mẹ, the mother) MUST receive a full detailed identity prompt written by YOU in visualPrompt, never a rough generic extra: name + estimated age + gender, unique face geometry not resembling any main/antagonist character, hairstyle, natural skin texture with pores and age-true lines, expression and aura fitting the exact script moment, body/build/posture, neat proper period costume fitting role/status/weather/scene with real fabric texture (tươm tất đàng hoàng, same care as main cast, never rags unless scripted poverty), justified signature prop with hand contact, personality. Acting realism: blinking, breathing, micro-expressions, weight shifts — never stiff mannequin, doll face, plastic skin or obvious AI look. The SAME detailed identity must repeat verbatim in every later scene/episode of the part (supporting vault consistency)."
-  +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (14) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
+  +"\nSTEP 14 — SINGLE-PARAGRAPH VIDEO PROMPT (CRITICAL, API rule): visualPrompt and motionPrompt must each be ONE continuous paragraph with ZERO line breaks, no bullet lists, no headings, no blank lines — the video API splits a prompt into separate scenes at every newline, so a line break destroys the scene. Write flowing sentences joined by spaces only; dialogue quotes stay verbatim inside the paragraph."
+  +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (14) SINGLE PARAGRAPH: visualPrompt and motionPrompt contain zero line breaks, no bullets/headings; (15) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
 }
 
 /* ===== SOUND DESIGN phim (lee 2026-12-26) =====
@@ -24509,6 +24538,14 @@ function filmPreVideoQC(scenes,proj,clipDur){
   var rows=scenes.map(function(sc,i){
     var blockers=[],checks=[],notes=[];
     var dur=Math.max(1,(sc.endTime||0)-(sc.startTime||0))||clipDur;
+    /* Prompt một đoạn liền mạch: xuống dòng bị API tách thành cảnh riêng,
+       QC tự ép visual/motion về một dòng, giữ nguyên văn thoại. */
+    ["visualPrompt","motionPrompt"].forEach(function(k){
+      var before=String(sc[k]||"");
+      var after=singleParagraphVideoPrompt(before);
+      if(after!==before){sc[k]=after;
+        notes.push("đã ép "+k+" về một đoạn liền mạch, bỏ xuống dòng/bullet");}
+    });
     var prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
     function ok(label,cond,blockReason){
       checks.push({label:label,pass:!!cond});
@@ -24686,6 +24723,11 @@ function filmPreVideoQC(scenes,proj,clipDur){
       "camera lặp cảnh kề — đổi góc/chuyển động");
     /* 11 thời lượng */
     ok("thời lượng hợp lệ",dur>=3&&dur<=30,"thời lượng cảnh không hợp lệ ("+dur+"s)");
+    sc.visualPrompt=singleParagraphVideoPrompt(sc.visualPrompt);
+    sc.motionPrompt=singleParagraphVideoPrompt(sc.motionPrompt);
+    ok("prompt một đoạn liền mạch, 0 xuống dòng",
+      !/[\r\n\u2028\u2029]/.test(String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"")),
+      "prompt còn xuống dòng — API sẽ tách thành cảnh riêng, ép về một đoạn liền mạch trước khi tạo");
     sc.qcGate={pass:!blockers.length,blockers:blockers,checks:checks,notes:notes,at:Date.now()};
     return{id:sc.id,index:sc.index||(i+1),pass:!blockers.length,blockers:blockers,checks:checks,notes:notes};
   });
@@ -24702,7 +24744,7 @@ function filmPreVideoQcHtml(){
     +'</b> cảnh · thiếu/chặn <b>'+qc.blocked+'</b> cảnh · sẽ tạo <b>'
     +qc.willCreate+'</b> cảnh đạt chuẩn. Checklist: nhân vật+tuổi+ảnh tham chiếu, '
     +'dấu ấn riêng, trang phục/dây chuyền, thoại nguyên văn nằm đầu prompt+khẩu hình, nhạc+SFX+liên tục âm thanh, '
-    +'nối tiếp khung cuối, eyeline, đạo cụ vật lý, người nền vừa, camera không lặp, thoại vừa 10s, phe đối lập nhất quán, giao đấu rõ ai đấu ai/ai thắng, chân thật vật lý quỹ đạo vật thể, nhân vật phụ prompt chi tiết chuẩn điện ảnh. '
+    +'nối tiếp khung cuối, eyeline, đạo cụ vật lý, người nền vừa, camera không lặp, thoại vừa 10s, phe đối lập nhất quán, giao đấu rõ ai đấu ai/ai thắng, chân thật vật lý quỹ đạo vật thể, nhân vật phụ prompt chi tiết chuẩn điện ảnh, prompt một đoạn liền mạch 0 xuống dòng. '
     +'Cảnh thiếu tool đã tự sửa prompt; không sửa được thì chặn tạo, Tạo all không chạy qua cảnh lỗi.'
     +(qc.rows.some(function(r){return r.notes&&r.notes.length})
       ?'<br><b>Tự gán người nói:</b> '+qc.rows.filter(function(r){return r.notes&&r.notes.length})

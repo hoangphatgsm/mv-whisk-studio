@@ -1,3 +1,10 @@
+## v1.9.1 — Prompt video một đoạn liền mạch, 0 xuống dòng
+
+- Lee chỉ rõ quy tắc API: xuống dòng trong prompt sẽ bị tách thành cảnh riêng, prompt bắt buộc viết liền mạch một đoạn.
+- Mọi prompt video gửi API (phim, MV, workflow, thumbnail, mọi lần retry, kể cả extraPayload) đều qua chốt chặn cuối ép về một đoạn duy nhất: bỏ mọi ký tự xuống dòng, bullet/heading tách đoạn, khoảng trắng thừa; thoại trong ngoặc kép giữ nguyên văn. Hiển thị giao diện vẫn tự wrap.
+- Cổng QC phim thêm mục "prompt một đoạn liền mạch, 0 xuống dòng", tự ép visualPrompt/motionPrompt về một dòng trước khi tạo; protocol phân tích thêm STEP 14 bắt AI viết prompt một đoạn. Log tạo video xác nhận 0 ký tự xuống dòng.
+- Kiểm chứng mock: prompt nhiều dòng + heading + bullet ép thành một dòng, giữ nguyên văn thoại Mẹ, clean/minimal/dialogue prompt đều 0 xuống dòng; validate + update-compat PASS.
+
 ## v1.8.9 — Thoại cân bằng 1 ảnh người nói (nhất quán + tiếng nói)
 
 - Lee lo thoại ưu tiên bỏ tham chiếu thì mất nhất quán. Nay 3 chế độ ở bảng QC: Thoại ưu tiên không tham chiếu (0 ảnh, tiếng nói chắc nhất), Cân bằng 1 ảnh người nói (mặc định), Khóa mặt đầy đủ (Full/khung cuối/nhiều ảnh, nhất quán mạnh nhất nhưng rủi ro mất tiếng nói).
