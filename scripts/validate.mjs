@@ -228,7 +228,7 @@ else ok("index.html co nut Kiem tra nang cap");
       fail("cau chong dung hinh phai truoc Negative: "+vid);
     if(!vid.includes('"Đại nhân, con gái tôi mất tích ba hôm rồi!"'))
       fail("video motion mat nguyen van thoai");
-    for(const needle of ["orderImagePrompt(prompt)","STEP 15 — PROMPT ORDER FORMULA",
+    for(const needle of ["orderImagePrompt(sanitizeImagePromptSafety(prompt))","STEP 15 — PROMPT ORDER FORMULA",
         "STILL IMAGE","orderVideoPrompt(prompt,{motion:true})"])
       if(!html.includes(needle)) fail("thieu "+needle);
     ok("v1.9.3 cong thuc anh tinh + video dong, camera truoc anh sang, chong dung hinh");
@@ -793,6 +793,38 @@ else ok("index.html co nut Kiem tra nang cap");
         ||!h.includes("Tạo Avatar + Full còn thiếu"))
         fail("v2.1.0 bar/toolbar thieu nut: "+h.slice(0,200));
     ok("v2.1.0 khoi phuc Tao all anh nhan vat + Dung noi bat toolbar+floating Tab2, tao con thieu luon hien");
+
+    // v2.1.1 J-cut mua Hoi 1 + anh Chu Linh 17t bi safety chan
+    const safe=sandbox.sanitizeImagePromptSafety(
+      "Chu Linh (17 tuổi), áo thường dân kem-xanh nhạt, cổ V vừa phải, không dây chuyền. NEGATIVE CONTRAST REFERENCES: attached images show OTHER characters, do NOT copy their faces.");
+    if(/17 tuổi|V vừa|negative contrast/i.test(safe))fail("v2.1.1 prompt an toan con tuoi/co ao/contrast: "+safe);
+    if(!/18 tuổi/.test(safe)||!/cổ cao kín đáo|modest high collar/i.test(safe))
+      fail("v2.1.1 prompt phai 18+ co cao kin dao: "+safe);
+    const chu={name:"Chu Linh",ageYoung:17};
+    if(sandbox.filmImageAge(chu,"young")!==18||chu.ageYoung!==18)
+      fail("v2.1.1 Chu Linh phai nang tuoi tao anh 18+");
+    if(!sandbox.isImageSafetyBlock(new Error("HTTP 502 Muse returned text only: Không có ảnh được tạo — yêu cầu đã bị chặn bởi kiểm tra an toàn")))
+      fail("v2.1.1 phai nhan dien safety block de retry brief an toan");
+    const rainProj={projectKind:"film",songTitle:"Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc",clipDuration:10,
+      scenes:[1,2,3].map(i=>({id:"r"+i,index:i,videoUrl:"v"+i+".mp4",dur:10,
+        location:"Miếu hoang đêm mưa",visualPrompt:"rain on temple roof, wet stone",
+        lyricSegment:i===2?"Bà Chu: Đại nhân!":"",dialogueSpeaker:i===2?"Bà Chu":""}))};
+    const rainPlan=sandbox.filmAutoEditPlan(rainProj);
+    if(!rainPlan.rainSegments.length||rainPlan.rainSegments[0].start!==0
+      ||rainPlan.rainSegments[0].end!==30||rainPlan.rainSegments[0].jCutSec!==0.75)
+      fail("v2.1.1 rain J-cut segments sai: "+JSON.stringify(rainPlan.rainSegments));
+    if(!rainPlan.musicBed.rainSegments.length)
+      fail("v2.1.1 musicBed thieu rainSegments");
+    sandbox.FILM_MUSIC_SCALE=[293.66,349.23,392,440,523.25,587.33,698.46];
+    const rainSamples=sandbox.filmMusicBedSamples(
+      rainPlan.musicBed,22050);
+    const rainStats=sandbox.filmMusicBedStats(rainSamples);
+    if(!rainStats.nonSilent)fail("v2.1.1 mua nen J-cut im lang");
+    for(const needle of ["sanitizeImagePromptSafety","filmImageAge","isImageSafetyBlock",
+        "J-cut mưa nền","rainSegments"])
+      if(!html.includes(needle))fail("v2.1.1 thieu "+needle);
+    ok("v2.1.1 Chu Linh 18+ co cao kin, bo negative-contrast, retry safety; mua J-cut Hoi 1 noi xuyen clip duck thoai");
+
 
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);

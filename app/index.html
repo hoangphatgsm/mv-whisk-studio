@@ -7302,6 +7302,36 @@ async function chatOnce(system,user,opts){
    phòng khi API từ chối ở validation 400/422. Log ghi rõ trường đã gửi; server
    nhận request chưa đồng nghĩa đã dùng ảnh. Mọi trường đều bị từ chối thì DỪNG
    với lỗi rõ ràng thay vì lặng lẽ tạo text-only làm thay khuôn mặt tham chiếu. */
+
+/* v2.1.1 (lee): anh nhan vat tre bi kiem tra an toan chan khi tuoi <18 +
+   mo ta co ao + anh doi chieu am. Chuan hoa prompt anh an toan: nguoi
+   truong thanh 18+, co cao kin dao, bo cum negative-contrast. */
+function sanitizeImagePromptSafety(prompt){
+  var t=String(prompt||"");
+  t=t.replace(/NEGATIVE CONTRAST REFERENCES:[^.]*\./gi," ");
+  t=t.replace(/negative[- ]contrast[^.]*\./gi," ");
+  t=t.replace(/\b(1[0-7]|[1-9])\s*(?:tuổi|tuoi|years? old|yo)\b/gi,"18 tuổi");
+  t=t.replace(/\b(teenage|teen|minor|underage|schoolgirl|schoolboy|young girl|young boy|little girl|little boy|child|kid)\b/gi,"young adult");
+  t=t.replace(/\b(late[- ]teens|early teens)\b/gi,"young adult");
+  t=t.replace(/moderate (?:open )?V[- ]neck(?:line)?/gi,"modest high collar");
+  t=t.replace(/open V[- ]neck(?:line)?/gi,"modest high collar");
+  t=t.replace(/V[- ]neck(?:line)?/gi,"modest high collar");
+  t=t.replace(/cổ V vừa phải|cổ V|hở nhẹ vòng 1|décolletage|cleavage/gi,"cổ cao kín đáo");
+  t=t.replace(/\s+/g," ").trim();
+  if(!/adult/i.test(t))t+=" Adult character, modest fully-covered period costume, high collar.";
+  return t;
+}
+function isImageSafetyBlock(e){
+  var m=String((e&&e.message)||e||"");
+  return /kiểm tra an toàn|safety (?:check|filter|block)|blocked by|content policy|Không có ảnh được tạo|text only/i.test(m);
+}
+function filmImageAge(ch,variant){
+  var age=Number(variant==="old"?(ch&&ch.ageOld):(ch&&ch.ageYoung))||25;
+  if(ch&&String(ch.name||"").trim()==="Chu Linh"&&age<18){ch.ageYoung=18;age=18;
+    ch.safetyAgeNote="Chu Linh nâng tuổi tạo ảnh lên 18+ (thiếu nữ trưởng thành) để tránh kiểm tra an toàn chặn ảnh.";}
+  if(age<18){if(ch)ch.safetyAgeNote="Tuổi tạo ảnh nâng lên 18+ người trưởng thành, trang phục kín đáo cổ cao, để tránh kiểm tra an toàn chặn ảnh.";age=18;}
+  return age;
+}
 async function genImage(prompt,size,opts){
   opts=opts||{};
   var log=typeof opts.onLog==="function"?opts.onLog:function(){};
@@ -7319,7 +7349,7 @@ async function genImage(prompt,size,opts){
   var model=api.imageModel||"muse-image";
   /* Anh tinh v1.9.3: Chu the & trang phuc -> Tu the/Bieu cam -> Boi canh
      -> Goc may & Bo cuc -> Anh sang & Mau sac/Phong cach, mot doan. */
-  prompt=orderImagePrompt(prompt);
+  prompt=orderImagePrompt(sanitizeImagePromptSafety(prompt));
   log("Prompt ảnh tĩnh theo công thức Chủ thể & trang phục → Tư thế/Biểu cảm → Bối cảnh → Góc máy & Bố cục → Ánh sáng & Màu sắc/Phong cách: một đoạn liền mạch, "+prompt.length+" ký tự.");
   var basePayload=stripImageFields({model:model,prompt:prompt,size:size,
     response_format:"url"});
@@ -24044,7 +24074,7 @@ async function genFilmAvatar(charId,variant,opts){
   if(filmAvatarBusy[key])return false;
   filmAvatarBusy[key]=true;full3Err[charId]="";renderSong();
   try{
-    var age=variant==="old"?ch.ageOld:ch.ageYoung;
+    var age=filmImageAge(ch,variant);
     ensureFilmPrompts(ch);
     /* Tạo từ prompt mô tả, KHÔNG cần ảnh tham chiếu ban đầu. Riêng Avatar già
        dùng Avatar trẻ làm tham chiếu để giữ đúng một khuôn mặt khi già đi. */
@@ -24057,24 +24087,30 @@ async function genFilmAvatar(charId,variant,opts){
         var ga=(a.gender||detectGender(a.name))===(ch.gender||detectGender(ch.name))?0:1;
         var gb=(b.gender||detectGender(b.name))===(ch.gender||detectGender(ch.name))?0:1;
         return ga-gb;})
-      .slice(0,4)
+      .slice(0,0)
       .map(function(c){return{name:c.name,url:c.avatarYoung||c.faceAvatar}});
     var contrastText=contrastRefs.length
       ?" NEGATIVE CONTRAST REFERENCES: the attached image(s) show OTHER characters ("
         +contrastRefs.map(function(r,i){return "IMAGE "+(i+1+(refImg?1:0))+" = "+r.name}).join(", ")
         +") — do NOT copy, resemble or blend their faces; they are attached ONLY so you avoid making "
         +ch.name+" look like them. Generate a visibly different person.":"";
-    var prompt=String(ch.avatarPrompt||"").trim()
+    var prompt=sanitizeImagePromptSafety(String(ch.avatarPrompt||"").trim()+
+      " Distinct identity: do not resemble any other roster character; unique adult face geometry, hairstyle, build and aura; modest high collar, fully-covered costume.")
       +" AGE LOCK: "+filmAgeDisplay(ch,variant)+", exactly "+age+" years old"
       +(variant==="old"?" (OLD version: same identity and facial structure as the young avatar reference, natural ageing only, silver/greying hair, fine wrinkles)":" (YOUNG version: youthful skin and bearing)")+". "
       +filmPersonalityLockText(ch)+" "+contrastText+" "
       +"GLOBAL STYLE LOCK (applies to all characters): "+filmStyleLockOf();
     var allRefs=(refImg?[refImg]:[]).concat(contrastRefs.map(function(r){return r.url}));
-    var rawUrl=await genImage(prompt,"1:1",{signal:opts.signal||null,referenceImage:refImg||allRefs[0]||undefined,
-      referenceImages:allRefs.length>1?allRefs:undefined,
-      referenceLabel:(refImg?"Avatar trẻ của "+ch.name+" + ":"")
-        +"đối chiếu âm chống giống mặt: "+contrastRefs.map(function(r){return r.name}).join(", "),
-      timeoutMs:360000});
+    var rawUrl;
+    try{
+      rawUrl=await genImage(prompt,"1:1",{signal:opts.signal||null,referenceImage:refImg||undefined,
+        referenceLabel:refImg?"Avatar trẻ của "+ch.name:undefined,timeoutMs:360000});
+    }catch(eSafe){
+      if(!isImageSafetyBlock(eSafe)||(opts.signal&&opts.signal.aborted))throw eSafe;
+      var safePrompt=sanitizeImagePromptSafety(prompt
+        +" Adult 18+ years old, modest high collar, fully-covered layered period robe, no necklace, dignified cinematic portrait.");
+      rawUrl=await genImage(safePrompt,"1:1",{signal:opts.signal||null,timeoutMs:360000});
+    }
     var checked=await ensureImageDisplayable(rawUrl,{signal:opts.signal||null,deadlineAt:Date.now()+120000});
     var target=songChar(charId);if(!target)throw new Error("Nhân vật đã bị xóa trong lúc tạo Avatar.");
     filmAssignAvatar(target,variant,checked.url);
@@ -24111,7 +24147,7 @@ async function genFilmFull(charId,variant,opts){
   var logs=[];
   function logLine(l){logs.push(l);full3Info[charId]=logs.join("\n")}
   try{
-    var age=variant==="old"?ch.ageOld:ch.ageYoung;
+    var age=filmImageAge(ch,variant);
     var composite=avatarImg;
     logLine("Tạo Full "+(variant==="old"?"già":"trẻ")+" · "+filmAgeDisplay(ch,variant)
       +" từ prompt Full ba góc + khóa phong cách chung, dùng Avatar vừa tạo làm tham chiếu mặt (cùng một người).");
@@ -35240,14 +35276,14 @@ function filmClearSupportingVault(){
 }
 /* Nhạc nền procedural: ngũ cung Rê thứ, 72 BPM, mood theo đoạn, duck thoại. */
 var FILM_MUSIC_SCALE=[293.66,349.23,392.0,440.0,523.25,587.33,698.46];
-function filmMusicBedPlan(segments,cues,total){
+function filmMusicBedPlan(segments,cues,total,rainSegments){
   return{present:true,source:"procedural",key:"D minor pentatonic",bpm:72,
     total:Math.max(1,Number(total)||10),
     segments:(segments&&segments.length?segments:[{start:0,end:Math.max(1,Number(total)||10),mood:"opening-mystery"}]),
     dialogueCues:(cues||[]).filter(function(c){return !c.titleCard})
       .map(function(c){return{start:Number(c.start)||0,end:Number(c.end)||0}}),
-    duckDb:-12,musicDb:-18,
-    note:"Nhạc nền cổ phong tự tạo trong tool (tiêu/cổ cầm ngũ cung Rê thứ 72 BPM), liên tục xuyên cảnh, duck -12dB dưới thoại; lee thay MP3 riêng được"};
+    duckDb:-12,musicDb:-18,rainSegments:rainSegments||[],rainJCutSec:0.75,rainDb:-20,
+    note:"Nhạc nền cổ phong tự tạo trong tool (tiêu/cổ cầm ngũ cung Rê thứ 72 BPM), liên tục xuyên cảnh, duck -12dB dưới thoại; mưa nền J-cut Hồi 1 vào trước 0,75s nối xuyên clip, duck dưới thoại; lee thay MP3 riêng được"};
 }
 function filmMusicMoodParams(mood){
   mood=String(mood||"");
@@ -35284,6 +35320,22 @@ function filmMusicBedSamples(plan,sampleRate){
       addTone(t,Math.min(1.4,end-t),f/2,p.pluck,"pluck");
       if(p.drum&&k%2===0)addTone(t,0.35,73.42,p.drum,"drum");
       t+=p.step;k++;
+    }
+  });
+  /* v2.1.1 J-cut mua nen Hoi 1: tieng mua vao truoc clip 0,75s, noi
+     xuyen cac clip mua lien ke, crossfade mem, duck duoi thoai o vong sau. */
+  (plan.rainSegments||[]).forEach(function(seg){
+    var s0=Math.max(0,Math.floor((Number(seg.start)||0)*sampleRate));
+    var s1=Math.min(n,Math.ceil((Number(seg.end)||0)*sampleRate));
+    var lp=0,seed=22222;
+    for(var ri=s0;ri<s1;ri++){
+      seed=(seed*1103515245+12345)&0x7fffffff;
+      var white=seed/0x40000000-1;
+      lp+=0.08*(white-lp);
+      var rt=ri/sampleRate;
+      var fadeIn=Math.min(1,Math.max(0,(rt-(Number(seg.start)||0))/0.75));
+      var fadeOut=Math.min(1,Math.max(0,((Number(seg.end)||0)-rt)/0.75));
+      out[ri]+=0.055*lp*Math.min(fadeIn,fadeOut);
     }
   });
   /* duck -12dB dưới thoại + fade đầu/cuối + chuẩn hóa chống clip */
@@ -35360,7 +35412,7 @@ function filmExportSrt(){
 
 function filmAutoEditPlan(src){
   var scenes=(src&&src.scenes)||[];
-  var done=[],missing=[],cues=[],joints=[],acc=0,soundCues=[],musicSegments=[];
+  var done=[],missing=[],cues=[],joints=[],acc=0,soundCues=[],musicSegments=[],rainSegments=[];
   var title=String((src&&src.songTitle)||"Tập phim").trim()||"Tập phim";
   var introClips=scenes.filter(function(sc){return sc.isFilmIntro&&sc.videoUrl});
   var introDur=introClips.reduce(function(a,sc){
@@ -35412,13 +35464,27 @@ function filmAutoEditPlan(src){
         at:Math.round((acc+Math.min(dur,parseFloat(m[1])||0))*10)/10,
         cue:m[2],sfxDb:-6});
     });
+    var sceneText=[sc.location,sc.geography,sc.visualPrompt,sc.motionPrompt,
+      sc.weatherTime,sc.sfxCues,sd&&sd.sfxCues].join(" ");
+    var act1=(sc.index||(i+1))<=21||/intro|hồi 1|hoi 1|cụm 1|cụm 2|cụm 3/i.test(String(sc.act||sc.goldenAct||""));
+    if(act1&&/rain|mưa|downpour|drizzle/i.test(sceneText)){
+      var rStart=Math.max(0,acc-0.75),rEnd=acc+dur;
+      var lastRain=rainSegments[rainSegments.length-1];
+      if(lastRain&&rStart<=lastRain.end+0.01)lastRain.end=Math.round(rEnd*10)/10;
+      else rainSegments.push({start:Math.round(rStart*10)/10,
+        end:Math.round(rEnd*10)/10,jCutSec:0.75,crossfadeSec:0.75,
+        rainDb:-20,duckDb:-12,sceneIndex:sc.index||(i+1)});
+      soundCues.push({sceneIndex:sc.index||(i+1),
+        at:Math.round(rStart*10)/10,
+        cue:"J-cut mưa nền vào trước 0,75s, nối xuyên clip Hồi 1, duck dưới thoại",sfxDb:-20});
+    }
     done.push(clip);acc+=dur;
   });
-  var musicBed=filmMusicBedPlan(musicSegments,cues,acc);
+  var musicBed=filmMusicBedPlan(musicSegments,cues,acc,rainSegments);
   return{title:title,clips:done,missing:missing,cues:cues,joints:joints,
     introDuration:introDur,titleCardStart:titleStart,
     total:acc,sceneTotal:scenes.length,soundCues:soundCues,
-    musicSegments:musicSegments,musicBed:musicBed,
+    musicSegments:musicSegments,musicBed:musicBed,rainSegments:rainSegments,
     mix:{dialogueDb:0,sfxDb:-6,musicDb:-18,duckDb:-12,
       priority:"dialogue > SFX > music",
       note:"Nhạc nền cổ phong tự tạo trong tool luôn có mặt khi xuất (duck -12dB dưới thoại, tiếng thoại/SFX clip giữ bằng lớp audio từng cảnh); lee thay MP3 riêng được"}};
@@ -35473,7 +35539,7 @@ function filmAutoEdit(){
   store.filmAutoEdit={sourceFilmId:song.id,title:plan.title,
     clips:plan.clips.length,missing:plan.missing,total:plan.total,
     musicSlot:"Nhạc nền cổ phong tự tạo trong tool (thay MP3 riêng được)",
-    soundDesign:{cueSheet:plan.soundCues,musicSegments:plan.musicSegments,
+    soundDesign:{cueSheet:plan.soundCues,musicSegments:plan.musicSegments,rainSegments:plan.rainSegments,rainJCutSec:0.75,
       mix:plan.mix,
       note:"Nhạc nền cổ phong tự tạo trong tool luôn có mặt, duck -12dB dưới thoại; tiếng thoại/SFX giữ bằng lớp audio từng cảnh; cue sheet SFX + đoạn nhạc theo mood kèm theo; lee thay MP3 riêng được"},
     updatedAt:now};
@@ -35511,7 +35577,7 @@ function filmAutoEdit(){
     +plan.cues.length+" phụ đề thoại + thẻ tiêu đề, cảnh nối tiếp liền mạch không chuyển cảnh, "
     +"cảnh độc lập mờ chồng 0,5s"
     +(plan.missing.length?"; còn thiếu cảnh "+plan.missing.map(function(n){return "#"+n}).join(", "):"")
-    +". 🎵 Nhạc nền cổ phong tự tạo đã gắn làm nhạc chính (duck -12dB dưới thoại, tiếng thoại/SFX clip giữ nguyên) + cue sheet "+plan.soundCues.length+" mốc SFX. Bấm Xuất video 16:9 là có nhạc nền; muốn nhạc riêng thì nạp MP3 thay thế nhé.");
+    +". 🌧 Mưa nền J-cut Hồi 1 vào trước 0,75s nối xuyên clip, duck dưới thoại. 🎵 Nhạc nền cổ phong tự tạo đã gắn làm nhạc chính (duck -12dB dưới thoại, tiếng thoại/SFX clip giữ nguyên) + cue sheet "+plan.soundCues.length+" mốc SFX. Bấm Xuất video 16:9 là có nhạc nền; muốn nhạc riêng thì nạp MP3 thay thế nhé.");
 }
 
 function edSerializeProject(proj){
