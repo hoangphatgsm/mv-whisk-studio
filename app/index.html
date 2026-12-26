@@ -3106,7 +3106,8 @@ body.side-collapsed .side-version{display:none}
   <section class="side-navgroup" data-side-group="film" aria-label="LÀM PHIM">
   <div class="side-group" title="LÀM PHIM — bấm để xổ/thu nhóm" data-act="side-group-toggle" data-group="film" role="button" tabindex="0" aria-expanded="false"><span class="side-group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M4 9h16M8 5v14M16 5v14M4 15h16"/></svg></span><span class="side-group-title">LÀM PHIM</span></div>
   <button type="button" class="side-item" data-act="nav" data-nav="research" title="LÀM PHIM Tab 1: Nghiên cứu thị trường &amp; đối thủ — quét kênh, video, từ khóa, xu hướng, chọn ngách, lên ý tưởng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/></svg><span class="side-label">Nghiên cứu thị trường</span><span class="side-sub">Tab 1</span></button>
-  <button type="button" class="side-item" data-act="nav" data-nav="film" title="LÀM PHIM Tab 2: Tạo phim từ kịch bản — nhân vật nhất quán, phân cảnh, prompt, tạo video từng cảnh (dùng chung máy Tab 2 Tạo MV, dự án phim lưu riêng)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 5v4M12 5v4M17 5v4"/></svg><span class="side-label">Tạo phim từ kịch bản</span><span class="side-sub">Tab 2</span></button>
+  <button type="button" class="side-item" data-act="nav" data-nav="filmchar" title="LÀM PHIM Tab 2: Tạo nhân vật nhất quán — Tạo Avatar + Tạo ảnh Full 3 góc trẻ/già, tự gán sang Tab 3 tạo phim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg><span class="side-label">Tạo nhân vật nhất quán</span><span class="side-sub">Tab 2</span></button>
+  <button type="button" class="side-item" data-act="nav" data-nav="film" title="LÀM PHIM Tab 3: Tạo phim từ kịch bản — phân cảnh, prompt, tạo video từng cảnh, nhân vật đồng bộ từ Tab 2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 5v4M12 5v4M17 5v4"/></svg><span class="side-label">Tạo phim từ kịch bản</span><span class="side-sub">Tab 3</span></button>
   </section>
   <div class="side-foot">
     <button type="button" class="side-item" data-act="side-settings" title="Cài đặt hiển thị và vận hành"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span class="side-label">Cài đặt</span></button>
@@ -3145,6 +3146,7 @@ body.side-collapsed .side-version{display:none}
   <section class="pane" id="pane-editor"></section>
   <section class="pane" id="pane-workflow"></section>
   <section class="pane" id="pane-research"></section>
+  <section class="pane" id="pane-filmchar"></section>
 </main>
 </div><!-- /.content -->
 </div><!-- /#appRoot -->
@@ -6975,7 +6977,7 @@ var music={file:null,url:"",name:"",duration:0};
 var activeTab=lsGet(LS.tab,"thumb");
 if(activeTab==="batch"||activeTab==="mv"||activeTab==="video")activeTab="thumb";
 if(activeTab==="chat")activeTab="editor";
-if(["api","gpm","thumb","song","editor","workflow","research","film"].indexOf(activeTab)<0)activeTab="thumb";
+if(["api","gpm","thumb","song","editor","workflow","research","filmchar","film"].indexOf(activeTab)<0)activeTab="thumb";
 /* Tab nội dung gần nhất ngoài editor — nút Menu ở Tab 3 quay về đây */
 var lastContentTab=(activeTab!=="editor"&&activeTab!=="workflow")?activeTab:"song";
 
@@ -9223,6 +9225,7 @@ function normalizeFilmAgeChar(c){
   if(!c.front&&c.refPool[0])c.front=c.refPool[0];
   if(!c.faceAvatar&&c.refPool[1])c.faceAvatar=c.refPool[1];
   c.showRefs=!!c.showRefs;
+  c.avatarYoung=c.avatarYoung||"";c.avatarOld=c.avatarOld||"";
   return c;
 }
 function filmAgeDisplay(c,variant,age){
@@ -9430,6 +9433,15 @@ function filmHairLockText(ch){
     +"old-age version keeps the identical hairstyle shape and ornament, only the hair colour greys naturally. "
     +"No modern haircut, no fringe/bangs cut, no other hairstyle variant.";
 }
+var filmAvatarBusy={};
+function filmImgBtns(kind,ch,variant,img,busy){
+  /* Mọi ảnh đều: Tạo lại / Tải về JPG-PNG thật / Tải lên từ PC thay thế.
+     Ảnh cũ giữ nguyên tới khi ảnh mới tạo/tải thành công mới thay. */
+  var dis=busy?" disabled":"";
+  return '<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:4px">'
+    +(img?'<button type="button" class="btn small" data-act="song-film-download" data-id="'+ch.id+'" data-kind="'+kind+'" data-variant="'+variant+'"'+dis+' title="Tải về JPG/PNG thật">⬇ Tải về</button>':"")
+    +'<button type="button" class="btn small" data-act="song-film-upload" data-id="'+ch.id+'" data-kind="'+kind+'" data-variant="'+variant+'"'+dis+' title="Tải ảnh từ PC lên thay thế, tự gán theo luồng Avatar → Full → Tab 3">⬆ Tải lên</button></div>';
+}
 function filmCharCardHtml(ch){
   normalizeFilmAgeChar(ch);normalizeHairCharacter(ch);
   var gender=ch.gender||detectGender(ch.name)||"";
@@ -9443,7 +9455,20 @@ function filmCharCardHtml(ch){
       +'</div><figcaption title="'+esc(label)+'">'+esc(label)+'</figcaption>'
       +'<button type="button" class="btn small '+(variant==="old"?"":"amber")+'" data-act="song-film-gen-full" data-id="'+ch.id+'" data-variant="'+variant+'"'
       +(busy||busyY||busyO?" disabled":"")+'>'
-      +(busy?"Đang tạo…":(img?"Tạo lại Full ":"Tạo Full ")+(variant==="old"?"già":"trẻ"))+'</button></figure>';
+      +(busy?"Đang tạo…":(img?"↻ Tạo lại Full ":"Tạo Full ")+(variant==="old"?"già":"trẻ"))+'</button>'
+      +filmImgBtns("full",ch,variant,img,busy||busyY||busyO)+'</figure>';
+  }
+  function avatarFig(variant){
+    var img=variant==="old"?ch.avatarOld:ch.avatarYoung;
+    var busy=!!filmAvatarBusy[ch.id+":"+variant];
+    var label=(variant==="old"?"Avatar già · ":"Avatar trẻ · ")+filmAgeDisplay(ch,variant);
+    return '<figure class="filmfull"><div class="imgbox">'
+      +(img?'<img src="'+esc(img)+'" alt="'+esc(label)+'" data-act="song-film-zoom-avatar" data-id="'+ch.id+'" data-variant="'+variant+'" title="Bấm xem lớn">'
+        :(busy?'<span class="spinner sm"></span> Đang tạo…':"Chưa có Avatar "+(variant==="old"?"già":"trẻ")))
+      +'</div><figcaption title="'+esc(label)+'">'+esc(label)+'</figcaption>'
+      +'<button type="button" class="btn small blue" data-act="song-film-gen-avatar" data-id="'+ch.id+'" data-variant="'+variant+'"'
+      +(busy?" disabled":"")+'>'+(busy?"Đang tạo…":(img?"↻ Tạo lại Avatar ":"Tạo Avatar ")+(variant==="old"?"già":"trẻ"))+'</button>'
+      +filmImgBtns("avatar",ch,variant,img,busy)+'</figure>';
   }
   return '<div class="charbox filmchar"><div class="charhead">'
     +'<input class="txt song-char-name" data-id="'+ch.id+'" value="'+esc(ch.name)+'" placeholder="Tên nhân vật" aria-label="Tên nhân vật phim">'
@@ -9467,6 +9492,7 @@ function filmCharCardHtml(ch){
             +'<button type="button" data-act="song-film-del-ref" data-id="'+ch.id+'" data-idx="'+i+'" aria-label="Xóa ảnh tham chiếu '+(i+1)+'">✕</button></div>';}).join("")+'</div>'
         :'<p class="note" style="margin:6px 0 0">Chưa có ảnh gốc nào.</p>')
       :"")
+    +'<div class="filmfulls">'+avatarFig("young")+avatarFig("old")+'</div>'
     +'<div class="filmfulls">'+fullFig("young",ch.fullYoung,busyY)+fullFig("old",ch.fullOld,busyO)+'</div>'
     +'<input class="txt song-outfit" data-id="'+ch.id+'" value="'+esc(ch.outfitNote)+'" placeholder="Trang phục (trống = AI tự thiết kế)..." style="width:100%;margin-top:8px" aria-label="Ghi chú trang phục phim">'
     +(full3Err[ch.id]?'<p class="qerr" style="margin-top:7px">Lỗi: '+esc(full3Err[ch.id])+'</p>':"")
@@ -10495,8 +10521,8 @@ var mvGenAll=false,mvStop=false,vidGenAll=false,vidStop=false;
 function anyRunning(){return genBusy()||zipState.running||mvGenAll||vidGenAll||(typeof songGenAll!=="undefined"&&songGenAll)||(typeof mergeState!=="undefined"&&mergeState.running)||(typeof merge3State!=="undefined"&&merge3State.running)||(typeof edExport!=="undefined"&&edExport.running)}
 var PAGE_TITLES={api:"Login API",gpm:"Login GPMlogin",thumb:"Thumbnail YouTube · Tab 1",
   song:"Tạo MV từ Lời/SRT · Tab 2",editor:"Trình biên tập video · Tab 3",workflow:"Workflow node · Tab 4",
-  research:"Nghiên cứu thị trường & đối thủ · LÀM PHIM Tab 1",film:"Tạo phim từ kịch bản · LÀM PHIM Tab 2"};
-var SIDE_GROUP_BY_TAB={api:"manage",gpm:"manage",thumb:"mv",song:"mv",editor:"mv",workflow:"affiliate",research:"film",film:"film"};
+  research:"Nghiên cứu thị trường & đối thủ · LÀM PHIM Tab 1",filmchar:"Tạo nhân vật nhất quán · LÀM PHIM Tab 2",film:"Tạo phim từ kịch bản · LÀM PHIM Tab 3"};
+var SIDE_GROUP_BY_TAB={api:"manage",gpm:"manage",thumb:"mv",song:"mv",editor:"mv",workflow:"affiliate",research:"film",filmchar:"film",film:"film"};
 function renderSideMenu(){
   var activeGroup=SIDE_GROUP_BY_TAB[activeTab]||"";
   if(expandedSideGroup!==""&&["manage","mv","affiliate","film"].indexOf(expandedSideGroup)<0)expandedSideGroup=activeGroup;
@@ -10586,7 +10612,7 @@ function renderTopDock(){
     return;
   }
   if(typeof song!=="undefined"){
-    label=(activeTab==="film"?"LÀM PHIM Tab 2 · ":"Tab 2 · ")+(song.songTitle||(activeTab==="film"?"chưa đặt tên tập phim":"chưa đặt tên bài"))
+    label=(activeTab==="film"?"LÀM PHIM Tab 3 · ":"Tab 2 · ")+(song.songTitle||(activeTab==="film"?"chưa đặt tên tập phim":"chưa đặt tên bài"))
       +(song.aspectRatio==="9:16"?" · "+shortRangeText(effectiveShortRange(song,songTotalSec())):"");
     if(!song.scenes.length)csvReason="Chưa có phân cảnh — phân tích ở bước 3 trước rồi mới xuất Excel được";
     fullTitle=activeTab==="film"?"Sang Trình biên tập video Tab 3 để biên tập và xuất tập phim":"Sang Trình biên tập video Tab 3 để biên tập và xuất MV";
@@ -18196,7 +18222,7 @@ function blankFilmProject(name){
   return f;
 }
 function isFilmMode(){
-  return (typeof activeTab!=="undefined"&&activeTab==="film")
+  return (typeof activeTab!=="undefined"&&(activeTab==="film"||activeTab==="filmchar"))
     ||!!(typeof song!=="undefined"&&song&&song.projectKind==="film");
 }
 function filmText(film,mv){return isFilmMode()?film:mv}
@@ -18234,7 +18260,7 @@ if(!songProjects.some(function(p){return p.id===activeFilmProjectId&&p.projectKi
   activeFilmProjectId=(songProjects.filter(function(p){return p.projectKind==="film"})[0]||songProjects[0]).id;
 var song=null;
 function bindSongProject(kind){
-  var wantFilm=kind==="film"||(kind==null&&typeof activeTab!=="undefined"&&activeTab==="film");
+  var wantFilm=kind==="film"||(kind==null&&typeof activeTab!=="undefined"&&(activeTab==="film"||activeTab==="filmchar"));
   var pool=songProjects.filter(function(p){return wantFilm?p.projectKind==="film":p.projectKind!=="film"});
   if(!pool.length)pool=songProjects;
   var wantId=wantFilm?activeFilmProjectId:activeSongProjectId;
@@ -18700,13 +18726,16 @@ function songMissing(keys){
   });
 }
 function songFullReasons(ch){
-  var r=songMissing(["title","style","lyrics"]);
   if(isFilmMode()){
+    /* Tab 2 nhân vật đi trước kịch bản: tạo Avatar/Full không cần tên tập
+       hay kịch bản, chỉ cần ảnh tham chiếu hoặc avatar đã tạo. */
+    var rf=[];
     if(ch){normalizeFilmAgeChar(ch);
-      if(!ch.refPool.length&&!ch.fullYoung)
-        r.push("tải ít nhất 1 ảnh vào ô tham chiếu của nhân vật \u201c"+(ch.name||"")+"\u201d (tối đa 5 ảnh)");}
-    return r;
+      if(!ch.refPool.length&&!ch.fullYoung&&!ch.avatarYoung&&!ch.faceAvatar)
+        rf.push("tải ít nhất 1 ảnh vào ô tham chiếu của nhân vật \u201c"+(ch.name||"")+"\u201d (tối đa 5 ảnh) hoặc bấm Tạo Avatar trước");}
+    return rf;
   }
+  var r=songMissing(["title","style","lyrics"]);
   if(ch&&!ch.front&&!ch.faceAvatar)
     r.push("tải ảnh tham chiếu cho nhân vật “"+(ch.name||"")
       +"” (ô ① chính diện toàn thân và/hoặc ô ② avatar khuôn mặt)");
@@ -18822,7 +18851,82 @@ function songSceneCard(sc,idx){
     +(sc.videoUrl?'<button type="button" class="btn small rose-soft" data-act="song-clear-video" data-id="'+sc.id+'" title="Xóa video cảnh">'+ICON.trash+"</button>":"")
     +"</div></div></article>";
 }
+function renderFilmChar(){
+  bindSongProject("film");
+  var h='<div class="notice info" style="margin:0 0 14px">👤 <b>LÀM PHIM Tab 2 — Tạo nhân vật nhất quán</b>: '
+    +'tạo <b>Avatar</b> trước (tự gán làm tham chiếu mặt), rồi <b>Tạo Full 3 góc trẻ/già</b> (tự gán vào ảnh tham chiếu nhân vật bên <b>Tab 3 Tạo phim từ kịch bản</b> đúng ô tuổi). '
+    +'Nhân vật, cá tính và tuổi dùng chung một nguồn dữ liệu với Tab 3 — sửa ở đâu cũng đồng bộ, không nhập lại. '
+    +'Mọi ảnh đều có <b>↻ Tạo lại</b> nếu chưa ưng, <b>⬇ Tải về</b> JPG/PNG thật và <b>⬆ Tải lên từ PC</b> thay thế (tự gán theo luồng Avatar → Full → Tab 3); ảnh cũ giữ nguyên tới khi ảnh mới thành công. '
+    +'Cổ áo mở chữ V, hồ lô/ngọc bội nằm giữa ngực, nữ hở nhẹ vòng 1 thanh lịch, màu trang phục phân biệt từng người.</div>'
+    +'<div class="card"><div class="stephead"><span class="num">2</span><div>'
+    +'<h2>Nhân vật nhất quán — Avatar + Full 3 góc trẻ/già</h2>'
+    +'<p class="sub">Dự án phim: <b>'+esc(song.songTitle||"chưa đặt tên tập phim")+'</b> · '+song.characters.length+' nhân vật · '
+    +'1 ô tham chiếu tối đa 5 ảnh/người (ảnh gốc ẩn mặc định). Kịch bản Tab 3 ghi <b>Tên (NN tuổi)</b> sẽ gắn đúng Full trẻ (20–49) / già (50–100).</p></div>'
+    +'<button type="button" class="btn amber" data-act="song-add-char" style="margin-left:auto">'+ICON.plus+'Thêm nhân vật</button>'
+    +'<button type="button" class="btn emerald" data-act="nav" data-nav="film" style="margin-left:8px">🎬 Sang Tab 3 tạo phim →</button></div>'
+    +'<div class="filmchars film-n'+Math.min(10,song.characters.length)+(song.characters.length>10?" film-nmany":"")+'">'
+    +song.characters.map(function(ch){return filmCharCardHtml(ch)}).join("")
+    +'</div></div>';
+  $("pane-filmchar").innerHTML=h;
+  bindFilmCharPane();
+  renderHeader();
+}
+function bindFilmCharPane(){
+  var root="#pane-filmchar";
+  document.querySelectorAll(root+" .song-char-name").forEach(function(inp){
+    inp.addEventListener("input",function(){var c=songChar(inp.dataset.id);if(c){c.name=inp.value;saveSong()}});
+    inp.addEventListener("change",function(){renderFilmChar()});
+  });
+  document.querySelectorAll(root+" .song-age-young,"+root+" .song-age-old").forEach(function(inp){
+    inp.addEventListener("change",function(){
+      var c=songChar(inp.dataset.id);if(!c)return;
+      normalizeFilmAgeChar(c);
+      if(inp.classList.contains("song-age-young"))c.ageYoung=Math.max(1,Math.min(100,Math.round(Number(inp.value))||c.ageYoung));
+      else c.ageOld=Math.max(1,Math.min(120,Math.round(Number(inp.value))||c.ageOld));
+      saveSong();renderFilmChar();
+      toast("Đã đặt tuổi cho "+c.name+": "+filmAgeDisplay(c,"young")+" / "+filmAgeDisplay(c,"old")+" — đồng bộ Tab 3.");
+    });
+  });
+  document.querySelectorAll(root+" .song-film-personality").forEach(function(ta){
+    ta.addEventListener("input",function(){var c=songChar(ta.dataset.id);if(c){c.personality=ta.value;saveSong()}});
+    ta.addEventListener("change",function(){var c=songChar(ta.dataset.id);
+      if(c)toast("Đã khóa cá tính cho "+c.name+" — đồng bộ Tab 3, tạo lại Avatar/Full để áp lên ảnh.")});
+  });
+  document.querySelectorAll(root+" .song-outfit").forEach(function(inp){
+    inp.addEventListener("input",function(){var c=songChar(inp.dataset.id);
+      if(c){c.outfitNote=inp.value;c.outfitNoteSource=inp.value.trim()?"manual":"";saveSong()}});
+  });
+  document.querySelectorAll(root+" [data-filmref]").forEach(function(el){
+    function applyMany(urls){
+      var c=songChar(el.dataset.filmref);if(!c)return;
+      normalizeFilmAgeChar(c);
+      var added=filmAddRefs(c,urls);
+      saveSong();renderFilmChar();
+      toast(added?("Đã thêm "+added+" ảnh tham chiếu cho "+c.name+" — "+c.refPool.length+"/5. Bấm Tạo Avatar hoặc Tạo Full trẻ.")
+        :"Ô tham chiếu đã đủ 5/5 — bấm Hiện ảnh gốc để xóa bớt trước nhé.");
+    }
+    el.addEventListener("click",function(){
+      var c=songChar(el.dataset.filmref);if(!c)return;
+      normalizeFilmAgeChar(c);
+      if(c.refPool.length>=5){toast("Ô tham chiếu của "+c.name+" đã đủ 5/5.");return}
+      pickImages(applyMany,1024);
+    });
+    el.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();el.click()}});
+    el.addEventListener("dragover",function(e){e.preventDefault();el.classList.add("dragover")});
+    el.addEventListener("dragleave",function(){el.classList.remove("dragover")});
+    el.addEventListener("drop",function(e){
+      e.preventDefault();el.classList.remove("dragover");
+      var files=Array.prototype.slice.call((e.dataTransfer&&e.dataTransfer.files)||[])
+        .filter(function(f){return /^image\//.test(f.type)});
+      if(!files.length)return;
+      var urls=[],left=files.length;
+      files.forEach(function(f){readImageResized(f,function(u){urls.push(u);if(--left===0)applyMany(urls)},1024)});
+    });
+    bindPasteImage(el,function(u){applyMany([u])},1024);
+  });
+}
 function renderSong(){
+  if(typeof activeTab!=="undefined"&&activeTab==="filmchar"){renderFilmChar();return}
   var songRange=effectiveShortRange(song,songTotalSec());
   var songStale=shortMvStale(song,songTotalSec())||performanceStale(song);
   var st=songStats();
@@ -18840,7 +18944,7 @@ function renderSong(){
   var lockAttrs=mp3Locked?' class="song-lockzone locked" inert title="Nạp MP3 trước đã"':' class="song-lockzone"';
   var h="";
   /* Thanh MP3 nổi nhỏ trên cùng: bắt buộc nạp MP3 trước, chưa nạp thì khóa các khâu phía dưới */
-  if(film)h+='<div class="notice info" style="margin:0 0 14px">🎬 <b>LÀM PHIM Tab 2 — Tạo phim từ kịch bản</b> (dùng chung máy nhân vật nhất quán + phân cảnh + prompt của Tab 2 Tạo MV, dự án phim lưu riêng, không đụng dự án MV). Phong cách mặc định <b>'+FILM_STYLE_NAME+'</b>: chất concept art cổ phong Trung Hoa ở trang phục/bối cảnh/màu sắc/bố cục, nhưng nhân vật là <b>người thật đóng phim điện ảnh</b> (da/tóc/vải tự nhiên) — không 3D/CGI/hoạt hình/búp bê. Tỉ lệ mặc định <b>16:9 điện ảnh</b>, tập chuẩn <b>10 phút</b> (lee chốt vì chi phí tạo video): nhập Thời lượng 10:00, chọn giây/cảnh ở bước 3 (10:00 ÷ 10s ≈ 60 cảnh; tập cuối đặc biệt lee tự tăng thời lượng nếu muốn).</div>';
+  if(film)h+='<div class="notice info" style="margin:0 0 14px">🎬 <b>LÀM PHIM Tab 3 — Tạo phim từ kịch bản</b> (dùng chung máy nhân vật nhất quán + phân cảnh + prompt của Tab 2 Tạo MV, dự án phim lưu riêng, không đụng dự án MV). Phong cách mặc định <b>'+FILM_STYLE_NAME+'</b>: chất concept art cổ phong Trung Hoa ở trang phục/bối cảnh/màu sắc/bố cục, nhưng nhân vật là <b>người thật đóng phim điện ảnh</b> (da/tóc/vải tự nhiên) — không 3D/CGI/hoạt hình/búp bê. Tỉ lệ mặc định <b>16:9 điện ảnh</b>, tập chuẩn <b>10 phút</b> (lee chốt vì chi phí tạo video): nhập Thời lượng 10:00, chọn giây/cảnh ở bước 3 (10:00 ÷ 10s ≈ 60 cảnh; tập cuối đặc biệt lee tự tăng thời lượng nếu muốn).</div>';
   else h+='<div class="song-mp3bar'+(music3.file?" loaded":"")+'" id="songMp3Bar" role="button" tabindex="0" '
     +'aria-label="Nạp file MP3 bài hát" title="Bấm hoặc kéo-thả file .mp3 vào đây">'
     +'<span style="font-size:16px">🎵</span>'
@@ -18863,7 +18967,7 @@ function renderSong(){
        ["song-step-2","2","Nhân vật",film?"1 ô tham chiếu ≤5 ảnh · Full trẻ/già":"2 ô tham chiếu · 3 mẫu tóc Full"],
        ["song-step-3","3","Phân tích phân cảnh","Chia cảnh "+song.clipDuration+"s/cảnh theo lưới"],
        ["song-step-4","4","Tạo video "+song.clipDuration+"s từng cảnh","Tuần tự · tự thử lại cảnh lỗi"],
-       ["song-step-5","5",film?"Biên tập & xuất tập phim (Tab 3)":"Biên tập & xuất MV (Tab 3)","Phụ đề CapCut · xuất Full HD / 2K"]].map(function(s){
+       ["song-step-5","5",film?"Biên tập & xuất tập phim":"Biên tập & xuất MV (Tab 3)","Phụ đề CapCut · xuất Full HD / 2K"]].map(function(s){
       return '<button type="button" data-act="song-goto" data-target="'+s[0]+'"><span class="num">'+s[1]
         +'</span><span><span class="st">'+s[2]+'</span><br><span class="ss">'+s[3]+"</span></span></button>";
     }).join("")+"</div>";
@@ -18881,7 +18985,7 @@ function renderSong(){
 
   /* ---- Bước 1 ---- */
   h+='<div class="card" id="song-step-1"><div class="stephead"><span class="num">1</span><div>'
-    +(film?'<h2>Kịch bản &amp; thông tin tập phim</h2><p class="sub">Nhập <b>tên tập phim</b>, giữ phong cách <b>'+FILM_STYLE_NAME+'</b> (người thật điện ảnh) và dán <b>kịch bản/thoại</b> của tập — tool chia phân cảnh, khóa nhân vật nhất quán và viết prompt từng cảnh như Tab 2 Tạo MV. Nhân vật Thám tử Bùi Tịch đã gieo sẵn ở bước 2, nạp ảnh tham chiếu cho từng người để khóa mặt.</p></div></div>'
+    +(film?'<h2>Kịch bản &amp; thông tin tập phim</h2><p class="sub">Nhập <b>tên tập phim</b>, giữ phong cách <b>'+FILM_STYLE_NAME+'</b> (người thật điện ảnh) và dán <b>kịch bản/thoại</b> của tập — tool chia phân cảnh, khóa nhân vật nhất quán và viết prompt từng cảnh như Tab 2 Tạo MV. Nhân vật tạo ở <b>LÀM PHIM Tab 2 — Tạo nhân vật nhất quán</b> tự đồng bộ sang đây (Avatar + Full trẻ/già), sửa cá tính/tuổi ở đâu cũng đồng bộ, không nhập lại.</p></div></div>'
       :'<h2>Nhạc &amp; thông tin bài hát</h2><p class="sub">Nạp MP3 ở <b>thanh nổi trên cùng</b> trước — chưa nạp MP3 thì các khâu phía dưới đang khóa. '
     +'Sau đó cần đủ: tên bài hát, phong cách MV, và lời bài hát hoặc file .srt để tool chọn trang phục và tạo nhân vật phù hợp nhất cho MV.</p></div></div>')
     /* tên bài + hàng nút gọn bằng chiều cao ô nhập tên */
@@ -22225,6 +22329,58 @@ function filmRefComposite(pool){
     }
   });
 }
+function filmAssignAvatar(ch,variant,url){
+  /* Avatar xong (tạo hoặc tải lên) tự gán làm tham chiếu mặt cho Tạo Full:
+     faceAvatar + đưa lên đầu ô tham chiếu (giữ tối đa 5, không mất ảnh khác). */
+  normalizeFilmAgeChar(ch);
+  if(variant==="old")ch.avatarOld=url;else ch.avatarYoung=url;
+  ch.faceAvatar=url;
+  ch.refPool=[url].concat(ch.refPool.filter(function(u){return u!==url})).slice(0,5);
+  filmSyncPool(ch);ch.faceAvatar=url;
+  return ch;
+}
+function filmAssignFull(ch,variant,url){
+  /* Full 3 góc xong (tạo hoặc tải lên) tự gán vào ảnh tham chiếu nhân vật
+     bên Tab 3 tạo phim, đúng ô trẻ/già theo tuổi. */
+  normalizeFilmAgeChar(ch);normalizeHairCharacter(ch);
+  if(variant==="old"){ch.fullOld=url;ch.refOld=url}
+  else{ch.fullYoung=url;ch.refYoung=url;
+    if(ch.fullVariants&&ch.fullVariants[ch.selectedHairVariant])
+      ch.fullVariants[ch.selectedHairVariant].image=url;}
+  return ch;
+}
+async function genFilmAvatar(charId,variant){
+  variant=variant==="old"?"old":"young";
+  var ch=songChar(charId);if(!ch)return;
+  normalizeFilmAgeChar(ch);normalizeHairCharacter(ch);
+  if(!requireKey())return;
+  var key=charId+":"+variant;
+  if(filmAvatarBusy[key])return;
+  filmAvatarBusy[key]=true;full3Err[charId]="";renderSong();
+  try{
+    var age=variant==="old"?ch.ageOld:ch.ageYoung;
+    var pool=ch.refPool.slice(0,5);
+    var composite=pool.length?await filmRefComposite(pool):"";
+    var gender=hairGenderOf(ch)==="male"?"man":"woman";
+    var prompt="Close-up photographic avatar portrait of "+filmAgeDisplay(ch,variant)
+      +", East Asian "+gender+", exactly "+age+" years old"
+      +(variant==="old"?" (OLD version: same identity and facial structure as the young reference, natural ageing only, silver/greying hair, fine wrinkles)":" (YOUNG version: youthful skin and bearing)")
+      +", front-facing face and upper chest, looking slightly off camera, natural skin texture with visible pores, cinematic soft light, shallow depth of field, plain warm grey studio background. "
+      +filmPersonalityLockText(ch)
+      +" Live-action photorealistic Chinese historical wuxia cinema, real human actor, concept-art influence only in costume/colour/composition. "
+      +"No text, no logo, no modern objects, no 3D render, no CGI, no anime, no doll, no plastic skin, no closed/high collar hiding the neck pendant.";
+    var rawUrl=await genImage(prompt,"1:1",{referenceImage:composite||undefined,
+      referenceLabel:"ảnh tham chiếu của "+ch.name,timeoutMs:360000});
+    var checked=await ensureImageDisplayable(rawUrl,{deadlineAt:Date.now()+120000});
+    var target=songChar(charId);if(!target)throw new Error("Nhân vật đã bị xóa trong lúc tạo Avatar.");
+    filmAssignAvatar(target,variant,checked.url);
+    saveSongProjects();renderSong();
+    toast("Đã tạo Avatar "+(variant==="old"?"già":"trẻ")+" · "+filmAgeDisplay(target,variant)
+      +" — đã tự gán làm tham chiếu mặt cho bước Tạo Full. Chưa ưng thì bấm ↻ Tạo lại, ⬇ Tải về hoặc ⬆ Tải lên thay thế.");
+  }catch(e){
+    full3Err[charId]=scrubSecrets((e&&e.message)||String(e));renderSong();
+  }finally{filmAvatarBusy[key]=false;renderSong()}
+}
 async function genFilmFull(charId,variant){
   variant=variant==="old"?"old":"young";
   var ch=songChar(charId);if(!ch)return;
@@ -22253,15 +22409,14 @@ async function genFilmFull(charId,variant){
       beautyMark:null,beautyMarkOff:true});
     var target=songChar(charId);if(!target)throw new Error("Nhân vật đã bị xóa trong lúc tạo Full.");
     normalizeFilmAgeChar(target);normalizeHairCharacter(target);
-    if(variant==="old"){target.fullOld=made.url;target.refOld=made.url}
-    else{target.fullYoung=made.url;target.refYoung=made.url;
-      target.fullVariants[target.selectedHairVariant].image=made.url;}
+    filmAssignFull(target,variant,made.url);
     if(made.outfit&&variant==="young"){target.outfitNote=made.outfit;
       target.outfitNoteSource=made.outfitSource||"ai"}
     target.showRefs=false; /* tạo xong ẩn ảnh gốc, chỉ hiện Full */
     saveSongProjects();renderSong();
     toast("Đã tạo Full "+(variant==="old"?"già":"trẻ")+" · "+filmAgeDisplay(target,variant)
-      +" — ảnh gốc đã ẩn, bấm Hiện ảnh gốc để xem lại.");
+      +" — đã tự gán vào ảnh tham chiếu nhân vật bên Tab 3 tạo phim đúng ô "+(variant==="old"?"già":"trẻ")
+      +". Chưa ưng thì ↻ Tạo lại / ⬇ Tải về / ⬆ Tải lên thay thế.");
   }catch(e){
     full3Err[charId]=scrubSecrets((e&&e.message)||String(e));renderSong();
   }finally{full3Busy[key]=false;renderSong()}
@@ -38769,7 +38924,7 @@ document.addEventListener("click",function(e){
 function applyTheme(){document.body.classList.toggle("dark",!!settings.isDark)}
 function switchTab(name){
   if(name==="mv"||name==="video"||name==="batch")name="thumb";
-  if(["api","gpm","thumb","song","editor","workflow","research","film"].indexOf(name)<0)name="thumb";
+  if(["api","gpm","thumb","song","editor","workflow","research","filmchar","film"].indexOf(name)<0)name="thumb";
   /* Bước phụ của tab cũ lỗi không được chặn chuyển tab (màn đen):
      pane đích luôn được kích hoạt, lỗi hiện panel nguyên văn. */
   if(activeTab==="editor"&&name!=="editor"&&typeof edPause==="function")
@@ -38782,7 +38937,7 @@ function switchTab(name){
     safeUiRender("đóng hộp editor",edCloseModal);
   if(name!=="editor"&&typeof edSettingsOpen!=="undefined")edSettingsOpen=false;
   activeTab=name;lsSet(LS.tab,name);
-  if((name==="song"||name==="film")&&typeof bindSongProject==="function")bindSongProject(name==="film"?"film":"mv");
+  if((name==="song"||name==="film"||name==="filmchar")&&typeof bindSongProject==="function")bindSongProject(name==="song"?"mv":"film");
   if(SIDE_GROUP_BY_TAB[name]){expandedSideGroup=SIDE_GROUP_BY_TAB[name];lsSet("mvs_side_group",expandedSideGroup)}
   if(name!=="editor"&&name!=="workflow")lastContentTab=name;
   document.body.classList.remove("side-open");
@@ -38795,15 +38950,17 @@ function switchTab(name){
   document.body.classList.remove("wf-menu-open");
   if(name!=="editor"&&typeof renderEdDrawer==="function")
     safeUiRender("ngăn editor",renderEdDrawer);
-  ["api","gpm","thumb","song","editor","workflow","research"].forEach(function(t){var pn=$("pane-"+t);if(pn)pn.classList.toggle("active",t===name||(name==="film"&&t==="song"))});
+  ["api","gpm","thumb","song","editor","workflow","research","filmchar"].forEach(function(t){var pn=$("pane-"+t);if(pn)pn.classList.toggle("active",t===name||(name==="film"&&t==="song"))});
   /* Render pane đích cách ly: một tab lỗi hiện panel nguyên văn,
      menu/tab khác vẫn bấm chuyển được, không đen/đơ toàn giao diện. */
   if(name==="api")safeUiRender("Tab Login API",renderApiBar);
   if(name==="gpm")safeUiRender("Tab Login GPMlogin",renderGpm);
   if(name==="thumb"&&typeof renderThumb==="function")
     safeUiRender("Tab 1 Thumbnail",renderThumb);
+  if(name==="filmchar"&&typeof renderFilmChar==="function")
+    safeUiRender("LÀM PHIM Tab 2 Nhân vật nhất quán",renderFilmChar);
   if((name==="song"||name==="film")&&typeof renderSong==="function")
-    safeUiRender(name==="film"?"LÀM PHIM Tab 2 Tạo phim":"Tab 2 Tạo MV",renderSong);
+    safeUiRender(name==="film"?"LÀM PHIM Tab 3 Tạo phim":"Tab 2 Tạo MV",renderSong);
   if(name==="editor")safeUiRender("Tab 3 Biên tập",renderEditor);
   if(name==="workflow"&&typeof renderWorkflow==="function")
     safeUiRender("Tab 4 Workflow",renderWorkflow);
@@ -39239,6 +39396,30 @@ document.addEventListener("click",function(e){
         }}break}
     case "song-gen-full":genFullBody3(id);break;
     case "song-film-gen-full":genFilmFull(id,el.dataset.variant);break;
+    case "song-film-gen-avatar":genFilmAvatar(id,el.dataset.variant);break;
+    case "song-film-zoom-avatar":{var za=songChar(id);if(za){normalizeFilmAgeChar(za);
+      var zav=el.dataset.variant==="old"?"old":"young";
+      var zaimg=zav==="old"?za.avatarOld:za.avatarYoung;
+      if(zaimg)openLightbox(zaimg,"image","Avatar "+(zav==="old"?"già":"trẻ")+" · "+filmAgeDisplay(za,zav),
+        "Avatar cận mặt — đã tự gán làm tham chiếu mặt cho bước Tạo Full 3 góc.")}break}
+    case "song-film-download":{var dc=songChar(id);if(dc){normalizeFilmAgeChar(dc);
+      var dv=el.dataset.variant==="old"?"old":"young";
+      var dimg=el.dataset.kind==="avatar"?(dv==="old"?dc.avatarOld:dc.avatarYoung)
+        :(dv==="old"?dc.fullOld:dc.fullYoung);
+      if(dimg){var dbase=cleanName(dc.name,"Nhan_Vat")+"_"+(el.dataset.kind==="avatar"?"Avatar":"Full")+(dv==="old"?"Gia":"Tre");
+        wfDownloadImage(dimg,dbase,"auto").then(function(out){
+          toast("Đã tải về "+dbase+"."+out.ext+" ("+out.format.toUpperCase()+" thật) ✓");
+        }).catch(function(e){toast("⚠ Không tải được ảnh: "+((e&&e.message)||e))});}}break}
+    case "song-film-upload":{var uc=songChar(id);if(uc){normalizeFilmAgeChar(uc);
+      var uv=el.dataset.variant==="old"?"old":"young",ukind=el.dataset.kind;
+      pickImage(function(url){
+        var t=songChar(id);if(!t)return;
+        if(ukind==="avatar"){filmAssignAvatar(t,uv,url);
+          toast("Đã tải lên Avatar "+(uv==="old"?"già":"trẻ")+" cho "+t.name+" — tự gán làm tham chiếu mặt cho Tạo Full.");}
+        else{filmAssignFull(t,uv,url);
+          toast("Đã tải lên Full "+(uv==="old"?"già":"trẻ")+" cho "+t.name+" — tự gán vào tham chiếu Tab 3 đúng ô "+(uv==="old"?"già":"trẻ")+".");}
+        saveSongProjects();renderSong();
+      },1024);}break}
     case "song-film-toggle-refs":{var fc=songChar(id);if(fc){normalizeFilmAgeChar(fc);fc.showRefs=!fc.showRefs;saveSong();renderSong()}break}
     case "song-film-del-ref":{var fd=songChar(id);if(fd){normalizeFilmAgeChar(fd);
       fd.refPool.splice(Math.max(0,Number(el.dataset.idx)||0),1);filmSyncPool(fd);saveSong();renderSong();
