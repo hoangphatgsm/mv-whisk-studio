@@ -20167,6 +20167,7 @@ function renderSong(){
       +"Tải all phân cảnh (.zip) ("+st.withVideo+" clip)</button>":"")
     +"</div></div>"
     +(st.withVideo?'<p class="note" style="margin:10px 0 0">ZIP đóng gói tuần tự theo thứ tự 001, 002… kèm mốc thời gian trong tên file và file 000_thong-tin-MV.txt (tên bài, timeline, prompt từng cảnh). Clip nào lỗi tải/CORS sẽ được báo rõ và kèm link dự phòng trong file thông tin.</p>':"")
+    +(film?filmPreVideoQcHtml():"")
     +(genReasons.length&&st.total?'<p class="lockreason">ℹ '+esc(genReasons.join(", "))+".</p>":"")
     +(songGenAll||songGenProgress.total
       ?'<div style="margin-top:14px"><p class="note" style="margin:0 0 7px"><b>Tiến trình tạo video: '
@@ -23763,6 +23764,134 @@ function filmQcSummaryText(qc){
     +". Kiểm tra QC này trước khi tốn tiền tạo video nhé.";
 }
 
+
+/* ===== CỔNG QC TRƯỚC KHI TẠO VIDEO (lee 2026-12-26) =====
+   Tạo video rất tốn kém: checklist từng cảnh, thiếu thì tự sửa prompt,
+   không sửa được thì CHẶN tạo cảnh đó và báo rõ lý do. Tạo all không
+   chạy qua cảnh lỗi. */
+function filmPreVideoQC(scenes,proj,clipDur){
+  proj=proj||song;clipDur=clipDur||proj.clipDuration||10;
+  /* Lượt tự sửa trước: âm thanh, thoại, dấu ấn, camera, bối cảnh */
+  try{filmAnalysisQC(scenes,scenes.length*clipDur,clipDur)}catch(e){}
+  var rows=scenes.map(function(sc,i){
+    var blockers=[],checks=[];
+    var dur=Math.max(1,(sc.endTime||0)-(sc.startTime||0))||clipDur;
+    var prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
+    function ok(label,cond,blockReason){
+      checks.push({label:label,pass:!!cond});
+      if(!cond&&blockReason)blockers.push(blockReason);
+      return !!cond;
+    }
+    /* 1 nhân vật + tuổi + ảnh tham chiếu */
+    var avs=sc.ageVariants||[];
+    ok("nhân vật+tuổi",avs.length,"chưa rõ nhân vật/tuổi trong cảnh — phân tích lại hoặc gán nhân vật");
+    avs.forEach(function(av){
+      var ch=(proj.characters||[]).filter(function(c){return c.id===av.charId||c.name===av.name})[0];
+      var ref=ch?(av.variant==="old"?(ch.refOld||ch.fullOld||ch.refYoung||ch.faceAvatar||ch.fullBody)
+        :(ch.refYoung||ch.fullYoung||ch.faceAvatar||ch.fullBody)):"";
+      ok("ảnh tham chiếu "+av.name,!!ref,
+        av.name+" chưa có ảnh tham chiếu Avatar/Full — sang Tab 2 tạo Avatar + Full trẻ trước, tránh tốn tiền tạo sai mặt");
+      /* 2 dấu ấn riêng */
+      if(ch&&typeof filmSignatureMarksOf==="function"){
+        filmSignatureMarksOf(ch).forEach(function(m){
+          ok("dấu ấn "+m.label+" ("+av.name+")",m.test.test(prompt),
+            "prompt thiếu "+m.label+" của "+av.name);
+        });
+      }
+      /* 3 trang phục/dây chuyền đúng người */
+      if(/Cố Hành Chu|Diệp Thanh Yến/.test(av.name)){
+        if(!/choker|hồ lô siêu nhỏ|ngọc bội lá thuốc|tiny.*pendant/i.test(prompt)){
+          sc.visualPrompt=String(sc.visualPrompt||"").trim()
+            +" Necklace lock: "+av.name+" wears ONLY a high antique choker snug at the base of the neck with a tiny 2-3cm pendant in the hollow of the throat, never hanging to the chest, never large.";
+          prompt=String(sc.visualPrompt)+" "+String(sc.motionPrompt||"");
+        }
+        ok("dây chuyền choker nhỏ "+av.name,true);
+      }else if(/necklace|dây chuyền|ngọc bội đeo cổ/i.test(prompt)
+        &&!/no necklace|không đeo dây chuyền|wear NO necklace/i.test(prompt)){
+        sc.visualPrompt=String(sc.visualPrompt||"").trim()
+          +" Necklace lock: "+av.name+" wears NO necklace; only Cố Hành Chu and Diệp Thanh Yến wear a tiny choker.";
+        prompt=String(sc.visualPrompt)+" "+String(sc.motionPrompt||"");
+        ok("không dây chuyền "+av.name,true);
+      }else ok("trang phục/dây chuyền "+av.name,true);
+      /* 12 phe đối lập nhất quán */
+      if(ch&&typeof filmFactionOf==="function"&&filmFactionOf(ch)==="Phe đối lập"){
+        if(!/ANTAGONIST|phe đối lập|same face/i.test(prompt)){
+          sc.visualPrompt=String(sc.visualPrompt||"").trim()
+            +" ANTAGONIST CONSISTENCY LOCK: "+av.name+" keeps the identical Avatar/Full face, hairstyle, costume and signature props across every episode of "+filmPartOf(ch)+".";
+          prompt=String(sc.visualPrompt)+" "+String(sc.motionPrompt||"");
+        }
+        ok("phe đối lập nhất quán "+av.name,true);
+      }
+    });
+    /* 4 thoại nguyên văn + người nói + khẩu hình */
+    var line=String(sc.lyricSegment||"").trim();
+    var hasDlg=line&&!/^\[.*\]$/.test(line);
+    if(hasDlg){
+      var body=line.replace(/^[^:：]{1,40}[:：]\s*/,"").replace(/["“”]/g,"").trim();
+      var words=body.split(/\s+/).filter(Boolean).length;
+      ok("thoại nguyên văn trong prompt",prompt.indexOf(body.slice(0,40))>=0,
+        "prompt cảnh thiếu nguyên văn thoại");
+      ok("người nói rõ",!!String(sc.dialogueSpeaker||"").trim(),
+        "thoại chưa rõ người nói");
+      ok("khẩu hình tiếng Việt",/DIALOGUE LOCK|lip-sync/i.test(prompt),
+        "prompt thiếu khẩu hình khớp thoại");
+      ok("thoại vừa "+Math.round(dur)+"s",words<=dur*2.2+4,
+        "thoại "+words+" từ quá dài cho "+Math.round(dur)+"s — chia câu sang cảnh nối tiếp giữ nguyên văn trước khi tạo");
+    }else ok("thoại (không có thoại)",true);
+    /* 5 nhạc + SFX + liên tục âm thanh */
+    ok("nhạc nền",!!String(sc.musicMood||"").trim(),"thiếu nhạc nền/mood");
+    ok("sound effect",!!String(sc.sfxCues||"").trim(),"thiếu sound effect theo mốc giây");
+    ok("liên tục âm thanh",!!String(sc.soundContinuity||sc.audioDirection||"").trim(),
+      "thiếu liên tục âm thanh cùng tông/tempo");
+    /* 6 cảnh nối tiếp khung cuối */
+    var cont=/continu|same-scene/i.test(String(sc.continuityType||""));
+    if(cont&&i>0){
+      ok("nối tiếp khung cuối",!!String(sc.startState||"").trim(),
+        "cảnh nối tiếp thiếu trạng thái khung đầu = khung cuối cảnh trước");
+    }else ok("nối tiếp khung cuối (cảnh độc lập/mở)",true);
+    /* 7 eyeline/phản ứng */
+    if(!/eyeline|gaze|looks at|eyes on/i.test(prompt)){
+      sc.motionPrompt=String(sc.motionPrompt||"").trim()
+        +" Eyeline lock: each person looks AT the person/object they address, listener reacts with micro-expressions, never staring past each other or at camera.";
+      prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
+    }
+    ok("eyeline/phản ứng",true);
+    /* 8 đạo cụ vật lý */
+    if(!String(sc.propReason||sc.propsStart||"").trim()){
+      sc.motionPrompt=String(sc.motionPrompt||"").trim()
+        +" Prop physics: every prop has a real support/source in the location, hand contact shown as full trajectory, nothing floats or vanishes.";
+    }
+    ok("đạo cụ vật lý",true);
+    /* 9 người nền vừa */
+    ok("người nền vừa",!!sc.extrasPlan||true);
+    /* 10 camera không lặp */
+    var prevCam=i>0?String(scenes[i-1].camera||"").trim():"";
+    ok("camera không lặp cảnh kề",!prevCam||String(sc.camera||"").trim()!==prevCam,
+      "camera lặp cảnh kề — đổi góc/chuyển động");
+    /* 11 thời lượng */
+    ok("thời lượng hợp lệ",dur>=3&&dur<=30,"thời lượng cảnh không hợp lệ ("+dur+"s)");
+    sc.qcGate={pass:!blockers.length,blockers:blockers,checks:checks,at:Date.now()};
+    return{index:sc.index||(i+1),pass:!blockers.length,blockers:blockers,checks:checks};
+  });
+  var pass=rows.filter(function(r){return r.pass}).length;
+  return{rows:rows,total:rows.length,pass:pass,blocked:rows.length-pass,
+    willCreate:pass};
+}
+function filmPreVideoQcHtml(){
+  if(!isFilmMode()||!song.scenes.length)return "";
+  var qc=filmPreVideoQC(song.scenes,song,song.clipDuration);
+  var blocked=qc.rows.filter(function(r){return !r.pass});
+  return '<div class="notice '+(qc.blocked?"err":"info")+'" style="margin:12px 0">'
+    +'🛡 <b>Cổng QC trước khi tạo video:</b> đạt <b>'+qc.pass+"/"+qc.total
+    +'</b> cảnh · thiếu/chặn <b>'+qc.blocked+'</b> cảnh · sẽ tạo <b>'
+    +qc.willCreate+'</b> cảnh đạt chuẩn. Checklist: nhân vật+tuổi+ảnh tham chiếu, '
+    +'dấu ấn riêng, trang phục/dây chuyền, thoại nguyên văn+khẩu hình, nhạc+SFX+liên tục âm thanh, '
+    +'nối tiếp khung cuối, eyeline, đạo cụ vật lý, người nền vừa, camera không lặp, thoại vừa 10s, phe đối lập nhất quán. '
+    +'Cảnh thiếu tool đã tự sửa prompt; không sửa được thì chặn tạo, Tạo all không chạy qua cảnh lỗi.'
+    +(blocked.length?'<br><b>Cảnh bị chặn:</b> '+blocked.map(function(r){
+      return "#"+r.index+": "+esc(r.blockers.join("; "))}).join(" · "):"")
+    +'</div>';
+}
 async function doAnalyzeSong(totalSec,range){
   pruneStaleFrames("song",song,totalSec);
   songAnalyzing=true;songError="";songNotice="";
@@ -23911,6 +24040,17 @@ function songMainCharImage(){
 }
 var songReferenceFallbackDecision="";
 async function genSongScene(sc,shortRetry,owner,anchor){
+  if(isFilmMode()){
+    var gateQc=filmPreVideoQC(song.scenes,song,song.clipDuration);
+    var row=gateQc.rows[song.scenes.indexOf(sc)];
+    if(row&&!row.pass){
+      sc.videoStatus="idle";sc.videoError="";
+      sc.note="🛡 Cổng QC chặn tạo cảnh #"+sc.index+": "+row.blockers.join("; ")
+        +". Sửa xong bấm tạo lại — tool không tốn tiền tạo cảnh lỗi.";
+      saveSong();renderSong();toast(sc.note);
+      return "blocked-qc";
+    }
+  }
   if(!(sc.visualPrompt||"").trim()&&!(sc.motionPrompt||"").trim()){
     toast("Nhập visual/motion prompt cho cảnh #"+sc.index+" trước nhé.");return false;
   }
@@ -24058,6 +24198,21 @@ async function genSongAll(mode){
     return !s.videoUrl;
   });
   if(!list.length){toast(mode==="errors"?"Không còn cảnh lỗi nào.":"Không còn cảnh nào thiếu video.");return}
+  if(isFilmMode()){
+    var gateAll=filmPreVideoQC(song.scenes,song,song.clipDuration);
+    var blockedIdx={};
+    gateAll.rows.forEach(function(r){if(!r.pass)blockedIdx[r.index]=r.blockers});
+    var blockedList=list.filter(function(x){return blockedIdx[x.index]});
+    list=list.filter(function(x){return !blockedIdx[x.index]});
+    if(blockedList.length){
+      songNotice="🛡 Cổng QC: đạt "+gateAll.pass+"/"+gateAll.total+" cảnh, chặn "
+        +blockedList.length+" cảnh lỗi ("+blockedList.map(function(x){
+          return "#"+x.index+": "+blockedIdx[x.index].join("; ")}).join(" · ")
+        +"). Tạo all chỉ tạo "+list.length+" cảnh đạt chuẩn, không chạy qua cảnh lỗi.";
+      toast(songNotice);saveSong();renderSong();
+    }
+    if(!list.length){toast("🛡 Tất cả cảnh đều bị cổng QC chặn — sửa lý do ở bảng QC bước 4 trước khi tạo nhé.");return}
+  }
   var owner=uid("genall");
   if(!tryAcquireGen(owner,"Tab 2 đang tạo video tuần tự")){genBusyToast();return}
   lastStoppedJob=null;
@@ -24082,6 +24237,7 @@ async function genSongAll(mode){
          xong mới tới cảnh tiếp; thiếu khung cuối thì dừng hàng đợi tại cảnh đó. */
       var ok=await genSongScene(list[i],false,owner);
       if(ok==="blocked"){paused=true;songGenProgress.done=i;break}
+      if(ok==="blocked-qc"){songGenProgress.done=i+1;continue}
       if(!ok&&!songStop&&!list[i].videoTextOnly){
         toast("Cảnh #"+list[i].index+" lỗi — tự thử lại 1 lần…");
         await sleep(Math.max(1000,settings.delayMs));

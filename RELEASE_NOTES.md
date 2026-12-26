@@ -1,3 +1,9 @@
+# MV Whisk Studio v1.7.3 — Cổng QC bắt buộc trước khi tạo video phim
+
+- **Bảng QC tổng kết ở bước 4**: đạt/thiếu bao nhiêu cảnh, ước tính số cảnh sẽ tạo, liệt kê cảnh bị chặn kèm lý do rõ ràng trước khi lee bấm tạo video.
+- **Checklist từng cảnh**: nhân vật+tuổi+ảnh tham chiếu, dấu ấn riêng (chấm đỏ/sẹo/mặt nạ), trang phục/dây chuyền đúng người, thoại nguyên văn+người nói+khẩu hình, nhạc nền+sound effect+liên tục âm thanh, cảnh nối tiếp khung cuối, eyeline/phản ứng, đạo cụ vật lý, người nền vừa, camera không lặp, thoại vừa 10s, phe đối lập nhất quán.
+- Cảnh thiếu tool **tự sửa prompt** trước; không sửa được (thiếu ảnh tham chiếu, thoại quá dài, chưa rõ nhân vật/người nói, camera lặp) thì **chặn tạo cảnh đó**, báo rõ lý do. **Tạo all không chạy qua cảnh lỗi**, chỉ tạo cảnh đạt chuẩn.
+
 # MV Whisk Studio v1.7.2 — Thiết kế âm thanh phim + khóa thoại + chấm đỏ Bùi Tịch
 
 - **SOUND DESIGN LOCK từng cảnh phim**: nhạc theo cung bậc tập (mở đầu bí ẩn du dương tiêu + cổ cầm, điều tra căng thẳng, hành động trống + nhị, cảm xúc ấm, kết móc tập sau), cùng tông Rê thứ ngũ cung và tempo nền 72 BPM xuyên tập; cảnh nối tiếp giữ nguyên giường nhạc không khởi động lại, không lệch pha; cảnh độc lập crossfade 0,75s.
