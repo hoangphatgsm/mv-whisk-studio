@@ -9310,6 +9310,36 @@ function filmHairOf(ch){
   if(ch)ch.filmHairId=found.id;
   return found;
 }
+
+var FILM_PERSONALITY_SEED={
+ "Bùi Tịch":"Điềm tĩnh, bí ẩn, quân tử, ít nói mà sắc bén, thám tử chủ đạo có giác quan thứ 6; tóc dài nửa búi cài trâm ngọc đen, áo cổ phong xanh thẫm thêu viền bạc, kiếm ngắn đeo hông, nửa đồng xu đeo cổ tay",
+ "Cố Hành Chu":"Quân tử lãng tử giang hồ, hào sảng nhân đạo, giỏi võ nhất team, người bảo vệ và cứu team; tóc đuôi ngựa cao dây vải xanh, áo kiếm khách nâu xám phong trần xắn tay, thương tháo hai khúc đầu lá liễu tua xanh, bầu rượu bên hông",
+ "Diệp Thanh Yến":"Thần y điềm tĩnh dứt khoát, bốc thuốc hái thuốc cứu dân, pháp y tinh tế; tóc nửa búi trâm ngọc trắng điểm lá thuốc xanh, áo thầy thuốc trắng ngọc thanh nhã, túi thuốc và hộp kim châm bên hông, giỏ hái thuốc đeo vai",
+ "Hứa Nghiễn":"Sư gia tỉ mỉ sắc lạnh, hồ sơ chữ viết luật lệ chứng cứ, văn nhân thư sinh; tóc búi thư sinh dây xám gọn gàng, áo xám tro viền mực đen, thước sắt/bút phán quan, hộp hồ sơ và nghiên mực",
+ "Hồng Nương":"Chủ quán trọ ấm áp lanh lợi, nhanh miệng gây cười, tai mắt phố chợ; tóc búi lệch trâm hoa đỏ, áo đỏ rượu duyên dáng, chùm chìa khóa quán trọ và bàn tính nhỏ bên eo",
+ "Tiểu Thạch":"Đệ tử mồ côi nhỏ tuổi lanh lẹ trung thành, chạy việc giữ đạo cụ dấu vết; tóc búi cao dây vải đơn giản, áo vải nâu đất cũ vá, túi chứng cứ nhỏ và thẻ gỗ bên hông",
+ "Đường Minh Dạ":"Kiếm khách đêm huyền bí trầm lặng, chỉ xuất hiện cứu team khi Hành Chu vắng mặt; tóc dài buông nửa vòng tóc bạc, áo choàng đen viền bạc, mặt nạ đen nửa mặt viền bạc, kiếm ngắn lưỡi cong, mùi trầm lạnh, không lộ mặt thật",
+ "Thẩm Vô Ưu":"Cựu quan thanh lịch lạnh lùng, mắt cười mà nguy hiểm, trùm Bạch Diện Hội; tóc búi trọn cài quan ngọc trắng, áo quan trắng bạc thêu hạc, quạt xếp trắng, nhẫn ngọc trắng, cầm mặt nạ trắng trơn"
+};
+function filmPersonalityOf(ch){
+  if(!ch)return "";
+  if(!(ch.personality||"").trim()){
+    var seed=FILM_PERSONALITY_SEED[String(ch.name||"").trim()];
+    if(seed)ch.personality=seed;
+  }
+  return String(ch.personality||"").trim();
+}
+function filmPersonalityLockText(ch){
+  var per=filmPersonalityOf(ch);
+  var g=hairGenderOf(ch)==="male"?"male":"female";
+  return "CHARACTER PERSONALITY & STYLE LOCK (single consistent identity, never change): "
+    +ch.name+" — "+(per||"ancient Chinese gufeng cinematic character")
+    +". Derive exactly ONE ancient Chinese gufeng cinematic "+g+" hairstyle and costume fitting this personality "
+    +"(hair bun/ponytail position, hairpin/ornament, costume colours and signature props as described) and keep that "
+    +"identical hairstyle, front hairline, ornament and costume identity in every Full view and every scene; "
+    +"old-age version keeps the same hairstyle shape, ornament and costume identity, only hair greys and skin ages naturally. "
+    +"No hairstyle variants, no randomization, no modern haircut or clothing.";
+}
 function filmHairLockText(ch){
   var h=filmHairOf(ch);
   return "FILM HAIRSTYLE LOCK (single locked hairstyle, never change, never randomize): "
@@ -9338,13 +9368,12 @@ function filmCharCardHtml(ch){
     +'<span class="genderrow"><button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="male" class="'+(gender==="male"?"on":"")+'">♂</button>'
     +'<button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="female" class="'+(gender==="female"?"on":"")+'">♀</button></span>'
     +'<button type="button" class="btn small rose-soft" data-act="song-del-char" data-id="'+ch.id+'" title="Xóa nhân vật">'+ICON.trash+'</button></div>'
+    +'<label class="note" style="display:block;margin-top:7px">Cá tính / phong cách nhân vật'
+    +'<textarea class="txt song-film-personality" data-id="'+ch.id+'" rows="3" style="width:100%;margin-top:3px;resize:vertical" '
+    +'placeholder="VD: điềm tĩnh, bí ẩn, quân tử, tóc nửa búi trâm ngọc đen, áo xanh thẫm..." aria-label="Cá tính phong cách của '+esc(ch.name)+'">'
+    +esc(filmPersonalityOf(ch))+'</textarea></label>'
     +'<div class="filmages"><label>Trẻ <input class="txt song-age-young" type="number" min="1" max="49" data-id="'+ch.id+'" value="'+ch.ageYoung+'" aria-label="Tuổi lúc trẻ 20-49"> tuổi</label>'
     +'<label>Già <input class="txt song-age-old" type="number" min="50" max="100" data-id="'+ch.id+'" value="'+ch.ageOld+'" aria-label="Tuổi lúc già 50-100"> tuổi</label></div>'
-    +'<label class="note" style="display:block;margin-top:7px">💇 Kiểu tóc cổ phong (1 kiểu khóa duy nhất)'
-    +'<select class="txt song-film-hair" data-id="'+ch.id+'" style="width:100%;margin-top:3px" aria-label="Kiểu tóc cổ phong của '+esc(ch.name)+'">'
-    +FILM_HAIR[hairGenderOf(ch)].map(function(e){
-        return '<option value="'+e.id+'"'+(filmHairOf(ch).id===e.id?" selected":"")+'>'+esc(e.label)+'</option>'}).join("")
-    +'</select></label>'
     +'<div class="filmrefdrop" tabindex="0" role="button" data-filmref="'+ch.id+'" aria-label="Ô ảnh tham chiếu của '+esc(ch.name)+', tối đa 5 ảnh">'
     +'🖼 Ảnh tham chiếu <b>'+pool.length+'/5</b>'
     +'<span class="hint">1 ô duy nhất · bấm chọn nhiều ảnh / kéo-thả / dán Ctrl+V · tối đa 5</span></div>'
@@ -9382,8 +9411,8 @@ function identityCharRefs(chars,hairAssignments,proj,sc){
       :hairPreferredVariant(c);
     var def=hairImageDef(c,hv,proj?proj.selectedStyle:"");
     if(proj&&proj.projectKind==="film"){
-      var fh=filmHairOf(c);
-      def={id:fh.id,label:fh.label,frontVi:fh.label,front:fh.desc,desc:fh.desc};
+      var per=filmPersonalityOf(c);
+      def={id:"film-personality",label:"Cá tính/phong cách khóa",frontVi:per,front:per,desc:per};
     }
     var variantImg=hairVariantImage(c,hv);
     /* Thẻ danh tính cảnh MV ưu tiên avatar khuôn mặt gốc (ô ② Tab 2) cho
@@ -18055,7 +18084,7 @@ function filmChar(name,gender,note){
   var ages=filmAgeDefaults(name);
   return{id:uid("song_char"),name:name,gender:gender,outfitNote:note,outfitNoteSource:"manual",
     outfitMode:"keep",front:"",faceAvatar:"",fullBody:"",
-    ageYoung:ages[0],ageOld:ages[1],refYoung:"",refOld:"",
+    ageYoung:ages[0],ageOld:ages[1],refYoung:"",refOld:"",personality:(typeof FILM_PERSONALITY_SEED!=="undefined"?FILM_PERSONALITY_SEED[name]||"":""),refPool:[],fullYoung:"",fullOld:"",showRefs:false,
     fullVariants:[{image:""},{image:""},{image:""}],selectedHairVariant:0,lockedHairVariant:null};
 }
 function blankFilmProject(name){
@@ -19182,12 +19211,12 @@ function bindSongPane(){
       toast("Đã đặt tham chiếu tuổi cho "+c.name+": "+filmAgeDisplay(c,"young")+" / "+filmAgeDisplay(c,"old")+".");
     });
   });
-  document.querySelectorAll("#pane-song .song-film-hair").forEach(function(sel){
-    sel.addEventListener("change",function(){
-      var c=songChar(sel.dataset.id);if(!c)return;
-      c.filmHairId=sel.value;saveSong();renderSong();
-      toast("Đã khóa kiểu tóc cổ phong cho "+c.name+": "+filmHairOf(c).label
-        +" — tạo lại Full trẻ/già để áp kiểu tóc này lên ảnh.");
+  document.querySelectorAll("#pane-song .song-film-personality").forEach(function(ta){
+    ta.addEventListener("input",function(){
+      var c=songChar(ta.dataset.id);if(c){c.personality=ta.value;saveSong()}});
+    ta.addEventListener("change",function(){
+      var c=songChar(ta.dataset.id);if(c)toast("Đã khóa cá tính/phong cách cho "+c.name
+        +" — tạo lại Full trẻ/già để áp lên ảnh, prompt cảnh tự khóa theo cá tính này.");
     });
   });
   document.querySelectorAll("#pane-song [data-filmref]").forEach(function(el){
@@ -22131,7 +22160,7 @@ async function genFilmFull(charId,variant){
     var made=await createFullBodyImage(song,ch,songLyricsText(),logLine,{
       referenceImage:composite,
       referenceLabel:"tổ hợp "+pool.length+"/5 ảnh tham chiếu của "+ch.name,
-      ageVariant:variant,age:age,filmHairText:filmHairLockText(ch),
+      ageVariant:variant,age:age,filmHairText:filmPersonalityLockText(ch),
       fixedOutfit:(variant==="old"&&ch.outfitNote&&ch.outfitNote.trim())?ch.outfitNote.trim():undefined,
       fixedOutfitSource:"ai",
       beautyMark:null,beautyMarkOff:true});
@@ -22408,8 +22437,8 @@ async function doAnalyzeSong(totalSec,range){
           +(c.refYoung?" [young reference image loaded]":" [no young image yet, fallback allowed]")
           +"; "+filmAgeDisplay(c,"old")+" = OLD reference (50-100)"
           +(c.refOld?" [old reference image loaded]":" [no old image yet, fallback allowed]")
-          +" | SINGLE LOCKED FILM HAIRSTYLE: "+filmHairOf(c).label+" — "+filmHairOf(c).desc
-          +" (identical in every scene, never change or randomize)";}
+          +" | CHARACTER PERSONALITY & STYLE LOCK: "+filmPersonalityOf(c)
+          +" (derive ONE ancient Chinese gufeng hairstyle/costume from this personality, identical in every scene, never change or randomize)";}
       return "- "+c.name.trim()+" ("+gl+")"+ageRoster+(c.outfitNote&&c.outfitNote.trim()
         ?(performanceModeOf(song)==="scenic"
           ?" | Reference Outfit FORBIDDEN in scenic scenes (OUTFIT IN REFERENCE MUST BE REPLACED, design a brand-new outfit for each scenic chain, identical inside the chain): "+c.outfitNote.trim()
