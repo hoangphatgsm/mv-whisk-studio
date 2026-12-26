@@ -14,6 +14,7 @@ $script:EncoderCache = $null
 $script:ShutdownAfterResponse = $false
 $script:ServerStartedAt = Get-Date
 $script:HeartbeatClients = @{}
+$script:HeartbeatClosingAt = $null
 $script:EverHeartbeat = $false
 $script:ServerLogFile = Join-Path $root 'server.log'
 $script:LanDataDir = if ($env:LOCALAPPDATA) {
@@ -1202,13 +1203,20 @@ function Stop-AllNativeJobs {
 function Test-HeartbeatShutdown {
   $now = Get-Date
   if ($script:EverHeartbeat) {
-    $alive = $false
+    # Tab nen bi trinh duyet bop timer (heartbeat co the thua 1 lan/phut
+    # hoac dong bang han) nen "con song" tinh trong 180 giay, khong phai 15.
     foreach ($seen in @($script:HeartbeatClients.Values)) {
-      if (($now - $seen).TotalSeconds -le 15) { $alive = $true; break }
+      if (($now - $seen).TotalSeconds -le 180) { return $false }
     }
-    if ($alive) { return $false }
-    # Request dai (proxy tao anh) vua xong thi cho heartbeat noi lai.
-    return (((Get-Date) - $script:LastActivityAt).TotalSeconds -gt 15)
+    # Dong tab/trinh duyet that: client bao close qua pagehide. Cho 45 giay
+    # de reload/nang cap noi lai; khong ai noi lai thi tat sach nhu lee muon.
+    if ($script:HeartbeatClosingAt) {
+      return ((($now - $script:HeartbeatClosingAt).TotalSeconds -gt 45) -and
+        ((($now - $script:LastActivityAt).TotalSeconds -gt 45)))
+    }
+    # Khong co tin hieu dong (tab nen/dong bang/trinh duyet treo): giu server
+    # song de quay lai dung tiep; chi tat sau 4 gio im lang hoan toan.
+    return ((($now - $script:LastActivityAt).TotalSeconds -gt 14400))
   }
   # Chua tab nao ket noi: an han 2 phut cho trinh duyet mo/cap nhat reload.
   return (($now - $script:ServerStartedAt).TotalSeconds -gt 120)
@@ -1433,7 +1441,7 @@ if (Test-Path $ffmpegExe -PathType Leaf) {
 } else {
   Write-Host "CANH BAO: thieu ffmpeg-native\ffmpeg.exe - tool se xuat WASM du phong cham."
 }
-Write-Host "Server chay an; dong het tab/trinh duyet tool thi server tu tat sau ~15 giay."
+Write-Host "Server chay an; dong het tab/trinh duyet tool thi server tu tat sau ~45 giay; chuyen sang tab khac thi van giu ket noi."
 Write-ServerLog "MV Whisk Studio server khoi dong tai $prefix (PID $PID)."
 if (-not $NoBrowser) { Start-Process $prefix }
 $mime = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript; charset=utf-8';
@@ -1746,6 +1754,32 @@ while ($listener.IsListening) {
       continue
     }
 
+    if ($path -eq '/api/heartbeat/close' -and $method -eq 'POST') {
+      if (-not (Test-OriginAllowed $ctx $port)) {
+        Send-Error $ctx 403 'origin khong hop le'; continue
+      }
+      $body = Read-BodyBytes $ctx 4096
+      $payload = $null
+      try { $payload = [Text.Encoding]::UTF8.GetString($body) | ConvertFrom-Json } catch {}
+      $bodyToken = if ($payload) { [string]$payload.token } else { '' }
+      if ($ctx.Request.Headers['X-MVS-Token'] -ne $token -and $bodyToken -ne $token) {
+        Send-Error $ctx 403 'token khong hop le'; continue
+      }
+      $clientId = if ($payload) { [string]$payload.clientId } else { '' }
+      $reason = if ($payload) { [string]$payload.reason } else { 'close' }
+      if ($clientId -match '^[A-Za-z0-9_-]{1,80}$') {
+        $script:HeartbeatClients.Remove($clientId)
+      }
+      if ($reason -eq 'frozen') {
+        # Tab bi dong bang/tiet kiem bo nho: khong phai dong, giu server song.
+        $script:HeartbeatClosingAt = $null
+      } elseif (@($script:HeartbeatClients.Values |
+          Where-Object { ((Get-Date) - $_).TotalSeconds -le 180 }).Count -eq 0) {
+        $script:HeartbeatClosingAt = Get-Date
+      }
+      Send-Json $ctx 200 @{ ok = $true }; continue
+    }
+
     if ($path -eq '/api/heartbeat' -and $method -eq 'POST') {
       if (-not (Test-OriginAllowed $ctx $port)) {
         Send-Error $ctx 403 'origin khong hop le'; continue
@@ -1761,9 +1795,10 @@ while ($listener.IsListening) {
       }
       $script:HeartbeatClients[$clientId] = Get-Date
       $script:EverHeartbeat = $true
+      $script:HeartbeatClosingAt = $null
       # Don client cu de bang heartbeat khong phinh theo moi lan reload.
       foreach ($key in @($script:HeartbeatClients.Keys)) {
-        if (((Get-Date) - $script:HeartbeatClients[$key]).TotalSeconds -gt 60) {
+        if (((Get-Date) - $script:HeartbeatClients[$key]).TotalSeconds -gt 3600) {
           $script:HeartbeatClients.Remove($key)
         }
       }

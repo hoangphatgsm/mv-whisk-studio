@@ -16877,9 +16877,12 @@ async function nativeApi(path,opts){
   }
   return res;
 }
-/* Heartbeat: server local chi song khi con tab tool mo. Dong het tab/
-   trinh duyet -> heartbeat dung, server tu tat sau ~15 giay, khong chay
-   ngam. Reload/nang cap noi lai trong nguong nen khong tat nham. */
+/* Heartbeat: phan biet DONG tab that voi CHUYEN sang tab khac.
+   Trinh duyet bop timer cua tab nen (1 lan/phut, lau hon thi dong bang),
+   nen im lang heartbeat KHONG co nghia la da dong. Chi khi pagehide
+   (dong tab/trinh duyet) client moi bao "close" de server tat sau 45s
+   neu khong tab nao noi lai (reload noi lai ngay). Tab nen/dong bang
+   thi server giu song, quay lai la dung tiep, khong phai mo lai tool. */
 var mvsHeartbeatTimer=null;
 function startMvsHeartbeat(){
   if(mvsHeartbeatTimer||!nativeBoot())return;
@@ -16888,8 +16891,6 @@ function startMvsHeartbeat(){
   var beat=function(){
     nativeApi("/api/heartbeat",{method:"POST",json:{clientId:clientId}})
       .catch(function(e){
-        /* Server khoi dong lai (bat/tat LAN, nang cap) doi token: tai lai
-           trang mot lan de nhan token moi, cookie ghep noi iPhone giu nguyen. */
         if(mvsIsLanClient()&&e&&/phiên helper đã đổi/.test(e.message||"")){
           var last=0;
           try{last=Number(sessionStorage.getItem("mvs-token-reload")||0)}catch(err){}
@@ -16900,8 +16901,31 @@ function startMvsHeartbeat(){
         }
       });
   };
+  var signal=function(reason){
+    try{
+      var b=nativeBoot();if(!b)return;
+      var body=JSON.stringify({clientId:clientId,token:b.token,reason:reason});
+      if(navigator.sendBeacon){
+        navigator.sendBeacon("/api/heartbeat/close",
+          new Blob([body],{type:"application/json"}));
+      }else{
+        fetch("/api/heartbeat/close",{method:"POST",keepalive:true,
+          headers:{"Content-Type":"application/json","X-MVS-Token":b.token},body:body}).catch(function(){});
+      }
+    }catch(e){}
+  };
   beat();
   mvsHeartbeatTimer=setInterval(beat,4000);
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="visible")beat();
+  });
+  window.addEventListener("focus",beat);
+  window.addEventListener("pageshow",beat);
+  document.addEventListener("freeze",function(){signal("frozen")});
+  window.addEventListener("pagehide",function(e){
+    /* persisted=true: trang vao bo nho dem quay lai (bfcache), khong phai dong. */
+    if(!e.persisted)signal("close");
+  });
 }
 startMvsHeartbeat();
 async function probeNativeFfmpeg(){

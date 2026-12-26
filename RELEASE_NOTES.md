@@ -1,3 +1,19 @@
+# MV Whisk Studio v1.2.3 — hết tự ngắt kết nối khi chuyển sang tab khác
+
+Nguyên nhân: server tự tắt khi không nhận heartbeat quá 15 giây, mà
+trình duyệt bóp timer của tab nền (thưa dần tới 1 lần/phút, lâu hơn
+thì đóng băng tab tiết kiệm bộ nhớ). Sang tab khác làm việc một lúc
+quay lại là server đã tự tắt, phải mở lại tool.
+
+- **Phân biệt đóng thật với chuyển tab:** chỉ khi đóng tab/trình
+  duyệt (sự kiện pagehide) tool mới báo server tắt, sau 45 giây
+  không tab nào nối lại. Reload/nâng cấp nối lại ngay nên không tắt.
+- **Chuyển sang tab khác, thu nhỏ cửa sổ, tab bị đóng băng:** server
+  giữ kết nối, quay lại dùng tiếp ngay, không phải mở lại tool.
+  Chỉ sau 4 giờ im lặng hoàn toàn (trình duyệt treo/bị tắt cưỡng bức
+  không kịp báo) server mới tự dọn.
+- Quay lại tab tool là heartbeat gửi ngay lập tức.
+
 # MV Whisk Studio v1.2.2 — hồ nhiều YouTube API key, tự xoay khi hết quota
 
 - **Nhập nhiều key:** LÀM PHIM → Nghiên cứu thị trường → Cài đặt, dán
