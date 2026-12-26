@@ -328,6 +328,58 @@ else ok("index.html co nut Kiem tra nang cap");
         "ô thoại không chứa Quy ước","filmCleanDialogueValue(ai.dialogue)"])
       if(!html.includes(needle))fail("thieu "+needle);
     ok("v1.9.6 Quy uoc khong vao o thoai, canh cu tu sach + khoi phuc thoai Ba Chu, QC chan");
+
+    // v1.9.7: gioi thieu dau tap 3 canh Nguoi dan chuyen + the tieu de
+    // truoc canh 1, mac dinh bat, tat duoc, QC kiem tra, auto-edit can the.
+    const projIntro={projectKind:"film",filmPart:"Phần 1",clipDuration:10,
+      songTitle:"Tập 1 — Đêm Đi Lạc",
+      lyrics:"Cảnh 1. Miếu hoang đêm mưa. Bà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!",
+      characters:proj2.characters};
+    const story1={id:"story1",index:1,startTime:0,endTime:10,
+      lyricSegment:"Bà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!",
+      dialogueSpeaker:"Bà Chu",location:"Miếu hoang, đêm mưa",
+      visualPrompt:"Ba Chu kneeling frame-right in the rainy shrine, Bui Tich opposite with lantern, vermilion forehead mark, eyeline matched, medium shot.",
+      motionPrompt:"Ba Chu speaks, Bui Tich listens, eyeline lock, PHYSICAL REALISM LOCK, SOUND DESIGN LOCK.",
+      camera:"medium shot, eye level, slow dolly in",
+      ageVariants:[{charId:"d1",name:"Bùi Tịch",age:28},{charId:"d2",name:"Bà Chu",age:45}]};
+    projIntro.scenes=[story1];
+    sandbox.song=projIntro;
+    const qcIntro=sandbox.filmAnalysisQC(projIntro.scenes,10,10);
+    if(projIntro.scenes.length!==4)fail("phai chen 3 canh gioi thieu truoc canh 1: "+projIntro.scenes.length);
+    if(!projIntro.scenes.slice(0,3).every(sc=>sc.isFilmIntro&&sc.dialogueSpeaker==="Người dẫn chuyện"))
+      fail("3 canh dau phai la gioi thieu Nguoi dan chuyen");
+    if(!/thiếu nữ biến mất/.test(projIntro.scenes[0].lyricSegment))
+      fail("loi dan phai viet tu kich ban mat tich: "+projIntro.scenes[0].lyricSegment);
+    if(!projIntro.scenes[2].titleCard)fail("canh gioi thieu cuoi phai co the tieu de");
+    if(projIntro.scenes[3].id!=="story1"||projIntro.scenes[3].startTime!==30)
+      fail("canh 1 phim phai sau gioi thieu 30s");
+    if(!qcIntro.repairs.some(r=>/giới thiệu đầu tập/.test(r)))fail("QC phai bao da them gioi thieu");
+    const introPrompt=sandbox.filmSimpleDialoguePrompt(projIntro.scenes[0],projIntro);
+    if(!introPrompt.includes("narrator voiceover")||!introPrompt.includes("saying ONLY once")
+      ||!introPrompt.includes("No character on screen lip-syncs"))
+      fail("prompt gioi thieu phai voiceover khong khau hinh: "+introPrompt);
+    if(/hung thủ là|kết cục là/.test(projIntro.scenes.map(sc=>sc.lyricSegment).join(" ")))
+      fail("gioi thieu khong duoc lo hung thu/ket cuc");
+    const preIntro=sandbox.filmPreVideoQC(projIntro.scenes,projIntro,10);
+    if(preIntro.rows.slice(0,3).some(r=>r.blockers.some(b=>/giới thiệu/.test(b))))
+      fail("QC khong duoc chan canh gioi thieu: "+JSON.stringify(preIntro.rows.slice(0,3)));
+    // auto-edit: the tieu de can cuoi doan gioi thieu (27-30s)
+    projIntro.scenes.forEach(sc=>{sc.videoUrl="https://example.invalid/"+sc.id+".mp4"});
+    const planIntro=sandbox.filmAutoEditPlan(projIntro);
+    const titleCue=planIntro.cues.find(c=>c.titleCard);
+    if(!titleCue||titleCue.start!==27||titleCue.end!==30)
+      fail("the tieu de phai can 27-30s cuoi gioi thieu: "+JSON.stringify(titleCue));
+    if(planIntro.introDuration!==30)fail("introDuration phai 30");
+    // tat gioi thieu: go 3 canh, canh phim ve 0s
+    projIntro.filmIntroEnabled=false;
+    const removed=sandbox.filmRemoveEpisodeIntro(projIntro);
+    if(removed.removed!==3||projIntro.scenes.length!==1||projIntro.scenes[0].startTime!==0)
+      fail("tat gioi thieu phai go 3 canh va dua canh phim ve 0");
+    for(const needle of ["STEP 17 — EPISODE OPENING INTRODUCTION",
+        "filmEnsureEpisodeIntro","Giới thiệu đầu tập","film-intro-toggle",
+        "Người dẫn chuyện"])
+      if(!html.includes(needle))fail("thieu "+needle);
+    ok("v1.9.7 gioi thieu dau tap 3 canh dan chuyen + the tieu de, QC + auto-edit + tat duoc");
   } catch(e){ fail("fixture nguoi noi Me loi: "+(e&&e.stack||e)); }
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
