@@ -1,3 +1,9 @@
+# MV Whisk Studio v1.5.8 — Nút Xóa tất cả nhân vật Tab 2
+
+- Thêm nút **🗑 Xóa tất cả nhân vật** ở Tab 2 LÀM PHIM (đầu thẻ nhân vật và cạnh ô Prompt tổng) để dọn rác trước khi nhập prompt mới, tránh xung đột giảm chất lượng.
+- Có hộp xác nhận, xóa thẻ + prompt + Avatar/Full + tham chiếu Tab 3 đồng bộ, báo rõ đã xóa bao nhiêu nhân vật.
+- Mặc định **giữ khóa phong cách + thể loại**; tích chọn trong hộp xác nhận mới reset về mặc định cổ phong.
+
 # MV Whisk Studio v1.5.7 — Chỉ Hành Chu/Thanh Yến đeo choker mặt dây siêu nhỏ
 
 - Chỉ **Cố Hành Chu** (hồ lô siêu nhỏ) và **Diệp Thanh Yến** (ngọc bội lá thuốc nhỏ) đeo dây chuyền kiểu **choker cổ phong cao sát cổ**, mặt dây **2-3cm như đồng tiền cổ** nằm ngay hõm cổ, không thòng xuống ngực, cấm mặt dây to.

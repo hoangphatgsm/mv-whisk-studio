@@ -19370,6 +19370,48 @@ function filmMasterPreviewHtml(){
     +(pv.characters.length&&!pv.applied?'<button type="button" class="btn emerald" data-act="song-film-master-confirm">✓ Xác nhận gán</button>':"")
     +'<button type="button" class="btn" data-act="song-film-master-cancel">'+(pv.applied?"Đóng báo cáo":"Hủy")+'</button></div></div>';
 }
+function filmDeleteAllCharacters(){
+  bindSongProject("film");
+  var count=(song.characters||[]).length;
+  if(!count){toast("Chưa có nhân vật nào để xóa — Tab 2 đang trống, lee dán prompt tổng rồi bấm Gán nhé.");return}
+  $("askModal").onclick=function(e){if(e.target===this)closeOverlay("askModal")};
+  $("askModal").innerHTML='<div class="modal" style="max-width:500px"><h3>Xóa tất cả nhân vật?</h3>'
+    +'<p class="note" style="margin:12px 0;font-size:13px">Xóa <b>'+count+' nhân vật</b> khỏi Tab 2: thẻ nhân vật, prompt Avatar/Full, cá tính, ảnh Avatar/Full trẻ-già và tham chiếu đồng bộ bên Tab 3 đều bị dọn sạch để nhập prompt mới không xung đột. Hành động này không hoàn tác được.</p>'
+    +'<label class="note" style="display:flex;gap:8px;align-items:flex-start;margin:0 0 18px;font-size:13px;cursor:pointer">'
+    +'<input type="checkbox" id="filmDelAllStyle" style="margin-top:2px">'
+    +'<span>Xóa luôn <b>khóa phong cách chung + thể loại</b> (reset về mặc định cổ phong).<br>Không tích thì giữ nguyên khóa phong cách và thể loại hiện tại.</span></label>'
+    +'<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">'
+    +'<button type="button" class="btn" id="cfCancel">Huỷ</button>'
+    +'<button type="button" class="btn rose" id="cfOk">Xóa '+count+' nhân vật</button></div></div>';
+  openOverlay("askModal");
+  $("cfCancel").onclick=function(){closeOverlay("askModal")};
+  $("cfOk").onclick=function(){
+    var delStyle=!!($("filmDelAllStyle")&&$("filmDelAllStyle").checked);
+    closeOverlay("askModal");
+    var ids={};(song.characters||[]).forEach(function(c){ids[c.id]=1});
+    song.characters=[];
+    filmMasterPreview=null;
+    if(typeof filmAvatarBusy!=="undefined")filmAvatarBusy={};
+    Object.keys(ids).forEach(function(id){
+      if(typeof full3Err!=="undefined")delete full3Err[id];
+      if(typeof full3Warn!=="undefined")delete full3Warn[id];});
+    var touched=0;
+    (song.scenes||[]).forEach(function(sc){
+      if(sc.ageVariants&&sc.ageVariants.length){
+        var before=sc.ageVariants.length;
+        sc.ageVariants=sc.ageVariants.filter(function(av){return !ids[av.charId]});
+        if(sc.ageVariants.length!==before)touched++;}});
+    if(delStyle){
+      song.filmStyleLock="";song.filmGenre="gufeng";song.filmGenreCustom="";song.filmGenreAuto=true;
+      if(typeof FILM_STYLE_LOCK_DEFAULT!=="undefined")song.filmStyleLock=FILM_STYLE_LOCK_DEFAULT;
+    }
+    saveSong();renderFilmChar();
+    toast("🗑 Đã xóa "+count+" nhân vật (thẻ + prompt + Avatar/Full + tham chiếu Tab 3 đồng bộ"
+      +(touched?", gỡ tham chiếu khỏi "+touched+" cảnh":"")+") — "
+      +(delStyle?"đã reset khóa phong cách/thể loại về mặc định cổ phong.":"giữ nguyên khóa phong cách và thể loại.")
+      +" Giờ dán prompt tổng mới rồi bấm Gán nhé.");
+  };
+}
 function renderFilmChar(){
   bindSongProject("film");
   var h='<div class="notice info" style="margin:0 0 14px">👤 <b>LÀM PHIM Tab 2 — Tạo nhân vật nhất quán</b>: '
@@ -19383,6 +19425,7 @@ function renderFilmChar(){
     +'<p class="sub">Dự án phim: <b>'+esc(song.songTitle||"chưa đặt tên tập phim")+'</b> · '+song.characters.length+' nhân vật · '
     +'Nam viền vàng, nữ viền hồng. Kịch bản Tab 3 ghi <b>Tên (NN tuổi)</b> sẽ gắn đúng Full trẻ (20–49) / già (50–100).</p></div>'
     +'<button type="button" class="btn amber" data-act="song-add-char" style="margin-left:auto">'+ICON.plus+'Thêm nhân vật</button>'
+    +'<button type="button" class="btn rose-soft" data-act="song-film-del-all-chars" style="margin-left:8px" title="Dọn sạch nhân vật cũ trước khi nhập prompt mới">🗑 Xóa tất cả nhân vật</button>'
     +'<button type="button" class="btn emerald" data-act="nav" data-nav="film" style="margin-left:8px">🎬 Sang Tab 3 tạo phim →</button></div>'
     +filmGenreBarHtml()
     +'<div class="card" style="margin:0 0 12px;padding:12px"><b>📋 Prompt tổng nhân vật</b> '
@@ -19390,7 +19433,8 @@ function renderFilmChar(){
     +'<textarea class="txt" id="filmMasterPrompt" rows="5" style="width:100%;margin-top:6px;resize:vertical" placeholder="Dán prompt tổng vào đây (khóa phong cách chung + mục từng nhân vật: Avatar mặt cận, Ảnh Full ba góc, cá tính...) hoặc tải file .txt/.md" aria-label="Ô nhập prompt tổng nhân vật"></textarea>'
     +'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">'
     +'<button type="button" class="btn amber" data-act="song-film-master-assign">📌 Gán</button>'
-    +'<button type="button" class="btn" data-act="song-film-master-upload">⬆ Tải file prompt .txt/.md</button></div>'
+    +'<button type="button" class="btn" data-act="song-film-master-upload">⬆ Tải file prompt .txt/.md</button>'
+    +'<button type="button" class="btn rose-soft" data-act="song-film-del-all-chars" title="Dọn sạch nhân vật cũ trước khi nhập prompt mới, tránh xung đột giảm chất lượng">🗑 Xóa tất cả nhân vật</button></div>'
     +(filmMasterPreview?filmMasterPreviewHtml():"")
     +'</div>'
     +'<label class="note" style="display:block;margin:0 0 12px"><b>Prompt khóa phong cách chung</b> — nhập 1 lần duy nhất, áp dụng cho ALL nhân vật (Avatar + Full)'
@@ -39904,6 +39948,7 @@ document.addEventListener("click",function(e){
       askBox("Xóa nhân vật?","Xóa nhân vật “"+(sc0?sc0.name:"")+"” khỏi dự án Tab 2?","Xóa",function(){
         song.characters=song.characters.filter(function(c){return c.id!==id});saveSong();renderSong()});
       break}
+    case "song-film-del-all-chars":filmDeleteAllCharacters();break;
     case "song-gender":{var sc1=songChar(id);if(sc1){sc1.gender=el.dataset.g;normalizeHairCharacter(sc1);saveSong();renderSong()}break}
     case "song-outfit-mode":{var sc1m=songChar(id);if(sc1m){sc1m.outfitMode=el.dataset.mode==="keep"?"keep":"ai";saveSong();renderSong();toast(sc1m.outfitMode==="keep"?"Ảnh Full 3 góc: tùy chọn phụ — giữ trang phục tham chiếu, chỉ tinh chỉnh may đo.":"Ảnh Full 3 góc: mặc định AI tự thay trang phục theo phong cách MV + kịch bản/lời bài hát.")}break}
     case "song-upload-full":{var sc2=songChar(id);if(sc2){normalizeHairCharacter(sc2);var upIdx=sc2.selectedHairVariant;
