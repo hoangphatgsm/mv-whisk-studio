@@ -1,3 +1,36 @@
+# MV Whisk Studio v1.2.0 — LÀM PHIM Tab 1: Nghiên cứu thị trường & đối thủ
+
+Nhóm **LÀM PHIM** có tab đầu tiên thật: **Tab 1 Nghiên cứu thị trường**
+(thay mục “Sắp có”), để nghiên cứu kênh đối thủ và thị trường trước khi
+làm phim.
+
+- **Khám phá:** quét video YouTube thật theo từ khóa/thị trường/ngôn ngữ,
+  lọc view/outlier/độ dài, xếp theo outlier/view/view-ngày, video giống,
+  lưu thư viện, xuất CSV.
+- **Tìm và phân tích:** nhập @kênh/link kênh/link video → sub, tổng view,
+  view trung vị từ tối đa 30 video gần nhất, độ dài thường gặp, tỉ lệ view
+  nằm ở một video, ước tính doanh thu quảng cáo theo RPM (ghi rõ ước tính).
+- **Outlier:** video vượt xa mức thường của chính kênh.
+- **Từ khóa:** so sánh tối đa 5 từ khóa — điểm cơ hội/nhu cầu/cạnh tranh/
+  khoảng trống tính từ mẫu 25 video đầu (ghi rõ căn cứ), từ khóa liên quan
+  từ gợi ý tìm kiếm YouTube, biểu đồ Google Trends (YouTube).
+- **Chọn ngách:** ngách dựng sẵn gồm ancient mythology documentary,
+  animated history, shan hai jing, chinese mythology…; quét thật, xếp hạng
+  cơ hội và ước tính $/tháng để so sánh tương đối; thêm ngách riêng được.
+- **Kênh của tôi:** thêm kênh của lee, so với đối thủ đã lưu.
+- **Thư viện / Đối thủ / Sổ ý tưởng:** lưu local, phân tích lại, xóa.
+- **Lên ý tưởng:** từ từ khóa + video outlier + đối thủ; có API AI ở
+  Login API thì dùng AI, chưa có thì dựng theo mẫu tiêu đề thắng.
+- **Cài đặt:** nhập YouTube Data API key (chỉ lưu trên máy, server không
+  lưu/không log key), thị trường/ngôn ngữ/RPM mặc định, quota đã dùng
+  ước tính, xóa nhớ đệm. Chưa nhập key thì tab báo rõ và hướng dẫn lấy
+  key miễn phí, không hiển thị số liệu giả.
+
+Server thêm proxy nghiên cứu chỉ chạy loopback trên PC, chỉ GET tới danh
+sách host/path cố định (YouTube Data API, gợi ý tìm kiếm, RSS kênh,
+Google Trends) chống SSRF; lỗi nghiên cứu không ảnh hưởng các tab khác.
+Gói update chỉ chứa file trong allowlist updater cũ.
+
 # MV Whisk Studio v1.1.4 — sửa khẩn tool không mở được / HTTP 503 cổng 8765
 
 Bản sửa khẩn cho lỗi bấm shortcut mà `localhost:8765` báo

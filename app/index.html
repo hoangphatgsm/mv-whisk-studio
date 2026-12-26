@@ -2937,6 +2937,78 @@ body.tab-workflow.wf-menu-open #sideBackdrop{display:block;position:fixed;inset:
   .ed-timeline,.ed-props,.ed-leftpanel{-webkit-overflow-scrolling:touch}
 }
 
+
+/* ---------- LÀM PHIM Tab 1: Nghiên cứu thị trường & đối thủ ---------- */
+.nf-wrap{display:grid;grid-template-columns:218px minmax(0,1fr);gap:16px;align-items:start}
+.nf-side{position:sticky;top:calc(var(--header-h,64px) + 10px);background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:12px 10px}
+.nf-side h3{margin:12px 8px 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9aa3b5;font-weight:700}
+.nf-side h3:first-child{margin-top:2px}
+.nf-nav{display:flex;width:100%;align-items:center;gap:9px;padding:8px 10px;margin:2px 0;border:0;border-radius:9px;background:transparent;color:#dbe1ee;font-size:13px;cursor:pointer;text-align:left}
+.nf-nav:hover{background:rgba(255,255,255,.07)}
+.nf-nav.on{background:linear-gradient(90deg,rgba(249,115,22,.9),rgba(220,38,38,.85));color:#fff;font-weight:700}
+.nf-nav .nf-count{margin-left:auto;font-size:11px;background:rgba(255,255,255,.14);border-radius:20px;padding:1px 7px}
+.nf-main{min-width:0}
+.nf-head{margin:2px 0 14px}
+.nf-head h2{margin:0 0 4px;font-size:22px}
+.nf-head p{margin:0;color:#9aa3b5;font-size:13px;line-height:1.55}
+.nf-card{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:16px;margin:0 0 14px}
+.nf-card h3{margin:0 0 10px;font-size:15px}
+.nf-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.nf-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.nf-field label{font-size:11px;color:#9aa3b5;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.nf-input,.nf-select,.nf-area{background:#12151d;border:1px solid rgba(255,255,255,.16);border-radius:9px;color:#eef1f7;padding:9px 11px;font-size:13px;min-height:38px}
+.nf-input:focus,.nf-select:focus,.nf-area:focus{outline:2px solid rgba(249,115,22,.65);outline-offset:0}
+.nf-grow{flex:1 1 260px}
+.nf-btn{border:1px solid rgba(255,255,255,.18);background:#232936;color:#eef1f7;border-radius:9px;padding:9px 14px;font-size:13px;cursor:pointer;min-height:38px}
+.nf-btn:hover{background:#2c3447}
+.nf-btn.primary{background:#e11d2e;border-color:#e11d2e;color:#fff;font-weight:700}
+.nf-btn.primary:hover{background:#f02a3c}
+.nf-btn.small{padding:5px 9px;min-height:30px;font-size:12px;border-radius:8px}
+.nf-btn:disabled{opacity:.55;cursor:wait}
+.nf-note{font-size:12px;color:#9aa3b5;line-height:1.6}
+.nf-warn{border:1px solid rgba(245,158,11,.5);background:rgba(245,158,11,.1);border-radius:11px;padding:11px 13px;font-size:13px;line-height:1.6;margin:0 0 14px}
+.nf-error{border-color:rgba(239,68,68,.55);background:rgba(239,68,68,.1)}
+.nf-ok{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.09)}
+.nf-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.nf-stat{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:13px}
+.nf-stat b{display:block;font-size:21px;line-height:1.15}
+.nf-stat span{font-size:11.5px;color:#9aa3b5}
+.nf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:13px}
+.nf-vid{background:#151923;border:1px solid rgba(255,255,255,.09);border-radius:13px;overflow:hidden;display:flex;flex-direction:column}
+.nf-thumb{position:relative;aspect-ratio:16/9;background:#0c0f16}
+.nf-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.nf-dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.82);color:#fff;font-size:11.5px;padding:2px 6px;border-radius:6px}
+.nf-badge{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.78);color:#fff;font-size:11px;padding:3px 8px;border-radius:20px}
+.nf-vbody{padding:11px 12px 12px;display:flex;flex-direction:column;gap:7px;flex:1}
+.nf-vtitle{font-size:13.5px;font-weight:700;line-height:1.42;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nf-vtitle a{color:#eef1f7;text-decoration:none}
+.nf-vtitle a:hover{text-decoration:underline}
+.nf-vmeta{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:left}
+.nf-vmeta div b{display:block;font-size:13px}
+.nf-vmeta div span{font-size:10.5px;color:#9aa3b5}
+.nf-out{color:#4ade80!important}
+.nf-chan{font-size:12px;color:#aeb6c6;line-height:1.5}
+.nf-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.nf-tablewrap{overflow:auto;border:1px solid rgba(255,255,255,.09);border-radius:12px}
+.nf-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:760px}
+.nf-table th,.nf-table td{padding:9px 11px;border-bottom:1px solid rgba(255,255,255,.07);text-align:left;vertical-align:top}
+.nf-table th{color:#9aa3b5;font-size:11px;text-transform:uppercase;letter-spacing:.05em;background:rgba(255,255,255,.03)}
+.nf-table tr:hover td{background:rgba(255,255,255,.025)}
+.nf-pill{display:inline-block;padding:2px 8px;border-radius:20px;background:rgba(34,197,94,.16);color:#86efac;font-size:11px;font-weight:700}
+.nf-pill.mid{background:rgba(245,158,11,.16);color:#fcd34d}
+.nf-pill.bad{background:rgba(239,68,68,.16);color:#fca5a5}
+.nf-bar{height:7px;background:rgba(255,255,255,.1);border-radius:10px;overflow:hidden;min-width:90px}
+.nf-bar i{display:block;height:100%;background:linear-gradient(90deg,#f97316,#e11d2e)}
+.nf-idea{border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:13px;margin:0 0 10px;background:rgba(255,255,255,.025)}
+.nf-idea b{font-size:14px;line-height:1.45}
+.nf-idea p{margin:6px 0 0;font-size:12.5px;color:#aeb6c6;line-height:1.6;white-space:pre-wrap}
+.nf-chart{width:100%;height:190px;display:block}
+.nf-chanhead{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.nf-avatar{width:72px;height:72px;border-radius:50%;object-fit:cover;background:#232936}
+.nf-spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:nfspin .8s linear infinite;vertical-align:-2px;margin-right:7px}
+@keyframes nfspin{to{transform:rotate(360deg)}}
+@media(max-width:900px){.nf-wrap{grid-template-columns:1fr}.nf-side{position:static;display:block}.nf-side nav{display:flex;flex-wrap:wrap;gap:4px}.nf-nav{width:auto}.nf-side h3{width:100%}}
+
 /* ---------- nâng cấp tool qua GitHub Releases ---------- */
 .side-version{margin:8px 10px 2px;padding:9px 10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;font-size:11px;line-height:1.45;color:var(--side-muted,#aeb6c6)}
 .side-version b{color:var(--side-text,#fff);font-size:11px}
@@ -2983,7 +3055,7 @@ body.side-collapsed .side-version{display:none}
   </section>
   <section class="side-navgroup" data-side-group="film" aria-label="LÀM PHIM">
   <div class="side-group" title="LÀM PHIM"><span class="side-group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M4 9h16M8 5v14M16 5v14M4 15h16"/></svg></span><span class="side-group-title">LÀM PHIM</span></div>
-  <button type="button" class="side-item side-placeholder" disabled aria-disabled="true" title="LÀM PHIM — Sắp có · Tab tạo phim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/></svg><span class="side-label">Sắp có · Tab tạo phim</span><span class="side-sub">Film</span></button>
+  <button type="button" class="side-item" data-act="nav" data-nav="research" title="LÀM PHIM Tab 1: Nghiên cứu thị trường &amp; đối thủ — quét kênh, video, từ khóa, xu hướng, chọn ngách, lên ý tưởng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/></svg><span class="side-label">Nghiên cứu thị trường</span><span class="side-sub">Tab 1</span></button>
   </section>
   <div class="side-foot">
     <button type="button" class="side-item" data-act="side-settings" title="Cài đặt hiển thị và vận hành"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span class="side-label">Cài đặt</span></button>
@@ -3021,6 +3093,7 @@ body.side-collapsed .side-version{display:none}
   <section class="pane" id="pane-song"></section>
   <section class="pane" id="pane-editor"></section>
   <section class="pane" id="pane-workflow"></section>
+  <section class="pane" id="pane-research"></section>
 </main>
 </div><!-- /.content -->
 </div><!-- /#appRoot -->
@@ -10053,8 +10126,9 @@ var ICON={
 var mvGenAll=false,mvStop=false,vidGenAll=false,vidStop=false;
 function anyRunning(){return genBusy()||zipState.running||mvGenAll||vidGenAll||(typeof songGenAll!=="undefined"&&songGenAll)||(typeof mergeState!=="undefined"&&mergeState.running)||(typeof merge3State!=="undefined"&&merge3State.running)||(typeof edExport!=="undefined"&&edExport.running)}
 var PAGE_TITLES={api:"Login API",gpm:"Login GPMlogin",thumb:"Thumbnail YouTube · Tab 1",
-  song:"Tạo MV từ Lời/SRT · Tab 2",editor:"Trình biên tập video · Tab 3",workflow:"Workflow node · Tab 4"};
-var SIDE_GROUP_BY_TAB={api:"manage",gpm:"manage",thumb:"mv",song:"mv",editor:"mv",workflow:"affiliate"};
+  song:"Tạo MV từ Lời/SRT · Tab 2",editor:"Trình biên tập video · Tab 3",workflow:"Workflow node · Tab 4",
+  research:"Nghiên cứu thị trường & đối thủ · LÀM PHIM Tab 1"};
+var SIDE_GROUP_BY_TAB={api:"manage",gpm:"manage",thumb:"mv",song:"mv",editor:"mv",workflow:"affiliate",research:"film"};
 function renderSideMenu(){
   var activeGroup=SIDE_GROUP_BY_TAB[activeTab]||"";
   document.querySelectorAll("#sideMenu .side-navgroup[data-side-group]").forEach(function(g){
@@ -37073,11 +37147,734 @@ document.addEventListener("dblclick",function(e){
   if(pt){pt.focus();pt.select()}
 });
 
+
+/* ================= LÀM PHIM Tab 1: Nghiên cứu thị trường & đối thủ =================
+   Dữ liệu thật từ YouTube Data API v3 (key của lee, lưu local), gợi ý tìm kiếm,
+   RSS kênh và Google Trends. Điểm số/doanh thu là tính toán/ước tính, ghi rõ căn cứ.
+   Không có dữ liệu mẫu trình bày như dữ liệu thật. */
+var NF_STORE_KEY="mvs_research_v1", NF_YT_KEY="mvs_yt_api_key";
+var nfStore=Object.assign({market:"US",lang:"en",rpmLow:1.5,rpmHigh:7,competitors:[],library:[],ideas:[],
+  myChannel:null,customNiches:[],quota:{date:"",units:0}},lsGet(NF_STORE_KEY,{}));
+var nfYtKey="";try{nfYtKey=localStorage.getItem(NF_YT_KEY)||""}catch(e){}
+var nf={view:"overview",busy:false,status:"",error:"",results:[],resultTitle:"",channel:null,channelVideos:[],
+  keywordRows:[],related:[],topVideos:[],trend:null,trendKeyword:"",nicheRows:[],ideasOut:[],ideaNote:"",
+  ui:{q:"ancient mythology documentary",order:"viewCount",duration:"any",minViews:0,minOutlier:0,sort:"outlier",
+      analyzeInput:"",keywords:"shan hai jing, ancient mythology documentary, chinese mythology, animated history",
+      ideaKeyword:"shan hai jing",newNiche:""}};
+var nfCache={};
+var NF_NICHES=[
+  {name:"ancient mythology documentary",label:"Thần thoại cổ đại (documentary)",rpm:[2,8]},
+  {name:"animated history",label:"Lịch sử hoạt hình",rpm:[2,7]},
+  {name:"shan hai jing",label:"Sơn Hải Kinh (tiếng Anh)",rpm:[1.5,6]},
+  {name:"chinese mythology",label:"Thần thoại Trung Hoa",rpm:[1.5,6]},
+  {name:"ancient history documentary",label:"Lịch sử cổ đại (documentary)",rpm:[2,8]},
+  {name:"mystery documentary",label:"Bí ẩn / hồ sơ vụ việc",rpm:[1.5,7]},
+  {name:"ai tools tutorial",label:"Hướng dẫn công cụ AI",rpm:[8,25]},
+  {name:"street food",label:"Ẩm thực đường phố",rpm:[2,8]},
+  {name:"what if scenarios",label:"Giả thuyết What if",rpm:[2,7]},
+  {name:"medieval life",label:"Đời sống trung cổ",rpm:[2,7]},
+  {name:"space documentary",label:"Vũ trụ (documentary)",rpm:[2,8]},
+  {name:"animal documentary",label:"Động vật (documentary)",rpm:[1.5,6]}];
+var NF_MARKETS=[["US","Mỹ"],["VN","Việt Nam"],["GB","Anh"],["FR","Pháp"],["DE","Đức"],["ES","Tây Ban Nha"],
+  ["JP","Nhật Bản"],["KR","Hàn Quốc"],["IN","Ấn Độ"],["BR","Brazil"],["AU","Úc"],["CA","Canada"]];
+var NF_LANGS=[["en","Tiếng Anh"],["vi","Tiếng Việt"],["fr","Tiếng Pháp"],["de","Tiếng Đức"],["es","Tiếng Tây Ban Nha"],
+  ["ja","Tiếng Nhật"],["ko","Tiếng Hàn"],["hi","Tiếng Hindi"],["pt","Tiếng Bồ Đào Nha"]];
+
+function nfSave(){lsSet(NF_STORE_KEY,nfStore)}
+function nfToday(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function nfAddQuota(u){if(nfStore.quota.date!==nfToday())nfStore.quota={date:nfToday(),units:0};
+  nfStore.quota.units+=u;nfSave()}
+function nfFmt(n){n=Number(n)||0;if(n>=1e9)return (n/1e9).toFixed(1).replace(".",",")+" tỷ";
+  if(n>=1e6)return (n/1e6).toFixed(1).replace(".",",")+" tr";
+  if(n>=1e3)return (n/1e3).toFixed(1).replace(".",",")+"K";return String(Math.round(n))}
+function nfMoney(n){return (Number(n)||0).toLocaleString("vi-VN",{maximumFractionDigits:0})+" $"}
+function nfMedian(a){a=(a||[]).filter(function(x){return isFinite(x)}).sort(function(x,y){return x-y});
+  if(!a.length)return 0;var m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2}
+function nfMean(a){a=(a||[]).filter(function(x){return isFinite(x)});return a.length?a.reduce(function(s,x){return s+x},0)/a.length:0}
+function nfDaysAgo(iso){var t=Date.parse(iso||"");if(!t)return 0;return Math.max(0.04,(Date.now()-t)/864e5)}
+function nfAgeText(iso){var d=nfDaysAgo(iso);if(d<1)return Math.max(1,Math.round(d*24))+" giờ trước";
+  if(d<30)return Math.round(d)+" ngày trước";if(d<365)return Math.round(d/30.4)+" tháng trước";
+  return (d/365).toFixed(1).replace(".",",")+" năm trước"}
+function nfDurText(sec){sec=Math.round(sec||0);var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
+  return (h?h+":":"")+String(m).padStart(h?2:1,"0")+":"+String(s).padStart(2,"0")}
+function nfParseDur(iso){var m=/^P(?:(\d+)D)?T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso||"");
+  if(!m)return 0;return (+(m[1]||0))*86400+(+(m[2]||0))*3600+(+(m[3]||0))*60+(+(m[4]||0))}
+function nfClampScore(x){return Math.max(0,Math.min(100,Math.round(x)))}
+function nfIsLocal(){return location.protocol==="http:"&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)}
+async function nfProxyText(url,headers){
+  var target=url,opts={headers:headers||{}};
+  if(nfIsLocal())target="/api/research/proxy?u="+encodeURIComponent(url);
+  var res=await fetch(target,opts);
+  var text=await res.text();
+  if(!res.ok){var msg=text;try{var j=JSON.parse(text);msg=(j.error&&(j.error.message||j.error))||text}catch(e){}
+    throw new Error("HTTP "+res.status+": "+String(msg).slice(0,300))}
+  return text;
+}
+async function nfYt(path,params,quota){
+  if(!nfYtKey)throw new Error("Chưa nhập YouTube Data API key. Vào mục Cài đặt trong tab này để nhập key (chỉ lưu trên máy lee).");
+  var qs=Object.keys(params).sort().map(function(k){return k+"="+encodeURIComponent(params[k])}).join("&");
+  var cacheKey=path+"?"+qs;
+  if(nfCache[cacheKey]&&Date.now()-nfCache[cacheKey].at<6*3600e3)return nfCache[cacheKey].data;
+  var url="https://www.googleapis.com/youtube/v3/"+path+"?"+qs;
+  var headers={};if(nfIsLocal())headers["X-YT-Key"]=nfYtKey;else url+="&key="+encodeURIComponent(nfYtKey);
+  var text=await nfProxyText(url,headers);
+  var data;try{data=JSON.parse(text)}catch(e){throw new Error("YouTube trả dữ liệu không đọc được.")}
+  nfAddQuota(quota||1);
+  nfCache[cacheKey]={at:Date.now(),data:data};
+  return data;
+}
+async function nfSuggest(q){
+  var url="https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl="+
+    encodeURIComponent(nfStore.lang)+"&q="+encodeURIComponent(q);
+  var text=await nfProxyText(url,{});
+  var data=JSON.parse(text);
+  return (data&&data[1])||[];
+}
+function nfVideoFromItem(item,stats,chan){
+  var sn=item.snippet||{},st=(stats&&stats.statistics)||{},cd=(stats&&stats.contentDetails)||{};
+  var views=Number(st.viewCount||0),days=nfDaysAgo(sn.publishedAt);
+  var subs=chan?Number((chan.statistics||{}).subscriberCount||0):0;
+  var chanAvg=chan&&Number((chan.statistics||{}).videoCount||0)>0
+    ?Number((chan.statistics||{}).viewCount||0)/Number((chan.statistics||{}).videoCount):0;
+  return {id:item.id&&item.id.videoId?item.id.videoId:item.id,title:sn.title||"",channelId:sn.channelId||"",
+    channelTitle:sn.channelTitle||"",publishedAt:sn.publishedAt||"",thumb:((sn.thumbnails||{}).medium||{}).url||"",
+    views:views,likes:Number(st.likeCount||0),comments:Number(st.commentCount||0),
+    duration:nfParseDur(cd.duration),viewsPerDay:views/days,subs:subs,baseline:chanAvg,
+    outlier:chanAvg>0?views/chanAvg:0,description:sn.description||""};
+}
+async function nfEnrichVideos(items){
+  var ids=items.map(function(x){return x.id&&x.id.videoId?x.id.videoId:x.id}).filter(Boolean);
+  if(!ids.length)return [];
+  var vdata=await nfYt("videos",{part:"snippet,statistics,contentDetails",id:ids.join(",")},1);
+  var vmap={};(vdata.items||[]).forEach(function(v){vmap[v.id]=v});
+  var chanIds=[];(vdata.items||[]).forEach(function(v){var c=v.snippet&&v.snippet.channelId;
+    if(c&&chanIds.indexOf(c)<0)chanIds.push(c)});
+  var cmap={};
+  if(chanIds.length){var cdata=await nfYt("channels",{part:"snippet,statistics",id:chanIds.join(",")},1);
+    (cdata.items||[]).forEach(function(c){cmap[c.id]=c})}
+  return (vdata.items||[]).map(function(v){return nfVideoFromItem(v,v,cmap[v.snippet.channelId])});
+}
+async function nfSearchVideos(q,opts){
+  opts=opts||{};
+  var params={part:"snippet",type:"video",q:q,maxResults:opts.max||25,order:opts.order||"relevance",
+    regionCode:nfStore.market,relevanceLanguage:nfStore.lang,safeSearch:"none"};
+  if(opts.duration&&opts.duration!=="any")params.videoDuration=opts.duration;
+  if(opts.publishedAfter)params.publishedAfter=opts.publishedAfter;
+  if(opts.channelId)params.channelId=opts.channelId;
+  var data=await nfYt("search",params,100);
+  return nfEnrichVideos(data.items||[]);
+}
+async function nfResolveChannel(input){
+  input=String(input||"").trim();
+  if(!input)throw new Error("Hãy nhập @tên kênh, link kênh hoặc link video.");
+  var m;
+  if(m=input.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/)){
+    var vd=await nfYt("videos",{part:"snippet",id:m[1]},1);
+    if(!vd.items||!vd.items.length)throw new Error("Không tìm thấy video này trên YouTube.");
+    return vd.items[0].snippet.channelId;
+  }
+  if(m=input.match(/youtube\.com\/channel\/(UC[A-Za-z0-9_-]+)/))return m[1];
+  if(/^UC[A-Za-z0-9_-]{10,}$/.test(input))return input;
+  var handle=input.replace(/^.*youtube\.com\//,"").replace(/^@/,"").split(/[/?#]/)[0];
+  var cd=await nfYt("channels",{part:"snippet,statistics,contentDetails",forHandle:"@"+handle},1);
+  if(cd.items&&cd.items.length)return cd.items[0].id;
+  var sd=await nfYt("search",{part:"snippet",type:"channel",q:input,maxResults:1},100);
+  if(sd.items&&sd.items.length)return sd.items[0].id.channelId;
+  throw new Error("Không tìm thấy kênh khớp với nội dung đã nhập.");
+}
+async function nfChannelAnalysis(channelId){
+  var cd=await nfYt("channels",{part:"snippet,statistics,contentDetails",id:channelId},1);
+  if(!cd.items||!cd.items.length)throw new Error("Không đọc được dữ liệu kênh.");
+  var ch=cd.items[0],sn=ch.snippet||{},st=ch.statistics||{};
+  var uploads=ch.contentDetails&&ch.contentDetails.relatedPlaylists&&ch.contentDetails.relatedPlaylists.uploads;
+  var videos=[];
+  if(uploads){
+    var pd=await nfYt("playlistItems",{part:"snippet,contentDetails",playlistId:uploads,maxResults:30},1);
+    videos=await nfEnrichVideos((pd.items||[]).map(function(x){
+      return {id:x.contentDetails&&x.contentDetails.videoId}}));
+  }
+  var long=videos.filter(function(v){return v.duration>180});
+  var sample=long.length>=5?long:videos;
+  var viewsArr=sample.map(function(v){return v.views});
+  var median=nfMedian(viewsArr);
+  sample.forEach(function(v){v.baseline=median;v.outlier=median>0?v.views/median:0});
+  var ageDays=nfDaysAgo(sn.publishedAt);
+  var recentViews=sample.reduce(function(s,v){return s+v.views},0);
+  var spanDays=sample.length?Math.max(30,nfDaysAgo(sample[sample.length-1].publishedAt)):30;
+  var monthlyViews=recentViews/Math.max(1,spanDays/30.4);
+  return {id:ch.id,title:sn.title||"",handle:sn.customUrl||"",thumb:((sn.thumbnails||{}).medium||{}).url||"",
+    country:sn.country||"",publishedAt:sn.publishedAt||"",subs:Number(st.subscriberCount||0),
+    totalViews:Number(st.viewCount||0),videoCount:Number(st.videoCount||0),videos:videos,sample:sample,
+    medianViews:median,meanViews:nfMean(viewsArr),ageDays:ageDays,
+    subsPerMonth:ageDays>0?Number(st.subscriberCount||0)/(ageDays/30.4):0,
+    viewsPerMonth:ageDays>0?Number(st.viewCount||0)/(ageDays/30.4):0,
+    monthlyViewsEst:monthlyViews,medianDuration:nfMedian(sample.map(function(v){return v.duration})),
+    outlierShare:sample.length?sample.filter(function(v){return v.outlier>=3}).length/sample.length:0,
+    topShare:recentViews>0?Math.max.apply(null,viewsArr.concat([0]))/recentViews:0,
+    revLow:monthlyViews/1000*nfStore.rpmLow,revHigh:monthlyViews/1000*nfStore.rpmHigh,
+    fetchedAt:new Date().toISOString()};
+}
+function nfKeywordScore(keyword,videos){
+  var now=Date.now();
+  var medViews=nfMedian(videos.map(function(v){return v.views}));
+  var medVpd=nfMedian(videos.map(function(v){return v.viewsPerDay}));
+  var medSubs=nfMedian(videos.map(function(v){return v.subs}));
+  var recentShare=videos.length?videos.filter(function(v){return now-Date.parse(v.publishedAt)<90*864e5}).length/videos.length:0;
+  var smallShare=videos.length?videos.filter(function(v){return v.subs>0&&v.subs<100000}).length/videos.length:0;
+  var byChan={};videos.forEach(function(v){byChan[v.channelId]=(byChan[v.channelId]||0)+v.views});
+  var total=videos.reduce(function(s,v){return s+v.views},0);
+  var topShare=total>0?Math.max.apply(null,Object.keys(byChan).map(function(k){return byChan[k]}).concat([0]))/total:0;
+  var demand=nfClampScore((Math.log10(medVpd+1)/4)*70+(Math.log10(medViews+1)/7)*30);
+  var competition=nfClampScore((Math.log10(medSubs+1)/7)*55+topShare*30+recentShare*15);
+  var gap=nfClampScore(smallShare*60+(1-topShare)*40);
+  var opportunity=nfClampScore(demand*0.45+(100-competition)*0.3+gap*0.25);
+  return {keyword:keyword,opportunity:opportunity,demand:demand,competition:competition,gap:gap,
+    medianViews:medViews,medianVpd:medVpd,medianSubs:medSubs,recentShare:recentShare,
+    smallShare:smallShare,topShare:topShare,count:videos.length,videos:videos};
+}
+async function nfTrend(keyword){
+  var req={comparisonItem:[{keyword:keyword,geo:nfStore.market,time:"today 3-m"}],category:0,property:"youtube"};
+  var exploreUrl="https://trends.google.com/trends/api/explore?hl="+encodeURIComponent(nfStore.lang)+
+    "&tz=-420&req="+encodeURIComponent(JSON.stringify(req));
+  var text=await nfProxyText(exploreUrl,{});
+  var data=JSON.parse(text.replace(/^\)\]\}'\s*/,""));
+  var widget=(data.widgets||[]).filter(function(w){return w.id==="TIMESERIES"})[0];
+  if(!widget)throw new Error("Google Trends không trả biểu đồ cho từ khóa này.");
+  var url="https://trends.google.com/trends/api/widgetdata/multiline?hl="+encodeURIComponent(nfStore.lang)+
+    "&tz=-420&req="+encodeURIComponent(JSON.stringify(widget.request))+"&token="+encodeURIComponent(widget.token);
+  var text2=await nfProxyText(url,{});
+  var data2=JSON.parse(text2.replace(/^\)\]\}'\s*/,""));
+  var points=((data2.default||{}).timelineData||[]).map(function(p){
+    return {label:p.formattedAxisTime||p.formattedTime||"",value:(p.value||[])[0]||0}});
+  if(!points.length)throw new Error("Google Trends không có đủ dữ liệu cho từ khóa này.");
+  return points;
+}
+
+/* ---------- giao diện ---------- */
+function nfNavBtn(view,label,count){
+  return '<button type="button" class="nf-nav'+(nf.view===view?" on":"")+'" data-nf-act="view" data-arg="'+view+'">'
+    +esc(label)+(count!=null?'<span class="nf-count">'+count+'</span>':"")+"</button>";
+}
+function nfSideHtml(){
+  return '<aside class="nf-side"><nav>'
+    +"<h3>Tổng quan</h3>"+nfNavBtn("overview","Tổng quan")
+    +"<h3>Nghiên cứu</h3>"+nfNavBtn("discover","Khám phá")+nfNavBtn("analyze","Tìm và phân tích")
+    +nfNavBtn("outlier","Outlier")+nfNavBtn("keywords","Từ khóa")
+    +"<h3>Kiếm tiền</h3>"+nfNavBtn("niches","Chọn ngách")+nfNavBtn("mychannel","Kênh của tôi")
+    +nfNavBtn("ideas","Lên ý tưởng")
+    +"<h3>Đã lưu</h3>"+nfNavBtn("library","Thư viện",nfStore.library.length)
+    +nfNavBtn("competitors","Đối thủ",nfStore.competitors.length)
+    +nfNavBtn("ideabook","Sổ ý tưởng",nfStore.ideas.length)
+    +"<h3>Hệ thống</h3>"+nfNavBtn("settings","Cài đặt")
+    +"</nav></aside>";
+}
+function nfKeyWarn(){
+  if(nfYtKey)return "";
+  return '<div class="nf-warn"><b>Chưa nhập YouTube Data API key.</b> Quét video/kênh/từ khóa cần key này '
+    +'(miễn phí, quota mặc định 10.000 đơn vị/ngày). Bấm <b>Cài đặt</b> ở cột trái để nhập và xem cách lấy key. '
+    +'Gợi ý từ khóa và xu hướng vẫn thử được không cần key.</div>';
+}
+function nfVideoCard(v,rank){
+  var saved=nfStore.library.some(function(x){return x.id===v.id});
+  return '<article class="nf-vid"><div class="nf-thumb">'
+    +(v.thumb?'<img loading="lazy" src="'+esc(v.thumb)+'" alt="">':"")
+    +(rank!=null?'<span class="nf-badge">#'+(rank+1)+"</span>":"")
+    +'<span class="nf-dur">'+nfDurText(v.duration)+"</span></div>"
+    +'<div class="nf-vbody"><div class="nf-vtitle"><a href="https://www.youtube.com/watch?v='+esc(v.id)
+    +'" target="_blank" rel="noopener">'+esc(v.title)+"</a></div>"
+    +'<div class="nf-vmeta"><div><b>'+nfFmt(v.views)+'</b><span>view</span></div>'
+    +"<div><b>"+nfFmt(v.viewsPerDay)+'</b><span>view/ngày</span></div>'
+    +'<div><b class="nf-out">'+(v.outlier?v.outlier.toFixed(1).replace(".",",")+"×":"—")
+    +'</b><span>outlier</span></div><div><b>'+nfFmt(v.subs)+'</b><span>sub kênh</span></div></div>'
+    +'<div class="nf-chan">'+esc(v.channelTitle)+" · "+nfAgeText(v.publishedAt)+"</div>"
+    +'<div class="nf-actions"><button type="button" class="nf-btn small" data-nf-act="save-video" data-arg="'
+    +esc(v.id)+'">'+(saved?"✓ Đã lưu":"Lưu ý tưởng")+'</button>'
+    +'<button type="button" class="nf-btn small" data-nf-act="similar-videos" data-arg="'+esc(v.id)+'">Video giống</button>'
+    +'<button type="button" class="nf-btn small" data-nf-act="analyze-channel" data-arg="'+esc(v.channelId)
+    +'">Phân tích kênh</button></div></div></article>';
+}
+function nfVideoGrid(videos){
+  if(!videos.length)return '<div class="nf-card"><p class="nf-note">Chưa có kết quả. Nhập từ khóa rồi bấm quét.</p></div>';
+  return '<div class="nf-grid">'+videos.map(nfVideoCard).join("")+"</div>";
+}
+function nfMarketSelect(id){
+  return '<select class="nf-select" id="'+id+'">'+NF_MARKETS.map(function(m){
+    return '<option value="'+m[0]+'"'+(nfStore.market===m[0]?" selected":"")+">"+m[1]+"</option>"}).join("")+"</select>";
+}
+function nfLangSelect(id){
+  return '<select class="nf-select" id="'+id+'">'+NF_LANGS.map(function(m){
+    return '<option value="'+m[0]+'"'+(nfStore.lang===m[0]?" selected":"")+">"+m[1]+"</option>"}).join("")+"</select>";
+}
+function nfOverviewHtml(){
+  var quota=nfStore.quota.date===nfToday()?nfStore.quota.units:0;
+  return '<div class="nf-head"><h2>Nghiên cứu thị trường &amp; đối thủ</h2>'
+    +"<p>Bước đầu của nhóm LÀM PHIM: quét thị trường, kênh đối thủ, từ khóa và xu hướng trước khi viết kịch bản. "
+    +"Ngách test sẵn: thần thoại cổ đại / lịch sử hoạt hình / Sơn Hải Kinh.</p></div>"+nfKeyWarn()
+    +'<div class="nf-stats">'
+    +'<div class="nf-stat"><b>'+nfStore.competitors.length+"</b><span>kênh đối thủ đã lưu</span></div>"
+    +'<div class="nf-stat"><b>'+nfStore.library.length+"</b><span>video trong thư viện</span></div>"
+    +'<div class="nf-stat"><b>'+nfStore.ideas.length+"</b><span>ý tưởng đã lưu</span></div>"
+    +'<div class="nf-stat"><b>'+nfFmt(quota)+"</b><span>quota YouTube đã dùng hôm nay (ước tính)</span></div>"
+    +'<div class="nf-stat"><b>'+(nfStore.myChannel?esc(nfStore.myChannel.title):"Chưa thêm")
+    +"</b><span>kênh của lee</span></div></div>"
+    +'<div class="nf-card"><h3>Quét nhanh ngách test Sơn Hải Kinh</h3><div class="nf-row">'
+    +["ancient mythology documentary","shan hai jing","chinese mythology","animated history"].map(function(q){
+      return '<button type="button" class="nf-btn" data-nf-act="quick-scan" data-arg="'+esc(q)+'">'+esc(q)+"</button>"}).join("")
+    +'</div><p class="nf-note" style="margin-top:10px">Mỗi lượt quét tốn khoảng 102 quota (search 100 + chi tiết video/kênh 2). '
+    +"Kết quả được nhớ đệm 6 giờ để không tốn quota khi xem lại.</p></div>"
+    +'<div class="nf-card"><h3>Quy trình chuẩn trước khi làm phim</h3><p class="nf-note">'
+    +"1) <b>Khám phá/Outlier</b> tìm video vượt trội → 2) <b>Phân tích kênh</b> đối thủ mạnh → "
+    +"3) <b>Từ khóa</b> đo nhu cầu/cạnh tranh → 4) <b>Chọn ngách</b> xếp hạng cơ hội → "
+    +"5) <b>Lên ý tưởng</b> cho kênh của lee từ dữ liệu thật → 6) lưu vào Sổ ý tưởng rồi mới viết kịch bản.</p></div>";
+}
+function nfDiscoverHtml(outlierOnly){
+  var list=nf.results.slice();
+  if(outlierOnly)list=list.filter(function(v){return v.outlier>=3});
+  list=list.filter(function(v){return v.views>=nf.ui.minViews&&v.outlier>=nf.ui.minOutlier});
+  var sort=nf.ui.sort;
+  list.sort(function(a,b){return sort==="views"?b.views-a.views:sort==="vpd"?b.viewsPerDay-a.viewsPerDay:b.outlier-a.outlier});
+  return '<div class="nf-head"><h2>'+(outlierOnly?"Outlier — video vượt trội":"Khám phá thị trường")+"</h2><p>"
+    +(outlierOnly?"Video có view cao gấp nhiều lần mức thường của chính kênh đó (mức thường ước tính từ tổng view/số video của kênh; phân tích kênh sẽ cho trung vị thật của 30 video gần nhất)."
+      :"Quét video thật trên YouTube theo từ khóa, thị trường và ngôn ngữ.")+"</p></div>"+nfKeyWarn()
+    +'<div class="nf-card"><div class="nf-row">'
+    +'<div class="nf-field nf-grow"><label>Từ khóa / chủ đề</label><input class="nf-input" id="nfQ" value="'+esc(nf.ui.q)+'"></div>'
+    +'<div class="nf-field"><label>Thị trường</label>'+nfMarketSelect("nfMarket")+"</div>"
+    +'<div class="nf-field"><label>Ngôn ngữ</label>'+nfLangSelect("nfLang")+"</div>"
+    +'<div class="nf-field"><label>Sắp xếp YouTube</label><select class="nf-select" id="nfOrder">'
+    +[["viewCount","Nhiều view"],["relevance","Liên quan"],["date","Mới nhất"],["rating","Đánh giá cao"]].map(function(o){
+      return '<option value="'+o[0]+'"'+(nf.ui.order===o[0]?" selected":"")+">"+o[1]+"</option>"}).join("")+"</select></div>"
+    +'<div class="nf-field"><label>Độ dài</label><select class="nf-select" id="nfDuration">'
+    +[["any","Mọi độ dài"],["long","Video dài >20p"],["medium","4–20 phút"],["short","Shorts <4p"]].map(function(o){
+      return '<option value="'+o[0]+'"'+(nf.ui.duration===o[0]?" selected":"")+">"+o[1]+"</option>"}).join("")+"</select></div>"
+    +'<button type="button" class="nf-btn primary" data-nf-act="scan">Quét YouTube</button>'
+    +(nf.results.length?'<button type="button" class="nf-btn" data-nf-act="export-results">Xuất CSV</button>':"")
+    +"</div>"
+    +'<div class="nf-row" style="margin-top:12px">'
+    +'<div class="nf-field"><label>Lọc view tối thiểu</label><input class="nf-input" id="nfMinViews" type="number" min="0" value="'+nf.ui.minViews+'"></div>'
+    +'<div class="nf-field"><label>Outlier tối thiểu (×)</label><input class="nf-input" id="nfMinOutlier" type="number" min="0" step="0.5" value="'+nf.ui.minOutlier+'"></div>'
+    +'<div class="nf-field"><label>Xếp kết quả theo</label><select class="nf-select" id="nfSort">'
+    +[["outlier","Outlier cao nhất"],["views","View cao nhất"],["vpd","View/ngày cao nhất"]].map(function(o){
+      return '<option value="'+o[0]+'"'+(nf.ui.sort===o[0]?" selected":"")+">"+o[1]+"</option>"}).join("")+"</select></div>"
+    +'<button type="button" class="nf-btn" data-nf-act="apply-filter">Áp dụng lọc</button></div></div>'
+    +(nf.resultTitle?'<p class="nf-note" style="margin:0 0 10px">'+esc(nf.resultTitle)+" · "+list.length+" video sau lọc</p>":"")
+    +nfVideoGrid(list);
+}
+function nfChannelHtml(ch,showSave){
+  if(!ch)return "";
+  var saved=nfStore.competitors.some(function(x){return x.id===ch.id});
+  return '<div class="nf-card"><div class="nf-chanhead">'
+    +(ch.thumb?'<img class="nf-avatar" src="'+esc(ch.thumb)+'" alt="">':"")
+    +"<div><h3 style=\"margin:0\">"+esc(ch.title)+"</h3><p class=\"nf-note\" style=\"margin:3px 0\">"
+    +esc(ch.handle||ch.id)+(ch.country?" · "+esc(ch.country):"")+" · lập "+nfAgeText(ch.publishedAt)+"</p></div>"
+    +'<div class="nf-actions" style="margin-left:auto">'
+    +(showSave?'<button type="button" class="nf-btn" data-nf-act="save-competitor" data-arg="'+esc(ch.id)+'">'
+      +(saved?"✓ Đã là đối thủ":"Lưu làm đối thủ")+"</button>":"")
+    +'<button type="button" class="nf-btn" data-nf-act="set-my-channel" data-arg="'+esc(ch.id)+'">Đặt làm kênh của tôi</button>'
+    +'<a class="nf-btn" style="text-decoration:none" href="https://www.youtube.com/channel/'+esc(ch.id)
+    +'" target="_blank" rel="noopener">Mở YouTube</a></div></div></div>'
+    +'<div class="nf-stats">'
+    +'<div class="nf-stat"><b>'+nfFmt(ch.subs)+"</b><span>người đăng ký</span></div>"
+    +'<div class="nf-stat"><b>'+nfFmt(ch.totalViews)+"</b><span>tổng view</span></div>"
+    +'<div class="nf-stat"><b>'+nfFmt(ch.videoCount)+"</b><span>video đã đăng</span></div>"
+    +'<div class="nf-stat"><b>'+nfFmt(ch.medianViews)+"</b><span>view trung vị/video (mẫu gần nhất)</span></div>"
+    +'<div class="nf-stat"><b>'+nfFmt(ch.viewsPerMonth)+"</b><span>view/tháng từ lúc lập</span></div>"
+    +'<div class="nf-stat"><b>'+nfDurText(ch.medianDuration)+"</b><span>độ dài thường gặp</span></div>"
+    +'<div class="nf-stat"><b>'+Math.round(ch.topShare*100)+"%</b><span>view mẫu nằm ở 1 video</span></div>"
+    +'<div class="nf-stat"><b>'+nfMoney(ch.revLow)+" – "+nfMoney(ch.revHigh)
+    +"</b><span>quảng cáo/tháng ước tính (RPM "+nfStore.rpmLow+"–"+nfStore.rpmHigh+" $)</span></div></div>"
+    +'<div class="nf-card"><h3>Video gần nhất (mẫu phân tích)</h3></div>'+nfVideoGrid(ch.sample||ch.videos||[]);
+}
+function nfAnalyzeHtml(){
+  return '<div class="nf-head"><h2>Tìm và phân tích kênh</h2><p>Nhập @tên kênh, link kênh hoặc link một video. '
+    +"Tool đọc số liệu thật và tính trung vị từ tối đa 30 video gần nhất.</p></div>"+nfKeyWarn()
+    +'<div class="nf-card"><div class="nf-row"><div class="nf-field nf-grow"><label>@kênh / link kênh / link video</label>'
+    +'<input class="nf-input" id="nfAnalyzeInput" value="'+esc(nf.ui.analyzeInput)+'" placeholder="Ví dụ: @tenkenh hoặc https://www.youtube.com/@tenkenh"></div>'
+    +'<button type="button" class="nf-btn primary" data-nf-act="analyze">Phân tích</button></div></div>'
+    +nfChannelHtml(nf.channel,true);
+}
+function nfScorePill(score){
+  var cls=score>=65?"":score>=45?" mid":" bad";
+  return '<span class="nf-pill'+cls+'">'+score+"</span>";
+}
+function nfTrendChart(points){
+  if(!points||!points.length)return "";
+  var max=Math.max.apply(null,points.map(function(p){return p.value}).concat([1]));
+  var pts=points.map(function(p,i){return (i/(points.length-1||1)*940+30)+","+(160-p.value/max*135)}).join(" ");
+  return '<div class="nf-card"><h3>Google Trends (YouTube) — '+esc(nf.trendKeyword)+'</h3>'
+    +'<svg class="nf-chart" viewBox="0 0 1000 190" preserveAspectRatio="none">'
+    +'<line x1="30" y1="160" x2="970" y2="160" stroke="rgba(255,255,255,.18)"/>'
+    +'<polyline points="'+pts+'" fill="none" stroke="#e11d2e" stroke-width="3"/></svg>'
+    +'<p class="nf-note">100 là đỉnh của chính từ khóa trong 3 tháng, không phải số lượt tìm. '
+    +"Từ "+esc(points[0].label)+" đến "+esc(points[points.length-1].label)+".</p></div>";
+}
+function nfKeywordsHtml(){
+  var rows=nf.keywordRows;
+  var table=rows.length?'<div class="nf-card"><h3>Kết quả phân tích từ khóa</h3><div class="nf-tablewrap"><table class="nf-table"><thead><tr>'
+    +"<th>Từ khóa</th><th>Cơ hội</th><th>Nhu cầu</th><th>Cạnh tranh</th><th>Khoảng trống</th><th>View/ngày trung vị</th>"
+    +"<th>View trung vị</th><th>Kênh lớn nhất chiếm</th><th></th></tr></thead><tbody>"
+    +rows.map(function(r){return "<tr><td><b>"+esc(r.keyword)+"</b><br><span class=\"nf-note\">"+r.count+" video mẫu</span></td>"
+      +"<td>"+nfScorePill(r.opportunity)+"</td><td>"+r.demand+"</td><td>"+r.competition+"</td><td>"+r.gap+"</td>"
+      +"<td>"+nfFmt(r.medianVpd)+"</td><td>"+nfFmt(r.medianViews)+"</td><td>"+Math.round(r.topShare*100)+"%</td>"
+      +'<td><button type="button" class="nf-btn small" data-nf-act="keyword-top" data-arg="'+esc(r.keyword)
+      +'">Video đứng đầu</button></td></tr>'}).join("")
+    +"</tbody></table></div><p class=\"nf-note\" style=\"margin-top:10px\">Căn cứ tính: nhu cầu từ view/ngày và view trung vị của 25 video đầu; "
+    +"cạnh tranh từ sub trung vị, độ tập trung view vào kênh lớn nhất và tỉ lệ video mới; khoảng trống từ tỉ lệ kênh dưới 100K sub. "
+    +"Đây là điểm tính toán từ mẫu tìm kiếm, không phải số lượt tìm chính thức của Google.</p></div>":"";
+  var related=nf.related.length?'<div class="nf-card"><h3>Từ khóa liên quan (gợi ý tìm kiếm YouTube)</h3><div class="nf-row">'
+    +nf.related.map(function(k){return '<button type="button" class="nf-btn small" data-nf-act="related-scan" data-arg="'
+      +esc(k)+'">'+esc(k)+"</button>"}).join("")+"</div></div>":"";
+  return '<div class="nf-head"><h2>Phân tích từ khóa &amp; xu hướng</h2><p>So sánh tối đa 5 từ khóa, cách nhau bằng dấu phẩy. '
+    +"Mỗi từ tốn khoảng 102 quota.</p></div>"+nfKeyWarn()
+    +'<div class="nf-card"><div class="nf-row"><div class="nf-field nf-grow"><label>Từ khóa (tối đa 5)</label>'
+    +'<input class="nf-input" id="nfKeywords" value="'+esc(nf.ui.keywords)+'"></div>'
+    +'<div class="nf-field"><label>Thị trường</label>'+nfMarketSelect("nfMarket")+"</div>"
+    +'<div class="nf-field"><label>Ngôn ngữ</label>'+nfLangSelect("nfLang")+"</div>"
+    +'<button type="button" class="nf-btn primary" data-nf-act="analyze-keywords">Phân tích từ khóa</button>'
+    +'<button type="button" class="nf-btn" data-nf-act="suggest">Lấy gợi ý liên quan</button>'
+    +'<button type="button" class="nf-btn" data-nf-act="trend">Xem xu hướng</button></div></div>'
+    +table+related+nfTrendChart(nf.trend)
+    +(nf.topVideos.length?'<div class="nf-card"><h3>Video đang đứng đầu</h3></div>'+nfVideoGrid(nf.topVideos):"");
+}
+function nfAllNiches(){return NF_NICHES.concat(nfStore.customNiches.map(function(n){
+  return {name:n,label:n,rpm:[nfStore.rpmLow,nfStore.rpmHigh]}}))}
+function nfNichesHtml(){
+  var rows=nf.nicheRows;
+  var table=rows.length?'<div class="nf-card"><h3>Xếp hạng ngách đã quét</h3><div class="nf-tablewrap"><table class="nf-table"><thead><tr>'
+    +"<th>Ưu tiên</th><th>Ngách</th><th>Kết luận</th><th>Cơ hội</th><th>Ước tính $/tháng*</th><th>Video mẫu</th><th></th></tr></thead><tbody>"
+    +rows.map(function(r,i){var verdict=r.opportunity>=65?'<span class="nf-pill">Hứa hẹn</span>'
+        :r.opportunity>=45?'<span class="nf-pill mid">Đáng thử</span>':'<span class="nf-pill bad">Khó</span>';
+      return "<tr><td><b>#"+(i+1)+"</b></td><td><b>"+esc(r.name)+"</b><br><span class=\"nf-note\">"+esc(r.label)
+        +" · "+esc(nfStore.market)+"</span></td><td>"+verdict+"</td><td>"+nfScorePill(r.opportunity)
+        +'<div class="nf-bar" style="margin-top:6px"><i style="width:'+r.opportunity+'%"></i></div></td>'
+        +"<td>"+nfMoney(r.revLow)+" – "+nfMoney(r.revHigh)+"</td><td>"+r.count+"</td>"
+        +'<td><button type="button" class="nf-btn small" data-nf-act="quick-scan" data-arg="'+esc(r.name)
+        +'">Xem video</button></td></tr>'}).join("")
+    +"</tbody></table></div><p class=\"nf-note\" style=\"margin-top:10px\">*Ước tính thô: view/ngày trung vị × 30 × RPM của ngách ÷ 1000, "
+    +"chỉ để so sánh tương đối giữa các ngách, không phải cam kết thu nhập.</p></div>":"";
+  return '<div class="nf-head"><h2>Chọn ngách</h2><p>Quét từng ngách bằng dữ liệu YouTube thật rồi xếp hạng cơ hội. '
+    +"Quét tất cả "+nfAllNiches().length+" ngách tốn khoảng "+(nfAllNiches().length*102)+" quota.</p></div>"+nfKeyWarn()
+    +'<div class="nf-card"><div class="nf-row">'
+    +'<button type="button" class="nf-btn primary" data-nf-act="scan-niches">Quét tất cả ngách</button>'
+    +'<div class="nf-field nf-grow"><label>Thêm ngách của lee</label><input class="nf-input" id="nfNewNiche" value="'
+    +esc(nf.ui.newNiche)+'" placeholder="Ví dụ: chinese mythology documentary"></div>'
+    +'<button type="button" class="nf-btn" data-nf-act="add-niche">Thêm ngách</button></div>'
+    +'<div class="nf-row" style="margin-top:12px">'+nfAllNiches().map(function(n){
+      return '<button type="button" class="nf-btn small" data-nf-act="scan-one-niche" data-arg="'+esc(n.name)
+        +'">'+esc(n.label)+"</button>"}).join("")+"</div></div>"+table;
+}
+function nfMyChannelHtml(){
+  var my=nfStore.myChannel;
+  var comp=nfStore.competitors.length?'<div class="nf-card"><h3>So với đối thủ đã lưu</h3><div class="nf-tablewrap"><table class="nf-table"><thead><tr>'
+    +"<th>Kênh</th><th>Sub</th><th>View trung vị</th><th>Tổng view</th><th>Video</th><th></th></tr></thead><tbody>"
+    +(my?'<tr><td><b>'+esc(my.title)+" (của lee)</b></td><td>"+nfFmt(my.subs)+"</td><td>"+nfFmt(my.medianViews)
+      +"</td><td>"+nfFmt(my.totalViews)+"</td><td>"+nfFmt(my.videoCount)+"</td><td></td></tr>":"")
+    +nfStore.competitors.map(function(c){return "<tr><td><b>"+esc(c.title)+"</b></td><td>"+nfFmt(c.subs)
+      +"</td><td>"+nfFmt(c.medianViews)+"</td><td>"+nfFmt(c.totalViews)+"</td><td>"+nfFmt(c.videoCount)
+      +'</td><td><button type="button" class="nf-btn small" data-nf-act="analyze-channel" data-arg="'+esc(c.id)
+      +'">Phân tích lại</button></td></tr>'}).join("")
+    +"</tbody></table></div></div>":"";
+  return '<div class="nf-head"><h2>Kênh của tôi</h2><p>Thêm kênh của lee để so với đối thủ và làm căn cứ lên ý tưởng.</p></div>'+nfKeyWarn()
+    +'<div class="nf-card"><div class="nf-row"><div class="nf-field nf-grow"><label>@kênh / link kênh của lee</label>'
+    +'<input class="nf-input" id="nfMyInput" placeholder="@tenkenh"></div>'
+    +'<button type="button" class="nf-btn primary" data-nf-act="add-my-channel">Thêm / cập nhật kênh của tôi</button></div></div>'
+    +(my?nfChannelHtml(my,false):'<div class="nf-card"><p class="nf-note">Chưa thêm kênh của lee.</p></div>')+comp;
+}
+function nfIdeasHtml(){
+  return '<div class="nf-head"><h2>Lên ý tưởng cho kênh của lee</h2><p>Dựa trên từ khóa, video outlier đang có trong kết quả quét '
+    +"và đối thủ đã lưu. Có API AI ở Login API thì dùng AI phân tích; chưa có thì tool tự dựng ý tưởng theo mẫu tiêu đề thắng.</p></div>"
+    +'<div class="nf-card"><div class="nf-row"><div class="nf-field nf-grow"><label>Từ khóa / ngách</label>'
+    +'<input class="nf-input" id="nfIdeaKeyword" value="'+esc(nf.ui.ideaKeyword)+'"></div>'
+    +'<button type="button" class="nf-btn primary" data-nf-act="gen-ideas">Lên ý tưởng</button></div>'
+    +(nf.ideaNote?'<p class="nf-note" style="margin-top:10px">'+esc(nf.ideaNote)+"</p>":"")+"</div>"
+    +nf.ideasOut.map(function(it,i){return '<div class="nf-idea"><b>'+esc(it.title)+"</b><p>"+esc(it.detail||"")
+      +'</p><div class="nf-actions" style="margin-top:9px"><button type="button" class="nf-btn small" data-nf-act="save-idea" data-arg="'
+      +i+'">Lưu vào Sổ ý tưởng</button></div></div>'}).join("");
+}
+function nfSavedHtml(kind){
+  if(kind==="library")return '<div class="nf-head"><h2>Thư viện video</h2><p>Video lee đã lưu để tham khảo.</p></div>'
+    +(nfStore.library.length?nfVideoGrid(nfStore.library)
+      :'<div class="nf-card"><p class="nf-note">Chưa lưu video nào. Quét ở Khám phá rồi bấm Lưu ý tưởng.</p></div>');
+  if(kind==="competitors")return '<div class="nf-head"><h2>Đối thủ đã lưu</h2><p>Bấm Phân tích lại để cập nhật số liệu mới nhất.</p></div>'
+    +(nfStore.competitors.length?'<div class="nf-card"><div class="nf-tablewrap"><table class="nf-table"><thead><tr>'
+      +"<th>Kênh</th><th>Sub</th><th>View trung vị</th><th>Tổng view</th><th>Cập nhật</th><th></th></tr></thead><tbody>"
+      +nfStore.competitors.map(function(c){return "<tr><td><b>"+esc(c.title)+"</b><br><span class=\"nf-note\">"
+        +esc(c.handle||c.id)+"</span></td><td>"+nfFmt(c.subs)+"</td><td>"+nfFmt(c.medianViews)+"</td><td>"
+        +nfFmt(c.totalViews)+"</td><td>"+esc((c.fetchedAt||"").slice(0,10))+"</td>"
+        +'<td><button type="button" class="nf-btn small" data-nf-act="analyze-channel" data-arg="'+esc(c.id)
+        +'">Phân tích lại</button> <button type="button" class="nf-btn small" data-nf-act="remove-competitor" data-arg="'
+        +esc(c.id)+'">Xóa</button></td></tr>'}).join("")
+      +"</tbody></table></div></div>"
+      :'<div class="nf-card"><p class="nf-note">Chưa lưu đối thủ nào.</p></div>');
+  return '<div class="nf-head"><h2>Sổ ý tưởng</h2><p>Ý tưởng đã lưu để đưa vào kịch bản phim.</p></div>'
+    +(nfStore.ideas.length?nfStore.ideas.map(function(it,i){return '<div class="nf-idea"><b>'+esc(it.title)
+      +"</b><p>"+esc(it.detail||"")+'</p><div class="nf-actions" style="margin-top:9px">'
+      +'<button type="button" class="nf-btn small" data-nf-act="remove-idea" data-arg="'+i+'">Xóa</button></div></div>'}).join("")
+      :'<div class="nf-card"><p class="nf-note">Chưa có ý tưởng nào. Vào Lên ý tưởng để tạo.</p></div>');
+}
+function nfSettingsHtml(){
+  return '<div class="nf-head"><h2>Cài đặt nghiên cứu</h2><p>Key chỉ lưu trong trình duyệt trên máy lee, không gửi đi nơi khác ngoài YouTube.</p></div>'
+    +'<div class="nf-card"><h3>YouTube Data API key</h3><div class="nf-row">'
+    +'<div class="nf-field nf-grow"><label>API key</label><input class="nf-input" id="nfYtKey" type="password" value="'
+    +esc(nfYtKey)+'" placeholder="AIza..." autocomplete="off" spellcheck="false"></div>'
+    +'<button type="button" class="nf-btn primary" data-nf-act="save-settings">Lưu cài đặt</button>'
+    +'<button type="button" class="nf-btn" data-nf-act="test-key">Kiểm tra key</button></div>'
+    +'<p class="nf-note" style="margin-top:12px">Cách lấy key miễn phí: vào <b>console.cloud.google.com</b> → tạo project → '
+    +"APIs &amp; Services → Library → bật <b>YouTube Data API v3</b> → Credentials → Create credentials → API key → dán vào đây. "
+    +"Quota mặc định 10.000 đơn vị/ngày; một lượt quét từ khóa tốn khoảng 102 đơn vị.</p></div>"
+    +'<div class="nf-card"><h3>Mặc định nghiên cứu</h3><div class="nf-row">'
+    +'<div class="nf-field"><label>Thị trường</label>'+nfMarketSelect("nfMarket")+"</div>"
+    +'<div class="nf-field"><label>Ngôn ngữ</label>'+nfLangSelect("nfLang")+"</div>"
+    +'<div class="nf-field"><label>RPM thấp ($)</label><input class="nf-input" id="nfRpmLow" type="number" step="0.5" min="0" value="'+nfStore.rpmLow+'"></div>'
+    +'<div class="nf-field"><label>RPM cao ($)</label><input class="nf-input" id="nfRpmHigh" type="number" step="0.5" min="0" value="'+nfStore.rpmHigh+'"></div>'
+    +'<button type="button" class="nf-btn" data-nf-act="save-settings">Lưu</button>'
+    +'<button type="button" class="nf-btn" data-nf-act="clear-cache">Xóa nhớ đệm quét</button></div>'
+    +'<p class="nf-note" style="margin-top:10px">Quota đã dùng hôm nay (ước tính): '
+    +(nfStore.quota.date===nfToday()?nfStore.quota.units:0)+" / 10.000 đơn vị.</p></div>";
+}
+function renderResearch(){
+  var pane=$("pane-research");if(!pane)return;
+  var body="";
+  if(nf.view==="overview")body=nfOverviewHtml();
+  else if(nf.view==="discover")body=nfDiscoverHtml(false);
+  else if(nf.view==="outlier")body=nfDiscoverHtml(true);
+  else if(nf.view==="analyze")body=nfAnalyzeHtml();
+  else if(nf.view==="keywords")body=nfKeywordsHtml();
+  else if(nf.view==="niches")body=nfNichesHtml();
+  else if(nf.view==="mychannel")body=nfMyChannelHtml();
+  else if(nf.view==="ideas")body=nfIdeasHtml();
+  else if(nf.view==="library")body=nfSavedHtml("library");
+  else if(nf.view==="competitors")body=nfSavedHtml("competitors");
+  else if(nf.view==="ideabook")body=nfSavedHtml("ideabook");
+  else if(nf.view==="settings")body=nfSettingsHtml();
+  pane.innerHTML='<div class="nf-wrap">'+nfSideHtml()+'<div class="nf-main">'
+    +(nf.busy?'<div class="nf-warn"><span class="nf-spin"></span>'+esc(nf.status||"Đang quét dữ liệu thật...")+"</div>":"")
+    +(nf.error?'<div class="nf-warn nf-error"><b>Chưa quét được:</b> '+esc(nf.error)+"</div>":"")
+    +body+"</div></div>";
+}
+function nfReadInputs(){
+  var g=function(id){var el=$(id);return el?el.value:null};
+  if(g("nfQ")!=null)nf.ui.q=g("nfQ");
+  if(g("nfOrder")!=null)nf.ui.order=g("nfOrder");
+  if(g("nfDuration")!=null)nf.ui.duration=g("nfDuration");
+  if(g("nfMinViews")!=null)nf.ui.minViews=Number(g("nfMinViews"))||0;
+  if(g("nfMinOutlier")!=null)nf.ui.minOutlier=Number(g("nfMinOutlier"))||0;
+  if(g("nfSort")!=null)nf.ui.sort=g("nfSort");
+  if(g("nfAnalyzeInput")!=null)nf.ui.analyzeInput=g("nfAnalyzeInput");
+  if(g("nfKeywords")!=null)nf.ui.keywords=g("nfKeywords");
+  if(g("nfIdeaKeyword")!=null)nf.ui.ideaKeyword=g("nfIdeaKeyword");
+  if(g("nfNewNiche")!=null)nf.ui.newNiche=g("nfNewNiche");
+  if(g("nfMarket")!=null)nfStore.market=g("nfMarket");
+  if(g("nfLang")!=null)nfStore.lang=g("nfLang");
+  nfSave();
+}
+async function nfRun(status,fn){
+  if(nf.busy)return;
+  nf.busy=true;nf.status=status;nf.error="";renderResearch();
+  try{await fn()}catch(e){nf.error=e&&e.message?e.message:String(e)}
+  nf.busy=false;nf.status="";renderResearch();
+}
+function nfFindVideo(id){
+  var pools=[nf.results,nf.topVideos,nfStore.library,
+    nf.channel?nf.channel.sample||[]:[],nfStore.myChannel?nfStore.myChannel.sample||[]:[]];
+  for(var i=0;i<pools.length;i++){var hit=pools[i].filter(function(v){return v.id===id})[0];if(hit)return hit}
+  return null;
+}
+function nfDownloadCsv(name,rows){
+  var csv=rows.map(function(r){return r.map(function(c){
+    return '"'+String(c==null?"":c).replace(/"/g,'""')+'"'}).join(",")}).join("\n");
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
+  a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+}
+function nfTemplateIdeas(keyword){
+  var top=nf.results.slice().sort(function(a,b){return b.outlier-a.outlier}).slice(0,5);
+  var angles=[
+    ["Bí mật bị giấu trong "+keyword,"Mở đầu bằng chi tiết lạ nhất, documentary bản đồ phân tích ở giữa, kết bằng câu hỏi chưa có lời giải."],
+    ["Vì sao "+keyword+" khiến người xưa sợ hãi?","Kể theo hồ sơ điều tra: dấu vết → cổ thư → đối chiếu truyền thuyết → cao trào lộ diện."],
+    ["Hồ sơ "+keyword+": điều cổ thư không nói hết","Mỗi tập một manh mối, thumbnail một nhân vật/dị thú lớn + 3 chữ gây tò mò."],
+    [keyword+" — bản đồ những nơi không nên đến","Dùng đoạn bản đồ chu sa nối các địa điểm, mỗi điểm một bí ẩn nhỏ dẫn tới bí ẩn lớn."],
+    ["Người cuối cùng nhìn thấy "+keyword,"Góc nhìn nhân vật xuyên suốt để khán giả bám series dài tập, mỗi tập một dị thú/một vùng đất."]];
+  return angles.map(function(a,i){return {title:a[0],
+    detail:a[1]+(top[i]?"\nTham chiếu video outlier: “"+top[i].title+"” ("+nfFmt(top[i].views)+" view, "
+      +(top[i].outlier?top[i].outlier.toFixed(1):"?")+"×).":"")}});
+}
+document.addEventListener("click",function(e){
+  var el=e.target.closest&&e.target.closest("[data-nf-act]");if(!el)return;
+  var act=el.dataset.nfAct,arg=el.dataset.arg||"";
+  if(act==="view"){nfReadInputs();nf.view=arg;nf.error="";renderResearch();window.scrollTo({top:0,behavior:"smooth"});return}
+  nfReadInputs();
+  if(act==="apply-filter"){renderResearch();return}
+  if(act==="scan"||act==="quick-scan"){
+    if(act==="quick-scan"){nf.ui.q=arg;nf.view="discover"}
+    nfRun("Đang quét YouTube cho “"+nf.ui.q+"”...",async function(){
+      nf.results=await nfSearchVideos(nf.ui.q,{order:nf.ui.order,duration:nf.ui.duration,max:25});
+      nf.resultTitle="Kết quả cho “"+nf.ui.q+"” · "+nfStore.market+"/"+nfStore.lang;
+    });return;
+  }
+  if(act==="similar-videos"){
+    var v=nfFindVideo(arg);if(!v)return;
+    var q=v.title.replace(/[|#].*$/,"").split(/\s+/).slice(0,6).join(" ");
+    nf.ui.q=q;nf.view="discover";
+    nfRun("Đang tìm video giống “"+v.title+"”...",async function(){
+      nf.results=await nfSearchVideos(q,{order:"viewCount",max:25});
+      nf.resultTitle="Video giống: "+v.title;
+    });return;
+  }
+  if(act==="save-video"){
+    var sv=nfFindVideo(arg);if(!sv)return;
+    if(nfStore.library.some(function(x){return x.id===sv.id})){
+      nfStore.library=nfStore.library.filter(function(x){return x.id!==sv.id});toast("Đã bỏ khỏi Thư viện.");
+    }else{nfStore.library.unshift(sv);toast("Đã lưu vào Thư viện.")}
+    nfSave();renderResearch();return;
+  }
+  if(act==="export-results"){
+    nfDownloadCsv("nghien-cuu-video.csv",[["Tiêu đề","Kênh","View","View/ngày","Outlier","Sub kênh","Độ dài (giây)","Ngày đăng","Link"]]
+      .concat(nf.results.map(function(v){return [v.title,v.channelTitle,v.views,Math.round(v.viewsPerDay),
+        v.outlier?v.outlier.toFixed(2):"",v.subs,v.duration,v.publishedAt,"https://www.youtube.com/watch?v="+v.id]})));
+    return;
+  }
+  if(act==="analyze"||act==="analyze-channel"){
+    var input=act==="analyze-channel"?arg:nf.ui.analyzeInput;
+    nf.view="analyze";
+    nfRun("Đang phân tích kênh...",async function(){
+      var cid=await nfResolveChannel(input);
+      nf.channel=await nfChannelAnalysis(cid);
+      nf.ui.analyzeInput=nf.channel.handle||nf.channel.title;
+    });return;
+  }
+  if(act==="save-competitor"){
+    if(!nf.channel||nf.channel.id!==arg)return;
+    nfStore.competitors=nfStore.competitors.filter(function(x){return x.id!==arg});
+    nfStore.competitors.unshift(nf.channel);nfSave();toast("Đã lưu làm đối thủ.");renderResearch();return;
+  }
+  if(act==="set-my-channel"){
+    if(!nf.channel||nf.channel.id!==arg)return;
+    nfStore.myChannel=nf.channel;nfSave();toast("Đã đặt làm kênh của lee.");nf.view="mychannel";renderResearch();return;
+  }
+  if(act==="add-my-channel"){
+    var inp=($("nfMyInput")||{}).value||"";
+    nfRun("Đang đọc kênh của lee...",async function(){
+      var cid=await nfResolveChannel(inp);
+      nfStore.myChannel=await nfChannelAnalysis(cid);nfSave();
+    });return;
+  }
+  if(act==="remove-competitor"){
+    nfStore.competitors=nfStore.competitors.filter(function(x){return x.id!==arg});
+    nfSave();renderResearch();return;
+  }
+  if(act==="analyze-keywords"){
+    var kws=nf.ui.keywords.split(",").map(function(s){return s.trim()}).filter(Boolean).slice(0,5);
+    if(!kws.length){nf.error="Hãy nhập ít nhất một từ khóa.";renderResearch();return}
+    nfRun("Đang phân tích "+kws.length+" từ khóa...",async function(){
+      var rows=[];
+      for(var i=0;i<kws.length;i++){
+        var vids=await nfSearchVideos(kws[i],{order:"relevance",max:25});
+        rows.push(nfKeywordScore(kws[i],vids));
+      }
+      nf.keywordRows=rows.sort(function(a,b){return b.opportunity-a.opportunity});
+      nf.topVideos=nf.keywordRows.length?nf.keywordRows[0].videos:[];
+      try{nf.related=(await nfSuggest(kws[0])).slice(0,12)}catch(e2){nf.related=[]}
+    });return;
+  }
+  if(act==="suggest"){
+    var first=nf.ui.keywords.split(",")[0].trim();
+    nfRun("Đang lấy gợi ý tìm kiếm...",async function(){nf.related=(await nfSuggest(first)).slice(0,15)});
+    return;
+  }
+  if(act==="related-scan"){nf.ui.q=arg;nf.view="discover";
+    nfRun("Đang quét “"+arg+"”...",async function(){
+      nf.results=await nfSearchVideos(arg,{order:"viewCount",max:25});
+      nf.resultTitle="Kết quả cho “"+arg+"”";
+    });return;
+  }
+  if(act==="keyword-top"){
+    var row=nf.keywordRows.filter(function(r){return r.keyword===arg})[0];
+    if(row){nf.topVideos=row.videos;renderResearch()}return;
+  }
+  if(act==="trend"){
+    var kw=nf.ui.keywords.split(",")[0].trim();nf.trendKeyword=kw;
+    nfRun("Đang lấy Google Trends cho “"+kw+"”...",async function(){nf.trend=await nfTrend(kw)});
+    return;
+  }
+  if(act==="scan-niches"||act==="scan-one-niche"){
+    var niches=act==="scan-one-niche"?nfAllNiches().filter(function(n){return n.name===arg}):nfAllNiches();
+    if(act==="scan-niches"&&!confirm("Quét "+niches.length+" ngách tốn khoảng "+(niches.length*102)
+      +" quota YouTube. Tiếp tục?"))return;
+    nfRun("Đang quét "+niches.length+" ngách...",async function(){
+      var rows=act==="scan-one-niche"?nf.nicheRows.slice():[];
+      for(var i=0;i<niches.length;i++){
+        var vids=await nfSearchVideos(niches[i].name,{order:"relevance",max:25});
+        var sc=nfKeywordScore(niches[i].name,vids);
+        var monthlyVpd=sc.medianVpd*30;
+        rows=rows.filter(function(r){return r.name!==niches[i].name});
+        rows.push({name:niches[i].name,label:niches[i].label,opportunity:sc.opportunity,count:sc.count,
+          revLow:monthlyVpd/1000*niches[i].rpm[0],revHigh:monthlyVpd/1000*niches[i].rpm[1]});
+      }
+      nf.nicheRows=rows.sort(function(a,b){return b.opportunity-a.opportunity});
+    });return;
+  }
+  if(act==="add-niche"){
+    var nn=nf.ui.newNiche.trim();if(!nn)return;
+    if(nfStore.customNiches.indexOf(nn)<0)nfStore.customNiches.push(nn);
+    nf.ui.newNiche="";nfSave();renderResearch();return;
+  }
+  if(act==="gen-ideas"){
+    var keyword=nf.ui.ideaKeyword.trim()||"shan hai jing";
+    nfRun("Đang lên ý tưởng cho “"+keyword+"”...",async function(){
+      var top=nf.results.slice().sort(function(a,b){return b.outlier-a.outlier}).slice(0,6);
+      if(typeof apiKey!=="undefined"&&apiKey&&typeof chatOnce==="function"){
+        try{
+          var data=top.map(function(v){return "- "+v.title+" | "+nfFmt(v.views)+" view | outlier "
+            +(v.outlier?v.outlier.toFixed(1):"?")+"x | kênh "+v.channelTitle}).join("\n");
+          var comps=nfStore.competitors.map(function(c){return "- "+c.title+" ("+nfFmt(c.subs)
+            +" sub, trung vị "+nfFmt(c.medianViews)+" view)"}).join("\n");
+          var out=await chatOnce(
+            "Bạn là chiến lược gia YouTube documentary. Trả lời tiếng Việt, chỉ gồm 8 ý tưởng, mỗi ý tưởng 2 dòng: dòng 1 tiêu đề, dòng 2 hook + chữ thumbnail. Không bịa số liệu.",
+            "Ngách/từ khóa: "+keyword+"\nKênh của lee: "+(nfStore.myChannel?nfStore.myChannel.title:"chưa thêm")
+            +"\nVideo outlier thật đang quét được:\n"+(data||"(chưa quét)")
+            +"\nĐối thủ đã lưu:\n"+(comps||"(chưa lưu)")
+            +"\nHãy lên 8 ý tưởng tập phim documentary dài tập, mỗi tập một dị thú/chủ đề, tiêu đề gây tò mò nhưng không giật tít sai sự thật.");
+          nf.ideasOut=out.split(/\n\s*\n/).map(function(block){
+            var lines=block.split("\n").map(function(s){return s.replace(/^\s*[-*\d.)]+\s*/,"").trim()}).filter(Boolean);
+            return {title:lines[0]||block.trim(),detail:lines.slice(1).join("\n")};
+          }).filter(function(x){return x.title}).slice(0,10);
+          if(!nf.ideasOut.length)throw new Error("AI trả rỗng");
+          nf.ideaNote="Ý tưởng do AI phân tích từ dữ liệu quét thật ở trên. Kiểm tra lại tiêu đề trước khi sản xuất.";
+          return;
+        }catch(e){nf.ideaNote="AI chưa dùng được ("+(e.message||e)+"), tool đã dựng ý tưởng theo mẫu tiêu đề thắng."}
+      }else nf.ideaNote="Chưa có API AI ở Login API nên tool dựng ý tưởng theo mẫu tiêu đề thắng từ dữ liệu quét.";
+      nf.ideasOut=nfTemplateIdeas(keyword);
+    });return;
+  }
+  if(act==="save-idea"){
+    var it=nf.ideasOut[Number(arg)];if(!it)return;
+    nfStore.ideas.unshift(it);nfSave();toast("Đã lưu vào Sổ ý tưởng.");renderResearch();return;
+  }
+  if(act==="remove-idea"){nfStore.ideas.splice(Number(arg),1);nfSave();renderResearch();return}
+  if(act==="save-settings"){
+    var keyEl=$("nfYtKey");if(keyEl){nfYtKey=keyEl.value.trim();
+      try{if(nfYtKey)localStorage.setItem(NF_YT_KEY,nfYtKey);else localStorage.removeItem(NF_YT_KEY)}catch(e){}}
+    if($("nfRpmLow"))nfStore.rpmLow=Number($("nfRpmLow").value)||0;
+    if($("nfRpmHigh"))nfStore.rpmHigh=Number($("nfRpmHigh").value)||0;
+    nfSave();toast("Đã lưu cài đặt nghiên cứu.");renderResearch();return;
+  }
+  if(act==="test-key"){
+    var k2=$("nfYtKey");if(k2){nfYtKey=k2.value.trim();
+      try{if(nfYtKey)localStorage.setItem(NF_YT_KEY,nfYtKey)}catch(e){}}
+    nfCache={};
+    nfRun("Đang kiểm tra YouTube API key...",async function(){
+      await nfYt("search",{part:"snippet",type:"video",q:"shan hai jing",maxResults:1},100);
+      toast("YouTube API key dùng được.");
+    });return;
+  }
+  if(act==="clear-cache"){nfCache={};toast("Đã xóa nhớ đệm quét.");return}
+});
+
 /* ================= điều hướng + hành động toàn cục ================= */
 function applyTheme(){document.body.classList.toggle("dark",!!settings.isDark)}
 function switchTab(name){
   if(name==="mv"||name==="video"||name==="batch")name="thumb";
-  if(["api","gpm","thumb","song","editor","workflow"].indexOf(name)<0)name="thumb";
+  if(["api","gpm","thumb","song","editor","workflow","research"].indexOf(name)<0)name="thumb";
   /* Bước phụ của tab cũ lỗi không được chặn chuyển tab (màn đen):
      pane đích luôn được kích hoạt, lỗi hiện panel nguyên văn. */
   if(activeTab==="editor"&&name!=="editor"&&typeof edPause==="function")
@@ -37101,7 +37898,7 @@ function switchTab(name){
   document.body.classList.remove("wf-menu-open");
   if(name!=="editor"&&typeof renderEdDrawer==="function")
     safeUiRender("ngăn editor",renderEdDrawer);
-  ["api","gpm","thumb","song","editor","workflow"].forEach(function(t){var pn=$("pane-"+t);if(pn)pn.classList.toggle("active",t===name)});
+  ["api","gpm","thumb","song","editor","workflow","research"].forEach(function(t){var pn=$("pane-"+t);if(pn)pn.classList.toggle("active",t===name)});
   /* Render pane đích cách ly: một tab lỗi hiện panel nguyên văn,
      menu/tab khác vẫn bấm chuyển được, không đen/đơ toàn giao diện. */
   if(name==="api")safeUiRender("Tab Login API",renderApiBar);
@@ -37113,6 +37910,8 @@ function switchTab(name){
   if(name==="editor")safeUiRender("Tab 3 Biên tập",renderEditor);
   if(name==="workflow"&&typeof renderWorkflow==="function")
     safeUiRender("Tab 4 Workflow",renderWorkflow);
+  if(name==="research"&&typeof renderResearch==="function")
+    safeUiRender("LÀM PHIM Tab 1 Nghiên cứu",renderResearch);
   safeUiRender("thanh tiêu đề",renderHeader);
   safeUiRender("canh thanh dính",syncStickyOffsets);
 }

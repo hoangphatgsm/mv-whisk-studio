@@ -1682,6 +1682,70 @@ while ($listener.IsListening) {
     }
 
 
+    # Proxy nghien cuu thi truong (LAM PHIM Tab 1): chi loopback tren PC,
+    # chi GET toi danh sach host/path co dinh (chong SSRF). YouTube API key
+    # di qua header X-YT-Key, server gan vao URL dich, khong luu/khong log key.
+    if ($path -eq '/api/research/proxy' -and $method -eq 'GET') {
+      if (-not $isLoopback) {
+        Send-Error $ctx 403 'Nghien cuu thi truong chi dung tren PC (bao ve YouTube API key/quota).'
+        continue
+      }
+      if (-not (Test-OriginAllowed $ctx $port)) {
+        Send-Error $ctx 403 'origin khong hop le'; continue
+      }
+      $targetRaw = [string]$ctx.Request.QueryString['u']
+      $targetUri = $null
+      try { $targetUri = [Uri]$targetRaw } catch {}
+      $allowed = $false
+      if ($targetUri -and $targetUri.Scheme -eq 'https') {
+        $h = $targetUri.Host.ToLowerInvariant(); $pp = $targetUri.AbsolutePath
+        if ($h -eq 'www.googleapis.com' -and $pp -match '^/youtube/v3/[A-Za-z]+$') { $allowed = $true }
+        elseif ($h -eq 'suggestqueries.google.com' -and $pp -eq '/complete/search') { $allowed = $true }
+        elseif ($h -eq 'www.youtube.com' -and $pp -eq '/feeds/videos.xml') { $allowed = $true }
+        elseif ($h -eq 'trends.google.com' -and $pp -match '^/trends/api/(explore|widgetdata/[A-Za-z]+)$') { $allowed = $true }
+      }
+      if (-not $allowed) {
+        Send-Error $ctx 400 'Dia chi nghien cuu khong nam trong danh sach cho phep.'
+        continue
+      }
+      $target = $targetRaw
+      if ($targetUri.Host -eq 'www.googleapis.com') {
+        $ytKey = [string]$ctx.Request.Headers['X-YT-Key']
+        if ($ytKey -notmatch '^[A-Za-z0-9_-]{10,120}$') {
+          Send-Error $ctx 401 'Thieu YouTube Data API key. Nhap key trong LÀM PHIM Tab 1 > Cai dat.'
+          continue
+        }
+        $sep = if ($target.Contains('?')) { '&' } else { '?' }
+        $target = $target + $sep + 'key=' + [Uri]::EscapeDataString($ytKey)
+      }
+      try {
+        $resp = Invoke-WebRequest -Uri $target -Method GET -UseBasicParsing -TimeoutSec 25 `
+          -Headers @{ 'User-Agent' = 'MV-Whisk-Studio-Research/1.2'; 'Accept' = 'application/json,text/plain,*/*' }
+        $bytes = $resp.RawContentStream.ToArray()
+        $ctype = [string]$resp.Headers['Content-Type']
+        if (-not $ctype) { $ctype = 'application/json; charset=utf-8' }
+        Send-Bytes $ctx ([int]$resp.StatusCode) $ctype $bytes
+      } catch {
+        $status = 502; $bodyText = ''
+        try {
+          if ($_.Exception.Response) {
+            $status = [int]$_.Exception.Response.StatusCode
+            $stream = $_.Exception.Response.GetResponseStream()
+            if ($stream) {
+              $reader = New-Object System.IO.StreamReader($stream)
+              $bodyText = $reader.ReadToEnd(); $reader.Dispose()
+            }
+          }
+        } catch {}
+        if ($bodyText) {
+          Send-Bytes $ctx $status 'application/json; charset=utf-8' ([Text.Encoding]::UTF8.GetBytes($bodyText))
+        } else {
+          Send-Error $ctx $status 'Khong ket noi duoc dich vu nghien cuu (YouTube/Google). Kiem tra mang roi thu lai.'
+        }
+      }
+      continue
+    }
+
     if ($path -eq '/api/heartbeat' -and $method -eq 'POST') {
       if (-not (Test-OriginAllowed $ctx $port)) {
         Send-Error $ctx 403 'origin khong hop le'; continue
