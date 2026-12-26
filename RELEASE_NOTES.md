@@ -1,3 +1,10 @@
+## v2.0.3 — Cổng kiểm tra phân tích trước khi nạp vào tool (preflight)
+
+- Lee gửi CSV thật: lời dẫn giới thiệu bị lặp tới cảnh 5/8/11, cảnh 4 "Bùi Tịch: Đêm Đi Lạc", cảnh 12 tiêu đề thành thoại, nhiều placeholder [Nhạc / lời đoạn này]. Lee yêu cầu nhận bản phân tích, kiểm tra trước, chưa đạt thì sửa hoàn hảo rồi mới đưa vào tool.
+- Nay phân tích AI chỉ là bản ứng viên: cổng preflight kiểm tra + tự sửa trước khi nạp cảnh/prompt — lời dẫn chỉ ở 3 cảnh intro, gỡ lặp sau intro; tiêu đề/thẻ tiêu đề không bao giờ là thoại/người nói; placeholder gỡ thành [Không thoại]; thoại trùng gỡ; nhân vật phụ tên riêng; thoại phải nguyên văn kịch bản và đúng người nói; số cảnh/thời lượng đúng lưới; giao đấu đủ hai phía; khóa giọng cố định; prompt một đoạn liền mạch 0 xuống dòng.
+- Báo cáo preflight hiện đạt/đã tự sửa/chặn. Chỉ bản đã sửa hoàn hảo mới nạp vào tool; không sửa được thì AI thử lại tối đa 2 lần kèm lỗi cụ thể, vẫn không đạt thì phân cảnh cũ giữ nguyên, không nạp bản lỗi.
+- Kiểm chứng mock đúng mẫu CSV lee gửi (15 cảnh): preflight sửa hết, cảnh 4-13 thành [Không thoại], cảnh 14 Bà Chu, cảnh 15 Bùi Tịch đúng người nói, placeholder sạch, lời dẫn không lặp; thoại bịa bị chặn. Validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v2.0.2 — Cổng QC tự sửa cảnh bị chặn thay vì chặn lee
 
 - Lee QC thật 55/63, chặn 8 cảnh: #1-3 giới thiệu thiếu khóa giọng Người dẫn chuyện/lệnh im lặng, #47/#49/#50/#51 giao đấu chưa rõ hai phía, #54 Tạ Vô Cửu thiếu sẹo + mặt nạ. Nay QC tự sửa cả ba loại, chỉ chặn khi thật sự không sửa được.

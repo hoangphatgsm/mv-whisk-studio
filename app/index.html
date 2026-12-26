@@ -24223,7 +24223,7 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
   +"\nSTEP 14 — SINGLE-PARAGRAPH VIDEO PROMPT (CRITICAL, API rule): visualPrompt and motionPrompt must each be ONE continuous paragraph with ZERO line breaks, no bullet lists, no headings, no blank lines — the video API splits a prompt into separate scenes at every newline, so a line break destroys the scene. Write flowing sentences joined by spaces only; dialogue quotes stay verbatim inside the paragraph."
   +"\nSTEP 15 — PROMPT ORDER FORMULA (CRITICAL, parser rule): one prose paragraph is read as ONE linked shot; separate ideas risk being read as a new cut or truncated. Order every visualPrompt and motionPrompt by priority: SUBJECT first (named character, unaccented name in the sent video prompt, short costume descriptor) -> ACTION / DIALOGUE next (what the subject does, exact verbatim line with saying ONLY once) -> EXPRESSION / SECONDARY DETAILS (micro-expression, lip-sync, blinking, breathing, props, setting, ambience) -> CAMERA MOVEMENT (shot size, movement, lens) -> LIGHTING & STYLE last. Dialogue carries its stop command (closes mouth, stops speaking completely, holds expression); timed beats and continuous camera/body motion fill the whole clip so nothing freezes and the model invents no new scene or cut. STILL IMAGE prompts (Avatar/Full/thumbnail) use: SUBJECT & COSTUME -> POSE/EXPRESSION -> SETTING -> CAMERA & COMPOSITION -> LIGHTING & COLOR/STYLE. Never open with camera or lighting, never bury dialogue after camera/lighting sentences."
   +"\nSTEP 16 — CONVENTION HEADER IS NEVER DIALOGUE (CRITICAL): a script header starting 'Quy ước:' (style/aspect/red-mark/dialogue-verbatim instructions) is direction metadata only. NEVER copy it into lyricSegment/dialogue/dialogueText/subtitle or any dialogue field, and never treat it as a spoken line. The dialogue box holds ONLY exact speaker lines such as 'Bà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!'; scenes without speech leave dialogue empty."
-  +"\nSTEP 17 — EPISODE OPENING INTRODUCTION (mandatory, lee chốt): ONLY EPISODE 1 gets the long introduction — before story scene 1 the tool prepends 2-3 opening introduction scenes (20-30s total) with an impressive narrator/host voiceover that introduces the series and episode 1 stakes, then AFTER the narration ends a title card exactly \"Series | Tập 1 - Episode Title\" (e.g. \"Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc\"), then the film begins. EPISODE 2 ONWARD: NO long narrator introduction, only a short title card \"Tập tiếp theo... Tập X\" followed by \"Series | Tập X - Episode Title\" in auto-edit, then straight into the film. Put the episode hook, central mystery and stakes (NO culprit, NO ending, NO spoiler) into continuityBible.motifs so the narration is written from THIS script. Narration lines are exact, one per intro scene, spoken by Người dẫn chuyện in one consistent deep warm cinematic Vietnamese narrator voice across every episode; on-screen characters never lip-sync the narration. Intro visuals are a montage only: rain, ancient shrine or episode location, Bùi Tịch vermilion-red forehead mark, team silhouettes in depth, evidence traces without answers. In auto-edit the title card appears immediately AFTER the final narration scene ends, before story scene 1 dialogue. Story scenes in the grid start AFTER the introduction; never repeat the introduction inside story scene 1."
+  +"\nSTEP 18 — ANALYSIS PREFLIGHT (CRITICAL): narration lines belong ONLY to intro scenes 1-3, never repeat them in story scenes; episode title/title card is never dialogue or a speaker; never output placeholders like [Nhạc / lời đoạn này]; no duplicate dialogue lines; supporting speakers have proper names; dialogue exact from script. The tool validates and auto-repairs analysis before applying it, and retries AI with specific errors if unrepairable.\nSTEP 17 — EPISODE OPENING INTRODUCTION (mandatory, lee chốt): ONLY EPISODE 1 gets the long introduction — before story scene 1 the tool prepends 2-3 opening introduction scenes (20-30s total) with an impressive narrator/host voiceover that introduces the series and episode 1 stakes, then AFTER the narration ends a title card exactly \"Series | Tập 1 - Episode Title\" (e.g. \"Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc\"), then the film begins. EPISODE 2 ONWARD: NO long narrator introduction, only a short title card \"Tập tiếp theo... Tập X\" followed by \"Series | Tập X - Episode Title\" in auto-edit, then straight into the film. Put the episode hook, central mystery and stakes (NO culprit, NO ending, NO spoiler) into continuityBible.motifs so the narration is written from THIS script. Narration lines are exact, one per intro scene, spoken by Người dẫn chuyện in one consistent deep warm cinematic Vietnamese narrator voice across every episode; on-screen characters never lip-sync the narration. Intro visuals are a montage only: rain, ancient shrine or episode location, Bùi Tịch vermilion-red forehead mark, team silhouettes in depth, evidence traces without answers. In auto-edit the title card appears immediately AFTER the final narration scene ends, before story scene 1 dialogue. Story scenes in the grid start AFTER the introduction; never repeat the introduction inside story scene 1."
   +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (17) PROPER NAMES + SCENE REFS: every speaking/named supporting character has a proper personal name (Bà Chu, not Mẹ/Bà lão/Người phụ nữ), role only as descriptor, dialogueSpeaker/lyricSegment use the proper name, and each scene lists ONLY characters actually present in that scene as references, never the full roster; (14) SINGLE PARAGRAPH: visualPrompt and motionPrompt contain zero line breaks, no bullets/headings; (16) PROMPT ORDER: subject first, action/dialogue next, expression/secondary details after, camera and lighting last in every prompt; (18) OPENING INTRODUCTION: episode 1 only — continuityBible.motifs carries the hook/stakes without spoilers for the 2-3 scene narrator introduction and title card before story scene 1; episode 2 onward has no long intro, only \"Tập tiếp theo... Tập X\" then \"Series | Tập X - Episode Title\"; episode 1 title card is \"Series | Tập 1 - Episode Title\" after narration; (15) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
 }
 
@@ -24881,6 +24881,169 @@ function filmRemoveEpisodeIntro(proj){
   proj.scenes.forEach(function(sc,i){sc.index=i+1});
   return{removed:intro.length};
 }
+/* ===== v2.0.3 ANALYSIS PREFLIGHT GATE (lee) =====
+   AI analysis is CANDIDATE only: validate + auto-repair before applying
+   scenes/prompts into tool. Narration repeated later (CSV scenes 5/8/11),
+   title as dialogue (scene 4/12), placeholders [Nhạc / lời đoạn này]
+   must never reach the tool. Only repaired perfect version applies;
+   unrepairable keeps old scenes untouched. */
+function filmPreflightIsPlaceholder(t){
+  return /^\s*\[.*(nhạc|lời đoạn|placeholder|todo|tbd|thoại đoạn|dialogue here).*\]\s*$/i.test(String(t||""))
+    ||/\[Nhạc \/ lời đoạn này\]/i.test(String(t||""));
+}
+function filmPreflightClearDialogue(sc){
+  ["lyricSegment","dialogue","dialogueText","dialogueLine","scriptLine",
+   "spokenLine","line","subtitle","narration","thoai"].forEach(function(k){sc[k]=""});
+  sc.dialogueSpeaker="";sc.lyricSegment="[Không thoại]";
+}
+function filmPreflightScrubPrompt(sc,body){
+  if(!body)return;
+  ["visualPrompt","motionPrompt"].forEach(function(k){
+    var v=String(sc[k]||"");
+    if(v.indexOf(body)>=0)sc[k]=v.split(body).join("").replace(/["“”]{2,}/g,"").replace(/\s+/g," ").trim();
+  });
+}
+function filmPreflightScriptLines(proj,scriptText){
+  var out=[];
+  String(scriptText||(proj&&(proj.lyrics||proj.script||proj.screenplay))||"")
+    .split(/\n/).forEach(function(ln){
+      if(filmIsConventionText(ln))return;
+      var m=ln.trim().match(/^([^:：]{1,45})[:：]\s*["“]?(.{3,}?)["”]?$/);
+      if(m){var sp=filmCleanSpeakerName(m[1],proj,null);
+        if(sp)out.push({speaker:sp,body:m[2].trim()});}
+      var q=ln.match(/([A-ZÀ-Ỹ][\wÀ-ỹ]*(?:\s+[A-ZÀ-Ỹ][\wÀ-ỹ]*){0,3})\s*[:：]\s*["“]([^"”]{3,})["”]/g);
+      if(q)q.forEach(function(seg){
+        var mm=seg.match(/^([^:：]+)[:：]\s*["“]([^"”]+)["”]/);
+        if(mm){var s2=filmCleanSpeakerName(mm[1],proj,null);
+          if(s2)out.push({speaker:s2,body:mm[2].trim()});}});
+    });
+  return out;
+}
+function filmAnalysisPreflight(inputScenes,proj,opts){
+  opts=opts||{};proj=proj||song;
+  var scenes=JSON.parse(JSON.stringify(inputScenes||[]));
+  var cand=Object.assign({},proj,{scenes:scenes,
+    characters:JSON.parse(JSON.stringify(proj.characters||[]))});
+  var repairs=[],blockers=[];
+  /* Mark AI intro scenes already at head; only add if missing. */
+  var introCount=0;
+  if(filmIntroEnabled(cand)){
+    for(var ii=0;ii<Math.min(3,scenes.length);ii++){
+      var d0=filmDialogueSource(scenes[ii]);
+      if(scenes[ii].isFilmIntro||scenes[ii].sceneKind==="film-intro"
+        ||/^Người dẫn chuyện\s*[:：]/.test(d0)){
+        scenes[ii].isFilmIntro=true;scenes[ii].sceneKind="film-intro";
+        scenes[ii].introOrder=ii+1;introCount++;
+      }else break;
+    }
+    if(!introCount){try{var ir=filmEnsureEpisodeIntro(cand,opts.clipDur||cand.clipDuration||10);
+      if(ir.added){repairs.push("thêm "+ir.added+" cảnh giới thiệu đầu tập còn thiếu");introCount=ir.added;}}catch(e){}}
+  }
+  try{var vr=filmEnsureSupportingVault(cand);
+    (vr.renamed||[]).forEach(function(r){repairs.push("nhân vật phụ \""+r.from+"\" -> tên riêng "+r.to)});}catch(e){}
+  var narrationNorms=filmIntroNarrationLines(cand).map(filmNormDialogueText);
+  scenes.slice(0,introCount).forEach(function(sc){
+    var p=filmParseDialogue(sc,cand);if(p&&p.body)narrationNorms.push(filmNormDialogueText(p.body));});
+  var titleNorms=[filmTitleCardText(cand),filmEpisodeTitle(cand),
+    filmSeriesTitle(cand)+" Tập "+filmEpisodeNumber(cand)+" "+filmEpisodeTitle(cand)]
+    .filter(Boolean).map(filmNormDialogueText);
+  var scriptText=opts.scriptText||cand.lyrics||cand.script||cand.screenplay||"";
+  var scriptNorm=filmNormDialogueText(scriptText);
+  var scriptLines=filmPreflightScriptLines(cand,scriptText);
+  var seenDialogue={},usedScript={};
+  scenes.forEach(function(sc,i){
+    sc.index=i+1;
+    var fields=["lyricSegment","dialogue","dialogueText","dialogueLine","scriptLine","spokenLine","line","subtitle","narration","thoai"];
+    var hadPlaceholder=fields.some(function(k){return filmPreflightIsPlaceholder(sc[k])});
+    if(hadPlaceholder){filmPreflightClearDialogue(sc);
+      repairs.push("cảnh "+sc.index+" gỡ placeholder [Nhạc / lời đoạn này] -> [Không thoại]");}
+    var parsed=filmParseDialogue(sc,cand,{scenes:scenes,index:i});
+    var body=parsed?String(parsed.body||"").replace(/^["“]|["”]$/g,"").trim():"";
+    var bodyNorm=filmNormDialogueText(body);
+    var isIntro=i<introCount||sc.isFilmIntro;
+    if(body&&!isIntro&&narrationNorms.some(function(n){return n&&(bodyNorm===n||bodyNorm.indexOf(n)>=0||n.indexOf(bodyNorm)>=0)})){
+      filmPreflightScrubPrompt(sc,body);filmPreflightClearDialogue(sc);
+      repairs.push("cảnh "+sc.index+" gỡ lời dẫn giới thiệu bị lặp sau intro -> [Không thoại]");
+      parsed=null;body="";bodyNorm="";
+    }
+    if(body&&titleNorms.some(function(n){return n&&(bodyNorm===n||bodyNorm.indexOf(n)>=0)})){
+      filmPreflightScrubPrompt(sc,body);filmPreflightClearDialogue(sc);
+      sc.titleCard=true;sc.titleCardText=filmTitleCardText(cand);
+      repairs.push("cảnh "+sc.index+" tiêu đề/thẻ tiêu đề không phải thoại -> gỡ khỏi ô thoại");
+      parsed=null;body="";bodyNorm="";
+    }
+    if(body&&!isIntro&&seenDialogue[bodyNorm]){
+      filmPreflightScrubPrompt(sc,body);filmPreflightClearDialogue(sc);
+      repairs.push("cảnh "+sc.index+" gỡ thoại trùng cảnh "+seenDialogue[bodyNorm]+" -> [Không thoại]");
+      parsed=null;body="";bodyNorm="";
+    }
+    if(body)seenDialogue[bodyNorm]=sc.index;
+    if(body&&!isIntro){
+      var exact=scriptLines.filter(function(l){return filmNormDialogueText(l.body)===bodyNorm})[0];
+      if(exact&&String(sc.lyricSegment||"").indexOf(exact.speaker+":")!==0){
+        sc.lyricSegment=exact.speaker+": "+exact.body;sc.dialogueSpeaker=exact.speaker;
+        repairs.push("cảnh "+sc.index+" gán đúng người nói từ kịch bản: "+exact.speaker);
+        parsed=filmParseDialogue(sc,cand,{scenes:scenes,index:i});
+      }else if(scriptNorm&&scriptNorm.indexOf(bodyNorm)<0){
+        blockers.push("cảnh "+sc.index+" thoại không có trong kịch bản gốc: \""+body.slice(0,80)+"\"");
+      }
+      if(bodyNorm)usedScript[bodyNorm]=1;
+      if(parsed&&parsed.speakers.some(function(s){return filmIsGenericRoleName(s)}))
+        blockers.push("cảnh "+sc.index+" người nói còn là nhãn vai chung chung: "+parsed.speakers.join(", "));
+      if(parsed&&body&&!parsed.speakers.length)
+        blockers.push("cảnh "+sc.index+" thoại chưa rõ người nói");
+    }
+    if(filmIsCombatScene(sc)){
+      var fighters=filmInferCombatFighters(sc,cand);
+      if(fighters.length>=2){sc.combatFighters=fighters.slice(0,2).map(function(f){return f.name});
+        if(String(sc.motionPrompt||"").indexOf("COMBAT CHOREOGRAPHY LOCK")<0){
+          sc.motionPrompt=String(sc.motionPrompt||"").trim()+" "+filmCombatLockText(sc,opts.clipDur||10);
+          repairs.push("cảnh "+sc.index+" giao đấu tự bổ sung hai phía "+sc.combatFighters.join(" vs ")+" + beat/kết quả");}}
+      else blockers.push("cảnh "+sc.index+" giao đấu chưa suy được hai phía");
+    }
+    parsed=filmParseDialogue(sc,cand,{scenes:scenes,index:i});
+    if(parsed&&parsed.lines.length&&body){
+      var simple="";try{simple=filmSimpleDialoguePrompt(sc,cand)}catch(e){}
+      var mp=String(sc.motionPrompt||"");
+      var voiceOk=parsed.speakers.every(function(s){
+        var c=(cand.characters||[]).filter(function(x){return x.name===s})[0];
+        return mp.indexOf(filmUnaccentedName(s)+" ("+filmVoiceProfileOf(s,c,cand)+")")>=0;});
+      if(!voiceOk&&simple){sc.motionPrompt=(simple+" "+mp).trim();
+        repairs.push("cảnh "+sc.index+" tự chèn khóa giọng cố định + lệnh im lặng người không nói");}
+      else if(!voiceOk)blockers.push("cảnh "+sc.index+" thiếu khóa giọng cố định");
+    }
+    ["visualPrompt","motionPrompt"].forEach(function(k){
+      var before=String(sc[k]||""),after=orderVideoPrompt(before);
+      if(after!==before){sc[k]=after;
+        if(repairs.indexOf("ép prompt một đoạn liền mạch 0 xuống dòng")<0)
+          repairs.push("ép prompt một đoạn liền mạch 0 xuống dòng");}});
+    if(!String(sc.visualPrompt||"").trim()||!String(sc.motionPrompt||"").trim())
+      blockers.push("cảnh "+sc.index+" prompt rỗng");
+    if(/[\r\n]/.test(String(sc.visualPrompt||"")+String(sc.motionPrompt||"")))
+      blockers.push("cảnh "+sc.index+" prompt còn xuống dòng");
+  });
+  var expected=Number(opts.expectedScenes)||0;
+  var expectedTotal=expected+(filmIntroEnabled(cand)?introCount:0);
+  if(expected&&scenes.length!==expectedTotal)
+    blockers.push("số cảnh "+scenes.length+" lệch lưới "+expectedTotal+" (gồm "+introCount+" cảnh giới thiệu)");
+  var totalDur=scenes.reduce(function(a,sc){return a+Math.max(0,(Number(sc.endTime)||0)-(Number(sc.startTime)||0))},0);
+  var expectedDur=(Number(opts.totalSec)||0)+(filmIntroEnabled(cand)?introCount*(opts.clipDur||10):0);
+  if(expectedDur&&totalDur&&Math.abs(totalDur-expectedDur)>(opts.clipDur||10))
+    blockers.push("tổng thời lượng "+Math.round(totalDur)+"s lệch lưới "+expectedDur+"s");
+  var blockedScenes={};blockers.forEach(function(b){var m=b.match(/cảnh (\d+)/);if(m)blockedScenes[m[1]]=1});
+  return{ok:!blockers.length,scenes:scenes,characters:cand.characters,
+    passed:scenes.length-Object.keys(blockedScenes).length,
+    repaired:repairs.length,blocked:blockers.length,
+    repairs:repairs,blockers:blockers,introCount:introCount};
+}
+function filmPreflightReportText(pf,attempts){
+  if(!pf)return "";
+  return "🛡 Kiểm tra phân tích trước khi nạp (preflight): đạt "+pf.passed+" cảnh"
+    +" · đã tự sửa "+pf.repaired+" chỗ"+(pf.repairs.length?": "+pf.repairs.slice(0,5).join("; "):"")
+    +" · chặn "+pf.blocked+(pf.blockers.length?": "+pf.blockers.slice(0,5).join("; "):"")
+    +(attempts?" · AI thử lại "+attempts+" lần với lỗi cụ thể":"")
+    +(pf.ok?" · chỉ bản đã sửa hoàn hảo mới được nạp vào tool.":" · chưa nạp, phân cảnh cũ giữ nguyên.");
+}
 function filmAnalysisQC(scenes,totalSec,clipDur){
   var warnings=[],repairs=[];
   try{if(song&&song.scenes===scenes){
@@ -25465,42 +25628,66 @@ async function doAnalyzeSong(totalSec,range){
       +" · Performance: "+performanceModeLabel(perfMode)
       +" · Frame: "+song.aspectRatio+shortAnalyzePromptNote(range,totalSec)
       +"\nCharacters:\n"+roster+"\nLyrics:\n"+lyricsText+gridBlock;
-    var result=await analyzeChatWithRetry(system,user,grid.length,{
-      kind:"video",style:song.selectedStyle,sceneDur:song.clipDuration,
-      extrasLevel:song.extrasLevel,compactUser:compactUser,
-      performanceMode:perfMode,usedScenic:usedScenic,
-      onRetry:function(err){
-        songAnalyzeLabel="Lần 1 chưa được — đang thử lại lần 2 với prompt gọn hơn…";
-        toast("Phân tích lần 1 chưa được ("+scrubSecrets(err.message||String(err)).slice(0,120)
-          +") — tool tự thử lại lần 2 với prompt gọn hơn.");
-        renderSong();
-      }});
-    var parsed=result.parsed;
-    if(!parsed.scenes.length)throw new Error("Danh sách phân cảnh trống. Vui lòng kiểm tra lại lời bài hát.");
-    song.continuityBible=normalizeBible(parsed.bible,song.characters,song.selectedStyle);
-    var merged=mergeGridScenes(grid,parsed.scenes,{
-      lyricAuthoritative:!!song.srtEntries.length,style:song.selectedStyle,project:song,
-      bible:song.continuityBible,extrasLevel:song.extrasLevel,
-      performanceMode:perfMode,usedScenic:usedScenic,
-      charLock:bibleCharacterLock(song.continuityBible,perfMode==="scenic")});
-    song.scenes=merged.scenes.map(function(sc){
-      if(isFilmMode()){
-        sc.ageVariants=song.characters.map(function(c){
-          var av=filmAgeVariantFor(c,sc,song);
-          return av?{charId:c.id,name:c.name,age:av.age,variant:av.variant}:null;
-        }).filter(Boolean);
-        sc.ageVariants.forEach(function(av){
-          var cite=av.name+" ("+av.age+" tuổi)";
-          if(String(sc.visualPrompt||"").indexOf(cite)<0)
-            sc.visualPrompt=String(sc.visualPrompt||"").trim()
-              +" AGE LOCK: "+cite+" ("+(av.variant==="old"?"OLD":"YOUNG")
-              +" reference variant, exact age "+av.age+").";
-        });
+    var oldScenes=song.scenes,oldBible=song.continuityBible,oldCharacters=song.characters;
+    var result=null,parsed=null,merged=null,preflight=null,preflightRetries=0;
+    for(var pfAttempt=0;pfAttempt<=2;pfAttempt++){
+      var pfUser=pfAttempt===0?user:user+"\n\nPREFLIGHT ERRORS TO REPAIR (attempt "+pfAttempt+"/2): "
+        +(preflight?preflight.blockers.join("; "):"")
+        +" Return corrected complete JSON only. Narration only intro scenes 1-3, title never dialogue, no placeholders, no duplicate dialogue, proper speaker names, exact script dialogue.";
+      result=await analyzeChatWithRetry(system,pfUser,grid.length,{
+        kind:"video",style:song.selectedStyle,sceneDur:song.clipDuration,
+        extrasLevel:song.extrasLevel,compactUser:compactUser,
+        performanceMode:perfMode,usedScenic:usedScenic,
+        onRetry:function(err){
+          songAnalyzeLabel="Lần 1 chưa được — đang thử lại lần 2 với prompt gọn hơn…";
+          toast("Phân tích lần 1 chưa được ("+scrubSecrets(err.message||String(err)).slice(0,120)
+            +") — tool tự thử lại lần 2 với prompt gọn hơn.");
+          renderSong();
+        }});
+      parsed=result.parsed;
+      if(!parsed.scenes.length)throw new Error("Danh sách phân cảnh trống. Vui lòng kiểm tra lại lời bài hát.");
+      var candBible=normalizeBible(parsed.bible,song.characters,song.selectedStyle);
+      merged=mergeGridScenes(grid,parsed.scenes,{
+        lyricAuthoritative:!!song.srtEntries.length,style:song.selectedStyle,project:song,
+        bible:candBible,extrasLevel:song.extrasLevel,
+        performanceMode:perfMode,usedScenic:usedScenic,
+        charLock:bibleCharacterLock(candBible,perfMode==="scenic")});
+      var candScenes=merged.scenes.map(function(sc){
+        if(isFilmMode()){
+          sc.ageVariants=song.characters.map(function(c){
+            var av=filmAgeVariantFor(c,sc,song);
+            return av?{charId:c.id,name:c.name,age:av.age,variant:av.variant}:null;
+          }).filter(Boolean);
+          sc.ageVariants.forEach(function(av){
+            var cite=av.name+" ("+av.age+" tuổi)";
+            if(String(sc.visualPrompt||"").indexOf(cite)<0)
+              sc.visualPrompt=String(sc.visualPrompt||"").trim()
+                +" AGE LOCK: "+cite+" ("+(av.variant==="old"?"OLD":"YOUNG")
+                +" reference variant, exact age "+av.age+").";
+          });
+        }
+        return Object.assign(sc,{id:uid("song_scene"),
+          videoUrl:"",videoStatus:"idle",videoError:"",note:"",clipDuration:0,
+          videoLog:[],videoTextOnly:false});
+      });
+      if(!isFilmMode()){song.continuityBible=candBible;song.scenes=candScenes;break}
+      preflight=filmAnalysisPreflight(candScenes,
+        Object.assign({},song,{continuityBible:candBible}),
+        {expectedScenes:grid.length,totalSec:totalSec,clipDur:song.clipDuration,scriptText:lyricsText});
+      song.filmPreflight=preflight;
+      if(preflight.ok){
+        song.continuityBible=candBible;song.scenes=preflight.scenes;
+        if(preflight.characters)song.characters=preflight.characters;
+        break;
       }
-      return Object.assign(sc,{id:uid("song_scene"),
-        videoUrl:"",videoStatus:"idle",videoError:"",note:"",clipDuration:0,
-        videoLog:[],videoTextOnly:false});
-    });
+      preflightRetries=pfAttempt+1;
+      songAnalyzeLabel="Kiểm tra phân tích chưa đạt — AI sửa lại lần "+preflightRetries+"/2 với lỗi cụ thể…";
+      toast(filmPreflightReportText(preflight,preflightRetries));renderSong();
+      if(pfAttempt===2){
+        song.scenes=oldScenes;song.continuityBible=oldBible;song.characters=oldCharacters;
+        throw new Error(filmPreflightReportText(preflight,2)+" Phân cảnh cũ giữ nguyên, chưa nạp bản lỗi vào tool.");
+      }
+    }
     if(isFilmMode()){song.filmQc=filmAnalysisQC(song.scenes,totalSec,song.clipDuration)}
     var hairAssign=assignHairVariants(song,{mode:perfMode});
     song.shortAnalyzed={mode:range.mode,startSec:range.start,endSec:range.end,
@@ -25514,7 +25701,7 @@ async function doAnalyzeSong(totalSec,range){
       +(result.attempts>1?" (Phân tích thành công ở lần thử 2 với prompt gọn.)":"")
       +" Góc máy đã phân bổ shot plan điện ảnh cân bằng (toàn/trung/cận/đặc tả, cao/thấp/ngang/nghiêng/qua vai, lia trái/phải, dolly, crane, tracking, orbit — không lặp góc+chuyển động hai cảnh liên tiếp; badge 🎥 trên từng card)."
       +(merged.fixes.length?" Tool đã hậu kiểm: "+merged.fixes.slice(0,4).join("; ")+".":"")
-      +(isFilmMode()?" "+filmQcSummaryText(song.filmQc):"")
+      +(isFilmMode()?" "+filmPreflightReportText(song.filmPreflight,preflightRetries)+" "+filmQcSummaryText(song.filmQc):"")
       +(isFilmMode()?"":perfMode==="scenic"
         ?" "+scenicJourneySummaryText(song.scenes)
           +" Tóc Thắng Cảnh theo chuỗi: Mẫu 1 ×"+hairAssign.chainCounts[0]

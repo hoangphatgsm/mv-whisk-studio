@@ -521,6 +521,67 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("thieu "+needle);
     ok("v2.0.2 QC tu sua intro khoa giong, giao dau suy hai phia, Ta Vo Cuu seo thoi");
 
+
+    // v2.0.3 preflight: mau CSV lee — loi dan lap canh 5/8/11, tieu de
+    // thanh thoai canh 4/12, placeholder, thoai that thieu nguoi noi.
+    const pfProj={projectKind:"film",clipDuration:10,filmIntroEnabled:true,
+      songTitle:"Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc",
+      lyrics:'Bà Chu: "Đại nhân, con gái tôi mất tích ba hôm rồi!"\nBùi Tịch: "Bà Chu, bà đứng dậy. Kể từ đầu, chậm thôi."',
+      characters:[{id:"bt",name:"Bùi Tịch",gender:"male",ageYoung:28,faction:"Team chính"},
+        {id:"bc",name:"Bà Chu",gender:"female",ageYoung:45,faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1"}],
+      scenes:[]};
+    const pfLines=[
+      "Người dẫn chuyện: Một thiếu nữ biến mất trong đêm mưa, và dấu vết duy nhất còn lại có thể đang nói dối.",
+      "Người dẫn chuyện: Bùi Tịch, người mang chấm đỏ giác quan thứ sáu, phải tìm sự thật sau những dấu vết biết nói dối.",
+      "Người dẫn chuyện: Thám tử Bùi Tịch. Khi mọi chứng cứ chỉ về một hướng, hướng đó có thể là cái bẫy.",
+      "Bùi Tịch: Đêm Đi Lạc",
+      "Một thiếu nữ biến mất trong đêm mưa, và dấu vết duy nhất còn lại có thể đang nói dối.",
+      "[Nhạc / lời đoạn này]","[Nhạc / lời đoạn này]",
+      "Bùi Tịch, người mang chấm đỏ giác quan thứ sáu, phải tìm sự thật sau những dấu vết biết nói dối.",
+      "[Nhạc / lời đoạn này]","[Nhạc / lời đoạn này]",
+      "Thám tử Bùi Tịch. Khi mọi chứng cứ chỉ về một hướng, hướng đó có thể là cái bẫy.",
+      "Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc","[Nhạc / lời đoạn này]",
+      "Đại nhân, con gái tôi mất tích ba hôm rồi!",
+      "Bà Chu, bà đứng dậy. Kể từ đầu, chậm thôi."];
+    const pfScenes=pfLines.map((line,i)=>({id:"pf"+i,index:i+1,
+      startTime:i*10,endTime:i*10+10,lyricSegment:line,dialogueSpeaker:"",
+      location:"Miếu hoang đêm mưa",camera:"medium shot "+i,
+      visualPrompt:"Bui Tich in the ancient shrine at night, vermilion forehead mark, Ba Chu kneeling opposite, eyelines matched, medium shot.",
+      motionPrompt:"Bui Tich stands in the shrine and looks at Ba Chu. "+line+"\nSlow dolly in, cinematic lighting.",
+      ageVariants:[{charId:"bt",name:"Bùi Tịch",age:28},{charId:"bc",name:"Bà Chu",age:45}]}));
+    sandbox.song=pfProj;
+    const pf=sandbox.filmAnalysisPreflight(pfScenes,pfProj,
+      {expectedScenes:12,totalSec:120,clipDur:10,scriptText:pfProj.lyrics});
+    if(!pf.ok)fail("preflight mau CSV phai sua het, blockers: "+pf.blockers.join("; "));
+    if(pf.introCount!==3)fail("preflight intro phai 3 canh: "+pf.introCount);
+    for(const n of [4,5,6,7,8,9,10,11,12,13])
+      if(pf.scenes[n-1].lyricSegment!=="[Không thoại]")
+        fail("canh "+n+" phai [Khong thoai], nhan: "+pf.scenes[n-1].lyricSegment);
+    if(pf.scenes[13].lyricSegment!=="Bà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!")
+      fail("canh 14 phai gan Ba Chu: "+pf.scenes[13].lyricSegment);
+    if(pf.scenes[14].lyricSegment!=="Bùi Tịch: Bà Chu, bà đứng dậy. Kể từ đầu, chậm thôi.")
+      fail("canh 15 phai gan Bui Tich: "+pf.scenes[14].lyricSegment);
+    if(pf.scenes.some(sc=>/\[Nhạc/.test(sc.lyricSegment||"")))
+      fail("placeholder con sot sau preflight");
+    if(pf.scenes.slice(3).some(sc=>/Một thiếu nữ biến mất|dấu vết biết nói dối|hướng đó có thể là cái bẫy/.test(sc.lyricSegment||"")))
+      fail("loi dan con lap sau intro");
+    if(pf.scenes.some(sc=>/[\r\n]/.test(sc.visualPrompt+sc.motionPrompt)))
+      fail("prompt preflight con xuong dong");
+    if(!/Ba Chu \(speaking in a trembling/.test(pf.scenes[13].motionPrompt))
+      fail("preflight thieu khoa giong Ba Chu");
+    const pfBad=sandbox.filmAnalysisPreflight(
+      [{index:1,startTime:0,endTime:10,lyricSegment:"Bùi Tịch: Câu bịa không có trong kịch bản.",
+        visualPrompt:"Bui Tich stands in shrine, medium shot, eyeline lock.",
+        motionPrompt:"Bui Tich speaks in shrine. Slow dolly in.",
+        ageVariants:[{name:"Bùi Tịch",age:28}]}],
+      {...pfProj,filmIntroEnabled:false},{expectedScenes:1,totalSec:10,clipDur:10,scriptText:pfProj.lyrics});
+    if(pfBad.ok||!pfBad.blockers.length)fail("preflight phai chan thoai bia khong sua duoc");
+    for(const needle of ["filmAnalysisPreflight","ANALYSIS PREFLIGHT GATE",
+        "PREFLIGHT ERRORS TO REPAIR","Phân cảnh cũ giữ nguyên",
+        "Kiểm tra phân tích trước khi nạp"])
+      if(!html.includes(needle))fail("thieu "+needle);
+    ok("v2.0.3 preflight sua mau CSV lee: dan khong lap, tieu de khong thanh thoai, placeholder sach, dung nguoi noi");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);
