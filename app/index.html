@@ -9840,6 +9840,16 @@ function parseMasterPrompt(text){
       marks.push({head:m[2],at:i});
     else if(/^(tên|nhân vật|name|character)\s*[:：]\s*\S/i.test(t))
       marks.push({head:t.replace(/^(tên|nhân vật|name|character)\s*[:：]\s*/i,""),at:i});
+    else if(t.length>=3&&t.length<=90
+      &&!/^(khóa phong cách|quy tắc|prompt mẫu|phụ kiện|cá tính|avatar|ảnh full|full|câu khóa|phe|phần|giới tính|tuổi)/i.test(t)
+      &&!/[.:;]$/.test(t)
+      &&lines.slice(i+1,i+8).some(function(nl){
+        return /^(cá tính|ảnh full|avatar mặt cận|avatar\s*[:：]|full[^\n]*[:：])/i.test(nl.trim());})
+      &&(t.indexOf("—")>0||t.indexOf("–")>0||/\(\d+\s*tuổi\)/i.test(t)
+        ||lines.slice(i+1,i+4).some(function(nl){return /^cá tính/i.test(nl.trim());})))
+      /* v1.6.2: heading KHÔNG đánh số, 1 nhân vật, vd
+         "Bùi Tịch trưởng thành — chủ đạo, Team chính, Phần 1" */
+      marks.push({head:t,at:i});
   });
   /* v1.6.0: mục quy tắc/phụ kiện có thể nằm GIỮA file, sau đó vẫn còn mục
      Phe đối lập + nhân vật đánh số — không cắt toàn bộ phần sau. */
@@ -9901,7 +9911,8 @@ function parseMasterPrompt(text){
     if(!entry){
       var sec=sectionAt[k.at]||{};
       var headLow=(k.head+" "+bodyLines.join(" ")).toLowerCase();
-      var faction=/phe đối lập|bạch diện hội|sát thủ|trùm/.test(headLow)?"Phe đối lập":(sec.faction||"");
+      var faction=/phe đối lập|bạch diện hội|sát thủ|trùm/.test(headLow)?"Phe đối lập"
+        :(/team chính|phe chính/.test(headLow)?"Team chính":(sec.faction||""));
       if(/phe đối lập|đối lập|phản diện|antagonist/i.test(factionTxt))faction="Phe đối lập";
       else if(/team chính|phe chính/i.test(factionTxt))faction="Team chính";
       else if(/vệ tinh/i.test(factionTxt))faction="Vệ tinh";
