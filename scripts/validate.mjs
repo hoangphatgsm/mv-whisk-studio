@@ -279,12 +279,12 @@ else ok("index.html co nut Kiem tra nang cap");
     // payload: start frame dung IMAGE 1, khong noi cuoi mang; canh thoai
     // noi tiep qua cong khung cuoi; MV giu to hop cu
     for(const needle of ["filmStartFrame:isFilmMode()&&cont",
-        "refImages=[startFrame].concat","IMAGE 1 là khung hình đầu tiên nguyên văn",
+        "refImages=[startFrame];","IMAGE 1 là khung hình đầu tiên nguyên văn",
         "referenceImages:ref.referenceImages","startFrame:(isFilmMode()&&cont&&prevSc)",
         "filmCropSupportingCapture","Đã tự chụp ","IMAGE 1 IS THE EXACT FIRST FRAME",
         "TOP: PREVIOUS FINAL FRAME"])
       if(!html.includes(needle))fail("thieu "+needle);
-    if(html.includes("refImages=refImages.concat([lastFrame])")&&!html.includes("refImages=[startFrame].concat"))
+    if(html.includes("refImages=refImages.concat([lastFrame])")&&!html.includes("refImages=[startFrame];"))
       fail("khung cuoi van bi noi cuoi mang");
     ok("v1.9.5 tu chup kho Ba Chu, canh sau gan anh kho, IMAGE 1 khung dau noi tiep");
     // v1.9.6: khoi "Quy uoc:" o dau kich ban khong phai thoai (lee that:
@@ -863,6 +863,19 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!sandbox.hairBadgeHtml(mvHairProj,mvHairProj.scenes[0]).includes("Mẫu tóc 1"))
       fail("v2.1.2 MV phai giu badge mau toc");
     ok("v2.1.2 phim xoa badge/log/prompt/identity mau toc MV Comma hair, canh cu tu sach, MV giu nguyen");
+
+    // v2.1.3 continuity: prompt first sentence + one start image only, badge absent film
+    const contPrompt=sandbox.ensureContinuityFirstPrompt("Bui Tich begins exactly from the provided first frame (IMAGE 1), keeping positions. He turns slowly.");
+    if(!contPrompt.startsWith("Begin exactly from the provided first frame (IMAGE 1), keeping the same composition, camera framing, positions"))
+      fail("v2.1.3 prompt noi tiep khong bat dau dung khung dau: "+contPrompt);
+    if((contPrompt.match(/Begin exactly/g)||[]).length!==1)fail("v2.1.3 prompt trung lenh khung dau");
+    for(const needle of ["refImages=[startFrame];","ảnh duy nhất, không avatar/Full/kho làm loãng nối tiếp",
+        "ensureContinuityFirstPrompt(basePayload.prompt)","kiểm chứng nối tiếp",
+        "first_frame|start_image"])
+      if(!html.includes(needle))fail("v2.1.3 thieu "+needle);
+    if(sandbox.hairBadgeHtml(filmHairProj,filmHairProj.scenes[0])!=="")
+      fail("v2.1.3 badge mau toc con o phim");
+    ok("v2.1.3 noi tiep duy nhat IMAGE 1 khung dau, prompt cau dau khung dau, badge phim sach");
 
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
