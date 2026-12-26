@@ -1,3 +1,10 @@
+## v1.9.3 — Công thức prompt ảnh tĩnh và video động của lee
+
+- Ảnh tĩnh: Chủ thể & trang phục → Tư thế/Biểu cảm → Bối cảnh → Góc máy & Bố cục → Ánh sáng & Màu sắc/Phong cách. Mọi prompt tạo ảnh (Avatar, Full, thumbnail, workflow) tự sắp xếp theo công thức này tại chốt chặn cuối, một đoạn liền mạch, giữ tham chiếu và tên không dấu.
+- Video động: Chủ thể → Hành động/Lời thoại (kèm lệnh dừng: nói một lần, đóng miệng, dừng nói, giữ biểu cảm) → Biểu cảm/Chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách. Prompt gửi API thêm câu thời gian/chuyển động liên tục phủ toàn bộ clip, hành động phát triển và lắng xuống tự nhiên ở cuối, một cảnh quay liên kết duy nhất, không đứng hình, không tự bịa cảnh mới/cut.
+- Protocol phân tích phim (STEP 15) và MV ghi rõ cả hai công thức; cổng QC kiểm tra thứ tự video và hiển thị cả hai công thức; log tạo ảnh/video xác nhận công thức đã áp.
+- Kiểm chứng mock: prompt ảnh lộn xộn tự sắp xếp chủ thể < tư thế < bối cảnh < bố cục < ánh sáng < Negative; video camera trước ánh sáng, có câu chống đứng hình/tự bịa cảnh trước Negative, giữ nguyên văn thoại; validate + update-compat PASS.
+
 ## v1.9.2 — Công thức thứ tự prompt: Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Góc máy & Ánh sáng
 
 - Lee giải thích cơ chế parser: một đoạn văn xuôi liền mạch được hiểu là một cảnh quay liên kết chặt chẽ; ý tách riêng dễ bị hiểu thành cảnh mới (cut) hoặc bị cắt bỏ.

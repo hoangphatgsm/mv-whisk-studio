@@ -7317,6 +7317,10 @@ async function genImage(prompt,size,opts){
     return Object.assign({method:"POST",headers:authHeaders()},imgApiOpts());
   }
   var model=api.imageModel||"muse-image";
+  /* Anh tinh v1.9.3: Chu the & trang phuc -> Tu the/Bieu cam -> Boi canh
+     -> Goc may & Bo cuc -> Anh sang & Mau sac/Phong cach, mot doan. */
+  prompt=orderImagePrompt(prompt);
+  log("Prompt ảnh tĩnh theo công thức Chủ thể & trang phục → Tư thế/Biểu cảm → Bối cảnh → Góc máy & Bố cục → Ánh sáng & Màu sắc/Phong cách: một đoạn liền mạch, "+prompt.length+" ký tự.");
   var basePayload=stripImageFields({model:model,prompt:prompt,size:size,
     response_format:"url"});
   if(opts.seed!=null&&opts.seed!=="")basePayload.seed=Number(opts.seed);
@@ -8233,34 +8237,65 @@ function splitPromptSentences(text){
 }
 function promptOrderBucket(sent,isFirst){
   var t=String(sent||"");
-  if(/^Negative:|STRICTLY FORBIDDEN|no on-screen text/i.test(t))return 4;
+  if(/^Negative:|STRICTLY FORBIDDEN|no on-screen text/i.test(t))return 5;
   if(isFirst)return 0; /* câu mở đầu = chủ thể, neo đầu prompt */
   if(/^\d+(\.\d+)?\s*[-–]\s*\d+(\.\d+)?\s*s\b/.test(t))return 1; /* beat mốc giây: hành động, giữ thứ tự */
   if(/saying ONLY once|speaks clearly|speaking in Vietnamese|nói to rõ bằng tiếng Việt|DIALOGUE LOCK|COMBAT (CHOREOGRAPHY|FIGHTERS) LOCK/i.test(t))return 1;
-  if(/\bcamera (slowly|moves|pushes|pulls|tracks|pans|drifts|holds|glides)|slow cinematic camera|camera movement|push[- ]in|pull[- ]back|dolly|tracking shot|handheld|drone shot|crane (up|down)|orbit shot|zoom (in|out)|pan (left|right)|shot size|close-up shot|medium shot|wide shot|extreme close|over-the-shoulder shot|\blens\b|lighting\b|golden hour|depth of field|background (remains )?softly blurred|natural light|rim light|backlit|teal-and-amber grade/i.test(t))return 3;
+  /* v1.9.3 video: chuyen dong camera (3) truoc anh sang & phong cach (4) */
+  if(/\bcamera (slowly|moves|pushes|pulls|tracks|pans|drifts|holds|glides)|slow cinematic camera|camera movement|push[- ]in|pull[- ]back|dolly|tracking shot|handheld|drone shot|crane (up|down)|orbit shot|zoom (in|out)|pan (left|right)|shot size|close-up shot|medium shot|wide shot|extreme close|over-the-shoulder shot|\blens\b/i.test(t))return 3;
+  if(/lighting\b|golden hour|depth of field|background (remains )?softly blurred|natural light|rim light|backlit|teal-and-amber grade|filmic realism|photorealistic|cinematic style|color palette|film grain/i.test(t))return 4;
   if(/IDENTITY REFERENCE|FACE (IDENTITY )?LOCK|REFERENCE IMAGE LAYOUT|exact same face|character consistency lock/i.test(t))return 0;
   if(/["“][^"”]{3,}["”]/.test(t))return 1; /* câu chứa thoại nguyên văn */
   if(/\b(walks|walking|runs|running|turns|steps|stepping|reaches|grips|grabs|holds|holding|opens|closes|draws|strikes|blocks|dodges|counters|falls|falling|catches|hands over|places|inserts|withdraws|looks at|gaze toward|reacts|listening silently|stands opposite|speaks|speaking|saying|shouts|whispers|answers|asks)\b/i.test(t))return 1;
   return 2; /* biểu cảm / chi tiết phụ / bối cảnh / đạo cụ / ambience */
 }
-function orderVideoPrompt(text){
+function orderPromptBy(text,bucketFn){
   var s=singleParagraphVideoPrompt(text);
   if(!s||/^AUDIO FIRST/.test(s))return s;
   var sents=splitPromptSentences(s);
   if(sents.length<2)return s;
   var tagged=sents.map(function(sent,i){
-    return{sent:sent,bucket:promptOrderBucket(sent,i===0),idx:i};});
+    return{sent:sent,bucket:bucketFn(sent,i===0),idx:i};});
   tagged.sort(function(a,b){return a.bucket-b.bucket||a.idx-b.idx});
   return tagged.map(function(x){return x.sent}).join(" ");
 }
-function promptOrderOk(text){
+function promptOrderOkBy(text,bucketFn){
   var s=singleParagraphVideoPrompt(text);
   if(!s||/^AUDIO FIRST/.test(s))return true;
   var sents=splitPromptSentences(s);
-  var buckets=sents.map(function(sent,i){return promptOrderBucket(sent,i===0)});
+  var buckets=sents.map(function(sent,i){return bucketFn(sent,i===0)});
   for(var i=1;i<buckets.length;i++)if(buckets[i]<buckets[i-1])return false;
   return true;
 }
+/* Video dong (lee v1.9.3): Chu the -> Hanh dong/Loi thoai (kem lenh dung)
+   -> Bieu cam/Chi tiet phu -> Chuyen dong camera -> Anh sang & Phong cach.
+   opts.motion: them cau thoi gian/chuyen dong lien tuc chong dung hinh
+   va chong model tu bia canh moi/cut. */
+function orderVideoPrompt(text,opts){
+  var out=orderPromptBy(text,promptOrderBucket);
+  if(opts&&opts.motion&&out&&!/one linked shot only/i.test(out)){
+    var timing="Continuous natural motion fills the whole clip from the first second to the last, the action develops and settles naturally at the end, one linked shot only, no frozen pose, no invented new scene or cut.";
+    if(/ Negative:/.test(out))out=out.replace(/ Negative:/," "+timing+" Negative:");
+    else out=out.replace(/\.?\s*$/,"")+". "+timing;
+  }
+  return out;
+}
+function promptOrderOk(text){return promptOrderOkBy(text,promptOrderBucket)}
+/* Anh tinh (lee v1.9.3): Chu the & trang phuc -> Tu the/Bieu cam ->
+   Boi canh -> Goc may & Bo cuc -> Anh sang & Mau sac/Phong cach. */
+function imagePromptOrderBucket(sent,isFirst){
+  var t=String(sent||"");
+  if(/^Negative:|STRICTLY FORBIDDEN|no on-screen text/i.test(t))return 5;
+  if(isFirst)return 0;
+  if(/lighting\b|golden hour|natural light|rim light|backlit|color palette|colour palette|teal-and-amber|grade\b|photorealistic|cinematic style|film grain|live-action|real human actor/i.test(t))return 4;
+  if(/\bcamera\b|shot size|close-up|medium shot|wide shot|full-body shot|composition|framing|rule of thirds|\bangle\b|\blens\b|depth of field|foreground|background (remains )?softly blurred|three-view|front view|side view/i.test(t))return 3;
+  if(/^Setting:|\bsetting\b|\benvironment\b|\blocation\b|shrine|temple|pavilion|market|forest|river|street|cafe|café|inn\b|mountains?|village|palace|garden|courtyard|interior|exterior/i.test(t))return 2;
+  if(/\b(pose|posture|standing|sitting|kneeling|expression|gaze|smile|smiling|tears|hands clasped|looking|eyeline|micro-expression|blinking|breathing)\b/i.test(t))return 1;
+  if(/IDENTITY REFERENCE|FACE (IDENTITY )?LOCK|REFERENCE IMAGE LAYOUT|exact same face|character consistency lock|costume|wardrobe|robe|wearing|outfit|hairstyle|necklace|choker/i.test(t))return 0;
+  return 1;
+}
+function orderImagePrompt(text){return orderPromptBy(text,imagePromptOrderBucket)}
+function imagePromptOrderOk(text){return promptOrderOkBy(text,imagePromptOrderBucket)}
 /* Bỏ câu chỉ thị meta (brief / "tạo video" / khóa dài / negative dài / quy tắc diễn xuất dài),
    giữ mô tả cảnh + chuyển động + nhân vật/trang phục/phong cách dạng ngắn, rồi cắt theo giới hạn ký tự. */
 function cleanVideoPrompt(prompt,maxChars){
@@ -8663,8 +8698,8 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   opts=opts||{};
   /* Chốt chặn cuối mọi chế độ (phim/MV/workflow/thumbnail/retry): prompt
      gửi API một đoạn liền mạch, 0 xuống dòng — xuống dòng là API tách cảnh. */
-  prompt=orderVideoPrompt(prompt);
-  if(logFn)logFn("Prompt video một đoạn liền mạch theo công thức Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Góc máy & Ánh sáng: 0 ký tự xuống dòng, "
+  prompt=orderVideoPrompt(prompt,{motion:true});
+  if(logFn)logFn("Prompt video một đoạn liền mạch theo công thức Chủ thể → Hành động/Thoại (kèm lệnh dừng) → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách, chuyển động liên tục chống đứng hình/tự bịa cảnh: 0 ký tự xuống dòng, "
     +prompt.length+" ký tự (xuống dòng sẽ bị API tách thành cảnh riêng).");
   if(!opts.deadlineAt)opts.deadlineAt=Date.now()+(Number(opts.timeoutMs)||720000);
   function vidApiOpts(connectMs){
@@ -8685,7 +8720,7 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   if(opts&&opts.seed!=null&&opts.seed!=="")basePayload.seed=Number(opts.seed);
   if(opts&&opts.extraPayload&&typeof opts.extraPayload==="object")
     Object.assign(basePayload,opts.extraPayload);
-  basePayload.prompt=orderVideoPrompt(basePayload.prompt);
+  basePayload.prompt=orderVideoPrompt(basePayload.prompt,{motion:true});
   prompt=basePayload.prompt;
   /* Chuẩn hóa họ trường ảnh: mọi trường ảnh trong extraPayload bị tách ra,
      không bao giờ để mảng + trường đơn legacy cùng nằm trong một request
@@ -8945,7 +8980,7 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
       if(onStatus)onStatus(msg);
       if(logFn)logFn(msg);
     }
-    step.prompt=orderVideoPrompt(step.prompt);
+    step.prompt=orderVideoPrompt(step.prompt,{motion:true});
     try{
       var url=await genVideoOnce(step.prompt,step.dur,size,onStatus,shouldStop,step.image,i+1,logFn,opts);
       return{url:url,duration:step.dur,attempts:i+1,
@@ -16634,7 +16669,7 @@ function analyzeSystemPrompt(kind,era,style,sceneDur,count,extrasLevel,performan
     +(kind==="video"
       ?"These scenes will be generated directly as AI video clips (no still images), so every prompt must describe a moving cinematic shot.\n"
       :"Each scene first becomes a cinematic still image, then a video clip in the next step, so visualPrompt describes the opening frame and motionPrompt the movement.\n")
-    +"PROMPT ORDER FORMULA (CRITICAL): visualPrompt and motionPrompt must each be ONE continuous paragraph with zero line breaks, ordered by priority: SUBJECT first -> ACTION/DIALOGUE next -> EXPRESSION/SECONDARY DETAILS -> CAMERA & LIGHTING last. Never open with camera or lighting.\n"
+    +"PROMPT ORDER FORMULA (CRITICAL): visualPrompt and motionPrompt must each be ONE continuous paragraph with zero line breaks, ordered by priority: VIDEO: SUBJECT -> ACTION/DIALOGUE (with stop command) -> EXPRESSION/SECONDARY DETAILS -> CAMERA MOVEMENT -> LIGHTING & STYLE, timed continuous motion filling the whole clip, no frozen pose, no invented new scene/cut. STILL IMAGE: SUBJECT & COSTUME -> POSE/EXPRESSION -> SETTING -> CAMERA & COMPOSITION -> LIGHTING & COLOR/STYLE. Never open with camera or lighting.\n"
     +"CRITICAL GRID RULE: Return EXACTLY "+count+" scenes, one per grid window, keeping index/startTime/endTime EXACTLY as given. No gaps, no overlaps, no extra scenes.\n"
     +"STRICT STYLE/ERA LOCK (100% MANDATORY):\n- "+era.era+"\n- "+era.neg+"\n- "+styleVisualLock(style)+"\n"
     +(isAnimatedStyle(style)
@@ -24008,7 +24043,7 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
 +"\nSTEP 13 — PHYSICAL REALISM LOCK (every scene, cinematic truth, no fake inserted effects): every action and object is REAL with visible cause, trajectory and readable duration. Objects ENTER the frame visibly: a falling leaf is seen detaching from the branch above, fluttering and spiralling down through the frame for several seconds, and only then the hand rises to meet and catch it — the audience must see the leaf falling BEFORE it lands in the hand, never so fast it looks conjured, never appearing in the palm. Same for thrown/caught/dropped/handed objects, rain, dust, papers, coins: source visible or established, gravity and wind consistent, trajectory continuous, hand-object contact shown (reach, grip, weight, withdraw), object permanence before and after. Key actions are never too fast to read: the action STARTS visible, develops, HOLDS a readable beat, then completes inside the clip. No conjured/appearing/vanishing objects, no fake glow or particle effects; the ONLY permitted supernatural sign is Bùi Tịch vermilion-red forehead mark glowing faintly with the soft sixth-sense chime. Hair, cloth, sleeves and tassels move with the same wind and body motion; feet keep ground contact and weight."
 +"\nSTEP 12 — SUPPORTING CHARACTER PROMPT QUALITY (mandatory, main-cast parity): every supporting/minor character who speaks or is named in a scene (e.g. Mẹ, the mother) MUST receive a full detailed identity prompt written by YOU in visualPrompt, never a rough generic extra: name + estimated age + gender, unique face geometry not resembling any main/antagonist character, hairstyle, natural skin texture with pores and age-true lines, expression and aura fitting the exact script moment, body/build/posture, neat proper period costume fitting role/status/weather/scene with real fabric texture (tươm tất đàng hoàng, same care as main cast, never rags unless scripted poverty), justified signature prop with hand contact, personality. Acting realism: blinking, breathing, micro-expressions, weight shifts — never stiff mannequin, doll face, plastic skin or obvious AI look. The SAME detailed identity must repeat verbatim in every later scene/episode of the part (supporting vault consistency)."
   +"\nSTEP 14 — SINGLE-PARAGRAPH VIDEO PROMPT (CRITICAL, API rule): visualPrompt and motionPrompt must each be ONE continuous paragraph with ZERO line breaks, no bullet lists, no headings, no blank lines — the video API splits a prompt into separate scenes at every newline, so a line break destroys the scene. Write flowing sentences joined by spaces only; dialogue quotes stay verbatim inside the paragraph."
-  +"\nSTEP 15 — PROMPT ORDER FORMULA (CRITICAL, parser rule): one prose paragraph is read as ONE linked shot; separate ideas risk being read as a new cut or truncated. Order every visualPrompt and motionPrompt by priority: SUBJECT first (named character, unaccented name in the sent video prompt, short costume descriptor) -> ACTION / DIALOGUE next (what the subject does, exact verbatim line with saying ONLY once) -> EXPRESSION / SECONDARY DETAILS (micro-expression, lip-sync, blinking, breathing, props, setting, ambience) -> CAMERA & LIGHTING last (shot size, camera movement, lens, lighting, depth of field). Never open with camera or lighting, never bury dialogue after camera/lighting sentences."
+  +"\nSTEP 15 — PROMPT ORDER FORMULA (CRITICAL, parser rule): one prose paragraph is read as ONE linked shot; separate ideas risk being read as a new cut or truncated. Order every visualPrompt and motionPrompt by priority: SUBJECT first (named character, unaccented name in the sent video prompt, short costume descriptor) -> ACTION / DIALOGUE next (what the subject does, exact verbatim line with saying ONLY once) -> EXPRESSION / SECONDARY DETAILS (micro-expression, lip-sync, blinking, breathing, props, setting, ambience) -> CAMERA MOVEMENT (shot size, movement, lens) -> LIGHTING & STYLE last. Dialogue carries its stop command (closes mouth, stops speaking completely, holds expression); timed beats and continuous camera/body motion fill the whole clip so nothing freezes and the model invents no new scene or cut. STILL IMAGE prompts (Avatar/Full/thumbnail) use: SUBJECT & COSTUME -> POSE/EXPRESSION -> SETTING -> CAMERA & COMPOSITION -> LIGHTING & COLOR/STYLE. Never open with camera or lighting, never bury dialogue after camera/lighting sentences."
   +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (14) SINGLE PARAGRAPH: visualPrompt and motionPrompt contain zero line breaks, no bullets/headings; (16) PROMPT ORDER: subject first, action/dialogue next, expression/secondary details after, camera and lighting last in every prompt; (15) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
 }
 
@@ -24621,7 +24656,7 @@ function filmPreVideoQC(scenes,proj,clipDur){
       var before=String(sc[k]||"");
       var after=orderVideoPrompt(before);
       if(after!==before){sc[k]=after;
-        notes.push("đã ép "+k+" về một đoạn liền mạch, bỏ xuống dòng/bullet, sắp xếp Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Góc máy & Ánh sáng");}
+        notes.push("đã ép "+k+" về một đoạn liền mạch, bỏ xuống dòng/bullet, sắp xếp Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách");}
     });
     var prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
     function ok(label,cond,blockReason){
@@ -24806,9 +24841,9 @@ function filmPreVideoQC(scenes,proj,clipDur){
       !/[\r\n\u2028\u2029]/.test(String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"")),
       "prompt còn xuống dòng — API sẽ tách thành cảnh riêng, ép về một đoạn liền mạch trước khi tạo");
     /* v1.9.2 công thức thứ tự: chủ thể đầu, thoại sớm, góc máy/ánh sáng cuối */
-    ok("thứ tự prompt Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Góc máy & Ánh sáng",
+    ok("thứ tự prompt video Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách",
       promptOrderOk(sc.visualPrompt)&&promptOrderOk(sc.motionPrompt),
-      "thứ tự prompt sai công thức — chủ thể phải đầu, hành động/thoại sớm, góc máy và ánh sáng cuối đoạn");
+      "thứ tự prompt sai công thức — chủ thể đầu, hành động/thoại sớm, chuyển động camera rồi ánh sáng/phong cách cuối đoạn");
     sc.qcGate={pass:!blockers.length,blockers:blockers,checks:checks,notes:notes,at:Date.now()};
     return{id:sc.id,index:sc.index||(i+1),pass:!blockers.length,blockers:blockers,checks:checks,notes:notes};
   });
@@ -24825,7 +24860,7 @@ function filmPreVideoQcHtml(){
     +'</b> cảnh · thiếu/chặn <b>'+qc.blocked+'</b> cảnh · sẽ tạo <b>'
     +qc.willCreate+'</b> cảnh đạt chuẩn. Checklist: nhân vật+tuổi+ảnh tham chiếu, '
     +'dấu ấn riêng, trang phục/dây chuyền, thoại nguyên văn nằm đầu prompt+khẩu hình, nhạc+SFX+liên tục âm thanh, '
-    +'nối tiếp khung cuối, eyeline, đạo cụ vật lý, người nền vừa, camera không lặp, thoại vừa 10s, phe đối lập nhất quán, giao đấu rõ ai đấu ai/ai thắng, chân thật vật lý quỹ đạo vật thể, nhân vật phụ prompt chi tiết chuẩn điện ảnh, prompt một đoạn liền mạch 0 xuống dòng, thứ tự Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Góc máy & Ánh sáng. '
+    +'nối tiếp khung cuối, eyeline, đạo cụ vật lý, người nền vừa, camera không lặp, thoại vừa 10s, phe đối lập nhất quán, giao đấu rõ ai đấu ai/ai thắng, chân thật vật lý quỹ đạo vật thể, nhân vật phụ prompt chi tiết chuẩn điện ảnh, prompt một đoạn liền mạch 0 xuống dòng, thứ tự video Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách; ảnh tĩnh Chủ thể & trang phục → Tư thế/Biểu cảm → Bối cảnh → Góc máy & Bố cục → Ánh sáng & Màu sắc/Phong cách. '
     +'Cảnh thiếu tool đã tự sửa prompt; không sửa được thì chặn tạo, Tạo all không chạy qua cảnh lỗi.'
     +(qc.rows.some(function(r){return r.notes&&r.notes.length})
       ?'<br><b>Tự gán người nói:</b> '+qc.rows.filter(function(r){return r.notes&&r.notes.length})

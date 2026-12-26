@@ -118,9 +118,9 @@ else ok("index.html co nut Kiem tra nang cap");
         ["minimal",sandbox.minimalVideoPrompt(multi,400)],
         ["dialogue",prompt]])
       if(/[\r\n]/.test(out)) fail(label+" prompt con xuong dong");
-    if(!html.includes("prompt=orderVideoPrompt(prompt)"))
+    if(!html.includes("prompt=orderVideoPrompt(prompt,{motion:true})"))
       fail("thieu chot chan cuoi genVideoOnceInner ep mot doan");
-    if(!html.includes("basePayload.prompt=orderVideoPrompt(basePayload.prompt)"))
+    if(!html.includes("basePayload.prompt=orderVideoPrompt(basePayload.prompt,{motion:true})"))
       fail("extraPayload.prompt chua duoc ep mot doan");
     if(!html.includes("prompt một đoạn liền mạch, 0 xuống dòng"))
       fail("QC thieu muc prompt mot doan lien mach");
@@ -158,11 +158,45 @@ else ok("index.html co nut Kiem tra nang cap");
     const beats=sandbox.orderVideoPrompt("Bui Tich, the detective in the deep teal robe. 0-3s he steps into the shrine. 3-7s he reaches for the torn sleeve. 7-10s he holds the sleeve and looks at Me. Slow cinematic camera movement.");
     if(!(beats.indexOf("0-3s")<beats.indexOf("3-7s")&&beats.indexOf("3-7s")<beats.indexOf("7-10s")))
       fail("beat moc giay bi dao thu tu: "+beats);
-    for(const needle of ["orderVideoPrompt(prompt)","orderVideoPrompt(basePayload.prompt)",
+    for(const needle of ["orderVideoPrompt(prompt,{motion:true})","orderVideoPrompt(basePayload.prompt,{motion:true})",
         "STEP 15 — PROMPT ORDER FORMULA","PROMPT ORDER FORMULA (CRITICAL)",
-        "thứ tự prompt Chủ thể"])
+        "thứ tự prompt video Chủ thể"])
       if(!html.includes(needle)) fail("thieu "+needle);
     ok("v1.9.2 thu tu prompt Chu the -> Hanh dong/Thoai -> Bieu cam -> Goc may & Anh sang");
+    // v1.9.3 anh tinh: Chu the&trang phuc -> Tu the/Bieu cam -> Boi canh
+    // -> Goc may&Bo cuc -> Anh sang&Mau sac/Phong cach
+    const imgMessy="Bui Tich, the ancient Chinese detective in the deep teal-blue embroidered robe with a small vermilion-red flame mark at the center of his forehead. "
+      +"Cinematic natural lighting, teal-and-amber grade, photorealistic live-action style. "
+      +"Medium shot composition, rule of thirds, shallow depth of field. "
+      +"Setting: an old shrine interior with rain outside the wooden door. "
+      +"Standing calmly, gaze toward the door, gentle expression, hands clasped. "
+      +"Negative: no on-screen text, no watermark.";
+    const img=sandbox.orderImagePrompt(imgMessy);
+    const ii=(t)=>img.indexOf(t);
+    if(ii("Bui Tich")!==0) fail("anh: chu the phai dau: "+img.slice(0,60));
+    if(!(ii("Standing calmly")<ii("Setting:")&&ii("Setting:")<ii("Medium shot")
+        &&ii("Medium shot")<ii("Cinematic natural lighting")
+        &&ii("Cinematic natural lighting")<ii("Negative:")))
+      fail("anh: thu tu sai cong thuc: "+img);
+    if(!sandbox.imagePromptOrderOk(img)) fail("imagePromptOrderOk phai dung sau sap xep");
+    if(sandbox.imagePromptOrderOk(imgMessy)) fail("imagePromptOrderOk phai sai voi prompt lo");
+    if(/[\r\n]/.test(img)) fail("prompt anh con xuong dong");
+    // v1.9.3 video: chuyen dong camera truoc anh sang/phong cach,
+    // cau thoi gian chong dung hinh/tu bia canh khi motion:true
+    const vid=sandbox.orderVideoPrompt(messy,{motion:true});
+    if(!(vid.indexOf("Slow cinematic camera")<vid.indexOf("Cinematic natural lighting")))
+      fail("video: camera phai truoc anh sang: "+vid);
+    if(!vid.includes("one linked shot only")||!vid.includes("no frozen pose")
+        ||!vid.includes("no invented new scene or cut"))
+      fail("video thieu cau chong dung hinh/tu bia canh: "+vid);
+    if(!(vid.indexOf("one linked shot only")<vid.indexOf("Negative:")))
+      fail("cau chong dung hinh phai truoc Negative: "+vid);
+    if(!vid.includes('"Đại nhân, con gái tôi mất tích ba hôm rồi!"'))
+      fail("video motion mat nguyen van thoai");
+    for(const needle of ["orderImagePrompt(prompt)","STEP 15 — PROMPT ORDER FORMULA",
+        "STILL IMAGE","orderVideoPrompt(prompt,{motion:true})"])
+      if(!html.includes(needle)) fail("thieu "+needle);
+    ok("v1.9.3 cong thuc anh tinh + video dong, camera truoc anh sang, chong dung hinh");
   } catch(e){ fail("fixture nguoi noi Me loi: "+(e&&e.stack||e)); }
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
