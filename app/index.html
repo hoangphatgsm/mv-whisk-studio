@@ -14384,7 +14384,9 @@ function mergeGridScenes(grid,aiScenes,opts){
       scenicChainSize:Number(ai.scenicChainSize)||0,
       performanceOutfit:ai.performanceOutfit||"",
       performanceCamera:ai.performanceCamera||"",
-      continuityNote:ai.continuityNote||""
+      continuityNote:ai.continuityNote||"",
+      taskAssignment:ai.taskAssignment||"",dialogueSpeaker:ai.dialogueSpeaker||"",
+      ambientSound:ai.ambientSound||"",location:ai.location||ai.performanceLocation||""
     };
   });
   if(aiScenes.length>grid.length)
@@ -15117,7 +15119,7 @@ function compactAnalyzeSystem(kind,style,sceneDur,count,extrasLevel,performanceM
 async function analyzeChatWithRetry(system,user,gridLen,opts){
   opts=opts||{};
   var compactSystem=compactAnalyzeSystem(opts.kind,opts.style,opts.sceneDur,gridLen,opts.extrasLevel,
-    opts.performanceMode,opts.usedScenic);
+    opts.performanceMode,opts.usedScenic)+(opts.retrySystemExtra||"");
   var compactUser=opts.compactUser||user;
   var firstParsed=null,firstError=null;
   try{
@@ -15518,7 +15520,7 @@ function analyzePrecheck(tab){
   if(tab==="song"){
     var reasons=songAnalyzeReasons();
     if(reasons.length)return "Chưa phân tích được — còn thiếu: "+reasons.join(", ")+".";
-    if(songTotalSec()<=0)return isFilmMode()?"Chưa biết độ dài tập phim — nhập Thời lượng tập (mm:ss), mặc định 15:00 cho tập 15 phút.":"Chưa biết tổng thời lượng bài hát — nạp MP3 gốc, nhập Thời lượng (mm:ss) hoặc nạp file .srt trước khi phân tích.";
+    if(songTotalSec()<=0)return isFilmMode()?"Chưa biết độ dài tập phim — nhập Thời lượng tập (mm:ss), mặc định 10:00 cho tập 10 phút.":"Chưa biết tổng thời lượng bài hát — nạp MP3 gốc, nhập Thời lượng (mm:ss) hoặc nạp file .srt trước khi phân tích.";
     return "";
   }
   if(!mv.songTitle.trim()||!mv.lyrics.trim())return "Vui lòng nhập Tên bài hát và Lời bài hát trước khi phân tích.";
@@ -15623,6 +15625,7 @@ async function doAnalyzeLyrics(totalSec,range){
       kind:"image",style:mv.selectedStyle,sceneDur:mv.sceneDuration,
       extrasLevel:mv.extrasLevel,compactUser:compactUser,
       performanceMode:perfMode,usedScenic:usedScenic,
+      retrySystemExtra:isFilmMode()?filmDirectorProtocol(totalSec,song.clipDuration,grid.length):"",
       onRetry:function(err){
         mvAnalyzeLabel="Lần 1 chưa được — đang thử lại lần 2 với prompt gọn hơn…";
         toast("Phân tích lần 1 chưa được ("+scrubSecrets(err.message||String(err)).slice(0,120)
@@ -18109,11 +18112,11 @@ function blankFilmProject(name){
   var f=blankSongProject(name||"Thám tử Bùi Tịch — Tập 1");
   f.projectKind="film";
   f.songTitle="Thám tử Bùi Tịch — Tập 1: Đêm Đi Lạc";
-  f.duration="15:00";
+  f.duration="10:00";
   f.selectedStyle=FILM_STYLE_NAME;
   f.performanceMode="acting";
   f.aspectRatio="16:9";
-  f.lyrics="[Dán kịch bản tập phim vào đây — mỗi đoạn một phân cảnh: bối cảnh, hành động, thoại/lời bình. Ví dụ:]\n"
+  f.lyrics="[Dán kịch bản tập phim 10 phút vào đây — mỗi đoạn một phân cảnh: bối cảnh, hành động, thoại/lời bình. Ví dụ:]\n"
     +"CẢNH 1 — MIẾU HOANG NGOÀI TRẤN, ĐÊM MƯA. Bùi Tịch cầm đèn lồng lần theo dấu chân ướt trên nền đất, dừng lại trước vệt bùn còn mới. Bùi Tịch (khẽ): Dấu này không phải của người đi lạc... là của kẻ quay lại xóa dấu.\n"
     +"CẢNH 2 — HỒI ỨC, RỪNG SÂU NHIỀU NĂM TRƯỚC. Bùi Tịch (20 tuổi) đi lạc trong sương, lần đầu thấy những vệt sáng dấu vết người khác không thấy.";
   f.characters=[
@@ -18772,7 +18775,7 @@ function renderSong(){
   var lockAttrs=mp3Locked?' class="song-lockzone locked" inert title="Nạp MP3 trước đã"':' class="song-lockzone"';
   var h="";
   /* Thanh MP3 nổi nhỏ trên cùng: bắt buộc nạp MP3 trước, chưa nạp thì khóa các khâu phía dưới */
-  if(film)h+='<div class="notice info" style="margin:0 0 14px">🎬 <b>LÀM PHIM Tab 2 — Tạo phim từ kịch bản</b> (dùng chung máy nhân vật nhất quán + phân cảnh + prompt của Tab 2 Tạo MV, dự án phim lưu riêng, không đụng dự án MV). Phong cách mặc định <b>'+FILM_STYLE_NAME+'</b>: chất concept art cổ phong Trung Hoa ở trang phục/bối cảnh/màu sắc/bố cục, nhưng nhân vật là <b>người thật đóng phim điện ảnh</b> (da/tóc/vải tự nhiên) — không 3D/CGI/hoạt hình/búp bê. Tỉ lệ mặc định <b>16:9 điện ảnh</b>, tập chuẩn <b>15 phút</b>: nhập Thời lượng 15:00, chọn giây/cảnh ở bước 3 (15:00 ÷ 10s ≈ 90 cảnh; muốn ít cảnh hơn thì tăng giây/cảnh hoặc rút thời lượng bản dựng thử).</div>';
+  if(film)h+='<div class="notice info" style="margin:0 0 14px">🎬 <b>LÀM PHIM Tab 2 — Tạo phim từ kịch bản</b> (dùng chung máy nhân vật nhất quán + phân cảnh + prompt của Tab 2 Tạo MV, dự án phim lưu riêng, không đụng dự án MV). Phong cách mặc định <b>'+FILM_STYLE_NAME+'</b>: chất concept art cổ phong Trung Hoa ở trang phục/bối cảnh/màu sắc/bố cục, nhưng nhân vật là <b>người thật đóng phim điện ảnh</b> (da/tóc/vải tự nhiên) — không 3D/CGI/hoạt hình/búp bê. Tỉ lệ mặc định <b>16:9 điện ảnh</b>, tập chuẩn <b>10 phút</b> (lee chốt vì chi phí tạo video): nhập Thời lượng 10:00, chọn giây/cảnh ở bước 3 (10:00 ÷ 10s ≈ 60 cảnh; tập cuối đặc biệt lee tự tăng thời lượng nếu muốn).</div>';
   else h+='<div class="song-mp3bar'+(music3.file?" loaded":"")+'" id="songMp3Bar" role="button" tabindex="0" '
     +'aria-label="Nạp file MP3 bài hát" title="Bấm hoặc kéo-thả file .mp3 vào đây">'
     +'<span style="font-size:16px">🎵</span>'
@@ -18804,7 +18807,7 @@ function renderSong(){
     +'<span class="sep">|</span><span class="'+(checksOk===checks.length?"ok":"miss")+'">Điều kiện '+checksOk+"/"+checks.length+"</span>"
     +'<span>'+st.total+" cảnh</span>"
     +'<span class="'+(st.missing.length?"miss":"ok")+'">Video xong '+st.withVideo+"/"+st.total+"</span>"
-    +(film?'<span>Độ dài tập: <b>'+esc(song.duration||"15:00")+'</b></span>':'<span class="'+(music3.file?"ok":"miss")+'">MP3 '+(music3.file?"đã nạp ✓":"chưa nạp")+'</span>')
+    +(film?'<span>Độ dài tập: <b>'+esc(song.duration||"10:00")+'</b></span>':'<span class="'+(music3.file?"ok":"miss")+'">MP3 '+(music3.file?"đã nạp ✓":"chưa nạp")+'</span>')
     +(song.aspectRatio==="9:16"?'<span>Chế độ: <b>'+esc(shortRangeText(songRange))+"</b></span>":"")
     +'<span>Xuất: <b>'+dims.label+"</b></span>"
     +'<span class="spacer"></span>'
@@ -18827,10 +18830,11 @@ function renderSong(){
     +"</div></div>"
     +songFolderStatusHtml()
     +(songNotice?'<div class="notice info">'+esc(songNotice)+"</div>":"")
+    +(film&&song.filmQc&&song.scenes.length?'<div class="notice info">'+esc(filmQcSummaryText(song.filmQc))+"</div>":"")
     +(mp3Locked?'<div class="song-lockbanner">🔒 Nạp MP3 ở thanh nổi trên cùng trước đã — phong cách, lời/SRT, nhân vật, phân cảnh và tạo video đang khóa. Tên bài, Tạo thư mục, Mở lại / Lưu dự án vẫn dùng được.</div>':"")
     +'<div'+lockAttrs+'>'
     +'<div class="formgrid" style="margin-top:16px">'
-    +'<div><label class="flabel" for="songDuration">'+(film?'Độ dài tập phim (mm:ss) — chuẩn 15:00':'Thời lượng (mm:ss)')+'</label>'
+    +'<div><label class="flabel" for="songDuration">'+(film?'Độ dài tập phim (mm:ss) — chuẩn 10:00':'Thời lượng (mm:ss)')+'</label>'
     +'<input class="txt mono" id="songDuration" value="'+esc(song.duration)+'" placeholder="04:15"'
     +(music3.file?' title="Đã tự lấy từ MP3 — vẫn sửa tay được"':"")+"></div>"
     +'<div><label class="flabel">Tỉ lệ khung hình</label><span class="seg">'
@@ -22440,6 +22444,78 @@ async function analyzeSong(opts){
   }
   return doAnalyzeSong(totalSec,range);
 }
+
+/* ===== FILM DIRECTOR ANALYSIS PROTOCOL (v1.3.1, lee 2026-12-26) =====
+   Video tốn kém: phân tích kịch bản phim phải tỉ mỉ từng bước, chuẩn từng
+   tí một. Chỉ dẫn hai lượt + QC tự kiểm tra trước khi xuất prompt cảnh. */
+function filmDirectorProtocol(totalSec,clipDur,sceneCount){
+  var dlgChars=Math.max(40,Math.round(clipDur*12));
+  var dlgWords=Math.max(8,Math.round(clipDur*2.2));
+  return "\nFILM DIRECTOR ANALYSIS PROTOCOL (CRITICAL — video generation is expensive; every scene prompt must be exact, self-contained and error-free. Follow these steps IN ORDER):"
+  +"\nSTEP 1 — TWO-PASS ANALYSIS, PASS 1 (UNDERSTAND BEFORE WRITING): First read the WHOLE episode screenplay start to finish. Build internal tables before writing any scene: (a) CHARACTERS table — every character as Name (NN tuổi) with exact age, personality/style lock, costume, accessory (hồ lô gourd / ngọc bội jade pendant), weapon, and their task in this episode; (b) LOCATIONS table — each place with fixed geography (frame-left / frame-right / deep-background landmarks, entrances, light sources); (c) TIMELINE table — story order, flashbacks, time of day and weather per sequence; (d) CASE/EVIDENCE table — the crime, each trace, each piece of evidence, who discovers it and how it is proven; (e) EPISODE HOOK — the final beat that pulls viewers to the next episode. Put the distilled tables into continuityBible.world and continuityBible.motifs. NEVER write scene prompts before this whole-episode understanding is complete; a scene that contradicts the tables is a failed scene."
+  +"\nSTEP 2 — TASK-ASSIGNMENT BACKBONE (every episode, no exceptions): Bùi Tịch is the leader who ASSIGNS tasks and makes the final decision. Cố Hành Chu = rescue, pursuit, scouting, breaking encirclements, protecting the team, strongest martial artist. Diệp Thanh Yến = forensic examination, poison identification, divine physician, herb gathering and cure research, saving people and the team. Hứa Nghiễn = records, handwriting, law, evidence board, turning intuition into courtroom proof. Bùi Tịch = sees traces with his sixth sense, reasons, sets traps, confronts, decides. Đường Minh Dạ only rescues when Hành Chu is absent and never solves the case. EVERY scene must fill taskAssignment stating exactly WHO does WHAT in this scene and WHY it serves the case; no character stands idle without a reason, nobody does another member's signature job without a scripted reason."
+  +"\nSTEP 3 — SCENE GRID MATH (exact, do not improvise; standard episode is 10 minutes for cost control, finale may be longer only when the script/duration says so): total episode "+fmtMmSs(totalSec)+" ("+totalSec+"s), "+clipDur+"s per scene, exactly "+sceneCount+" scenes on the fixed grid, last scene may be shorter. One main action per scene — if a beat needs two actions, it belongs to two scenes. Dialogue must FIT the scene duration: natural Vietnamese speech is about 2.2 words/second, so dialogue in one "+clipDur+"s scene must stay under about "+dlgWords+" words / "+dlgChars+" characters including pauses; never cram a long speech into a short scene, split it across scenes with reaction shots. motionPrompt uses timed beats covering the WHOLE duration (start beat / middle development / late new beat / final 0.5-1s slow living settle with breathing, blinking, hair and cloth still moving); motion fills the full clip, never a frozen tail, never finishing early."
+  +"\nSTEP 4 — EVERY SCENE PROMPT SELF-CONTAINED (the video model sees one scene at a time): visualPrompt + motionPrompt together must state: character cited exactly as Name (NN tuổi) matching the correct reference variant — YOUNG 20-49 (46-49 still young) or OLD 50-100, never mixing young and old versions unless the script explicitly shows both, Bùi Tịch origin starts at 20 never a 12-year-old child; personality/costume/accessory lock verbatim (one gufeng hairstyle, costume layers and colours, hồ lô/ngọc bội pendant shape/cord/position, weapon) identical every scene; location with fixed geography; time of day, weather and light direction; blocking — who stands where, distance in steps/metres, body orientation; matched eyelines — each person looks AT the person or object they address, gaze targets named, reactions timed to the other person's action, never staring past each other or at camera; one clear physical action; every prop justified by place/weather/story with a real physical support and source, hand-prop contact shown as a full trajectory (reach, grip, move, place/insert, withdraw empty hand), object permanence — nothing floats, vanishes or passes through hands/clothing; background extras in public places alive in depth, moving in physically correct directions (porter pushes cart in front, travellers pull luggage behind, vehicles nose-first), never looking at camera, never stealing focus; camera shot size + angle + movement + lens feel named, never repeating the neighbouring scene's shot size and movement; exact dialogue with named speaker in dialogueSpeaker and lyricSegment; micro-expressions, blinking, breathing, weight shifts, hair/cloth movement — never stiff mannequin acting; ambientSound for the place (river, market, rain on tiles, night insects)."
+  +"\nSTEP 5 — CONTINUITY AND ENTRANCES: continuing scenes start EXACTLY at the previous scene's final frame/state — same positions, wardrobe, prop state, geography, weather, extras directions — no replaying the entrance or action, no reset, seamless join with NO transition effect and no flash. Entrances are physical and readable: an arriving character is already visible as a small figure in deep background from frame one or crosses in from the frame edge, walking continuously and growing with perspective; NEVER pop in, fade in or materialize from mist/darkness; never use appears/emerges for people."
+  +"\nSTEP 6 — SIXTH SENSE DISCIPLINE: Bùi Tịch's gift shows only FRAGMENTS of traces — a footprint's pressure, a torn sleeve, a smell, a half-heard sound — never the whole answer and never the future as certainty. Visualise it with trace close-ups, sound design, his eye reaction and reconstruction blocking, no cheap glowing effects. Seeing is not proving: the case is only solved when Thanh Yến's examination, Nghiễn's records and physical evidence confirm it in front of others; planted traces can mislead him and that fallibility is drama, not a bug."
+  +"\nSTEP 7 — MARTIAL ARTS: short, readable exchanges, restrain and capture alive rather than slaughter; correct weapon per character (Hành Chu detachable spear with green tassel, Bùi Tịch short sword, Thanh Yến needles/lightness skill, Nghiễn iron ruler, Minh Dạ curved short sword); clear distance and contact, no extra limbs, no intersecting bodies, no impossible flips; Hành Chu rescues the team against master-level opponents, Bùi Tịch wins by precision, traps and evidence."
+  +"\nSTEP 8 — STYLE LOCK: Cổ phong điện ảnh Trung Hoa, live-action photorealistic cinema, real human actors, natural skin/hair/fabric texture, photographic depth, muted teal-and-amber grade; concept-art influence ONLY in costume, set, colour and composition. Exact 16:9 cinematic frame. NEGATIVE every scene: no on-screen text, subtitles, watermark, logo, modern objects or clothing, no face change, age drift or identity drift, no 3D render, CGI, game character, anime, cartoon, doll or plastic skin, no extra fingers/hands/limbs, no deformed hands, no floating or vanishing props, no people appearing from mist, no looking at camera, no frozen pose."
+  +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration and dialogueSpeaker names the speaker; (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
+}
+function filmAnalysisQC(scenes,totalSec,clipDur){
+  var warnings=[],repairs=[];
+  var cams=["medium shot, eye level, slow dolly in","wide shot, slight high angle, slow pan right",
+    "close-up, eye level, gentle tracking","medium close-up, over-the-shoulder, slow orbit",
+    "wide shot, low angle, crane down slowly","close-up detail, telephoto, slow push in"];
+  var total=0,charsUsed={};
+  scenes.forEach(function(sc,i){
+    var dur=Math.max(1,(sc.endTime||0)-(sc.startTime||0))||clipDur;total+=dur;
+    if(!String(sc.camera||"").trim()){sc.camera=cams[i%cams.length];
+      repairs.push("cảnh "+sc.index+" thiếu camera — tool tự gán "+sc.camera)}
+    if(i>0&&String(sc.camera).trim()===String(scenes[i-1].camera||"").trim())
+      warnings.push("cảnh "+sc.index+" lặp camera với cảnh kề");
+    if(!String(sc.geography||"").trim()&&!String(sc.location||"").trim()){
+      sc.geography="Fixed geography: main landmark frame-left, entrance frame-right, deep background layered depth, camera on the action axis";
+      repairs.push("cảnh "+sc.index+" thiếu bối cảnh/địa lý — tool tự bổ sung khung địa lý cố định")}
+    if(!sc.ageVariants||!sc.ageVariants.length){
+      var c0=(song.characters||[])[0];
+      if(c0){normalizeFilmAgeChar(c0);
+        sc.ageVariants=[{charId:c0.id,name:c0.name,age:c0.ageYoung||28,variant:"young"}];
+        sc.visualPrompt=String(sc.visualPrompt||"").trim()+" AGE LOCK: "+c0.name+" ("+(c0.ageYoung||28)+" tuổi) (YOUNG reference variant).";
+        repairs.push("cảnh "+sc.index+" không rõ nhân vật — tool gán tạm "+c0.name+" ("+(c0.ageYoung||28)+" tuổi), lee kiểm tra lại")}
+      else warnings.push("cảnh "+sc.index+" không có nhân vật");
+    }
+    (sc.ageVariants||[]).forEach(function(av){charsUsed[av.name+" ("+av.age+" tuổi)"]=1});
+    if(String(sc.visualPrompt||"").trim().length<60){
+      sc.visualPrompt=String(sc.visualPrompt||"").trim()
+        +" Cổ phong điện ảnh Trung Hoa live-action photorealistic cinema, real human actors, natural skin/hair/fabric, 16:9, matched eyelines, physical hand-prop contact, background life in depth, no text/logo/modern/3D/CGI.";
+      repairs.push("cảnh "+sc.index+" prompt quá ngắn — tool tự bổ sung khóa phong cách/diễn xuất")}
+    if(!String(sc.taskAssignment||"").trim())
+      warnings.push("cảnh "+sc.index+" thiếu phân công nhiệm vụ (ai làm việc gì)");
+    var dlg=String(sc.lyricSegment||"").trim();
+    var dlgBody=dlg.replace(/^[^:：]{1,40}[:：]\s*/,"");
+    if(dlg&&dlgBody.length>Math.round(dur*15))
+      warnings.push("cảnh "+sc.index+" thoại dài "+dlgBody.length+" ký tự cho "+Math.round(dur)+"s — nên chia bớt sang cảnh kề");
+    var speaker=String(sc.dialogueSpeaker||"").trim()
+      ||((song.characters||[]).filter(function(c){return dlg.indexOf(c.name)>=0})[0]||{}).name||"";
+    if(dlg&&/["“”]/.test(dlg)&&!speaker)
+      warnings.push("cảnh "+sc.index+" có thoại nhưng chưa rõ người nói");
+    else if(speaker)sc.dialogueSpeaker=speaker;
+  });
+  if(Math.abs(total-totalSec)>clipDur)
+    warnings.push("tổng thời lượng cảnh "+fmtMmSs(Math.round(total))+" lệch lưới "+fmtMmSs(totalSec));
+  return{sceneCount:scenes.length,totalSec:Math.round(total),
+    characters:Object.keys(charsUsed),warnings:warnings,repairs:repairs};
+}
+function filmQcSummaryText(qc){
+  if(!qc)return "";
+  return "🧭 QC phân tích phim: "+qc.sceneCount+" cảnh · tổng "+fmtMmSs(qc.totalSec)
+    +" · nhân vật/tuổi: "+(qc.characters.join(", ")||"—")
+    +(qc.repairs.length?" · tool đã tự sửa "+qc.repairs.length+" chỗ: "+qc.repairs.slice(0,3).join("; "):" · không phải sửa gì")
+    +(qc.warnings.length?" · ⚠ "+qc.warnings.length+" cảnh báo: "+qc.warnings.slice(0,4).join("; "):" · không cảnh báo")
+    +". Kiểm tra QC này trước khi tốn tiền tạo video nhé.";
+}
+
 async function doAnalyzeSong(totalSec,range){
   pruneStaleFrames("song",song,totalSec);
   songAnalyzing=true;songError="";songNotice="";
@@ -22470,7 +22546,7 @@ async function doAnalyzeSong(totalSec,range){
     var usedScenic=perfMode==="scenic"?scenicUsedRegistry(song):[];
     var system=analyzeSystemPrompt("video",era,song.selectedStyle,song.clipDuration,grid.length,song.extrasLevel,perfMode,usedScenic)
       +"\n"+ACTING_RULES
-      +(isFilmMode()?"\nFILM EPISODE OVERRIDE (CRITICAL): This is a live-action detective TV/film episode script, NOT a music video. The input text is the episode screenplay/dialogue: map each script beat/dialogue line into the fixed scene grid in story order, lyricSegment holds the exact dialogue/narration line for that window (never invent song lyrics, never lip-sync singing). Direct as narrative cinema: matched eyelines and gaze targets, shared physical space, responsive micro-expressions, physical entrances already visible in deep background or crossing frame edge (never pop/fade/materialize), hand-prop contact with trajectory and object permanence, props justified by weather/place with a real support, lively background extras moving in physically correct directions in public places, continuing scenes start exactly at the previous final frame/state with seamless joins and no transition effect. Martial arts: Cố Hành Chu is the strongest fighter and team rescuer/protector; Diệp Thanh Yến is a divine physician/herbalist and forensic examiner; Đường Minh Dạ is a masked night swordsman who only rescues when Hành Chu is absent and never solves the case. AGE VARIANT RULE (CRITICAL): film characters have YOUNG (20-49, ages 46-49 still use the young reference) and OLD (50-100) reference variants listed in the roster as Name (NN tuổi). When the script writes a name with an age such as Bùi Tịch (20 tuổi) or Bùi Tịch (60 tuổi), or a flashback/young/old context, that scene MUST cite the character exactly as Name (NN tuổi) in visualPrompt and wardrobe/state text, describe age-appropriate hair/skin/bearing for that exact age, and never mix the young and old versions in one scene unless the script explicitly shows both. Bùi Tịch origin starts at 20 years old, never a 12-year-old child. ACCESSORY RULE: Chinese cổ phong wandering gentlemen wear antique cord necklaces with gourd pendants (hồ lô) or carved jade pendants (ngọc bội), stylish dusty lãng tử quân tử look; each character keeps exactly the pendant described in their personality lock (Hành Chu hồ lô rượu nhỏ, Bùi Tịch ngọc bội xanh thẫm khắc mây, Hứa Nghiễn ngọc bội hình nghiên mực, Thanh Yến ngọc bội lá thuốc) in every scene, same shape/cord/position, never random changing, never modern jewellery. PROMPT LOCK EVERY SCENE: exact style Cổ phong điện ảnh Trung Hoa, exact 16:9 cinematic frame, exact scene duration, locked wardrobe start state and end state per character, fixed set geography, locked weather/time/light direction, every prop with a physical support and visible hand-prop contact trajectory, one clear physical action beat, named camera size/angle/movement, dialogue/narration line assigned to this window, continuity start state equals previous end state for continuing scenes. NEGATIVE: no on-screen text, subtitles, watermark, logo, modern objects/clothing, face change, identity drift, extra fingers/hands/limbs, deformed hands, floating props, people materializing. Style is Cổ phong điện ảnh Trung Hoa: ancient Chinese gufeng concept-art influence ONLY in costume/set/color/composition, photographed live-action real actors, natural skin/hair/fabric, never 3D/CGI/cartoon/doll/painting.":"")
+      +(isFilmMode()?filmDirectorProtocol(totalSec,song.clipDuration,grid.length):"")
       +(perfMode==="stage"?"\nSTAGE OVERRIDE TO ACTING RULES: lip-sync singing into the handheld microphone on the fixed stage IS required, audience seated below; the no-lip-sync and metaphor-only rules do not apply to the performance itself."
         :perfMode==="scenic"?"\nSCENIC OVERRIDE TO ACTING RULES: scenes are grouped into 2-3 clip scenic location CHAINS; inside a chain location+action+outfit+hairstyle+vehicle+light stay identical, clip 2/3 continues seamlessly from the previous last frame with no transition, and only chain boundaries change location/action/outfit/hairstyle; OUTFIT IN REFERENCE MUST BE REPLACED — never repeat the Full/avatar/full-body reference outfit or another chain outfit, wardrobeStart=wardrobeEnd=performanceOutfit identical inside the chain and different next chain."
         :"");
@@ -22484,7 +22560,7 @@ async function doAnalyzeSong(totalSec,range){
       +'\nMain Characters (MUST use these exact names in visualPrompt):\n'+roster
       +(isFilmMode()?"\nEpisode Screenplay / Dialogue:\n":"\nLyrics"+(range.isShort?" (excerpt only)":"")+":\n")
       +lyricsText+gridBlock+"\n"
-      +(range.isShort?"First map this excerpt A-Z":"First map the whole song A-Z")
+      +(isFilmMode()?"PASS 1: read the whole screenplay and build the character/location/timeline/case-evidence/hook tables in continuityBible first. PASS 2: only then write the scenes, Bùi Tịch assigning each task, then run the Step 9 self-QC and repair before output.":(range.isShort?"First map this excerpt A-Z":"First map the whole song A-Z"))
       +" and plan continuity sequences, then write the continuityBible, then generate exactly "
       +grid.length+" scenes for the grid windows above"
       +(song.srtEntries.length?", keeping each window's lyricSegment exactly as given."
@@ -22529,6 +22605,7 @@ async function doAnalyzeSong(totalSec,range){
         videoUrl:"",videoStatus:"idle",videoError:"",note:"",clipDuration:0,
         videoLog:[],videoTextOnly:false});
     });
+    if(isFilmMode()){song.filmQc=filmAnalysisQC(song.scenes,totalSec,song.clipDuration)}
     var hairAssign=assignHairVariants(song,{mode:perfMode});
     song.shortAnalyzed={mode:range.mode,startSec:range.start,endSec:range.end,
       requestedDur:range.dur,startLyric:shortMvOf(song).startLyric||startLyricAt(song,totalSec,range.start),
@@ -22541,7 +22618,8 @@ async function doAnalyzeSong(totalSec,range){
       +(result.attempts>1?" (Phân tích thành công ở lần thử 2 với prompt gọn.)":"")
       +" Góc máy đã phân bổ shot plan điện ảnh cân bằng (toàn/trung/cận/đặc tả, cao/thấp/ngang/nghiêng/qua vai, lia trái/phải, dolly, crane, tracking, orbit — không lặp góc+chuyển động hai cảnh liên tiếp; badge 🎥 trên từng card)."
       +(merged.fixes.length?" Tool đã hậu kiểm: "+merged.fixes.slice(0,4).join("; ")+".":"")
-      +(perfMode==="scenic"
+      +(isFilmMode()?" "+filmQcSummaryText(song.filmQc):"")
+      +(isFilmMode()?"":perfMode==="scenic"
         ?" "+scenicJourneySummaryText(song.scenes)
           +" Tóc Thắng Cảnh theo chuỗi: Mẫu 1 ×"+hairAssign.chainCounts[0]
           +" chuỗi, Mẫu 2 ×"+hairAssign.chainCounts[1]
