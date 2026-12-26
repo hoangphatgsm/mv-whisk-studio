@@ -1,3 +1,26 @@
+# MV Whisk Studio v1.2.5 — LÀM PHIM Tab 2: Tạo phim từ kịch bản
+
+- Thêm **LÀM PHIM → Tab 2: Tạo phim từ kịch bản**, dùng chung máy của
+  Tab 2 Tạo MV (nhân vật nhất quán 2 ô tham chiếu + 3 mẫu tóc Full,
+  chia phân cảnh, prompt từng cảnh, tạo video tuần tự, cảnh nối tiếp
+  bám khung cuối, chuyển Tab 3 biên tập) nhưng **dự án phim lưu riêng**,
+  không đụng dự án MV. Tab 2 Tạo MV giữ nguyên.
+- Không còn cổng MP3: nhập tên tập phim, dán kịch bản/thoại, độ dài
+  tập chuẩn **15:00**, tỉ lệ mặc định **16:9 điện ảnh**.
+- Phong cách mặc định **Cổ phong điện ảnh Trung Hoa**: chất concept
+  art cổ phong Trung Hoa ở trang phục/bối cảnh/màu sắc/bố cục, nhân
+  vật là người thật đóng phim điện ảnh (da/tóc/vải tự nhiên), không
+  3D/CGI/hoạt hình/búp bê.
+- Gieo sẵn dàn nhân vật Thám tử Bùi Tịch với preset khóa trang phục:
+  Bùi Tịch áo xanh thẫm kiếm ngắn nửa đồng xu, Cố Hành Chu thương
+  tháo khúc tua xanh (giỏi võ nhất, cứu team), Diệp Thanh Yến trắng
+  ngọc túi thuốc/kim châm (thần y), Hứa Nghiễn văn nhân thước sắt/hồ
+  sơ, Hồng Nương, Tiểu Thạch, Đường Minh Dạ mặt nạ đen viền bạc kiếm
+  cong (cứu team khi Hành Chu vắng mặt).
+- Prompt phân tích phim khóa style/tỉ lệ/thời lượng/trang phục
+  đầu-cuối/set/thời tiết/ánh sáng/đạo cụ tiếp xúc/hành động/camera/
+  thoại/continuity; negative chữ/logo/hiện đại/đổi mặt/tay thừa.
+
 # MV Whisk Studio v1.2.4 — Lên ý tưởng đọc thật kênh đối thủ, giữ đúng ngách
 
 - Mục **Lên ý tưởng** có ô riêng **Kênh đối thủ** (link hoặc @kênh):

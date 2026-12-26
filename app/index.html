@@ -3080,6 +3080,7 @@ body.side-collapsed .side-version{display:none}
   <section class="side-navgroup" data-side-group="film" aria-label="LÀM PHIM">
   <div class="side-group" title="LÀM PHIM — bấm để xổ/thu nhóm" data-act="side-group-toggle" data-group="film" role="button" tabindex="0" aria-expanded="false"><span class="side-group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M4 9h16M8 5v14M16 5v14M4 15h16"/></svg></span><span class="side-group-title">LÀM PHIM</span></div>
   <button type="button" class="side-item" data-act="nav" data-nav="research" title="LÀM PHIM Tab 1: Nghiên cứu thị trường &amp; đối thủ — quét kênh, video, từ khóa, xu hướng, chọn ngách, lên ý tưởng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/></svg><span class="side-label">Nghiên cứu thị trường</span><span class="side-sub">Tab 1</span></button>
+  <button type="button" class="side-item" data-act="nav" data-nav="film" title="LÀM PHIM Tab 2: Tạo phim từ kịch bản — nhân vật nhất quán, phân cảnh, prompt, tạo video từng cảnh (dùng chung máy Tab 2 Tạo MV, dự án phim lưu riêng)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 5v4M12 5v4M17 5v4"/></svg><span class="side-label">Tạo phim từ kịch bản</span><span class="side-sub">Tab 2</span></button>
   </section>
   <div class="side-foot">
     <button type="button" class="side-item" data-act="side-settings" title="Cài đặt hiển thị và vận hành"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span class="side-label">Cài đặt</span></button>
@@ -3643,7 +3644,7 @@ var LS={settings:"bws_settings_v1",api:"bws_api_v1",key:"bws_api_key",tab:"bws_t
   editorActiveProj:"mvs_editor_active_proj",editorDirName:"mvs_editor_dir_name",
   editorDirPath:"mvs_editor_dir_path",
   projects:"mvs_projects_v1",activeProject:"mvs_active_project",video:"mvs_video_v1",
-  songProjects:"mvs_song_projects_v1",activeSongProject:"mvs_active_song_project",
+  songProjects:"mvs_song_projects_v1",activeSongProject:"mvs_active_song_project",activeFilmProject:"mvs_active_film_project",
   songRootName:"mvs_song_root_name",
   clipDurMig:"mvs_clipdur_default8_v1",clipDurRestore:"mvs_clipdur_restore10_v1",side:"mvs_sidebar_v1",gpm:"mvs_gpm_v1",
   oldMv:"bws_mv_v2",oldSrt:"bws_srt_v1",autoFloat:"mvs_auto_float_v1",workflow:"mvs_workflow_v1",
@@ -4197,6 +4198,8 @@ var BUILTIN_STYLES=["Đời thật","Xã hội HongKong","Nhạc Hoa","Cổ tran
    đạo diễn đầu/cuối cảnh khớp hướng máy) và/hoặc Tab 3 (Tool tự xử lý áp
    trọn gói hiệu ứng). Preset con Du Ngoạn Orange-Teal tinh chỉnh theo
    video mẫu montage du lịch lee gửi qua link X. */
+var FILM_STYLE_NAME="Cổ phong điện ảnh Trung Hoa";
+function isFilmStyle(style){return String(style||"").trim().toLowerCase()===FILM_STYLE_NAME.toLowerCase()}
 var SMOOTH_STYLE_NAME="Điện Ảnh Mượt Chuyên Nghiệp";
 /* Preset con của Điện Ảnh Mượt theo video mẫu montage du lịch 41s lee gửi
    (link X): hệ 5 chuyển cảnh lặp lại + grade Travel Orange-Teal + nhịp
@@ -6874,6 +6877,7 @@ function blankProject(name){
 function normalizeProject(p){
   var b=blankProject(p&&p.name);
   var out=Object.assign(b,p||{});
+  out.projectKind=(p&&p.projectKind==="film")?"film":"mv";
   if(!Array.isArray(out.mvCharacters))out.mvCharacters=b.mvCharacters;
   if(!Array.isArray(out.scenes))out.scenes=[];
   if(!Array.isArray(out.srtEntries))out.srtEntries=[];
@@ -6944,7 +6948,7 @@ var music={file:null,url:"",name:"",duration:0};
 var activeTab=lsGet(LS.tab,"thumb");
 if(activeTab==="batch"||activeTab==="mv"||activeTab==="video")activeTab="thumb";
 if(activeTab==="chat")activeTab="editor";
-if(["api","gpm","thumb","song","editor","workflow"].indexOf(activeTab)<0)activeTab="thumb";
+if(["api","gpm","thumb","song","editor","workflow","research","film"].indexOf(activeTab)<0)activeTab="thumb";
 /* Tab nội dung gần nhất ngoài editor — nút Menu ở Tab 3 quay về đây */
 var lastContentTab=(activeTab!=="editor"&&activeTab!=="workflow")?activeTab:"song";
 
@@ -10152,8 +10156,8 @@ var mvGenAll=false,mvStop=false,vidGenAll=false,vidStop=false;
 function anyRunning(){return genBusy()||zipState.running||mvGenAll||vidGenAll||(typeof songGenAll!=="undefined"&&songGenAll)||(typeof mergeState!=="undefined"&&mergeState.running)||(typeof merge3State!=="undefined"&&merge3State.running)||(typeof edExport!=="undefined"&&edExport.running)}
 var PAGE_TITLES={api:"Login API",gpm:"Login GPMlogin",thumb:"Thumbnail YouTube · Tab 1",
   song:"Tạo MV từ Lời/SRT · Tab 2",editor:"Trình biên tập video · Tab 3",workflow:"Workflow node · Tab 4",
-  research:"Nghiên cứu thị trường & đối thủ · LÀM PHIM Tab 1"};
-var SIDE_GROUP_BY_TAB={api:"manage",gpm:"manage",thumb:"mv",song:"mv",editor:"mv",workflow:"affiliate",research:"film"};
+  research:"Nghiên cứu thị trường & đối thủ · LÀM PHIM Tab 1",film:"Tạo phim từ kịch bản · LÀM PHIM Tab 2"};
+var SIDE_GROUP_BY_TAB={api:"manage",gpm:"manage",thumb:"mv",song:"mv",editor:"mv",workflow:"affiliate",research:"film",film:"film"};
 function renderSideMenu(){
   var activeGroup=SIDE_GROUP_BY_TAB[activeTab]||"";
   if(expandedSideGroup!==""&&["manage","mv","affiliate","film"].indexOf(expandedSideGroup)<0)expandedSideGroup=activeGroup;
@@ -10236,17 +10240,17 @@ function dockBtn(act,label,disabledReason,extraClass){
 function renderTopDock(){
   var dock=$("topDock");if(!dock)return;
   var label="",csvReason="",fullTitle="";
-  if(activeTab!=="song"){
+  if(activeTab!=="song"&&activeTab!=="film"){
     /* Tab 3 + Login API an thanh noi: nut Ve Tab 2 / Xuat / Tai full MV nam tren thanh manh cua editor */
     dock.className="topdock hidden";dock.innerHTML="";
     syncStickyOffsets();
     return;
   }
   if(typeof song!=="undefined"){
-    label="Tab 2 · "+(song.songTitle||"chưa đặt tên bài")
+    label=(activeTab==="film"?"LÀM PHIM Tab 2 · ":"Tab 2 · ")+(song.songTitle||(activeTab==="film"?"chưa đặt tên tập phim":"chưa đặt tên bài"))
       +(song.aspectRatio==="9:16"?" · "+shortRangeText(effectiveShortRange(song,songTotalSec())):"");
     if(!song.scenes.length)csvReason="Chưa có phân cảnh — phân tích ở bước 3 trước rồi mới xuất Excel được";
-    fullTitle="Sang Trình biên tập video Tab 3 để biên tập và xuất MV";
+    fullTitle=activeTab==="film"?"Sang Trình biên tập video Tab 3 để biên tập và xuất tập phim":"Sang Trình biên tập video Tab 3 để biên tập và xuất MV";
   }
   dock.className="topdock";
   dock.innerHTML='<span class="docklabel" title="'+esc(label)+'">'+esc(label)+"</span>"
@@ -12154,6 +12158,9 @@ function styleEraBase(style){
   if(s.indexOf("lê")>=0)return{
     era:"100% authentic historical Vietnamese Le dynasty era: traditional Vietnamese Áo Giao Lĩnh / Áo Viên Lĩnh, ancient Thăng Long / Đông Kinh wooden architecture, tiled roofs, stone bridges, lanterns, horses or wooden boats.",
     neg:"STRICTLY FORBIDDEN: NO motorbikes, NO cars, NO modern bicycles, NO smartphones, NO modern buildings, NO modern clothing or accessories."};
+  if(s.indexOf("cổ phong điện ảnh")>=0)return{
+    era:"100% ancient Chinese gufeng cinematic film world, concept-art-inspired ONLY in costume design, set dressing, color palette and composition: layered Hanfu robes with embroidered trims, ancient Chinese wooden pavilions, pagodas, misty mountains, paper lanterns, bamboo groves, stone bridges, horses, wooden boats and carriages, ink-wash inspired teal-and-gold cinematic color grade, volumetric morning mist. The people and places are photographed real life, never painted or rendered.",
+    neg:"STRICTLY FORBIDDEN: NO motorbikes, NO cars, NO modern phones, NO modern buildings, NO modern clothing, NO concept-art painting look, NO illustration, NO donghua/anime, NO 3D render/CGI/game character, NO doll or plastic skin."};
   if(s.indexOf("cổ trang")>=0)return{
     era:"100% authentic ancient Chinese Wuxia/Xianxia historical era: traditional Hanfu robes, ancient Chinese wooden pavilions, pagodas, mist mountains, paper lanterns, horses or wooden carriages.",
     neg:"STRICTLY FORBIDDEN: NO motorbikes, NO cars, NO modern phones, NO modern buildings, NO modern clothing."};
@@ -14993,7 +15000,7 @@ function renderMv(){
     +configStaleBannerHtml("mv",mv,mvTotalSec())
     +'<div class="analyze-actions">'
     +'<button type="button" class="btn analyze-green big" data-act="mv-analyze" '+(mvAnalyzing?"disabled":"")+">"
-    +(mvAnalyzing?'<span class="spinner sm"></span>'+esc(mvAnalyzeLabel||"Đang phân tích lời bài hát…"):ICON.spark+"Phân tích &amp; Chia phân cảnh MV")+"</button>"
+    +(mvAnalyzing?'<span class="spinner sm"></span>'+esc(mvAnalyzeLabel||"Đang phân tích lời bài hát…"):ICON.spark+(film?"Phân tích kịch bản &amp; Chia phân cảnh phim":"Phân tích &amp; Chia phân cảnh MV"))+"</button>"
     +(mvGenAll
       ?'<button type="button" class="btn rose big" data-act="mv-stop">'+ICON.pause+"Dừng tạo ảnh</button>"
       :createAllBtnHtml("mv","mv-gen-all","Tạo all MV — ảnh ("+mvPending+"/"+mv.scenes.length+" cảnh)",mvGenBaseReason))
@@ -15225,7 +15232,7 @@ function analyzePrecheck(tab){
   if(tab==="song"){
     var reasons=songAnalyzeReasons();
     if(reasons.length)return "Chưa phân tích được — còn thiếu: "+reasons.join(", ")+".";
-    if(songTotalSec()<=0)return "Chưa biết tổng thời lượng bài hát — nạp MP3 gốc, nhập Thời lượng (mm:ss) hoặc nạp file .srt trước khi phân tích.";
+    if(songTotalSec()<=0)return isFilmMode()?"Chưa biết độ dài tập phim — nhập Thời lượng tập (mm:ss), mặc định 15:00 cho tập 15 phút.":"Chưa biết tổng thời lượng bài hát — nạp MP3 gốc, nhập Thời lượng (mm:ss) hoặc nạp file .srt trước khi phân tích.";
     return "";
   }
   if(!mv.songTitle.trim()||!mv.lyrics.trim())return "Vui lòng nhập Tên bài hát và Lời bài hát trước khi phân tích.";
@@ -17748,7 +17755,7 @@ function cancelMerge(){
 
 /* ================= TAB 3: Tạo MV từ Lời / SRT ================= */
 function blankSongProject(name){
-  return{id:uid("song"),name:name||"Dự án MV trực tiếp mới",songTitle:"",lyrics:"",duration:"04:00",
+  return{id:uid("song"),projectKind:"mv",name:name||"Dự án MV trực tiếp mới",songTitle:"",lyrics:"",duration:"04:00",
     selectedStyle:"",performanceMode:"acting",scenicRegistry:[],customStyles:[],aspectRatio:"16:9",
     shortMv:defaultShortMv(),shortAnalyzed:null,configStale:null,
     characters:[{id:uid("song_char"),name:"Nhân vật chính",gender:"",outfitNote:"",outfitNoteSource:"",outfitMode:"ai",front:"",faceAvatar:"",fullBody:"",fullVariants:[{image:""},{image:""},{image:""}],selectedHairVariant:0,lockedHairVariant:null}],
@@ -17800,12 +17807,52 @@ function normalizeSongProject(p){
   if(out.scenes.length)ensureHairAssignments(out);
   return out;
 }
+/* ===== LÀM PHIM Tab 2: Tạo phim từ kịch bản (dùng chung máy Tab 2 Tạo MV) =====
+   Dự án phim nằm cùng kho songProjects nhưng projectKind="film" và con trỏ
+   active riêng (LS.activeFilmProject) nên không bao giờ đụng dự án MV.
+   songTitle = tên tập phim, lyrics = kịch bản/thoại, duration = độ dài tập. */
+function filmChar(name,gender,note){
+  return{id:uid("song_char"),name:name,gender:gender,outfitNote:note,outfitNoteSource:"manual",
+    outfitMode:"keep",front:"",faceAvatar:"",fullBody:"",
+    fullVariants:[{image:""},{image:""},{image:""}],selectedHairVariant:0,lockedHairVariant:null};
+}
+function blankFilmProject(name){
+  var f=blankSongProject(name||"Thám tử Bùi Tịch — Tập 1");
+  f.projectKind="film";
+  f.songTitle="Thám tử Bùi Tịch — Tập 1: Đêm Đi Lạc";
+  f.duration="15:00";
+  f.selectedStyle=FILM_STYLE_NAME;
+  f.performanceMode="acting";
+  f.aspectRatio="16:9";
+  f.lyrics="[Dán kịch bản tập phim vào đây — mỗi đoạn một phân cảnh: bối cảnh, hành động, thoại/lời bình. Ví dụ:]\n"
+    +"CẢNH 1 — MIẾU HOANG NGOÀI TRẤN, ĐÊM MƯA. Bùi Tịch cầm đèn lồng lần theo dấu chân ướt trên nền đất, dừng lại trước vệt bùn còn mới. Bùi Tịch (khẽ): Dấu này không phải của người đi lạc... là của kẻ quay lại xóa dấu.\n"
+    +"CẢNH 2 — HỒI ỨC, RỪNG SÂU 12 NĂM TRƯỚC. Bùi Tịch 12 tuổi đi lạc trong sương, lần đầu thấy những vệt sáng dấu vết người khác không thấy.";
+  f.characters=[
+    filmChar("Bùi Tịch","male","Thám tử chủ đạo, giác quan thứ 6, liêm minh ít nói bí ẩn; áo cổ phong xanh thẫm thêu viền bạc, tóc búi cao cài trâm gỗ, kiếm ngắn đeo hông, nửa đồng xu đeo cổ tay, phong thái quân tử điềm tĩnh"),
+    filmChar("Cố Hành Chu","male","Quân tử lãng tử giang hồ, giỏi võ nhất team, người bảo vệ Bùi Tịch và cứu team khỏi cao thủ; áo cổ phong nâu xám phong trần, thương tháo hai khúc đầu lá liễu tua xanh, hào sảng nhân đạo"),
+    filmChar("Diệp Thanh Yến","female","Thần y bốc thuốc hái thuốc cứu dân, pháp y, thuộc tính vị dược liệu rừng; áo cổ phong trắng ngọc thanh nhã, túi thuốc và túi kim châm bên hông, giỏ hái thuốc đeo vai, điềm tĩnh dứt khoát"),
+    filmChar("Hứa Nghiễn","male","Sư gia hồ sơ chữ viết luật lệ chứng cứ; áo cổ phong xám tro văn nhân thư sinh, thước sắt/bút phán quan, ôm hộp hồ sơ và nghiên mực, tỉ mỉ sắc lạnh"),
+    filmChar("Hồng Nương","female","Chủ quán trọ, tai mắt phố chợ, gây cười; áo cổ phong đỏ rượu duyên dáng, trâm hoa, nhanh miệng lanh lợi"),
+    filmChar("Tiểu Thạch","male","Đệ tử mồ côi chạy việc giữ đạo cụ dấu vết; áo vải nâu cũ, nhỏ tuổi lanh lẹ"),
+    filmChar("Đường Minh Dạ","male","Kiếm khách đêm huyền bí cứu team khi Hành Chu vắng mặt; áo choàng đen viền bạc, mặt nạ đen nửa mặt viền bạc, kiếm ngắn lưỡi cong, mùi trầm lạnh, không lộ mặt thật")
+  ];
+  return f;
+}
+function isFilmMode(){
+  return (typeof activeTab!=="undefined"&&activeTab==="film")
+    ||!!(typeof song!=="undefined"&&song&&song.projectKind==="film");
+}
+function filmText(film,mv){return isFilmMode()?film:mv}
 var songProjects=lsGet(LS.songProjects,null);
 if(!Array.isArray(songProjects)||!songProjects.length){
   songProjects=[blankSongProject("Dự án MV trực tiếp 1")];
   lsSet(LS.songProjects,songProjects);
 }
 songProjects=songProjects.map(normalizeSongProject);
+if(!songProjects.some(function(p){return p.projectKind==="film"})){
+  songProjects.push(normalizeSongProject(blankFilmProject()));
+  lsSet(LS.songProjects,songProjects);
+}
 /* Lee xác nhận tạo clip 10s được nên mặc định quay về 10s. Một lần duy nhất (cờ version mới):
    dự án từng bị bản trước tự migrate 10s→8s (hoặc tạo mới ở bản mặc định 8s) đưa về 10s.
    Dự án lee đã chủ động chọn duration (clipDurationManual) thì tôn trọng, không đụng vào;
@@ -17823,14 +17870,23 @@ if(!clipDurRestored){
   lsSet(LS.songProjects,songProjects);
 }
 var activeSongProjectId=lsGet(LS.activeSongProject,"");
-if(!songProjects.some(function(p){return p.id===activeSongProjectId}))activeSongProjectId=songProjects[0].id;
+if(!songProjects.some(function(p){return p.id===activeSongProjectId&&p.projectKind!=="film"}))
+  activeSongProjectId=(songProjects.filter(function(p){return p.projectKind!=="film"})[0]||songProjects[0]).id;
+var activeFilmProjectId=lsGet(LS.activeFilmProject,"");
+if(!songProjects.some(function(p){return p.id===activeFilmProjectId&&p.projectKind==="film"}))
+  activeFilmProjectId=(songProjects.filter(function(p){return p.projectKind==="film"})[0]||songProjects[0]).id;
 var song=null;
-function bindSongProject(){
-  song=songProjects.filter(function(p){return p.id===activeSongProjectId})[0]||songProjects[0];
-  activeSongProjectId=song.id;
+function bindSongProject(kind){
+  var wantFilm=kind==="film"||(kind==null&&typeof activeTab!=="undefined"&&activeTab==="film");
+  var pool=songProjects.filter(function(p){return wantFilm?p.projectKind==="film":p.projectKind!=="film"});
+  if(!pool.length)pool=songProjects;
+  var wantId=wantFilm?activeFilmProjectId:activeSongProjectId;
+  song=pool.filter(function(p){return p.id===wantId})[0]||pool[0];
+  if(wantFilm)activeFilmProjectId=song.id;else activeSongProjectId=song.id;
 }
 bindSongProject();
-function saveSongProjects(){var ok=lsSet(LS.songProjects,songProjects);lsSet(LS.activeSongProject,activeSongProjectId);return ok}
+function saveSongProjects(){var ok=lsSet(LS.songProjects,songProjects);
+  lsSet(LS.activeSongProject,activeSongProjectId);lsSet(LS.activeFilmProject,activeFilmProjectId);return ok}
 function saveSong(){if(song)song.updatedAt=Date.now();return saveSongProjects()}
 /* MP3 Tab 2 chỉ giữ trong phiên, tách riêng với Tab 2 */
 var music3={file:null,url:"",name:"",duration:0};
@@ -18200,11 +18256,11 @@ function songHasData(){
   });
 }
 function doStartNewSong(){
-  var fresh=blankSongProject("Bài hát mới");
+  var fresh=isFilmMode()?blankFilmProject("Tập phim mới"):blankSongProject("Bài hát mới");
   fresh.customStyles=(song.customStyles||[]).slice();
   songProjects.push(fresh);
-  activeSongProjectId=fresh.id;
-  bindSongProject();
+  if(fresh.projectKind==="film")activeFilmProjectId=fresh.id;else activeSongProjectId=fresh.id;
+  bindSongProject(fresh.projectKind==="film"?"film":"mv");
   if(music3.url)try{URL.revokeObjectURL(music3.url)}catch(e){}
   music3={file:null,url:"",name:"",duration:0};
   songDirHandles=null;
@@ -18245,6 +18301,19 @@ function songLyricsText(){
   return (song.srtEntries||[]).map(function(e){return e.text}).join("\n");
 }
 function songChecks(){
+  if(isFilmMode())return[
+    {key:"title",label:"Nhập tên tập phim",ok:!!(song.songTitle||"").trim(),target:"songTitle",
+     hint:(song.songTitle||"").trim()||"Chưa có tên tập phim"},
+    {key:"style",label:"Chọn phong cách phim",ok:!!song.selectedStyle,target:"songStyles",
+     hint:song.selectedStyle||"Chưa chọn phong cách"},
+    {key:"lyrics",label:"Nhập kịch bản / thoại tập phim",ok:!!songLyricsText(),target:"songLyrics",
+     hint:songLyricsText()?"Đã có kịch bản/thoại":"Chưa có kịch bản"},
+    {key:"front",label:"Nhân vật có ảnh tham chiếu (toàn thân + avatar khuôn mặt)",
+     ok:song.characters.some(function(c){return c.front||c.faceAvatar}),target:"songChars",
+     hint:song.characters.filter(function(c){return c.front&&c.faceAvatar}).length+"/"+song.characters.length
+       +" nhân vật đủ 2 ô · toàn thân "+song.characters.filter(function(c){return c.front}).length
+       +" · avatar mặt "+song.characters.filter(function(c){return c.faceAvatar}).length}
+  ];
   return[
     {key:"mp3",label:"Nhập bài hát gốc .mp3",ok:!!music3.file,target:"songMp3Bar",
      hint:music3.file?music3.name+" · "+fmtDur(music3.duration)
@@ -18284,7 +18353,7 @@ function songAnalyzeReasons(){
   var r=songMissing(["title","style","lyrics"]);
   if(!song.characters.length||song.characters.some(function(c){return !(c.name||"").trim()}))
     r.push("nhập đầy đủ tên nhân vật");
-  var shortBlock=shortAnalyzeBlockReason(song,songTotalSec());
+  var shortBlock=isFilmMode()?"":shortAnalyzeBlockReason(song,songTotalSec());
   if(shortBlock)r.push(shortBlock);
   return r;
 }
@@ -18314,7 +18383,7 @@ function songMergeReady(){
   var blockers=st.missing.filter(function(){return !(song.useStill&&stillOk)});
   if(blockers.length)reasons.push("thiếu video cảnh "+blockers.map(function(s){return "#"+s.index}).join(", "));
   if(song.useStill&&st.missing.length&&!stillOk)reasons.push("chưa có ảnh Full/chính diện để ghép thử ảnh tĩnh");
-  if(!music3.file)reasons.push("chưa nạp MP3 gốc");
+  if(!music3.file&&!isFilmMode())reasons.push("chưa nạp MP3 gốc");
   if(st.total&&song.scenes.some(function(s){return songSceneDur(s)<=0}))reasons.push("timeline có cảnh độ dài 0");
   if(shortMvStale(song,songTotalSec())||performanceStale(song))
     reasons.push("đã đổi cấu hình/MV Thể Hiện — phân tích lại ở bước 3 trước khi ghép");
@@ -18402,12 +18471,14 @@ function renderSong(){
   var genReasons=!st.total?["chưa có phân cảnh (phân tích ở khung này trước)"]
     :(songStale?["đã đổi cấu hình/thể hiện sau khi phân tích — bấm Phân tích lại trước"]
     :(!st.missing.length?["đã đủ video mọi cảnh"]:[]));
-  var styles=BUILTIN_STYLES.concat([SMOOTH_STYLE_NAME,TRAVEL_STYLE_NAME],(song.customStyles||[]).filter(function(x){return !isSmoothStyle(x)}));
-  var mp3Locked=!music3.file;
+  var film=isFilmMode();
+  var styles=(film?[FILM_STYLE_NAME]:[]).concat(BUILTIN_STYLES,[SMOOTH_STYLE_NAME,TRAVEL_STYLE_NAME],(song.customStyles||[]).filter(function(x){return !isSmoothStyle(x)&&!isFilmStyle(x)}));
+  var mp3Locked=film?false:!music3.file;
   var lockAttrs=mp3Locked?' class="song-lockzone locked" inert title="Nạp MP3 trước đã"':' class="song-lockzone"';
   var h="";
   /* Thanh MP3 nổi nhỏ trên cùng: bắt buộc nạp MP3 trước, chưa nạp thì khóa các khâu phía dưới */
-  h+='<div class="song-mp3bar'+(music3.file?" loaded":"")+'" id="songMp3Bar" role="button" tabindex="0" '
+  if(film)h+='<div class="notice info" style="margin:0 0 14px">🎬 <b>LÀM PHIM Tab 2 — Tạo phim từ kịch bản</b> (dùng chung máy nhân vật nhất quán + phân cảnh + prompt của Tab 2 Tạo MV, dự án phim lưu riêng, không đụng dự án MV). Phong cách mặc định <b>'+FILM_STYLE_NAME+'</b>: chất concept art cổ phong Trung Hoa ở trang phục/bối cảnh/màu sắc/bố cục, nhưng nhân vật là <b>người thật đóng phim điện ảnh</b> (da/tóc/vải tự nhiên) — không 3D/CGI/hoạt hình/búp bê. Tỉ lệ mặc định <b>16:9 điện ảnh</b>, tập chuẩn <b>15 phút</b>: nhập Thời lượng 15:00, chọn giây/cảnh ở bước 3 (15:00 ÷ 10s ≈ 90 cảnh; muốn ít cảnh hơn thì tăng giây/cảnh hoặc rút thời lượng bản dựng thử).</div>';
+  else h+='<div class="song-mp3bar'+(music3.file?" loaded":"")+'" id="songMp3Bar" role="button" tabindex="0" '
     +'aria-label="Nạp file MP3 bài hát" title="Bấm hoặc kéo-thả file .mp3 vào đây">'
     +'<span style="font-size:16px">🎵</span>'
     +(music3.file
@@ -18425,20 +18496,20 @@ function renderSong(){
     +"</div>";
   /* stepper */
   h+='<div class="stepper">'
-    +[["song-step-1","1","Nhạc & thông tin bài hát","MP3 · tên bài · phong cách · lời/SRT"],
+    +[["song-step-1","1",film?"Kịch bản & thông tin tập phim":"Nhạc & thông tin bài hát",film?"Tên tập · phong cách · kịch bản/thoại":"MP3 · tên bài · phong cách · lời/SRT"],
        ["song-step-2","2","Nhân vật","2 ô tham chiếu · 3 mẫu tóc Full"],
        ["song-step-3","3","Phân tích phân cảnh","Chia cảnh "+song.clipDuration+"s/cảnh theo lưới"],
        ["song-step-4","4","Tạo video "+song.clipDuration+"s từng cảnh","Tuần tự · tự thử lại cảnh lỗi"],
-       ["song-step-5","5","Biên tập & xuất MV (Tab 3)","Phụ đề CapCut · xuất Full HD / 2K"]].map(function(s){
+       ["song-step-5","5",film?"Biên tập & xuất tập phim (Tab 3)":"Biên tập & xuất MV (Tab 3)","Phụ đề CapCut · xuất Full HD / 2K"]].map(function(s){
       return '<button type="button" data-act="song-goto" data-target="'+s[0]+'"><span class="num">'+s[1]
         +'</span><span><span class="st">'+s[2]+'</span><br><span class="ss">'+s[3]+"</span></span></button>";
     }).join("")+"</div>";
   /* sticky summary */
-  h+='<div class="summarybar"><span>Bài hát: <b>'+esc(song.songTitle||"chưa đặt tên")+"</b></span>"
+  h+='<div class="summarybar"><span>'+(film?'Tập phim':'Bài hát')+': <b>'+esc(song.songTitle||"chưa đặt tên")+"</b></span>"
     +'<span class="sep">|</span><span class="'+(checksOk===checks.length?"ok":"miss")+'">Điều kiện '+checksOk+"/"+checks.length+"</span>"
     +'<span>'+st.total+" cảnh</span>"
     +'<span class="'+(st.missing.length?"miss":"ok")+'">Video xong '+st.withVideo+"/"+st.total+"</span>"
-    +'<span class="'+(music3.file?"ok":"miss")+'">MP3 '+(music3.file?"đã nạp ✓":"chưa nạp")+"</span>"
+    +(film?'<span>Độ dài tập: <b>'+esc(song.duration||"15:00")+'</b></span>':'<span class="'+(music3.file?"ok":"miss")+'">MP3 '+(music3.file?"đã nạp ✓":"chưa nạp")+'</span>')
     +(song.aspectRatio==="9:16"?'<span>Chế độ: <b>'+esc(shortRangeText(songRange))+"</b></span>":"")
     +'<span>Xuất: <b>'+dims.label+"</b></span>"
     +'<span class="spacer"></span>'
@@ -18447,40 +18518,42 @@ function renderSong(){
 
   /* ---- Bước 1 ---- */
   h+='<div class="card" id="song-step-1"><div class="stephead"><span class="num">1</span><div>'
-    +'<h2>Nhạc &amp; thông tin bài hát</h2><p class="sub">Nạp MP3 ở <b>thanh nổi trên cùng</b> trước — chưa nạp MP3 thì các khâu phía dưới đang khóa. '
-    +'Sau đó cần đủ: tên bài hát, phong cách MV, và lời bài hát hoặc file .srt để tool chọn trang phục và tạo nhân vật phù hợp nhất cho MV.</p></div></div>'
+    +(film?'<h2>Kịch bản &amp; thông tin tập phim</h2><p class="sub">Nhập <b>tên tập phim</b>, giữ phong cách <b>'+FILM_STYLE_NAME+'</b> (người thật điện ảnh) và dán <b>kịch bản/thoại</b> của tập — tool chia phân cảnh, khóa nhân vật nhất quán và viết prompt từng cảnh như Tab 2 Tạo MV. Nhân vật Thám tử Bùi Tịch đã gieo sẵn ở bước 2, nạp ảnh tham chiếu cho từng người để khóa mặt.</p></div></div>'
+      :'<h2>Nhạc &amp; thông tin bài hát</h2><p class="sub">Nạp MP3 ở <b>thanh nổi trên cùng</b> trước — chưa nạp MP3 thì các khâu phía dưới đang khóa. '
+    +'Sau đó cần đủ: tên bài hát, phong cách MV, và lời bài hát hoặc file .srt để tool chọn trang phục và tạo nhân vật phù hợp nhất cho MV.</p></div></div>')
     /* tên bài + hàng nút gọn bằng chiều cao ô nhập tên */
-    +'<div class="songtitle-row"><div class="grow"><label class="flabel" for="songTitle">1. Tên bài hát *</label>'
-    +'<input class="txt" id="songTitle" value="'+esc(song.songTitle)+'" placeholder="Ví dụ: Một Lần Toan Tính..."></div>'
+    +'<div class="songtitle-row"><div class="grow"><label class="flabel" for="songTitle">'+(film?'1. Tên tập phim *':'1. Tên bài hát *')+'</label>'
+    +'<input class="txt" id="songTitle" value="'+esc(song.songTitle)+'" placeholder="'+(film?'Ví dụ: Thám tử Bùi Tịch — Tập 1: Đêm Đi Lạc':'Ví dụ: Một Lần Toan Tính...')+'"></div>'
     +'<div class="songtitle-actions">'
     +'<button type="button" class="btn amber" data-act="song-create-folder" '+(songFolderBusy?"disabled":"")+'>'+ICON.folder+(songFolderBusy?"Đang tạo…":"Tạo thư mục")+"</button>"
     +'<button type="button" class="btn" data-act="song-open-project" title="Chọn file JSON dự án đã lưu để khôi phục bài đang làm dở (tên bài/lời/SRT/phong cách/nhân vật/phân cảnh), rồi nạp lại MP3 + tải ngược video còn thiếu">📂 Mở lại dự án</button>'
     +'<button type="button" class="btn" data-act="song-save-project" title="Chọn đường dẫn lưu file JSON dự án (tên bài-duan.json) để sau này mở lại làm tiếp">💾 Lưu dự án</button>'
-    +'<button type="button" class="btn blue" data-act="song-new">✨ Bài hát mới</button>'
+    +'<button type="button" class="btn blue" data-act="song-new">✨ '+(film?'Tập phim mới':'Bài hát mới')+'</button>'
     +"</div></div>"
     +songFolderStatusHtml()
     +(songNotice?'<div class="notice info">'+esc(songNotice)+"</div>":"")
     +(mp3Locked?'<div class="song-lockbanner">🔒 Nạp MP3 ở thanh nổi trên cùng trước đã — phong cách, lời/SRT, nhân vật, phân cảnh và tạo video đang khóa. Tên bài, Tạo thư mục, Mở lại / Lưu dự án vẫn dùng được.</div>':"")
     +'<div'+lockAttrs+'>'
     +'<div class="formgrid" style="margin-top:16px">'
-    +'<div><label class="flabel" for="songDuration">Thời lượng (mm:ss)</label>'
+    +'<div><label class="flabel" for="songDuration">'+(film?'Độ dài tập phim (mm:ss) — chuẩn 15:00':'Thời lượng (mm:ss)')+'</label>'
     +'<input class="txt mono" id="songDuration" value="'+esc(song.duration)+'" placeholder="04:15"'
     +(music3.file?' title="Đã tự lấy từ MP3 — vẫn sửa tay được"':"")+"></div>"
     +'<div><label class="flabel">Tỉ lệ khung hình</label><span class="seg">'
     +[["16:9","Ngang 16:9"],["9:16","Dọc 9:16"],["1:1","Vuông 1:1"]].map(function(r){
       return '<button type="button" data-act="song-ratio" data-r="'+r[0]+'" class="'+(song.aspectRatio===r[0]?"on":"")+'">'+r[1]+"</button>"}).join("")
     +"</span></div></div>"
-    +shortMvPanelHtml("song",song,songTotalSec(),song.clipDuration)
+    +(film?"":shortMvPanelHtml("song",song,songTotalSec(),song.clipDuration))
     /* phong cách */
-    +'<div style="margin-top:16px" id="songStyles"><label class="flabel">Phong cách MV * '
+    +'<div style="margin-top:16px" id="songStyles"><label class="flabel">'+(film?'Phong cách phim *':'Phong cách MV *')+' '
     +(song.selectedStyle?"":"<span style=\"color:#e11d48;text-transform:none;letter-spacing:0\">— bắt buộc chọn một phong cách</span>")+'</label>'
     +'<div class="stylechips">'
-    +'<span class="stylechip'+(!song.selectedStyle?" on":"")+'"><button type="button" data-act="song-style" data-s="">— Chọn phong cách MV —</button></span>'
+    +'<span class="stylechip'+(!song.selectedStyle?" on":"")+'"><button type="button" data-act="song-style" data-s="">— Chọn phong cách '+(film?'phim':'MV')+' —</button></span>'
     +styles.map(function(s){
       var custom=(song.customStyles||[]).indexOf(s)>=0;
       return '<span class="stylechip'+(song.selectedStyle===s?" on":"")+'"><button type="button" data-act="song-style" data-s="'+esc(s)+'">'+esc(s)+"</button>"
         +(custom?'<button type="button" class="del" data-act="song-del-style" data-s="'+esc(s)+'" title="Xóa phong cách tùy chọn">✕</button>':"")+"</span>";
     }).join("")+"</div>"+styleKindBadgeHtml(song.selectedStyle)
+    +(film&&isFilmStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">🏮 <b>'+FILM_STYLE_NAME+'</b>: concept art cổ phong Trung Hoa chỉ lấy ở <b>trang phục, bối cảnh, màu sắc, bố cục</b> (Hán phục lớp lớp, đình đài mái cong, sương núi, đèn lồng, grade xanh ngọc-vàng mực tàu); nhân vật và cảnh quay là <b>người thật đóng phim điện ảnh</b>, da/tóc/vải tự nhiên, chiều sâu ảnh chụp — tuyệt đối không tranh concept art, không 3D/CGI/hoạt hình/búp bê.</p>':"")
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
     +'<input class="txt" id="songNewStyle" placeholder="Nhập phong cách tùy chọn mới..." style="flex:1;min-width:200px;max-width:340px">'
     +'<button type="button" class="btn" data-act="song-add-style">Lưu phong cách</button></div></div>'
@@ -18493,12 +18566,12 @@ function renderSong(){
     +quality2kHtml("song")
     /* lời / SRT */
     +'<div style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:7px">'
-    +'<label class="flabel" style="margin:0" for="songLyrics">Lời bài hát * (hoặc nạp file .srt)</label>'
+    +'<label class="flabel" style="margin:0" for="songLyrics">'+(film?'Kịch bản / thoại tập phim *':'Lời bài hát * (hoặc nạp file .srt)')+'</label>'
     +'<span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
     +srtBadgeHtml()
     +'<button type="button" class="btn small" data-act="song-import-srt">Nhập file .SRT / .txt (Chuẩn Time)</button></span></div>'
-    +'<textarea class="txt" id="songLyrics" rows="5" placeholder="Dán toàn bộ lời bài hát vào đây, hoặc nạp file .srt để khớp timeline từng cảnh...">'+esc(song.lyrics)+"</textarea>"
-    +srtAutoHtml()+"</div>"
+    +'<textarea class="txt" id="songLyrics" rows="5" placeholder="'+(film?'Dán kịch bản tập phim: mỗi đoạn một phân cảnh (bối cảnh, hành động, thoại/lời bình)...':'Dán toàn bộ lời bài hát vào đây, hoặc nạp file .srt để khớp timeline từng cảnh...')+'">'+esc(song.lyrics)+"</textarea>"
+    +(film?"":srtAutoHtml())+"</div>"
     /* checklist */
     +'<div style="margin-top:16px"><label class="flabel">Checklist điều kiện bắt buộc (bấm mục còn thiếu để tới đúng ô)</label>'
     +songChecklistHtml()+"</div>"
@@ -18648,7 +18721,7 @@ function renderSong(){
 
   /* ---- Bước 3b: khung phân tích + Tạo all MV cùng khung ---- */
   h+='<div class="card" id="song-analyze-card"><div class="cardhead"><div class="left">'+ICON.spark+'<div>'
-    +'<h2>Phân tích &amp; chia phân cảnh MV</h2>'
+    +'<h2>'+(film?'Phân tích kịch bản &amp; chia phân cảnh phim':'Phân tích &amp; chia phân cảnh MV')+'</h2>'
     +'<p class="sub">Bấm phân tích: bài hát được chia thành lưới cửa sổ đúng số giây đã chọn ở khung trên '
     +'(số cảnh = tổng thời lượng ÷ giây/cảnh, cảnh cuối là phần dư; có SRT thì lời chồng lấn được gán vào từng cửa sổ, giữ mốc tuyệt đối). '
     +'AI đạo diễn nắm toàn bài/đoạn MV ngắn A–Z, lập Continuity Bible và các chuỗi nối tiếp — cảnh nối tiếp bắt đầu đúng điểm kết thúc của cảnh trước, '
@@ -18693,7 +18766,7 @@ function renderSong(){
   }else{
     h+='<div class="empty" style="margin-top:16px"><div class="icobox">'+ICON.film+'</div>'
       +'<h3 style="margin:0;font-size:16px">Chưa có phân cảnh nào</h3>'
-      +'<p class="note" style="max-width:520px;margin:0">Hoàn thành bước 1 (MP3, tên bài, phong cách, lời/SRT) và nhân vật ở bước 2, rồi bấm <b>Phân tích &amp; Chia phân cảnh MV</b>.</p></div>';
+      +'<p class="note" style="max-width:520px;margin:0">'+(film?'Hoàn thành bước 1 (tên tập, phong cách, kịch bản) và nhân vật ở bước 2, rồi bấm <b>Phân tích kịch bản &amp; Chia phân cảnh phim</b>.':'Hoàn thành bước 1 (MP3, tên bài, phong cách, lời/SRT) và nhân vật ở bước 2, rồi bấm <b>Phân tích &amp; Chia phân cảnh MV</b>.')+'</p></div>';
   }
   h+="</div>";
 
@@ -18737,7 +18810,7 @@ function renderSong(){
 
   /* ---- Bước 5: chuyển sang trình biên tập video Tab 3 ---- */
   h+='<div class="card" id="song-step-5"><div class="stephead"><span class="num">5</span><div>'
-    +'<h2>Biên tập &amp; xuất MV ở Tab 3</h2><p class="sub">Clip phân cảnh, timeline, MP3 và lời/SRT được đồng bộ sang <b>Trình biên tập video (Tab 3)</b> '
+    +'<h2>'+(film?'Biên tập &amp; xuất tập phim ở Tab 3':'Biên tập &amp; xuất MV ở Tab 3')+'</h2><p class="sub">'+(film?'Clip phân cảnh và timeline được đồng bộ sang <b>Trình biên tập video (Tab 3)</b> để thêm thoại/phụ đề, chuyển cảnh, lớp phủ rồi xuất tập phim Full HD / 2K. ':'Clip phân cảnh, timeline, MP3 và lời/SRT được đồng bộ sang <b>Trình biên tập video (Tab 3)</b> ')
     +'để thêm phụ đề kiểu CapCut, chuyển cảnh, lớp phủ rồi xuất MV Full HD / 2K. '
     +(song.folderName
       ?'MV xuất xong sẽ tự lưu vào <b>'+esc(song.folderRelPath)+'/'+SONG_SUBDIRS.fullmv+'</b>.'
@@ -21934,7 +22007,7 @@ async function analyzeSong(opts){
 async function doAnalyzeSong(totalSec,range){
   pruneStaleFrames("song",song,totalSec);
   songAnalyzing=true;songError="";songNotice="";
-  songAnalyzeLabel="Đang phân tích lời bài hát… (lần 1)";renderSong();
+  songAnalyzeLabel=isFilmMode()?"Đang phân tích kịch bản tập phim… (lần 1)":"Đang phân tích lời bài hát… (lần 1)";renderSong();
   try{
     var roster=song.characters.map(function(c){
       var g=c.gender||detectGender(c.name);
@@ -21952,6 +22025,7 @@ async function doAnalyzeSong(totalSec,range){
     var usedScenic=perfMode==="scenic"?scenicUsedRegistry(song):[];
     var system=analyzeSystemPrompt("video",era,song.selectedStyle,song.clipDuration,grid.length,song.extrasLevel,perfMode,usedScenic)
       +"\n"+ACTING_RULES
+      +(isFilmMode()?"\nFILM EPISODE OVERRIDE (CRITICAL): This is a live-action detective TV/film episode script, NOT a music video. The input text is the episode screenplay/dialogue: map each script beat/dialogue line into the fixed scene grid in story order, lyricSegment holds the exact dialogue/narration line for that window (never invent song lyrics, never lip-sync singing). Direct as narrative cinema: matched eyelines and gaze targets, shared physical space, responsive micro-expressions, physical entrances already visible in deep background or crossing frame edge (never pop/fade/materialize), hand-prop contact with trajectory and object permanence, props justified by weather/place with a real support, lively background extras moving in physically correct directions in public places, continuing scenes start exactly at the previous final frame/state with seamless joins and no transition effect. Martial arts: Cố Hành Chu is the strongest fighter and team rescuer/protector; Diệp Thanh Yến is a divine physician/herbalist and forensic examiner; Đường Minh Dạ is a masked night swordsman who only rescues when Hành Chu is absent and never solves the case. PROMPT LOCK EVERY SCENE: exact style Cổ phong điện ảnh Trung Hoa, exact 16:9 cinematic frame, exact scene duration, locked wardrobe start state and end state per character, fixed set geography, locked weather/time/light direction, every prop with a physical support and visible hand-prop contact trajectory, one clear physical action beat, named camera size/angle/movement, dialogue/narration line assigned to this window, continuity start state equals previous end state for continuing scenes. NEGATIVE: no on-screen text, subtitles, watermark, logo, modern objects/clothing, face change, identity drift, extra fingers/hands/limbs, deformed hands, floating props, people materializing. Style is Cổ phong điện ảnh Trung Hoa: ancient Chinese gufeng concept-art influence ONLY in costume/set/color/composition, photographed live-action real actors, natural skin/hair/fabric, never 3D/CGI/cartoon/doll/painting.":"")
       +(perfMode==="stage"?"\nSTAGE OVERRIDE TO ACTING RULES: lip-sync singing into the handheld microphone on the fixed stage IS required, audience seated below; the no-lip-sync and metaphor-only rules do not apply to the performance itself."
         :perfMode==="scenic"?"\nSCENIC OVERRIDE TO ACTING RULES: scenes are grouped into 2-3 clip scenic location CHAINS; inside a chain location+action+outfit+hairstyle+vehicle+light stay identical, clip 2/3 continues seamlessly from the previous last frame with no transition, and only chain boundaries change location/action/outfit/hairstyle; OUTFIT IN REFERENCE MUST BE REPLACED — never repeat the Full/avatar/full-body reference outfit or another chain outfit, wardrobeStart=wardrobeEnd=performanceOutfit identical inside the chain and different next chain."
         :"");
@@ -21959,11 +22033,11 @@ async function doAnalyzeSong(totalSec,range){
       +"s, DO NOT CHANGE TIMESTAMPS OR COUNT):\n"
       +grid.map(function(s){return shortGridLine(s,range)}).join("\n");
     var lyricsText=range.isShort?lyricsInRange(song,totalSec,range):songLyricsText();
-    var user='Song Title: "'+song.songTitle.trim()+'"\nTotal Duration: "'+fmtMmSs(totalSec)
-      +'"\nMV Visual Style: "'+song.selectedStyle+'"\nMV Performance Mode: '+performanceModeLabel(perfMode)
+    var user=(isFilmMode()?'Film Episode Title: "':'Song Title: "')+song.songTitle.trim()+'"\nTotal Duration: "'+fmtMmSs(totalSec)
+      +'"\n'+(isFilmMode()?'Film Visual Style: "':'MV Visual Style: "')+song.selectedStyle+'"\n'+(isFilmMode()?'Film Direction Mode: ':'MV Performance Mode: ')+performanceModeLabel(perfMode)
       +(perfMode==="scenic"?scenicRegistryText(usedScenic):"")+shortAnalyzePromptNote(range,totalSec)
       +'\nMain Characters (MUST use these exact names in visualPrompt):\n'+roster
-      +"\nLyrics"+(range.isShort?" (excerpt only)":"")+":\n"
+      +(isFilmMode()?"\nEpisode Screenplay / Dialogue:\n":"\nLyrics"+(range.isShort?" (excerpt only)":"")+":\n")
       +lyricsText+gridBlock+"\n"
       +(range.isShort?"First map this excerpt A-Z":"First map the whole song A-Z")
       +" and plan continuity sequences, then write the continuityBible, then generate exactly "
@@ -38094,7 +38168,7 @@ document.addEventListener("click",function(e){
 function applyTheme(){document.body.classList.toggle("dark",!!settings.isDark)}
 function switchTab(name){
   if(name==="mv"||name==="video"||name==="batch")name="thumb";
-  if(["api","gpm","thumb","song","editor","workflow","research"].indexOf(name)<0)name="thumb";
+  if(["api","gpm","thumb","song","editor","workflow","research","film"].indexOf(name)<0)name="thumb";
   /* Bước phụ của tab cũ lỗi không được chặn chuyển tab (màn đen):
      pane đích luôn được kích hoạt, lỗi hiện panel nguyên văn. */
   if(activeTab==="editor"&&name!=="editor"&&typeof edPause==="function")
@@ -38107,6 +38181,7 @@ function switchTab(name){
     safeUiRender("đóng hộp editor",edCloseModal);
   if(name!=="editor"&&typeof edSettingsOpen!=="undefined")edSettingsOpen=false;
   activeTab=name;lsSet(LS.tab,name);
+  if((name==="song"||name==="film")&&typeof bindSongProject==="function")bindSongProject(name==="film"?"film":"mv");
   if(SIDE_GROUP_BY_TAB[name]){expandedSideGroup=SIDE_GROUP_BY_TAB[name];lsSet("mvs_side_group",expandedSideGroup)}
   if(name!=="editor"&&name!=="workflow")lastContentTab=name;
   document.body.classList.remove("side-open");
@@ -38119,15 +38194,15 @@ function switchTab(name){
   document.body.classList.remove("wf-menu-open");
   if(name!=="editor"&&typeof renderEdDrawer==="function")
     safeUiRender("ngăn editor",renderEdDrawer);
-  ["api","gpm","thumb","song","editor","workflow","research"].forEach(function(t){var pn=$("pane-"+t);if(pn)pn.classList.toggle("active",t===name)});
+  ["api","gpm","thumb","song","editor","workflow","research"].forEach(function(t){var pn=$("pane-"+t);if(pn)pn.classList.toggle("active",t===name||(name==="film"&&t==="song"))});
   /* Render pane đích cách ly: một tab lỗi hiện panel nguyên văn,
      menu/tab khác vẫn bấm chuyển được, không đen/đơ toàn giao diện. */
   if(name==="api")safeUiRender("Tab Login API",renderApiBar);
   if(name==="gpm")safeUiRender("Tab Login GPMlogin",renderGpm);
   if(name==="thumb"&&typeof renderThumb==="function")
     safeUiRender("Tab 1 Thumbnail",renderThumb);
-  if(name==="song"&&typeof renderSong==="function")
-    safeUiRender("Tab 2 Tạo MV",renderSong);
+  if((name==="song"||name==="film")&&typeof renderSong==="function")
+    safeUiRender(name==="film"?"LÀM PHIM Tab 2 Tạo phim":"Tab 2 Tạo MV",renderSong);
   if(name==="editor")safeUiRender("Tab 3 Biên tập",renderEditor);
   if(name==="workflow"&&typeof renderWorkflow==="function")
     safeUiRender("Tab 4 Workflow",renderWorkflow);
