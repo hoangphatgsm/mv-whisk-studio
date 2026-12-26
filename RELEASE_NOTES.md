@@ -1,3 +1,10 @@
+## v2.0.9 — Chỉ người thật mới là nhân vật, biến thể tuổi gộp thẻ gốc
+
+- Lee bắt lỗi: dòng mục kỹ thuật trong Excel (Tuyến Truyện / Bối Cảnh, Intro & Hiện tại (Đêm mưa), Flashback (8 năm trước), Hầm ngầm & Giao đấu, Rạng sáng & Móc tập sau) bị đưa vào làm nhân vật nhất quán. Nay bộ nhận diện người thật loại mọi tiêu đề mục, tuyến truyện/bối cảnh, mốc thời gian, flashback, giao đấu, móc tập — tổng quát mọi Phần, không gán cố định theo tên.
+- Thẻ rác đã lỡ tạo tự bị xóa khi mở Tab 2 / nhập Excel / tự điền hồ sơ, kèm gỡ khỏi ô tham chiếu cảnh.
+- Biến thể tuổi như "Bùi Tịch trẻ" / "Bùi Tịch (20t)" không còn tạo thẻ mới: tự gộp vào thẻ Bùi Tịch gốc, ô tuổi trẻ giữ đúng tuổi cảnh, ảnh Avatar/Full đã có giữ nguyên không bị ghi đè, giọng trẻ lưu riêng.
+- Kiểm chứng mock đúng 5 tên rác của lee bị xóa, Bùi Tịch trẻ gộp thẻ gốc giữ ảnh, Excel sheet không tạo thẻ rác/trùng. Validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v2.0.7 — Chuẩn lâu dài: mọi nhân vật Excel vào Tab 2 nhất quán, full Avatar+Full
 
 - Lee chốt bộ Excel chuẩn vàng dùng luôn cho mọi Phần/tập: tổng all tập phim, mọi nhân vật xuất hiện đều gán vào Tạo nhân vật nhất quán Tab 2 — chính, team, phe đối lập, vệ tinh và nhân vật phụ đều full hồ sơ giới tính/tuổi/cá tính/khóa giọng/prompt Avatar/prompt Full Ba Góc, đỡ sai nhất quán nhất.

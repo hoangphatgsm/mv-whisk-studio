@@ -733,6 +733,48 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("thieu "+needle);
     ok("v2.0.8 Nguoi dan chuyen voice-only xoa the/Avatar/Full/tham chieu giu khoa giong");
 
+    // v2.0.9 dong muc/boi canh khong thanh nhan vat, bien the tuoi gop the goc
+    const bogus=["Tuyến Truyện / Bối Cảnh","Intro & Hiện tại (Đêm mưa)",
+      "Flashback (8 năm trước)","Hầm ngầm & Giao đấu","Rạng sáng & Móc tập sau"];
+    for(const n of bogus)
+      if(!sandbox.filmIsNonCharacterName(n))fail("v2.0.9 phai loai non-character: "+n);
+    const cProj={projectKind:"film",filmPart:"Phần 1",characters:[
+      {id:"b1",name:"Bùi Tịch",faction:"Team chính",gender:"male",ageYoung:28,
+       avatarYoung:"data:image/jpeg;base64,BT_AVATAR",fullYoung:"data:image/jpeg;base64,BT_FULL"},
+      {id:"b2",name:"Bùi Tịch trẻ",faction:"Nhân vật phụ",supportingVault:true,ageYoung:20,
+       avatarYoung:"data:image/jpeg;base64,BT_YOUNG_DUP"},
+      ...bogus.map((n,i)=>({id:"x"+i,name:n,faction:"Nhân vật phụ",supportingVault:true})),
+      {id:"b3",name:"Bà Chu",faction:"Nhân vật phụ",supportingVault:true,gender:"female",ageYoung:45}],
+      scenes:[{index:1,dialogueSpeaker:"Bùi Tịch trẻ",
+        characterRef:"Bùi Tịch trẻ, Flashback (8 năm trước), Bà Chu",
+        ageVariants:[{charId:"b2",name:"Bùi Tịch trẻ",age:20,variant:"young"},
+                     {charId:"x2",name:"Flashback (8 năm trước)",age:25,variant:"young"},
+                     {charId:"b3",name:"Bà Chu",age:45,variant:"young"}]}]};
+    sandbox.song=cProj;
+    const cleaned=sandbox.filmCleanCharacterCards(cProj);
+    if(cleaned.removed.length!==5)fail("v2.0.9 phai xoa 5 the rac: "+cleaned.removed);
+    if(cProj.characters.length!==2)fail("v2.0.9 con the thua: "+cProj.characters.map(c=>c.name));
+    const bt=cProj.characters.find(c=>c.name==="Bùi Tịch");
+    if(!bt||bt.avatarYoung!=="data:image/jpeg;base64,BT_AVATAR"
+      ||bt.fullYoung!=="data:image/jpeg;base64,BT_FULL")
+      fail("v2.0.9 gop Bui Tich tre phai giu anh goc");
+    if(cProj.scenes[0].ageVariants.length!==2
+      ||cProj.scenes[0].ageVariants[0].name!=="Bùi Tịch"
+      ||cProj.scenes[0].ageVariants[0].charId!=="b1"
+      ||cProj.scenes[0].ageVariants[0].age!==20
+      ||cProj.scenes[0].dialogueSpeaker!=="Bùi Tịch")
+      fail("v2.0.9 ageVariant Bui Tich tre chua gop o tuoi tre the goc");
+    const sheetChars=[{id:"s1",name:"Bùi Tịch",faction:"Team chính",ageYoung:28,
+      avatarYoung:"data:image/jpeg;base64,BT_AVATAR"}];
+    sandbox.filmGoldenApplyCharacterSheet(sheetChars,[
+      ...bogus.map(n=>[n,"C01","x","Chiaroscuro 24-85mm teal amber lantern light","",""]),
+      ["Bùi Tịch trẻ","Flashback","C27","Young Bui Tich (20yo man, deep teal robe, vermilion forehead mark)","",""]]);
+    if(sheetChars.length!==1||sheetChars[0].avatarYoung!=="data:image/jpeg;base64,BT_AVATAR")
+      fail("v2.0.9 Excel sheet tao the rac/trung: "+sheetChars.map(c=>c.name));
+    for(const needle of ["filmIsNonCharacterName","filmCleanCharacterCards","filmCanonicalCharacterName"])
+      if(!html.includes(needle))fail("thieu "+needle);
+    ok("v2.0.9 loai tuyen truyen/boi canh/flashback/giao dau/moc tap, Bui Tich tre gop the goc giu anh");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);
