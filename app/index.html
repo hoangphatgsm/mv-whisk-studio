@@ -217,12 +217,17 @@ body.dark .qwarn{color:#fcd34d}
 /* LÀM PHIM Tab 2/3 full màn hình (lee 2026-12-26): bỏ khóa 1480px,
    thẻ tối thiểu 340px, hẹp thì tự giảm cột, không bao giờ chồng nhau */
 body.tab-filmchar main,body.tab-film main{max-width:none;width:100%;margin:0;padding:18px}
+/* Lee chốt: desktop đúng 3 thẻ/hàng để tên nhân vật hiện đầy đủ;
+   màn hẹp tự xuống 2 rồi 1 hàng, không chồng nhau */
 .filmchars{display:grid;gap:14px;align-items:start;width:100%;
-  grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))}
+  grid-template-columns:repeat(3,minmax(0,1fr))}
 .filmchars.film-n1{grid-template-columns:minmax(min(340px,100%),560px)}
+.filmchars.film-n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:1150px){.filmchars{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.filmchars{grid-template-columns:minmax(0,1fr)}}
 .filmchar{padding:12px!important;min-width:0;overflow:hidden}
 .filmchar .charhead{gap:6px}
-.filmchar .song-char-name{flex:1 1 130px;min-width:0}
+.filmchar .song-char-name{flex:1 1 180px;min-width:0;text-overflow:clip}
 .filmchar .genderrow{flex-wrap:wrap}
 .filmchar textarea.txt,.filmchar input.txt{width:100%;max-width:100%;min-width:0}
 .filmchar .btn{white-space:normal;text-align:center;justify-content:center}
