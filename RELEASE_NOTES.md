@@ -1,3 +1,10 @@
+## v1.8.6 — Sửa video phim không nói thoại
+
+- Nguyên nhân: prompt cảnh phim vẫn còn lệnh mâu thuẫn "no lip-sync" từ khóa diễn xuất MV, prompt gửi model còn dài và payload chưa gửi cờ âm thanh; nhạc/SFX trong cùng prompt tranh với giọng nói.
+- Cảnh có thoại nay dùng prompt ngắn tối đa khoảng 1100 ký tự, bắt đầu bằng câu lệnh tiếng Việt đơn giản: người nói nói to rõ nguyên văn, camera trung cận thấy rõ miệng, khẩu hình khớp từng chữ, giọng là âm thanh chính, chỉ ambience rất nhỏ, không nhạc nền trong clip (nhạc tự tạo khi biên tập).
+- Payload cảnh thoại gửi enable_audio/generate_audio/with_audio=true; API từ chối cờ lạ ở validation thì ghi nhớ không hỗ trợ, QC cảnh báo test thoại 1 cảnh và tự gửi lại một lần không cờ, không tạo trùng task.
+- Kiểm chứng mock: prompt mẫu Mẹ thoại đầu, payload có cờ âm thanh, fallback cờ lạ, validate + update-compat PASS.
+
 ## v1.8.5 — Sửa màn đen Tab phim (hồi quy v1.8.4)
 
 - Nguyên nhân: khối thanh nhảy nhanh 4 mục bị chèn nhầm vào `renderVideo` và thiếu dấu đóng ngoặc, nuốt `renderSong`/`renderFilmChar` vào trong hàm đó nên LÀM PHIM Tab 3 không render được, hiện panel "Giao diện chưa nạp được nội dung". Dữ liệu dự án không mất.

@@ -8545,7 +8545,28 @@ async function pollCreatedVideo(created,attempt,onStatus,shouldStop,logFn,opts){
     }
   }
 }
+function isAudioFieldRejection(e){
+  if(!e||(e.status!==400&&e.status!==422))return false;
+  var msg=String(e.detail||e.message||e.responseText||"");
+  return /enable_audio|generate_audio|with_audio|audio/i.test(msg)
+    &&/unknown|unexpected|unrecognized|unsupported|not supported|not allowed|invalid|extra inputs?|additional properties|forbidden/i.test(msg);
+}
 async function genVideoOnce(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,opts){
+  opts=opts||{};
+  var speech=!!opts.speech||/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim());
+  if(speech&&!opts.audioFlagsOff&&api.audioFlagsSupported!==false){
+    try{
+      return await genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,Object.assign({},opts,{speech:true,audioFlags:true}));
+    }catch(e){
+      if(!isAudioFieldRejection(e))throw e;
+      api.audioFlagsSupported=false;saveApi();
+      if(logFn)logFn("⚠ API từ chối cờ âm thanh (enable_audio/generate_audio) — đã ghi nhớ không hỗ trợ, gửi lại MỘT lần không cờ âm thanh, thoại vẫn nằm đầu prompt. Chưa tạo task nên không trùng.");
+      return genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,Object.assign({},opts,{speech:true,audioFlags:false,audioFlagsOff:true}));
+    }
+  }
+  return genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,opts);
+}
+async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,opts){
   opts=opts||{};
   if(!opts.deadlineAt)opts.deadlineAt=Date.now()+(Number(opts.timeoutMs)||720000);
   function vidApiOpts(connectMs){
@@ -8561,6 +8582,8 @@ async function genVideoOnce(prompt,duration,size,onStatus,shouldStop,imageUrl,at
   }
   var model=api.videoModel||"muse-video";
   var basePayload={model:model,prompt:prompt,duration:Number(duration),size:size};
+  if(opts.audioFlags){basePayload.enable_audio=true;basePayload.generate_audio=true;basePayload.with_audio=true;
+    if(logFn)logFn("Payload thoại: enable_audio=true, generate_audio=true, with_audio=true (API từ chối cờ lạ sẽ tự gửi lại không cờ).");}
   if(opts&&opts.seed!=null&&opts.seed!=="")basePayload.seed=Number(opts.seed);
   if(opts&&opts.extraPayload&&typeof opts.extraPayload==="object")
     Object.assign(basePayload,opts.extraPayload);
@@ -8783,7 +8806,9 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
   /* mỗi lần thử lại prompt ngắn dần thật sự, kể cả khi prompt gốc đã dưới 700 ký tự */
   /* prompt compiler nối tiếp cần đủ FIRST FRAME -> beat phủ toàn bộ duration -> FINAL FRAME sống -> khóa;
      cắt ở 1800 từng làm mất khung cuối/negative nên lần đầu giữ tới 2600 ký tự */
-  var pFirst=cleanVideoPrompt(prompt,opts.audioFirst?(opts.startShort?1100:1900):(opts.startShort?1200:3300));
+  var speechPrompt=/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim());
+  if(speechPrompt)opts.speech=true;
+  var pFirst=cleanVideoPrompt(prompt,speechPrompt?1000:(opts.audioFirst?(opts.startShort?1100:1900):(opts.startShort?1200:3300)));
   var pShort=cleanVideoPrompt(prompt,Math.min(1750,Math.max(520,Math.floor(pFirst.length*0.58))));
   /* lõi continuity (khung đầu + khung cuối + chuyển động đủ giây + vào cảnh vật lý) cho lần thử tối giản */
   var coreSource=opts.core||prompt;
@@ -8795,6 +8820,7 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
      khi rút gọn để không bị cắt mất, và scrub mọi chỉ thị giữ yên cũ. */
   function withMotionLock(text,dur){
     text=scrubHoldMotionText(String(text||"").trim());
+    if(speechPrompt)return text+" Chuyển động tự nhiên liên tục tới cuối clip, không đứng hình.";
     if(/FULL-DURATION MOTION LOCK/.test(text)
         &&text.indexOf("whole "+dur+"s")>=0)return text;
     return text+" "+motionCoverageText(dur)
@@ -15405,22 +15431,15 @@ function filmAudioFirstBlock(sc,proj,dur){
     var cursor=1.0;
     var spoken=parsed.lines.map(function(l){
       var body=String(l.body||"").replace(/^["“]|["”]$/g,"").trim();
-      var words=body.split(/\s+/).filter(Boolean).length;
-      var sd=Math.min(Math.max(1.2,words/2.2),Math.max(1.2,dur-1.5));
-      var start=Math.min(cursor,Math.max(0.5,dur-1.2));
-      var end=Math.min(dur-0.5,start+sd);cursor=end+0.3;
       return (l.speaker||parsed.speakers[0])
-        +' speaks aloud in Vietnamese at '+start.toFixed(1)+"-"+end.toFixed(1)
-        +'s, clear audible voice, exact lip-sync: "'+body+'"';
-    }).join(". Then ");
+        +' nói to rõ bằng tiếng Việt: "'+body+'"';
+    }).join(" Rồi ");
     head="AUDIO FIRST — DIALOGUE: "+spoken
-      +". The speaker's mouth visibly forms every Vietnamese word; listener reacts, nobody talks over the line"
-      +". MUSIC: "+music+" playing under the dialogue, ducking softer while speaking"
-      +". SFX: "+sfx+". VISUAL:";
+      +". Người nói ở gần camera, thấy rõ miệng, khẩu hình khớp từng chữ, giọng nói là âm thanh chính và rõ nhất. Chỉ tiếng mưa rất nhỏ ở nền, không nhạc nền trong clip, không ai nói chồng. VISUAL:";
     var first=parsed.lines[0];
-    tail="AUDIO REMINDER: "+(first.speaker||parsed.speakers[0])+' must audibly say "'
+    tail="Nhắc lại: "+(first.speaker||parsed.speakers[0])+' phải nói thành tiếng câu "'
       +String(first.body||"").replace(/^["“]|["”]$/g,"").trim()
-      +'" in Vietnamese with lip-sync; background music ('+music+") is heard throughout, never silent";
+      +'", miệng cử động khớp lời, không im lặng.';
   }else{
     head="AUDIO FIRST — MUSIC: "+music+" heard clearly throughout the clip"
       +". SFX: "+sfx+". No spoken dialogue in this scene. VISUAL:";
@@ -15468,6 +15487,18 @@ function continuityVideoText(sc,proj,bible,opts){
   var parts=[];
   var filmMode=!!(proj&&proj.projectKind==="film");
   var audioFirst=filmMode?filmAudioFirstBlock(sc,proj,dur):null;
+  if(audioFirst&&audioFirst.hasDialogue){
+    var shortParts=[audioFirst.head];
+    if(idRefs.length)shortParts.push(trimPromptText(identityShortLock(idRefs,{layout:idLayout,project:proj,scene:sc,animated:!!(proj&&proj.selectedStyle&&isAnimatedStyle(proj.selectedStyle))}),260));
+    if(/Bùi Tịch/.test(String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"")+" "+idChars.map(function(c){return c.name}).join(" ")))
+      shortParts.push("Bùi Tịch có chấm đỏ ngọn lửa rõ giữa trán, trán không trống");
+    shortParts.push("Cảnh: "+trimPromptText(first,240));
+    shortParts.push(trimPromptText(filmStripLockBlocks(sc.motionPrompt||""),320));
+    shortParts.push("Camera trung cận ngang mặt người nói, thấy rõ miệng, đẩy vào rất chậm; người nghe phản ứng, nhìn đúng người nói. Người thật điện ảnh cổ phong, da thật, vải thật.");
+    shortParts.push("Kết cảnh: "+trimPromptText(final,180));
+    shortParts.push(audioFirst.tail);
+    return shortParts.filter(Boolean).join(" ").replace(/\s+/g," ").slice(0,1100);
+  }
   if(audioFirst)parts.push(audioFirst.head);
   if(idRefs.length)parts.push(identityLockPrompt(idRefs,{
     layout:idLayout,project:proj,scene:sc,
@@ -15534,6 +15565,7 @@ function continuityVideoText(sc,proj,bible,opts){
     ?"Performance: "+(scenicActionLabelOf(sc)||"scenic chain action")
       +" performed truly at this named place, responsive micro-expressions, "
       +"breathing, hair and cloth motion in the wind, exact hand/vehicle contact, gaze carrying the lyric emotion"
+    :filmMode?"Acting: matched eyelines, responsive micro-expressions, breathing, cloth motion, spoken dialogue with exact lip-sync"
     :"Acting: matched eyelines, responsive micro-expressions, real shared-prop "
     +"interaction, breathing, cloth motion, no lip-sync");
   var liveAction=!!(proj&&proj.selectedStyle&&!isAnimatedStyle(proj.selectedStyle));
@@ -24343,6 +24375,8 @@ function filmPreVideoQC(scenes,proj,clipDur){
       ok("khẩu hình tiếng Việt",/DIALOGUE LOCK|lip-sync/i.test(prompt),
         "prompt thiếu khẩu hình khớp thoại");
       var audioHead=filmAudioFirstBlock(sc,proj,dur).head;
+      if(typeof api!=="undefined"&&api.audioFlagsSupported===false)
+        notes.push("⚠ API không hỗ trợ cờ enable_audio/generate_audio — tool dựa vào thoại đầu prompt; test thoại 1 cảnh trước khi Tạo all");
       ok("thoại nằm đầu prompt video (dialogue-first)",
         /^AUDIO FIRST — DIALOGUE:/.test(audioHead)
         &&audioHead.indexOf(body.slice(0,30))>=0
