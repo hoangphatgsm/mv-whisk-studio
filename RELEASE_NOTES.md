@@ -1,3 +1,10 @@
+## v2.3.2 — Nút mute và con mắt ẩn/hiện từng thanh timeline
+
+- Mỗi thanh trong timeline Biên Tập Video có nút 👁 ẩn/hiện; thanh có âm thanh (Video, Nhạc, Nhạc +, SFX/tiếng cảnh, lớp video) thêm nút 🔊/🔇 mute. Thanh SFX và lớp chèn thêm nút 🗑 xóa thanh khỏi timeline, Ctrl+Z hoàn tác.
+- Sound effect (tiếng cảnh thoại/SFX) xóa được ngay trên thanh SFX, hoặc mute/ẩn mà không xóa.
+- Trạng thái lưu theo dự án, preview và bản xuất cùng tuân thủ: phụ đề ẩn không đốt chữ, Video ẩn xuất nền đen, Video mute loại tiếng cảnh, Nhạc mute/ẩn loại nhạc chính, lớp/SFX mute/ẩn bị loại khỏi bản xuất. Log xuất ghi rõ trạng thái từng thanh.
+- Kiểm chứng mock toggle từng thanh + SFX mute/ẩn/xóa + xuất loại thanh tắt, validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v2.3.1 — Khóa nguồn gốc đạo cụ, sổ trạng thái liên tục mọi cảnh trước
 
 - Trước cảnh tiếp theo tool quét lại toàn bộ prompt/nội dung các cảnh trước, lập sổ trạng thái: tay trái/tay phải cầm gì hoặc trống, đạo cụ gần đó và nguồn gốc, địa điểm, trang phục.

@@ -1042,6 +1042,30 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("v2.3.1 thieu "+needle);
     ok("v2.3.1 so trang thai lien tuc: canh13 kiem tay trai/phai trong cat nua nguoi -> canh14 den long bi bat va sua thanh di toi lay, pickup dung khong chan oan");
 
+    // v2.3.2 mute + con mat tung thanh timeline, SFX xoa/mute duoc
+    sandbox.song={id:"track-test-v232",scenes:[]};sandbox.ED_BLENDS=[{id:"normal",css:"normal",ff:"normal"}];sandbox.edStoreAll={"track-test-v232":{__ready:true,global:{},cues:{},effects:{},transitions:{},clipAnim:{},textAnim:{},cineStyle:{},applyAllSubs:true,layers:[]}};
+    const ts232=sandbox.edTrackState();
+    ts232.subs.hidden=true;ts232.video.muted=true;ts232.music.muted=true;
+    if(!sandbox.edTrackHidden("subs")||!sandbox.edTrackMuted("video")||!sandbox.edMusicSilenced())
+      fail("v2.3.2 trackState subs/video/music khong dung");
+    const sfx232={kind:"audio",name:"Tieng canh SFX",volume:100,hidden:false,muted:false,filmSceneAudio:true};
+    if(sandbox.edLayerAudible(sfx232))fail("v2.3.2 Video mute phai loai tieng canh SFX");
+    ts232.video.muted=false;
+    if(!sandbox.edLayerAudible(sfx232))fail("v2.3.2 SFX phai nghe khi chua mute/an");
+    sfx232.muted=true;
+    if(sandbox.edLayerAudible(sfx232))fail("v2.3.2 SFX mute phai loai khoi preview/xuat");
+    sfx232.muted=false;sfx232.hidden=true;
+    if(sandbox.edLayerAudible(sfx232))fail("v2.3.2 SFX an phai loai khoi preview/xuat");
+    const ctl232=sandbox.edTrackCtlHtml("layer","SFX",true,true,true,"layer1",true);
+    for(const needle of ['data-act="ed-track-eye"','data-act="ed-track-mute"','data-act="ed-track-del"',"🙈","🔇","🗑"])
+      if(!ctl232.includes(needle))fail("v2.3.2 nut thanh SFX thieu "+needle);
+    const norm232=sandbox.edNormLayer({kind:"audio",name:"SFX",muted:true,hidden:true,volume:80});
+    if(!norm232.muted||!norm232.hidden)fail("v2.3.2 edNormLayer mat muted/hidden khi luu lai");
+    for(const needle of ["edTrackState","edLayerAudible","edMusicSilenced","ed-track-eye","ed-track-mute","ed-track-del",
+        'edTrackHidden("subs")','edTrackHidden("video")',"drawbox=x=0:y=0","Thanh timeline v2.3.2"])
+      if(!html.includes(needle))fail("v2.3.2 thieu "+needle);
+    ok("v2.3.2 mute/con mat tung thanh: Phu de/Video/Nhac/Lop/SFX, SFX mute/an/xoa, xuat loai thanh tat");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);
