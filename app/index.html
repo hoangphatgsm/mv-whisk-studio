@@ -4989,7 +4989,9 @@ function stripFilmHairTemplateText(text){
 }
 function cleanFilmHairTemplateScene(sc){
   if(!sc)return sc;
-  ["visualPrompt","motionPrompt","goldenPrompt","startState","endState","wardrobeStart","wardrobeEnd","note"].forEach(function(k){
+  /* v2.5.3: prompt chuan vang nguyen van, khong cat chu nao ke ca mau toc. */
+  var promptFields=sc.goldenPrompt?[]:["visualPrompt","motionPrompt"];
+  promptFields.concat(["startState","endState","wardrobeStart","wardrobeEnd","note"]).forEach(function(k){
     if(typeof sc[k]==="string")sc[k]=stripFilmHairTemplateText(sc[k]);});
   delete sc.hairAssignments;delete sc.hairVariant;delete sc.hairVariantUsed;delete sc.hairMode;
   if(Array.isArray(sc.videoLog))sc.videoLog=sc.videoLog.filter(function(x){return !/Mẫu tóc|Comma hair|HAIR VARIANT/i.test(String(x||""))});
@@ -5018,7 +5020,7 @@ function cleanFilmSceneIsolation(sc){
   if(!sc)return sc;
   cleanFilmHairTemplateScene(sc);
   FILM_MV_SCENE_FIELDS.forEach(function(k){delete sc[k]});
-  ["visualPrompt","motionPrompt","goldenPrompt","startState","endState"].forEach(function(k){
+  (sc.goldenPrompt?["startState","endState"]:["visualPrompt","motionPrompt","startState","endState"]).forEach(function(k){
     if(typeof sc[k]!=="string"||!filmMvContaminationMarkers(sc[k]).length)return;
     sc[k]=sc[k].split(/(?<=[.!?])\s+/).filter(function(sent){
       return !filmMvContaminationMarkers(sent).length;}).join(" ")
@@ -8312,6 +8314,19 @@ function singleParagraphVideoPrompt(text){
     .replace(/\s+([,.;:!?])/g,"$1")
     .trim();
 }
+/* v2.5.3 lee: prompt Excel master da co san, tool CHI gui nguyen van
+   (chi doi ky tu xuong dong thanh dau cach de mot dong; prompt mot dong
+   thi byte-for-byte khong doi) + gan dung anhcuoi/Avatar/Full. Khong
+   dialogue-first, khong khoa, khong loc 2K, khong identity/motion append,
+   khong rut gon/cat cut prompt chuan vang o bat ky duong nao. */
+function verbatimGoldenPrompt(text){
+  return String(text||"").replace(/\r\n|\r|\n|\u2028|\u2029/g," ");
+}
+function goldenPromptHash(text){
+  var h=5381,str=String(text||"");
+  for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;
+  return ("00000000"+h.toString(16)).slice(-8);
+}
 var CONTINUITY_FIRST_SENTENCE="Begin exactly from the provided first frame (IMAGE 1), keeping the same composition, camera framing, positions, wardrobe, props, geography and lighting as that exact frame, then continue the action without a cut or scene change.";
 /* v2.1.4 THAM CHIEU ANH CO TEN (lee): khung cuoi dat ten chuan
    anhcuoi_C{canh truoc} (vd anhcuoi_C5 la khung dau Canh 6), anh nhan
@@ -8934,7 +8949,8 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   opts=opts||{};
   /* Chốt chặn cuối mọi chế độ (phim/MV/workflow/thumbnail/retry): prompt
      gửi API một đoạn liền mạch, 0 xuống dòng — xuống dòng là API tách cảnh. */
-  prompt=opts.golden?singleParagraphVideoPrompt(prompt):orderVideoPrompt(prompt,{motion:true});
+  prompt=opts.golden?verbatimGoldenPrompt(prompt):orderVideoPrompt(prompt,{motion:true});
+  if(opts.golden&&logFn)logFn("[prompt chuẩn vàng v2.5.3] Gửi NGUYÊN VĂN prompt Excel, tool không thêm/sửa/sắp xếp/lọc/cắt chữ nào: "+prompt.length+" ký tự, hash "+goldenPromptHash(prompt)+", 0 xuống dòng; tool chỉ gắn ảnh anhcuoi/Avatar/Full đúng kế hoạch.");
   if(logFn)logFn("Prompt video một đoạn liền mạch theo công thức Chủ thể → Hành động/Thoại (kèm lệnh dừng) → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách, chuyển động liên tục chống đứng hình/tự bịa cảnh: 0 ký tự xuống dòng, "
     +prompt.length+" ký tự (xuống dòng sẽ bị API tách thành cảnh riêng).");
   if(!opts.deadlineAt)opts.deadlineAt=Date.now()+(Number(opts.timeoutMs)||720000);
@@ -8956,7 +8972,7 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   if(opts&&opts.seed!=null&&opts.seed!=="")basePayload.seed=Number(opts.seed);
   if(opts&&opts.extraPayload&&typeof opts.extraPayload==="object")
     Object.assign(basePayload,opts.extraPayload);
-  basePayload.prompt=opts.golden?singleParagraphVideoPrompt(basePayload.prompt):orderVideoPrompt(basePayload.prompt,{motion:true});
+  basePayload.prompt=opts.golden?verbatimGoldenPrompt(basePayload.prompt):orderVideoPrompt(basePayload.prompt,{motion:true});
   if(opts.startFrame&&!opts.golden)basePayload.prompt=ensureContinuityFirstPrompt(basePayload.prompt,
     opts.namedReferenceMapping||namedReferenceMappingSentence(opts.referenceNames,opts.sceneIndex));
   prompt=basePayload.prompt;
@@ -9201,7 +9217,7 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
    chèn ở đầu MỌI lần thử để rút gọn/dịch prompt không làm mất khóa khuôn mặt. */
 async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
   opts=opts||{};
-  prompt=strip2kFromVideoPrompt(prompt); if(opts.core)opts.core=strip2kFromVideoPrompt(opts.core); if(opts.identityPrefix)opts.identityPrefix=strip2kFromVideoPrompt(opts.identityPrefix);
+  if(!opts.golden){prompt=strip2kFromVideoPrompt(prompt); if(opts.core)opts.core=strip2kFromVideoPrompt(opts.core); if(opts.identityPrefix)opts.identityPrefix=strip2kFromVideoPrompt(opts.identityPrefix);}
   if(!opts.deadlineAt)opts.deadlineAt=Date.now()+(Number(opts.timeoutMs)||720000);
   var logFn=opts.onLog||null;
   var idPrefix=singleParagraphVideoPrompt(opts.identityPrefix||"");
@@ -9224,7 +9240,7 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
      cắt ở 1800 từng làm mất khung cuối/negative nên lần đầu giữ tới 2600 ký tự */
   var speechPrompt=/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:|saying ONLY once|narrator voiceover only|speaks clearly and naturally in Vietnamese/i.test(String(prompt||""));
   if(speechPrompt)opts.speech=true;
-  var pFirst=opts.golden?singleParagraphVideoPrompt(prompt):cleanVideoPrompt(prompt,speechPrompt?1000:(opts.audioFirst?(opts.startShort?1100:1900):(opts.startShort?1200:3300)));
+  var pFirst=opts.golden?verbatimGoldenPrompt(prompt):cleanVideoPrompt(prompt,speechPrompt?1000:(opts.audioFirst?(opts.startShort?1100:1900):(opts.startShort?1200:3300)));
   var pShort=opts.golden?pFirst:cleanVideoPrompt(prompt,Math.min(1750,Math.max(520,Math.floor(pFirst.length*0.58))));
   /* lõi continuity (khung đầu + khung cuối + chuyển động đủ giây + vào cảnh vật lý) cho lần thử tối giản */
   var coreSource=opts.core||prompt;
@@ -9235,7 +9251,7 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
      của lần thử đó (15s phủ tới 15s, hạ 8s/5s thì phủ tới 8s/5s) — gắn sau
      khi rút gọn để không bị cắt mất, và scrub mọi chỉ thị giữ yên cũ. */
   function withMotionLock(text,dur){
-    if(opts.golden)return singleParagraphVideoPrompt(text);
+    if(opts.golden)return text;
     text=scrubHoldMotionText(String(text||"").trim());
     if(speechPrompt)return text+" Chuyển động tự nhiên liên tục tới cuối clip, không đứng hình.";
     if(/FULL-DURATION MOTION LOCK/.test(text)
@@ -9262,7 +9278,7 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
       if(onStatus)onStatus(msg);
       if(logFn)logFn(msg);
     }
-    step.prompt=opts.golden?singleParagraphVideoPrompt(step.prompt):orderVideoPrompt(step.prompt,{motion:true});
+    step.prompt=opts.golden?verbatimGoldenPrompt(step.prompt):orderVideoPrompt(step.prompt,{motion:true});
     try{
       var url=await genVideoOnce(step.prompt,step.dur,size,onStatus,shouldStop,step.image,i+1,logFn,opts);
       return{url:url,duration:step.dur,attempts:i+1,
@@ -16656,40 +16672,6 @@ function filmNarratorLine(sc,proj){
   return String(line||"").replace(/^["“]|["”]$/g,"").trim();
 }
 
-/* v2.5.1 DIALOGUE-FIRST GOLDEN PROMPT: master prompts put a long Spatial
-   lock before the spoken line (dialogue at ~900-1450 chars), so the model
-   rendered silent video. Rebuild ONLY the send prompt: exact speaker +
-   fixed voice anchor + exact line + mouth/lip-sync at the head, visual and
-   geography/prop locks after, exact line kept exactly once. */
-function filmDialogueFirstGoldenPrompt(sc,proj,gp){
-  var parsed=null;try{parsed=filmParseDialogue(sc,proj||song)}catch(e){}
-  if(!parsed||!parsed.lines.length)return gp;
-  var bodies=parsed.lines.map(function(l){return String(l.body||"").replace(/^[\"“]|[\"”]$/g,"").trim()}).filter(Boolean);
-  if(!bodies.length)return gp;
-  var kept=splitPromptSentences(gp).filter(function(sent){
-    if(/saying ONLY once/i.test(sent))return false;
-    return !bodies.some(function(b){return b&&sent.indexOf(b)>=0});
-  }).join(" ");
-  var chars=(proj||song).characters||[];
-  var lead=parsed.lines.map(function(l){
-    var name=l.speaker||parsed.speakers[0]||sc.dialogueSpeaker||"";
-    var body=String(l.body||"").replace(/^[\"“]|[\"”]$/g,"").trim();
-    if(filmIsNarratorName(name)||sc.isFilmIntro){
-      var env=filmIntroEnvironmentOnly(sc);
-      return (env?"ENVIRONMENT ONLY, NO PERSON AT ALL: empty ancient location, no character, no face, no body, no silhouette, invent no person. "
-        :"Visible characters stay completely silent with mouths firmly closed and no lip movement for the entire shot. ")
-        +"An unseen male narrator voiceover only, never any visible character speaking, speaks clearly and naturally in Vietnamese in a "
-        +filmNarratorVoiceProfile(proj).replace(/^speaking in a /,"")
-        +", saying ONLY once: \""+body+"\" Immediately after finishing this single sentence, the narration stops completely.";
-    }
-    var c=chars.filter(function(x){return x.name===name})[0]||null;
-    var female=c&&(c.gender==="female")||/^Bà |^Cô |^Chị |Nương|Thanh Yến|Hồng Nương/.test(name);
-    return filmUnaccentedName(name)+" ("+filmVoiceProfileOf(name,c,proj||song)+") speaks clearly and naturally in Vietnamese, saying ONLY once: \""
-      +body+"\" Immediately after finishing this single sentence, "+(female?"she":"he")
-      +" closes "+(female?"her":"his")+" mouth, stops speaking completely, and silently holds the expression; subtle natural lip-syncing matches the Vietnamese words exactly, consistent vocal timbre, every other visible character stays silent with mouth closed and does not say this line.";
-  }).join(" ");
-  return singleParagraphVideoPrompt(lead+" "+kept);
-}
 function filmHasSpeech(sc,proj){
   try{var parsed=filmParseDialogue(sc,proj||song);return !!(parsed&&parsed.lines.length)}catch(e){return false}
 }
@@ -16697,13 +16679,8 @@ function filmGoldenPromptForVideo(sc,proj,opts){
   opts=opts||{};
   /* v2.4.1 audit 63 canh: golden prompt da kiem toan tu the/tay/dao cu/thoai o dau, khoa ngan cuoi — gui NGUYEN VAN, tool khong chen repair/lock, khong xep lai. */
   if(sc&&sc.goldenPrompt){
-    var gp=singleParagraphVideoPrompt(sc.goldenPrompt);
-    if(opts.continuation&&goldenContinuingRef(sc)&&!/anhcuoi_(?:STT\d+|C\d+)/i.test(gp)){
-      var lfName=goldenLastFrameName(sc,opts.prevIndex);
-      var lfAlias=lastFrameRefName(opts.prevIndex);
-      gp="Begin exactly from "+lfName+" (IMAGE 1, also named "+lfAlias+"), the exact last frame of the previous shot, keeping the same composition, camera framing, positions, wardrobe, hand state, props, geography and lighting, then continue without a cut. "+gp;
-    }
-    return filmEnsureMasterPromptLocks(filmDialogueFirstGoldenPrompt(sc,proj,gp),sc);
+    /* v2.5.3: nguyen van Excel, khong chen bat ky chu nao. */
+    return verbatimGoldenPrompt(sc.goldenPrompt);
   }
   var parts=null;
   try{parts=filmPropLedgerPartsForScene(sc,proj||song)}catch(e){}
@@ -26258,7 +26235,7 @@ function filmPreflightClearDialogue(sc){
 }
 function filmPreflightScrubPrompt(sc,body){
   if(!body)return;
-  ["visualPrompt","motionPrompt"].forEach(function(k){
+  (sc.goldenPrompt?[]:["visualPrompt","motionPrompt"]).forEach(function(k){
     var v=String(sc[k]||"");
     if(v.indexOf(body)>=0)sc[k]=v.split(body).join("").replace(/["“”]{2,}/g,"").replace(/\s+/g," ").trim();
   });
@@ -26388,7 +26365,7 @@ function filmMasterScenePreflight(sc,prev,opts){
     if(!/Spatial lock/i.test(sc.goldenPrompt)
       ||!/DO NOT invent any extra doors/i.test(sc.goldenPrompt)
       ||!/spawn|materialize/i.test(sc.goldenPrompt))
-      repairs.push("cảnh "+sc.index+" prompt chuẩn vàng thiếu một phần khóa Spatial/DO NOT invent/no-spawn — tool tự gắn khi tạo video, prompt Excel lưu nguyên văn");
+      repairs.push("cảnh "+sc.index+" prompt chuẩn vàng thiếu một phần khóa Spatial/DO NOT invent/no-spawn — prompt Excel vẫn gửi nguyên văn, tool không tự gắn thêm chữ");
   }else{
     ["visualPrompt","motionPrompt"].forEach(function(k){
       var before=String(sc[k]||"");
@@ -26502,7 +26479,7 @@ function filmAnalysisPreflight(inputScenes,proj,opts){
       else if(!voiceOk)blockers.push("cảnh "+sc.index+" thiếu khóa giọng cố định");
     }
     ["visualPrompt","motionPrompt"].forEach(function(k){
-      var before=String(sc[k]||""),after=opts.goldenStoryboard?singleParagraphVideoPrompt(before):orderVideoPrompt(before);
+      var before=String(sc[k]||""),after=opts.goldenStoryboard?verbatimGoldenPrompt(before):orderVideoPrompt(before);
       if(after!==before){sc[k]=after;
         if(repairs.indexOf("ép prompt một đoạn liền mạch 0 xuống dòng")<0)
           repairs.push("ép prompt một đoạn liền mạch 0 xuống dòng");}});
@@ -26777,9 +26754,9 @@ function filmGoldenRowsToScenes(rows,proj){
       characterRef:ageVariants.map(function(a){return a.name}).join(", "),
       goldenRefText:refText,actionVi:cell(r,10),location:(cell(r,6)||cell(r,10)).slice(0,120),
       lyricSegment:noDlg?"[Không thoại]":dlg,dialogueSpeaker:speaker,
-      goldenPrompt:singleParagraphVideoPrompt(prompt),
-      visualPrompt:singleParagraphVideoPrompt(prompt),
-      motionPrompt:singleParagraphVideoPrompt(prompt),
+      goldenPrompt:verbatimGoldenPrompt(prompt),
+      visualPrompt:verbatimGoldenPrompt(prompt),
+      motionPrompt:verbatimGoldenPrompt(prompt),
       sfxCues:sfx.trim(),musicMood:score.trim(),audioDirection:audio,
       soundContinuity:"golden storyboard score/SFX per scene, duck under dialogue",
       preSceneAudit:cell(r,14),renderStatus:cell(r,15)||"Chưa render",
@@ -26875,7 +26852,7 @@ function filmGoldenRowsFromScenes(proj){
       sc.handPropLock||sc.handState||sc.propState||"",
       sc.camera||"",sc.goldenRefText||sc.characterRef||"",
       sc.actionVi||sc.location||"",sc.lyricSegment||"[Không thoại]",
-      sc.goldenPrompt||singleParagraphVideoPrompt(sc.motionPrompt||sc.visualPrompt||""),
+      sc.goldenPrompt||verbatimGoldenPrompt(sc.motionPrompt||sc.visualPrompt||""),
       sc.audioDirection||(("SFX: "+(sc.sfxCues||""))+(sc.musicMood?(" | Score: "+sc.musicMood):"")),
       sc.preSceneAudit||sc.continuityAudit||"",
       sc.renderStatus||(sc.videoUrl?"Đã render":"Chưa render")];
@@ -27391,7 +27368,7 @@ function filmPreVideoQC(scenes,proj,clipDur){
     if(ledgerRow)filmApplyPropProvenance(sc,ledgerRow);
     var blockers=[],checks=[],notes=[];
     if(sc.goldenPrompt){
-      var gprompt=singleParagraphVideoPrompt(sc.goldenPrompt);
+      var gprompt=verbatimGoldenPrompt(sc.goldenPrompt);
       if(/[\r\n]/.test(gprompt))blockers.push("prompt chuẩn vàng còn xuống dòng");
       if(!(sc.ageVariants||[]).length&&!sc.isFilmIntro){
         if(/insert|đặc tả|bối cảnh|ẩn mặt|không lộ mặt|mảnh hình ảnh|đám đông|nửa đồng xu|sợi vải|đèn lồng & dấu/i
@@ -28114,7 +28091,7 @@ async function genSongScene(sc,shortRetry,owner,anchor){
     if(false&&!filmGen&&quality2kOn()&&!simpleDlg&&!(song.selectedStyle&&isAnimatedStyle(song.selectedStyle)))
       logLine("["+refNow()+"] Chuẩn Ảnh 2K siêu thực (Thumbnail + Workflow) đang bật: prompt video cảnh #"+sc.index
         +" đã chèn khối 2K (Canon EOS R5, da sáng mịn subsurface scattering, vóc dáng người mẫu, negative nhựa/uncanny/hoạt hình/CGI). API video có thể trả clip thấp hơn 2K thật.");
-    if(simpleDlg)logLine("[thoại v1.9.5 · "+filmDialogueModeLabel(dlgPlan.mode)+"] Cảnh thoại prompt tiếng Anh tên không dấu đúng mẫu lee test, GIỮ tham chiếu"
+    if(simpleDlg)logLine("[prompt chuẩn vàng v2.5.3 · "+filmDialogueModeLabel(dlgPlan.mode)+"] Gửi nguyên văn prompt Excel ("+simpleDlg.length+" ký tự, hash "+goldenPromptHash(simpleDlg)+"), tool chỉ gắn ảnh tham chiếu"
       +(cont?" + khung đầu nối tiếp anhcuoi_C"+((prevSc&&prevSc.index)||"prev")+" IMAGE 1 nguyên văn kèm ảnh nhân vật có tên":"")
       +", "+dlgPlan.note+", không negative/seed/khóa dài. Prompt: "+simpleDlg);
     var res=await genVideo(simpleDlg||songTextFor(sc,wantDur,!!anchor,ref),
@@ -28132,7 +28109,7 @@ async function genSongScene(sc,shortRetry,owner,anchor){
          ?ref.referenceImages:undefined,
        referenceRoles:ref.referenceRoles||undefined,
        referenceNames:ref.referenceNames||undefined,
-       namedReferenceMapping:ref.namedReferenceMapping||undefined,
+       namedReferenceMapping:(filmGen&&sc.goldenPrompt)?undefined:(ref.namedReferenceMapping||undefined),
        sceneIndex:sc.index,
        startFrame:(filmGen&&cont&&prevSc)?(prevSc.lastFrame||""):"",
        referenceRequired:filmGen?filmRefPlan.refs.length>0

@@ -1,3 +1,10 @@
+## v2.5.3 — Prompt Excel chuẩn vàng gửi nguyên văn, tool chỉ gắn ảnh
+
+- Lee chốt: kịch bản prompt đã có sẵn trong Excel, tool chỉ có trách nhiệm đưa đúng khung cuối và Avatar/Full lên, không thêm gì nữa.
+- Gỡ toàn bộ sửa prompt chuẩn vàng: không dialogue-first sắp xếp lại, không chèn Spatial/master lock, không câu Begin exactly, không lọc 2K, không identity/motion append, không rút gọn/cắt cụt, không cắt câu mẫu tóc/MV khỏi prompt golden. Prompt một dòng gửi byte-for-byte đúng ô Excel (chỉ ký tự xuống dòng nếu có mới thành dấu cách).
+- Ảnh đúng kế hoạch: cảnh nối tiếp IMAGE 1 anhcuoi + Avatar/Full, cảnh cắt cứng chỉ Avatar/Full không khung cuối, Intro bối cảnh 0 ảnh. Log ghi độ dài + hash prompt nguyên văn để đối chiếu.
+- Kiểm chứng mock nhập đúng file master v4 của lee: preflight 63/63 chặn 0, prompt gửi đi khớp nguyên văn 63/63 cảnh, Intro 1 0 ảnh, Intro 2/3 Avatar+Full cắt cứng; validate + update-compat PASS. API thật chờ lee test 1 cảnh.
+
 ## v2.5.2 — Gỡ prompt 2K khỏi mọi video, chỉ giữ tạo ảnh Thumbnail + Workflow
 
 - Lee chỉ rõ prompt 2K dài chỉ áp dụng tạo ảnh nhóm Thumbnail và Workflow. Tool nay khóa phạm vi: khối Canon EOS R5/subsurface/vóc dáng người mẫu chỉ chèn khi tạo ảnh Thumbnail hoặc ảnh Workflow; cấm tuyệt đối ở video phim, video MV, video Workflow, video từ thumbnail, ảnh Full và ảnh cảnh MV/phim. Cổng gửi video còn lọc bỏ khối 2K nếu prompt cũ lỡ chứa, giữ nguyên thoại.

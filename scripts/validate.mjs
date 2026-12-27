@@ -153,9 +153,9 @@ else ok("index.html co nut Kiem tra nang cap");
         ["minimal",sandbox.minimalVideoPrompt(multi,400)],
         ["dialogue",prompt]])
       if(/[\r\n]/.test(out)) fail(label+" prompt con xuong dong");
-    if(!html.includes("prompt=opts.golden?singleParagraphVideoPrompt(prompt):orderVideoPrompt(prompt,{motion:true})"))
+    if(!html.includes("prompt=opts.golden?verbatimGoldenPrompt(prompt):orderVideoPrompt(prompt,{motion:true})"))
       fail("thieu chot chan cuoi genVideoOnceInner ep mot doan");
-    if(!html.includes("basePayload.prompt=opts.golden?singleParagraphVideoPrompt(basePayload.prompt):orderVideoPrompt(basePayload.prompt,{motion:true})"))
+    if(!html.includes("basePayload.prompt=opts.golden?verbatimGoldenPrompt(basePayload.prompt):orderVideoPrompt(basePayload.prompt,{motion:true})"))
       fail("extraPayload.prompt chua duoc ep mot doan");
     if(!html.includes("prompt một đoạn liền mạch, 0 xuống dòng"))
       fail("QC thieu muc prompt mot doan lien mach");
@@ -630,8 +630,8 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!gBt.goldenVoiceAnchor.includes("deep, warm, slightly raspy"))fail("voice anchor Bui Tich");
     const g5Send=sandbox.filmSimpleDialoguePrompt(g5,{...gProj,characters:gRes.preflight.characters});
     const g5Body=gDlg[4].replace(/^[^:]+:\s*/,"").replace(/^[\"“]|[\"”]$/g,"");
-    if(g5Send.indexOf(g5Body)<0||g5Send.indexOf(g5Body)>520||(g5Send.split(g5Body).length-1)!==1)
-      fail("v2.5.1 golden thoai phai len dau + nguyen van mot lan: at="+g5Send.indexOf(g5Body));
+    if(g5Send!==g5.goldenPrompt)
+      fail("v2.5.3 golden prompt gui di phai nguyen van Excel, khong dialogue-first/lock/loc/cat");
     const gCsv=sandbox.filmGoldenCsvText({...gProj,scenes:gRes.preflight.scenes,characters:gRes.preflight.characters});
     const gRound=sandbox.filmGoldenParseCsv(gCsv);
     if(gRound.length!==64)fail("CSV chuan vang phai header+63: "+gRound.length);
@@ -1336,35 +1336,29 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("v2.5 thieu "+needle);
     ok("v2.5.0 ref payload: cat cung Avatar+Full khong anhcuoi, noi tiep anhcuoi_C5 truoc Avatar/Full, intro 0 anh, thieu Full/khung cuoi chan ro");
 
-    // v2.5.1 dialogue silent regression: master Spatial lock buried dialogue
-    const dlgScene251={index:6,sceneType:"Có thoại",dialogueSpeaker:"Bà Chu",
-      lyricSegment:'Bà Chu: "Đại nhân, cầu xin ngài! Nữ nhi của dân phụ đã mất tích suốt ba ngày rồi!"',
-      goldenPrompt:"Live-action cinema, 16:9, 10-second shot. Spatial lock [Main Hall]: "+"solid walls, sole south door, fixed geography. ".repeat(18)
-        +"Medium shot Ba Chu kneeling opposite Bui Tich. Ba Chu speaks in a trembling voice, saying ONLY once: \"Đại nhân, cầu xin ngài! Nữ nhi của dân phụ đã mất tích suốt ba ngày rồi!\" She closes her mouth. DO NOT invent any extra doors, windows, or wall openings. DO NOT spontaneously spawn, generate, or materialize any lantern, weapon, bag, or extra prop in either hand.",
-      ageVariants:[{name:"Bùi Tịch",age:28},{name:"Bà Chu",age:45}]};
-    const dlgPrompt251=sandbox.filmGoldenPromptForVideo(dlgScene251,mProj,{});
-    const dlgBody251="Đại nhân, cầu xin ngài! Nữ nhi của dân phụ đã mất tích suốt ba ngày rồi!";
-    if(dlgPrompt251.indexOf(dlgBody251)<0||dlgPrompt251.indexOf(dlgBody251)>420)
-      fail("v2.5.1 thoai master chua len dau prompt: at="+dlgPrompt251.indexOf(dlgBody251)+" "+dlgPrompt251.slice(0,300));
-    if((dlgPrompt251.split(dlgBody251).length-1)!==1||!/Ba Chu \(speaking in/.test(dlgPrompt251)
-      ||!/saying ONLY once/.test(dlgPrompt251)||!/closes her mouth/.test(dlgPrompt251)
-      ||!/lip-syncing/.test(dlgPrompt251)||!/every other visible character stays silent/.test(dlgPrompt251))
-      fail("v2.5.1 prompt thoai thieu speaker/voice/mouth/lip-sync/listener: "+dlgPrompt251.slice(0,600));
-    if(!sandbox.filmHasSpeech(dlgScene251,mProj))fail("v2.5.1 filmHasSpeech false");
-    const narrScene251={index:1,isFilmIntro:true,introOrder:1,sceneType:"Voiceover",dialogueSpeaker:"Người dẫn chuyện",
-      lyricSegment:'Người dẫn chuyện: "Giữa đêm mưa, một thiếu nữ bỗng bặt vô âm tín."',
-      goldenPrompt:"Spatial lock [Temple]: "+"sole south gate, solid walls. ".repeat(18)
-        +"Aerial roofs in rain. An unseen narrator saying ONLY once: \"Giữa đêm mưa, một thiếu nữ bỗng bặt vô âm tín.\" DO NOT invent any extra doors, windows, or wall openings. DO NOT spontaneously spawn, generate, or materialize any lantern, weapon, bag, or extra prop in either hand.",
-      goldenRefText:"không ảnh tham chiếu",ageVariants:[]};
-    const narrPrompt251=sandbox.filmGoldenPromptForVideo(narrScene251,mProj,{});
-    if(!/^ENVIRONMENT ONLY, NO PERSON AT ALL/.test(narrPrompt251)
-      ||narrPrompt251.indexOf("Giữa đêm mưa")>520
-      ||(narrPrompt251.split("Giữa đêm mưa, một thiếu nữ bỗng bặt vô âm tín.").length-1)!==1)
-      fail("v2.5.1 narrator chua len dau/environment only: "+narrPrompt251.slice(0,500));
-    for(const needle of ["filmDialogueFirstGoldenPrompt","forceAudioFlags:filmGen&&filmSpeech",
-        "opts.forceAudioFlags||api.audioFlagsSupported!==false","speech:filmGen?filmSpeech"])
-      if(!html.includes(needle))fail("v2.5.1 thieu "+needle);
-    ok("v2.5.1 thoai master len dau prompt dung speaker/voice/mouth/lip-sync, narrator environment-only, audio flags ep lai cho canh phim co thoai");
+    // v2.5.3 lee: Excel prompt ready, tool only uploads refs, adds nothing.
+    // Verbatim incl. double spaces, 2K text and hair-lock text if Excel has them.
+    const verbatim253="Spatial lock [Main Hall]:  solid walls. 2K ULTRA-REALISM QUALITY: Canon EOS R5. HAIR VARIANT LOCK x. Ba Chu saying ONLY once: \"Đại nhân!\"  Medium shot.";
+    const scene253={index:6,sceneType:"Có thoại",dialogueSpeaker:"Bà Chu",
+      lyricSegment:'Bà Chu: "Đại nhân!"',goldenPrompt:verbatim253,
+      visualPrompt:verbatim253,motionPrompt:verbatim253,
+      ageVariants:[{name:"Bà Chu",age:45}]};
+    if(sandbox.filmGoldenPromptForVideo(scene253,mProj,{continuation:true,prevIndex:5})!==verbatim253)
+      fail("v2.5.3 golden prompt bi sua (dialogue-first/lock/2K/hair/Begin-exactly)");
+    sandbox.cleanFilmSceneIsolation(scene253);
+    if(scene253.goldenPrompt!==verbatim253)fail("v2.5.3 isolation cat chu prompt golden");
+    if(sandbox.verbatimGoldenPrompt(verbatim253)!==verbatim253)
+      fail("v2.5.3 verbatim mot dong phai byte-for-byte");
+    if(!sandbox.goldenPromptHash(verbatim253)||sandbox.goldenPromptHash(verbatim253)!==sandbox.goldenPromptHash(verbatim253))
+      fail("v2.5.3 hash prompt sai");
+    for(const needle of ["verbatimGoldenPrompt","goldenPromptHash",
+        "Gửi NGUYÊN VĂN prompt Excel","forceAudioFlags:filmGen&&filmSpeech"])
+      if(!html.includes(needle))fail("v2.5.3 thieu "+needle);
+    if(html.includes("filmDialogueFirstGoldenPrompt"))
+      fail("v2.5.3 con dialogue-first golden mutation");
+    if(html.includes("filmEnsureMasterPromptLocks(filmDialogueFirst"))
+      fail("v2.5.3 con chen master lock vao golden");
+    ok("v2.5.3 prompt Excel nguyen van byte-for-byte, khong dialogue-first/lock/loc 2K/identity/motion/cat, hash log");
     // v2.5.2 2K scope: only Thumbnail + Workflow IMAGE generation
     if(sandbox.quality2kText(["female"],"video","thumbnail")!==""
       ||sandbox.quality2kText(["female"],"video","workflow")!==""
