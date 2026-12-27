@@ -1,3 +1,11 @@
+## v2.3.7 — Hết lag nhóm Biên Tập Video + Dọn cache/dọn rác
+
+- Lee báo xóa toàn bộ phân tích và video rồi vẫn lag, lỗi bắt đầu từ lúc tách Biên Tập Video ra nhóm riêng. Rà soát thấy: mỗi lần bấm vào nhóm là tool dọn sạch rồi tự đẩy lại toàn bộ, render lại WAV nhạc nền procedural đồng bộ trên luồng chính (vòng duck thoại O(mẫu × thoại) + Math.sin/exp từng mẫu), deep-copy nhân vật/clip kèm ảnh base64, lưu dự án editor đồng bộ, và renderAll dựng lại cả Tab MV + Editor ẩn kể cả dự án trống; object URL nhạc tự tạo cũ không được thu hồi.
+- Chữ ký tự-đẩy (autoPushSig): dự án nguồn không đổi thì vào lại Biên Tập Video dùng ngay timeline đã đẩy, không dọn/dựng/render WAV/lưu lại; xóa phân tích, xóa/thêm video hay sửa thoại thì chữ ký đổi và tự đẩy lại sạch đúng thứ tự như cũ.
+- Nhạc nền procedural tối ưu: bảng sin, bao hình suy giảm truy hồi, quét duck thoại một lượt O(mẫu + thoại); clip/nhân vật sao chép nông, không deep-copy base64; lưu dự án editor debounce 400ms, đóng trang chốt lưu; renderAll chỉ vẽ pane đang mở; rời Editor mới lưu phiên; thu hồi object URL nhạc tự tạo khi thay thế.
+- Thêm nút 🧹 Dọn cache / dọn rác ở thanh công cụ Biên Tập Video, ngăn Cài đặt editor và Cài đặt > Bộ nhớ: chỉ dọn cache nén ảnh, khóa tạm/cache, Cache Storage, store editor mồ côi và nhạc tự tạo của dự án không đang mở, báo dung lượng giải phóng; giữ nguyên dự án, phân cảnh, nhân vật/ảnh Full, kho thumbnail, cài đặt và API.
+- Kiểm chứng mock: chữ ký ổn định và đổi khi xóa video/phân tích, nhạc nền 60 giây render nhanh không im lặng, validate + update-compat, render scope đủ 9 tab. Dự án thật của lee là xác nhận cuối.
+
 ## v2.3.6 — Neo địa lý bối cảnh: hướng nhà, cửa, cổng, lối đi
 
 - Lee nhấn mạnh khâu chỉ dẫn AI viết kịch bản là vô cùng quan trọng: phải viết rõ hướng nhà, bao nhiêu cánh cửa, cửa nằm hướng nào, cổng vào ở đâu, lối đi neo kỹ lưỡng; phòng 4 góc chỉ một hướng cửa ra mà nhân vật tự vẽ thêm bức tường làm cửa đi ra thì còn gì là phim.

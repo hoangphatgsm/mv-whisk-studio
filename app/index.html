@@ -12168,7 +12168,8 @@ function storageHtml(){
     +'<p class="note" style="margin:0 0 10px">Dữ liệu dự án trong IndexedDB ≈ <b>'
     +fmtBytes(bigCacheTotalBytes())+'</b>'
     +(bigMigratedFromLs?' · đã di trú từ localStorage cũ và dọn khóa cũ ✓':'')
-    +' <button type="button" class="btn small" data-act="storage-refresh">Làm mới số liệu</button></p>'
+    +' <button type="button" class="btn small" data-act="storage-refresh">Làm mới số liệu</button>'
+    +' <button type="button" class="btn small amber" data-act="storage-clean-cache" title="Dọn cache nén ảnh, khóa tạm, store editor mồ côi và nhạc nền tự tạo của dự án không mở — giữ nguyên dự án, nhân vật và API">🧹 Dọn cache / dọn rác</button></p>'
     +rows
     +'<p class="note" style="margin:10px 0 0">“Dọn media cũ” chỉ xóa video/khung hình/ảnh cảnh đã tạo của đúng dự án đó '
     +'để giải phóng bộ nhớ — phân cảnh, prompt, lời/SRT, nhân vật và ảnh Full vẫn giữ nguyên.</p>'
@@ -12191,6 +12192,70 @@ async function updateStorageInfo(){
     }
   }catch(e){}
   el.textContent=text;
+}
+/* v2.3.7 DỌN CACHE / DỌN RÁC an toàn (lee): chỉ bỏ cache nén ảnh trong
+   phiên, khóa localStorage tạm/cache, Cache Storage của trình duyệt,
+   store editor mồ côi (không thuộc dự án nào còn tồn tại) và nhạc nền
+   tự tạo của dự án biên tập không đang mở (thu hồi object URL).
+   TUYỆT ĐỐI giữ dự án, phân cảnh, nhân vật/ảnh Full, kho thumbnail,
+   cài đặt và API key. Báo dung lượng ước tính đã giải phóng. */
+function cleanupToolCache(){
+  askBox("Dọn cache / dọn rác?",
+    "Chỉ dọn cache tạm, store editor mồ côi và nhạc nền tự tạo của dự án không đang mở để tool nhẹ lại. Dự án, phân cảnh, nhân vật, ảnh Full, kho thumbnail, cài đặt và API giữ nguyên.",
+    "🧹 Dọn ngay",async function(){
+      var freed=0,items=0;
+      Object.keys(bigCompressCache).forEach(function(k){
+        freed+=String(bigCompressCache[k]||"").length;items++;});
+      bigCompressCache={};
+      var keepLs={};Object.keys(LS).forEach(function(k){keepLs[LS[k]]=1});
+      try{
+        var dropKeys=[];
+        for(var i=0;i<localStorage.length;i++){
+          var k=localStorage.key(i);
+          if(k&&!keepLs[k]&&/(cache|tmp|temp)/i.test(k))dropKeys.push(k);
+        }
+        dropKeys.forEach(function(k){
+          freed+=(k.length+(localStorage.getItem(k)||"").length)*2;items++;
+          localStorage.removeItem(k);});
+      }catch(e){}
+      try{
+        if(window.caches&&caches.keys){
+          var cacheNames=await caches.keys();
+          for(var ci=0;ci<cacheNames.length;ci++){
+            if(await caches.delete(cacheNames[ci]))items++;
+          }
+        }
+      }catch(e){}
+      var keepStore={};
+      if(typeof edProjects!=="undefined")edProjects.forEach(function(pr){keepStore[pr.id]=1});
+      if(typeof songProjects!=="undefined")songProjects.forEach(function(pr){keepStore[pr.id]=1});
+      if(typeof projects!=="undefined")projects.forEach(function(pr){keepStore[pr.id]=1});
+      if(typeof song!=="undefined"&&song&&song.id)keepStore[song.id]=1;
+      if(typeof edActiveProjId!=="undefined"&&edActiveProjId)keepStore[edActiveProjId]=1;
+      if(typeof edStoreAll!=="undefined"){
+        Object.keys(edStoreAll).forEach(function(id){
+          if(keepStore[id])return;
+          try{freed+=JSON.stringify(edStoreAll[id]).length*2}catch(e){}
+          delete edStoreAll[id];items++;
+        });
+        if(typeof edSave==="function")edSave();
+      }
+      if(typeof edProjMusic!=="undefined"){
+        Object.keys(edProjMusic).forEach(function(id){
+          var pm=edProjMusic[id];
+          if(!pm||!pm.generated||id===edActiveProjId)return;
+          freed+=(pm.file&&pm.file.size)||0;items++;
+          if(pm.url)try{URL.revokeObjectURL(pm.url)}catch(e){}
+          delete edProjMusic[id];
+        });
+      }
+      if(typeof edSaveProjects==="function")edSaveProjects();
+      await flushBigStorage();
+      renderApiBar();
+      if(activeTab==="editor"&&typeof renderEditor==="function")renderEditor();
+      toast("🧹 Đã dọn cache/dọn rác: "+items+" mục, giải phóng ≈ "
+        +fmtBytes(freed)+" — dự án, nhân vật và API giữ nguyên ✓");
+    });
 }
 function clearStoredProjectMedia(kind,id){
   if(kind==="kho"){
@@ -32256,6 +32321,7 @@ function edToolbarHtml(store,range){
     +(proj
       ?'<button type="button" class="btn small emerald" data-act="ed-proj-save" title="Lưu project.json + media vào thư mục '+esc(proj.folder)+'">💾<span class="ed-btnlbl"> Lưu</span></button>'
       :"")
+    +'<button type="button" class="btn small" data-act="storage-clean-cache" title="Dọn cache/dọn rác an toàn: giữ dự án, nhân vật và API">🧹<span class="ed-btnlbl"> Dọn cache</span></button>'
     +'<button type="button" class="ed-gearbtn" data-act="ed-settings"'
     +' title="Cài đặt: thư mục lưu dự án, API, model, hiển thị" aria-label="Cài đặt">'
     +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"'
@@ -32329,7 +32395,8 @@ function edSettingsDrawerHtml(){
     +"</select></div>"
     +'<button type="button" class="btn small" data-act="toggle-dark">'
     +(settings.isDark?ICON.sun+"Chuyển sang giao diện sáng":ICON.moon+"Chuyển sang giao diện tối")
-    +"</button>"
+    +"</button> "
+    +'<button type="button" class="btn small amber" data-act="storage-clean-cache" title="Giữ dự án, nhân vật và API">🧹 Dọn cache / dọn rác</button>'
     +"</div></aside>";
 }
 function edSyncSettingsDrawer(){
@@ -35406,7 +35473,9 @@ function edProjById(id){
 }
 function edActiveProj(){return edActiveProjId?edProjById(edActiveProjId):null}
 function edIsStandalone(){return !!edActiveProj()}
-function edSaveProjects(){
+var edSaveProjectsTimer=0;
+function edSaveProjectsNow(){
+  if(edSaveProjectsTimer){clearTimeout(edSaveProjectsTimer);edSaveProjectsTimer=0}
   var copy=JSON.parse(JSON.stringify(edProjects,function(k,v){
     if((k==="videoUrl"||k==="firstFrame"||k==="url")
       &&typeof v==="string"&&v.indexOf("blob:")===0)return "";
@@ -35415,6 +35484,18 @@ function edSaveProjects(){
   lsSet(LS.editorProjects,copy);
   lsSet(LS.editorActiveProj,edActiveProjId);
 }
+/* v2.3.7: lưu dự án editor debounce — vào/ra Biên Tập Video không còn
+   JSON deep-copy toàn bộ dự án (kèm ảnh nhân vật base64) đồng bộ chặn
+   luồng chính gây lag/đơ kể cả khi dự án trống. Đóng trang vẫn chốt lưu. */
+function edSaveProjects(){
+  lsSet(LS.editorActiveProj,edActiveProjId);
+  if(edSaveProjectsTimer)clearTimeout(edSaveProjectsTimer);
+  edSaveProjectsTimer=setTimeout(function(){
+    edSaveProjectsTimer=0;edSaveProjectsNow()},400);
+}
+window.addEventListener("beforeunload",function(){
+  if(edSaveProjectsTimer)edSaveProjectsNow();
+});
 function edDirChosen(){return !!(edRootHandle||edDirPathLabel)}
 function edDirDisplay(){
   if(edRootHandle)return edRootHandle.name||edDirName||"Thư mục đã chọn";
@@ -36290,22 +36371,46 @@ function filmMusicMoodParams(mood){
   if(/resolution|kết/i.test(mood))return{step:1.25,pluck:0.11,flute:0.10,drum:0,notes:[4,3,2,1,0,1,0,0]};
   return{step:1.04,pluck:0.11,flute:0.10,drum:0.02,notes:[0,2,4,3,2,1,0,1]};
 }
+var FILM_SIN_TABLE=null;
+function filmSinPhase(phase){
+  if(!FILM_SIN_TABLE){
+    FILM_SIN_TABLE=new Float32Array(8192);
+    for(var ti=0;ti<8192;ti++)FILM_SIN_TABLE[ti]=Math.sin(2*Math.PI*ti/8192);
+  }
+  phase-=Math.floor(phase);
+  return FILM_SIN_TABLE[(phase*8192)|0];
+}
 function filmMusicBedSamples(plan,sampleRate){
   sampleRate=sampleRate||22050;
   var total=Math.max(1,Number(plan.total)||10);
   var n=Math.ceil(total*sampleRate),out=new Float32Array(n);
+  /* v2.3.7: bảng sin + bao hình suy giảm truy hồi thay Math.sin/exp từng
+     mẫu — render nhạc nền 10 phút không còn chặn luồng chính gây đơ. */
+  filmSinPhase(0);var sinTable=FILM_SIN_TABLE;
   function addTone(start,dur,freq,amp,kind){
     var s0=Math.max(0,Math.floor(start*sampleRate));
     var s1=Math.min(n,Math.ceil((start+dur)*sampleRate));
+    var coef=kind==="pluck"?0.35:0.12;
+    var decay=kind==="pluck"?Math.exp(-3.2/sampleRate)
+      :kind==="drum"?Math.exp(-9/sampleRate):1;
+    var envState=1,phase=0,phaseStep=freq/sampleRate;
+    var vibPhase=0,vibStep=5/sampleRate;
+    var attackN=Math.max(1,sampleRate/80),fluteAttackN=Math.max(1,sampleRate/4);
+    var fluteReleaseN=Math.max(1,sampleRate/3),len=s1-s0;
     for(var i=s0;i<s1;i++){
-      var t=(i-s0)/sampleRate,env;
-      if(kind==="pluck")env=Math.exp(-3.2*t)*Math.min(1,t*80);
-      else if(kind==="drum")env=Math.exp(-9*t);
-      else env=Math.min(1,t*4)*Math.min(1,Math.max(0,(dur-t))*3);
-      var vib=kind==="flute"?1+0.004*Math.sin(2*Math.PI*5*t):1;
-      var v=Math.sin(2*Math.PI*freq*vib*t)
-        +(kind==="pluck"?0.35*Math.sin(2*Math.PI*freq*2*t):0.12*Math.sin(2*Math.PI*freq*2*t));
-      out[i]+=amp*env*v;
+      var idx=i-s0,env;
+      if(kind==="pluck"){env=envState*(idx<attackN?idx/attackN:1);envState*=decay}
+      else if(kind==="drum"){env=envState;envState*=decay}
+      else env=(idx<fluteAttackN?idx/fluteAttackN:1)
+        *((len-idx)<fluteReleaseN?(len-idx)/fluteReleaseN:1);
+      var step=phaseStep;
+      if(kind==="flute"){
+        vibPhase+=vibStep;if(vibPhase>=1)vibPhase-=1;
+        step*=1+0.004*sinTable[(vibPhase*8192)|0];
+      }
+      phase+=step;if(phase>=1)phase-=Math.floor(phase);
+      var ph2=phase*2;if(ph2>=1)ph2-=1;
+      out[i]+=amp*env*(sinTable[(phase*8192)|0]+coef*sinTable[(ph2*8192)|0]);
     }
   }
   (plan.segments||[]).forEach(function(seg){
@@ -36337,10 +36442,16 @@ function filmMusicBedSamples(plan,sampleRate){
   });
   /* duck -12dB dưới thoại + fade đầu/cuối + chuẩn hóa chống clip */
   var duck=Math.pow(10,-12/20);
+  /* quét một lượt theo mốc thoại đã sắp xếp: O(mẫu + thoại), không còn
+     O(mẫu × thoại) — nguyên nhân đơ khi vào Biên Tập Video phim dài. */
+  var duckCues=(plan.dialogueCues||[]).slice()
+    .sort(function(a,b){return a.start-b.start});
+  var duckIdx=0;
+  var invSr=1/sampleRate;
   for(var i=0;i<n;i++){
-    var tt=i/sampleRate,g=1;
-    (plan.dialogueCues||[]).forEach(function(c){
-      if(tt>=c.start-0.15&&tt<=c.end+0.25)g=Math.min(g,duck);});
+    var tt=i*invSr,g=1;
+    while(duckIdx<duckCues.length&&tt>duckCues[duckIdx].end+0.25)duckIdx++;
+    if(duckIdx<duckCues.length&&tt>=duckCues[duckIdx].start-0.15)g=duck;
     g*=Math.min(1,tt/1.2)*Math.min(1,Math.max(0,(total-tt))/2.5);
     out[i]*=g;
   }
@@ -36430,7 +36541,7 @@ function filmAutoEditPlan(src){
   scenes.forEach(function(sc,i){
     if(!sc.videoUrl){missing.push(sc.index||(i+1));return}
     var dur=songSceneDur(sc)>0?songSceneDur(sc):(Number(src.clipDuration)||10);
-    var clip=JSON.parse(JSON.stringify(sc));
+    var clip=Object.assign({},sc);
     clip.dur=dur;clip.edDur=dur;
     clip.startTime=fmtMmSs(acc);clip.endTime=fmtMmSs(acc+dur);
     if(done.length){
@@ -36494,6 +36605,35 @@ function filmAutoEditPlan(src){
    dự án hiện tại (phim nếu đến từ LÀM PHIM, MV nếu đến từ TẠO MV)
    đúng thứ tự cảnh kèm phụ đề/thẻ tiêu đề/nhạc. Không còn kẹt dự án
    MV cũ khi biên tập phim và ngược lại. Dự án nguồn không bị đụng. */
+/* v2.3.7 chữ ký tự-đẩy: dự án nguồn không đổi (cùng cảnh/video/thoại/
+   nhạc) thì vào lại Biên Tập Video dùng ngay timeline đã đẩy, KHÔNG
+   dọn/dựng lại, KHÔNG render lại WAV nhạc nền, KHÔNG deep-copy/lưu lại
+   — hết lag khi bấm qua lại. Nguồn đổi (xóa phân tích/video, thêm clip,
+   sửa thoại) chữ ký đổi và tự đẩy lại sạch như cũ. */
+function edAutoPushSig(src,kind,srcMusic){
+  var h=2166136261;
+  function mix(v){
+    var str=String(v==null?"":v);
+    for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}
+    h^=124;h=Math.imul(h,16777619);
+  }
+  mix(kind);mix(src&&src.id);mix(src&&src.songTitle);mix(src&&src.name);
+  mix(src&&src.aspectRatio);mix(srcMusic&&srcMusic.name);
+  mix(srcMusic&&srcMusic.duration);
+  ((src&&src.scenes)||[]).forEach(function(sc){
+    mix(sc.id);mix(sc.index);
+    mix(sc.videoUrl?sc.videoUrl.length:0);
+    mix(sc.videoUrl?sc.videoUrl.slice(-96):"");
+    mix(sc.lyricSegment);mix(sc.dialogueSpeaker);
+    mix(typeof songSceneDur==="function"?songSceneDur(sc):sc.dur);
+  });
+  return (h>>>0).toString(36)+"-"+(((src&&src.scenes)||[]).length);
+}
+function edRevokeProjMusic(id){
+  var pm=edProjMusic[id];
+  if(pm&&pm.generated&&pm.url)try{URL.revokeObjectURL(pm.url)}catch(e){}
+  delete edProjMusic[id];
+}
 function edAutoPushCurrentProject(kind){
   var wantFilm=kind==="film";
   var src=null;
@@ -36515,8 +36655,22 @@ function edAutoPushCurrentProject(kind){
       fadeMusic:true,dirName:edDirDisplay()};
     edProjects.push(proj);
   }
+  var autoSig=edAutoPushSig(src,kind,srcMusic);
+  if(proj.autoPushSig===autoSig&&edStoreAll[proj.id]
+    &&(!wantFilm||!(proj.autoPushClips>0)||edProjMusic[proj.id])){
+    if(!edProjBackup)edProjBackup={song:src,music3:srcMusic};
+    else{edProjBackup.song=src;edProjBackup.music3=srcMusic}
+    edActiveProjId=proj.id;
+    song=edBuildProjSong(proj);
+    var pmCached=edProjMusic[proj.id];
+    music3=pmCached||{file:null,url:"",name:proj.musicName||"",duration:proj.musicDuration||0};
+    edSettingsOpen=false;
+    return{proj:proj,clips:proj.autoPushClips||0,
+      missing:proj.autoPushMissing||[],total:proj.autoPushTotal||0,
+      title:proj.name,kind:wantFilm?"film":"mv",cached:true};
+  }
   /* DỌN SẠCH workspace biên tập trước khi đẩy video mới */
-  delete edProjMusic[proj.id];
+  edRevokeProjMusic(proj.id);
   var store={layers:[],customCues:null,enabled:true,cues:{},
     transitions:{all:{type:"crossfade",dur:0.5},explicit:false,joints:{}}};
   var clips=[],total=0,missing=[];
@@ -36559,7 +36713,7 @@ function edAutoPushCurrentProject(kind){
     (src.scenes||[]).forEach(function(sc,i){
       if(!sc.videoUrl){missing.push(sc.index||(i+1));return}
       var dur=songSceneDur(sc)>0?songSceneDur(sc):(Number(src.clipDuration)||10);
-      var clip=JSON.parse(JSON.stringify(sc));
+      var clip=Object.assign({},sc);
       clip.dur=dur;clip.edDur=dur;
       clip.startTime=fmtMmSs(total);clip.endTime=fmtMmSs(total+dur);
       clips.push(clip);total+=dur;
@@ -36583,10 +36737,12 @@ function edAutoPushCurrentProject(kind){
   }
   proj.source=wantFilm?"film-autoedit":"mv-autoedit";
   proj.sourceAutoId=src.id;
+  proj.autoPushSig=autoSig;proj.autoPushClips=clips.length;
+  proj.autoPushMissing=missing;proj.autoPushTotal=total;
   if(wantFilm)proj.sourceFilmId=src.id;
   proj.mainClips=clips;proj.scenes=[];
   proj.duration=fmtMmSs(total);
-  proj.characters=JSON.parse(JSON.stringify(src.characters||[]));
+  proj.characters=(src.characters||[]).map(function(c){return Object.assign({},c)});
   proj.updatedAt=now;
   edStoreAll[proj.id]=store;
   edSaveProjects();edSave();
@@ -44429,7 +44585,7 @@ function switchTab(name){
      pane đích luôn được kích hoạt, lỗi hiện panel nguyên văn. */
   if(activeTab==="editor"&&name!=="editor"&&typeof edPause==="function")
     safeUiRender("tạm dừng editor",edPause);
-  if(name!=="editor"&&typeof edSuspendProject==="function")
+  if(name!=="editor"&&activeTab==="editor"&&typeof edSuspendProject==="function")
     safeUiRender("lưu phiên editor",edSuspendProject);
   if(name==="editor"&&activeTab!=="editor"
     &&typeof edAutoPushCurrentProject==="function"){
@@ -44487,12 +44643,24 @@ function switchTab(name){
   safeUiRender("canh thanh dính",syncStickyOffsets);
 }
 function renderAll(){
+  /* v2.3.7: chỉ vẽ pane đang mở — trước đây mỗi renderAll dựng lại cả
+     Tab MV + Editor ẩn (timeline/video/thumbnail) gây lag toàn tool kể
+     cả dự án trống. Chuyển tab luôn render pane đích trong switchTab. */
   safeUiRender("thanh tiêu đề",renderHeader);
-  if(typeof renderThumb==="function")safeUiRender("Tab 1 Thumbnail",renderThumb);
-  safeUiRender("Tab 2 Tạo MV",renderSong);
-  safeUiRender("Tab 3 Biên tập",renderEditor);
+  if(activeTab==="thumb"&&typeof renderThumb==="function")
+    safeUiRender("Tab 1 Thumbnail",renderThumb);
+  if((activeTab==="song"||activeTab==="film")&&typeof renderSong==="function")
+    safeUiRender(activeTab==="film"?"LÀM PHIM Tab 3":"Tab 2 Tạo MV",renderSong);
+  if(activeTab==="filmchar"&&typeof renderFilmChar==="function")
+    safeUiRender("LÀM PHIM Tab 2 Nhân vật",renderFilmChar);
+  if(activeTab==="editor")safeUiRender("Biên Tập Video",renderEditor);
   if(activeTab==="workflow"&&typeof renderWorkflow==="function")
     safeUiRender("Tab 4 Workflow",renderWorkflow);
+  if(activeTab==="research"&&typeof renderResearch==="function")
+    safeUiRender("LÀM PHIM Tab 1 Nghiên cứu",renderResearch);
+  if(activeTab==="api")safeUiRender("Tab Login API",renderApiBar);
+  if(activeTab==="gpm"&&typeof renderGpm==="function")
+    safeUiRender("Tab Login GPMlogin",renderGpm);
 }
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape"){document.body.classList.remove("side-open");document.body.classList.remove("th-menu-open");
@@ -44538,6 +44706,7 @@ document.addEventListener("click",function(e){
     case "storage-clear-mv":clearStoredProjectMedia("mv",id);break;
     case "storage-clear-kho":clearStoredProjectMedia("kho","");break;
     case "storage-refresh":renderApiBar();break;
+    case "storage-clean-cache":cleanupToolCache();break;
     case "side-group-toggle":{
       var grp=el.dataset.group||"";
       var overlayOpen=document.body.classList.contains("side-open")

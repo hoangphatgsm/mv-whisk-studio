@@ -1137,6 +1137,38 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("v2.3.6 thieu "+needle);
     ok("v2.3.6 neo dia ly: phong 1 cua nam + cua so dong + tuong bac dac, di ra bac bi bat/sua cua nam, di dung cua nam khong chan oan");
 
+    // v2.3.7 lag nhom Bien Tap Video + don cache: chu ky tu-day, nhac nen nhanh
+    const sigSrc={id:"film1",songTitle:"Tap 1",aspectRatio:"16:9",scenes:[
+      {id:"s1",index:1,videoUrl:"https://x/1.mp4",lyricSegment:"Ba Chu: Con gai toi mat tich",dialogueSpeaker:"Ba Chu",dur:10},
+      {id:"s2",index:2,videoUrl:"https://x/2.mp4",lyricSegment:"",dur:10}]};
+    const sig1=sandbox.edAutoPushSig(sigSrc,"film",null);
+    if(sig1!==sandbox.edAutoPushSig(sigSrc,"film",null))
+      fail("v2.3.7 chu ky tu-day khong on dinh");
+    sigSrc.scenes[1].videoUrl="";
+    if(sig1===sandbox.edAutoPushSig(sigSrc,"film",null))
+      fail("v2.3.7 xoa video phai doi chu ky de tu day lai");
+    sigSrc.scenes=[];
+    if(sig1===sandbox.edAutoPushSig(sigSrc,"film",null))
+      fail("v2.3.7 xoa phan tich phai doi chu ky de tu day lai rong");
+    const bedPlan=sandbox.filmMusicBedPlan(
+      [{start:0,end:60,mood:"opening-mystery"}],
+      [{start:5,end:9,text:"thoai"}],60,[{start:0,end:20}]);
+    const bedT0=Date.now();
+    const bedSamples=sandbox.filmMusicBedSamples(bedPlan,22050);
+    const bedMs=Date.now()-bedT0;
+    const bedStats=sandbox.filmMusicBedStats(bedSamples);
+    if(!bedStats.nonSilent)fail("v2.3.7 nhac nen procedural im lang");
+    if(bedMs>3000)fail("v2.3.7 render nhac nen 60s qua cham: "+bedMs+"ms");
+    for(const needle of ["edAutoPushSig","autoPushSig","cached:true",
+        "edRevokeProjMusic","cleanupToolCache","storage-clean-cache",
+        "🧹 Dọn cache / dọn rác","edSaveProjectsTimer","edSaveProjectsNow",
+        "FILM_SIN_TABLE","duckCues","chỉ vẽ pane đang mở",
+        "giữ nguyên dự án, nhân vật và API"])
+      if(!html.includes(needle))fail("v2.3.7 thieu "+needle);
+    if(html.includes('safeUiRender("Tab 3 Biên tập",renderEditor);\n  if(activeTab==="workflow"'))
+      fail("v2.3.7 renderAll van ve editor an");
+    ok("v2.3.7 het lag editor: chu ky tu-day on dinh/doi khi xoa video-phan tich, nhac nen 60s "+bedMs+"ms khong im, don cache an toan, renderAll chi pane dang mo");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);
