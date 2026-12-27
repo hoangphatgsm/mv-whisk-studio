@@ -8950,7 +8950,7 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   /* Chốt chặn cuối mọi chế độ (phim/MV/workflow/thumbnail/retry): prompt
      gửi API một đoạn liền mạch, 0 xuống dòng — xuống dòng là API tách cảnh. */
   prompt=opts.golden?verbatimGoldenPrompt(prompt):orderVideoPrompt(prompt,{motion:true});
-  if(opts.golden&&logFn)logFn("[prompt chuẩn vàng v2.5.3] Gửi NGUYÊN VĂN prompt Excel, tool không thêm/sửa/sắp xếp/lọc/cắt chữ nào: "+prompt.length+" ký tự, hash "+goldenPromptHash(prompt)+", 0 xuống dòng; tool chỉ gắn ảnh anhcuoi/Avatar/Full đúng kế hoạch.");
+  if(opts.golden&&logFn)logFn("[prompt chuẩn vàng v2.5.5] Gửi NGUYÊN VĂN prompt Excel sau đầu AUDIO/ENTRANCE ngắn khi thoại bị chôn hoặc nhân vật mới chưa có nhịp vào cảnh, không sửa/sắp xếp/lọc/cắt phần Excel: "+prompt.length+" ký tự, hash "+goldenPromptHash(prompt)+", 0 xuống dòng; tool chỉ gắn ảnh anhcuoi/Avatar/Full đúng kế hoạch.");
   if(logFn)logFn("Prompt video một đoạn liền mạch theo công thức Chủ thể → Hành động/Thoại (kèm lệnh dừng) → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách, chuyển động liên tục chống đứng hình/tự bịa cảnh: 0 ký tự xuống dòng, "
     +prompt.length+" ký tự (xuống dòng sẽ bị API tách thành cảnh riêng).");
   if(!opts.deadlineAt)opts.deadlineAt=Date.now()+(Number(opts.timeoutMs)||720000);
@@ -16675,12 +16675,48 @@ function filmNarratorLine(sc,proj){
 function filmHasSpeech(sc,proj){
   try{var parsed=filmParseDialogue(sc,proj||song);return !!(parsed&&parsed.lines.length)}catch(e){return false}
 }
+
+/* v2.5.5 lee: narration buried ~char 1954 in master prompt was ignored;
+   character spawned inside at closed-door last frame. Compact AUDIO FIRST
+   + ENTRANCE PROVENANCE head only, Excel prompt verbatim after it. */
+function filmEntranceProvenanceBeat(sc,proj,prev){
+  if(!sc||!prev)return "";
+  var cur=(sc.ageVariants||[]).map(function(av){return av&&av.name}).filter(Boolean);
+  if(!cur.length)return "";
+  var prevNames=(prev.ageVariants||[]).map(function(av){return av&&av.name}).filter(Boolean);
+  var fresh=cur.filter(function(n){return prevNames.indexOf(n)<0&&!filmIsNarratorName(n)});
+  if(!fresh.length)return "";
+  var hay=[sc.entrance,sc.goldenPrompt,sc.visualPrompt,sc.motionPrompt,sc.preSceneAudit].join(" ");
+  if(/(opens?|pushes?|pulls?|swings?)[^.;]{0,50}\b(door|gate)\b|steps?\s+(through|into|across)\b|enters?\s+(through|from)\b|walks?\s+in\b|mở cửa|đẩy cửa|bước vào|bước qua ngưỡng/i.test(hay))return "";
+  var name=typeof filmUnaccentedName==="function"?filmUnaccentedName(fresh[0]):fresh[0];
+  var geo=[sc.spatialAnchor,sc.geography,sc.location,sc.goldenPrompt].join(" ");
+  if(/door|gate|cửa|cổng/i.test(geo))
+    return "ENTRANCE PROVENANCE (first 3 seconds, mandatory): begin on the closed sole door from the previous scene with "+name+" NOT yet visible inside; "+name+"'s hand pushes the closed door open from outside, the door visibly swings open, and "+name+" steps through the threshold into the room before the scripted action begins; never spawn, materialize or already stand inside at the closed door. ";
+  return "ENTRANCE PROVENANCE (first 3 seconds, mandatory): "+name+" first appears small in the deep background or at the frame edge on the established path and walks physically into the scene before the scripted action; never spawn or materialize in place. ";
+}
+function filmGoldenAudioHead(sc,proj,prompt){
+  var parsed=null;try{parsed=filmParseDialogue(sc,proj||song)}catch(e){}
+  if(!parsed||!parsed.lines||!parsed.lines.length)return "";
+  var first=parsed.lines[0],line=String(first.body||"").replace(/^[\"“]|[\"”]$/g,"").trim();
+  if(!line)return "";
+  var at=String(prompt||"").indexOf(line);
+  var narrator=filmIsNarratorName(first.speaker||sc.dialogueSpeaker||"")
+    ||/voiceover/i.test(String(sc.sceneType||""))||sc.isFilmIntro;
+  if(at>=0&&at<500)return "";
+  if(narrator)return "AUDIO FIRST: an unseen narrator voiceover only, never any visible character speaking, speaks clearly in Vietnamese in a deep, warm, calm cinematic male narrator voice at a slow measured pace, saying ONLY once: \""+line+"\" Immediately after, narration stops completely; every visible mouth stays firmly closed with no lip movement. ";
+  var speaker=first.speaker||sc.dialogueSpeaker||"";
+  var name=typeof filmUnaccentedName==="function"?filmUnaccentedName(speaker):speaker;
+  return "AUDIO FIRST: "+name+" speaks clearly in Vietnamese, saying ONLY once: \""+line+"\" Immediately after, "+name+" closes the mouth and stops speaking completely; every other visible character stays silent. ";
+}
 function filmGoldenPromptForVideo(sc,proj,opts){
   opts=opts||{};
   /* v2.4.1 audit 63 canh: golden prompt da kiem toan tu the/tay/dao cu/thoai o dau, khoa ngan cuoi — gui NGUYEN VAN, tool khong chen repair/lock, khong xep lai. */
   if(sc&&sc.goldenPrompt){
-    /* v2.5.3: nguyen van Excel, khong chen bat ky chu nao. */
-    return verbatimGoldenPrompt(sc.goldenPrompt);
+    /* v2.5.5: Excel verbatim after compact audio/entrance head only when
+       narration/dialogue is buried or first appearance lacks entrance. */
+    var verbatim=verbatimGoldenPrompt(sc.goldenPrompt);
+    return filmGoldenAudioHead(sc,proj,verbatim)
+      +filmEntranceProvenanceBeat(sc,proj,opts.prevScene)+verbatim;
   }
   var parts=null;
   try{parts=filmPropLedgerPartsForScene(sc,proj||song)}catch(e){}
@@ -16803,7 +16839,7 @@ function filmDialoguePayloadSummary(sc,proj,dur){
 }
 function continuityVideoText(sc,proj,bible,opts){
   opts=opts||{};
-  if(sc&&sc.goldenPrompt)return filmGoldenPromptForVideo(sc,proj,{continuation:isContinuation(sc)&&!!opts.prev,prevIndex:opts.prev&&opts.prev.index});
+  if(sc&&sc.goldenPrompt)return filmGoldenPromptForVideo(sc,proj,{continuation:isContinuation(sc)&&!!opts.prev,prevIndex:opts.prev&&opts.prev.index,prevScene:opts.prev});
   filmSignatureSceneRepair(sc,proj); /* v1.7.1: cảnh cũ thiếu chấm đỏ tự sửa trước tạo video */
   if(!(proj&&proj.projectKind==="film"))directorQaScene(sc); /* MV lyric-metaphor QA never runs on film */
   var dur=Math.max(3,Math.round(Number(opts.duration)||10));
@@ -17417,7 +17453,7 @@ function filmCompactAnalyzeSystem(kind,style,sceneDur,count,extrasLevel){
     +"Exactly "+count+" film scenes of "+sceneDur+"s on the fixed grid. Style: "+style+". Extras: "+extrasLevel+". "
     +"Floor plan first; every scene MUST have spatialAnchor, handPropLock (Tay trái/Tay phải/Đạo cụ đầu->cuối) and preSceneAudit (audit all previous scenes). "
     +"Every prompt: one paragraph, subject first, exact verbatim period dialogue (never tao/mày/tôi/ba hôm), Spatial lock [...] + DO NOT invent any extra doors, windows, or wall openings + DO NOT spontaneously spawn, generate, or materialize any lantern, weapon, bag, or extra prop in either hand. "
-    +"Props anchored and picked up on camera; entrants visible in deep background frame one; extras move physically forward. "
+    +"Props anchored and picked up on camera; STEP 25 ENTRANCE PROVENANCE: first appearance opens established closed door/gate from outside and steps through threshold or walks in from deep background/path, never spawns inside at closed-door last frame; narrator/dialogue AUDIO FIRST near prompt head, visible mouths closed during voiceover; extras move physically forward. "
     +"JSON shape: "+filmAnalyzeSchemaText();
 }
 function compactAnalyzeSystem(kind,style,sceneDur,count,extrasLevel,performanceMode,usedScenic,opts){
@@ -25216,7 +25252,7 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
   +"\nSTEP 21 — PROP PROVENANCE + CONTINUITY STATE LEDGER (lee, mandatory): before writing any next scene, review ALL previous scene prompts and content from the start and carry a ledger: left hand held prop or empty, right hand held prop or empty, nearby props and their exact origin/support, location geography, wardrobe. No handheld prop may first appear in a hand without origin: already held, already visible nearby on a support, handed over on camera, or the character walks to where it rests, reaches, grips and lifts it on camera; otherwise remove the prop or add that pickup beat. A cropped half-body last frame with hands unseen means assume the previous ledger hand state, never invent unseen hands holding a new prop (scene 13 sword left hand right empty must never become scene 14 lantern in hand without walking to the lantern and picking it up). Every continuing prompt states the ledger hand state and forbids invented props."
   +"\nSTEP 22 — PROP ANCHOR REGISTRY (lee, mandatory, no exceptions): before writing scene N, audit EVERY scene from scene 1 to scene N-1 plus the current draft: every object/prop/tool that can be held must be anchored in an earlier scene at an EXACT place and support (for example the lantern rests on the third stone step beside the shrine gate, the letter lies inside the wooden box on the desk, the medicine basket hangs on the hook by the door), with its state (lit/unlit, open/closed, full/empty) and who last touched it. A character may only hold it after travelling on camera to that exact anchored spot, stopping beside it, reaching, gripping with visible hand contact and lifting it; or after a visible hand-over from someone already holding it. Writing holding/carrying in a prompt NEVER creates the prop: if no earlier anchor + travel + pickup beat exists, rewrite the scene to add the anchor in an earlier scene and the walk-to-pickup beat, or remove the prop. Never teleport a prop into a hand, never let a cropped last frame invent unseen hand contents, and list propAnchors per scene (prop, exact location/support, placedScene, state) so the audit can verify scene 1 to current before applying the last frame."
   +"\nSTEP 23 — SPATIAL GEOGRAPHY ANCHOR REGISTRY (lee, mandatory, no exceptions): the script director must anchor every set BEFORE action: house/room orientation (which way the house faces), every wall, how many doors and windows and exactly which wall/direction each is on, the gate position if any, every path/route and where it leads, stairs, furniture and prop anchor spots. Output geographyAnchors per scene (set, orientation, walls, doors:[{count,direction,wall}], windows, gate, paths, furniture/prop spots). Before writing scene N audit EVERY scene 1 to N-1: a room with four walls and ONE south door has exactly one exit — characters must walk to that south door, open it and leave through it; NEVER invent a new door, gate, window, wall opening or path, never draw a door into a solid wall to escape, never change which wall a door is on. If the script needs another exit it must be established in an earlier establishing scene first. Every prompt states the geography lock at the head: orientation, door count/directions, gate, paths, solid walls with no opening."
-+"\\nSTEP 24 — MASTER GOLDEN WORKBOOK v3 (lee, mandatory, supersedes 13-col/3-sheet format): analysis output MUST map to 4 sheets Tong_Quan_Dashboard | So_Do_Boi_Canh_Nha | Phan_Canh_63_Prompts | Nhan_Vat_Ky_Thuat and 16 columns STT | Mã Cảnh | Hồi/Cụm gốc | Mốc thời gian | Giây | Loại cảnh | Hướng Nhà, Cửa & Lối Đi (Spatial Anchor) | Trạng Thái Tay & Đạo Cụ Đầu -> Cuối (Lock) | Góc máy/Ống kính (An toàn khung cuối) | Nhân vật & Ảnh tham chiếu | Nội dung hình ảnh & Diễn xuất | Lời thoại Cổ Phong Kiếm Hiệp | Prompt Tiếng Anh 1 dòng | SFX & Score | Audit Liên Tục Từ Cảnh Trước (Pre-Scene Check) | Trạng thái Render. Per scene output spatialAnchor, handPropLock, preSceneAudit fields. (1) PRE-SCENE AUDIT: before writing/generating scene N audit ALL scenes 1..N-1; preSceneAudit states inherited position, facing direction, left/right hand state, main prop location; read Audit + Hand/Prop columns before applying previous last frame. (2) HAND-STATE & PROP ORIGIN LOCK: handPropLock format Tay trái = ... | Tay phải = ... | Đạo cụ = ... start->end; never spawn/materialize lantern/weapon/bag/prop in either hand; pickup/put-down must be visible on camera; continuing framing wide enough to show hands+support, close-ups carry DO NOT spontaneously spawn, generate, or materialize any lantern, weapon, bag, or extra prop in either hand. (3) FLOOR PLAN: So_Do_Boi_Canh_Nha compass floor plan BEFORE scenes: house orientation, total sole doors/gates/stairs, solid walls 0 windows/side doors, movement axes, prop anchor spots; every prompt embeds Spatial lock [...] + DO NOT invent any extra doors, windows, or wall openings. (4) PERIOD DIALOGUE REGISTER: cổ phong kiếm hiệp bans tao/mày/tôi/nhà tôi/nó-for-person/ba hôm/Huynh+Tên/modern words; use ta/tại hạ/dân phụ/lão thân/tiểu nữ/đại thẩm/đại nhân/ân công/Tịch huynh/ả by status and relationship, emotional cinematic lines. Export is exactly this 4-sheet/16-column master format."
++"\\nSTEP 24 — MASTER GOLDEN WORKBOOK v3 (lee, mandatory, supersedes 13-col/3-sheet format): analysis output MUST map to 4 sheets Tong_Quan_Dashboard | So_Do_Boi_Canh_Nha | Phan_Canh_63_Prompts | Nhan_Vat_Ky_Thuat and 16 columns STT | Mã Cảnh | Hồi/Cụm gốc | Mốc thời gian | Giây | Loại cảnh | Hướng Nhà, Cửa & Lối Đi (Spatial Anchor) | Trạng Thái Tay & Đạo Cụ Đầu -> Cuối (Lock) | Góc máy/Ống kính (An toàn khung cuối) | Nhân vật & Ảnh tham chiếu | Nội dung hình ảnh & Diễn xuất | Lời thoại Cổ Phong Kiếm Hiệp | Prompt Tiếng Anh 1 dòng | SFX & Score | Audit Liên Tục Từ Cảnh Trước (Pre-Scene Check) | Trạng thái Render. Per scene output spatialAnchor, handPropLock, preSceneAudit fields. (1) PRE-SCENE AUDIT: before writing/generating scene N audit ALL scenes 1..N-1; preSceneAudit states inherited position, facing direction, left/right hand state, main prop location; read Audit + Hand/Prop columns before applying previous last frame. (2) HAND-STATE & PROP ORIGIN LOCK: handPropLock format Tay trái = ... | Tay phải = ... | Đạo cụ = ... start->end; never spawn/materialize lantern/weapon/bag/prop in either hand; pickup/put-down must be visible on camera; continuing framing wide enough to show hands+support, close-ups carry DO NOT spontaneously spawn, generate, or materialize any lantern, weapon, bag, or extra prop in either hand. (3) FLOOR PLAN: So_Do_Boi_Canh_Nha compass floor plan BEFORE scenes: house orientation, total sole doors/gates/stairs, solid walls 0 windows/side doors, movement axes, prop anchor spots; every prompt embeds Spatial lock [...] + DO NOT invent any extra doors, windows, or wall openings. (4) PERIOD DIALOGUE REGISTER: cổ phong kiếm hiệp bans tao/mày/tôi/nhà tôi/nó-for-person/ba hôm/Huynh+Tên/modern words; use ta/tại hạ/dân phụ/lão thân/tiểu nữ/đại thẩm/đại nhân/ân công/Tịch huynh/ả by status and relationship, emotional cinematic lines. Export is exactly this 4-sheet/16-column master format.\nSTEP 25 — ENTRANCE PROVENANCE + NARRATOR AUDIO (lee, mandatory): every character first appearance states origin and physical entrance in entrance + preSceneAudit + prompt: already inside from previous scene, or hand opens established closed door/gate from outside, door swings open, character steps through threshold, or walks in from deep background/established path. NEVER spawn/materialize/already stand inside at a closed-door last frame. Narrator/dialogue exact line + voice anchor near prompt head AUDIO FIRST, never buried after long spatial/prop locks; visible mouths closed during narrator voiceover."
   +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (17) PROPER NAMES + SCENE REFS: every speaking/named supporting character has a proper personal name (Bà Chu, not Mẹ/Bà lão/Người phụ nữ), role only as descriptor, dialogueSpeaker/lyricSegment use the proper name, and each scene lists ONLY characters actually present in that scene as references, never the full roster; (14) SINGLE PARAGRAPH: visualPrompt and motionPrompt contain zero line breaks, no bullets/headings; (16) PROMPT ORDER: subject first, action/dialogue next, expression/secondary details after, camera and lighting last in every prompt; (18) OPENING INTRODUCTION: episode 1 only — continuityBible.motifs carries the hook/stakes without spoilers for the 2-3 scene narrator introduction and title card before story scene 1; episode 2 onward has no long intro, only \"Tập tiếp theo... Tập X\" then \"Series | Tập X - Episode Title\"; episode 1 title card is \"Series | Tập 1 - Episode Title\" after narration; (15) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
 }
 
@@ -26378,6 +26414,10 @@ function filmMasterScenePreflight(sc,prev,opts){
           repairs.push("gắn Spatial lock + DO NOT invent doors + hand/prop no-spawn vào prompt phim");
       }else sc[k]=after;
     });
+  }
+  if(prev&&filmEntranceProvenanceBeat(sc,opts.proj||null,prev)){
+    sc.entrance="ENTRANCE PROVENANCE: nhân vật mới xuất hiện phải mở đúng cửa/cổng đã neo từ bên ngoài, cửa mở thấy rõ rồi bước qua ngưỡng vào trong (hoặc đi từ hậu cảnh/lối đã neo vào khung); cấm tự xuất hiện/spawn tại khung cuối cửa đang đóng.";
+    repairs.push("cảnh "+sc.index+" nhân vật mới chưa có nhịp vào cảnh — tự khóa mở cửa/bước vào, cấm spawn tại khung cuối");
   }
   var markers=filmMvContaminationMarkers(
     [sc.visualPrompt,sc.motionPrompt,sc.goldenPrompt].join(" "));
@@ -28002,7 +28042,7 @@ async function genSongScene(sc,shortRetry,owner,anchor){
   var prevSc=songPrevScene(sc);
   var cont=isContinuation(sc)&&!!prevSc&&(!sc.goldenPrompt||goldenContinuingRef(sc));
   var filmSpeech=filmGen&&filmHasSpeech(sc,song);
-  var simpleDlg=filmGen&&sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont,prevIndex:prevSc&&prevSc.index}):((filmGen&&filmSpeech)?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"");
+  var simpleDlg=filmGen&&sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont,prevIndex:prevSc&&prevSc.index,prevScene:prevSc}):((filmGen&&filmSpeech)?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"");
   var dlgPlan=simpleDlg?filmDialogueRefPlan(sc,song):null;
   var filmRefPlan=null;
   if(filmGen){

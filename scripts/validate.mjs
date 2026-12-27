@@ -1382,6 +1382,31 @@ else ok("index.html co nut Kiem tra nang cap");
       fail("v2.5.2 canh noi tiep master khong nhan anhcuoi");
     ok("v2.5.2 2K chi anh Thumbnail+Workflow, moi video bi loc 2K, Intro2 cat cung, noi tiep khung cuoi nhan dung");
 
+    // v2.5.5 lee scene2: narrator buried + spawn at closed door
+    const prev255={index:1,sceneType:"Voiceover",ageVariants:[],goldenPrompt:"Empty courtyard, closed south double door.",lyricSegment:'Người dẫn chuyện: "Mở màn."'};
+    const line255="Bùi Tịch, người mang ấn đỏ linh giác giữa trán, phải lần tìm chân tướng sau màn sương dối trá.";
+    const golden255="Live-action cinema. Spatial lock [Main Hall]: sole south double door, solid walls. "+"Geography detail. ".repeat(60)
+      +"Bui Tich stands inside touching pale blue cloth. An unseen narrator saying ONLY once: \""+line255+"\" Narration stops.";
+    const scene255={index:2,sceneType:"Voiceover",isFilmIntro:true,dialogueSpeaker:"Người dẫn chuyện",
+      lyricSegment:'Người dẫn chuyện: "'+line255+'"',goldenPrompt:golden255,
+      spatialAnchor:"Chính điện chỉ 1 cửa đôi hướng Nam",handPropLock:"Tay phải trống",preSceneAudit:"Teaser Intro 1",
+      ageVariants:[{name:"Bùi Tịch",age:28}]};
+    const prompt255=sandbox.filmGoldenPromptForVideo(scene255,mProj,{prevScene:prev255});
+    if(!prompt255.startsWith("AUDIO FIRST: an unseen narrator voiceover only")
+      ||prompt255.indexOf(line255)>420||!/mouth stays firmly closed/.test(prompt255.slice(0,500)))
+      fail("v2.5.5 narrator khong len dau prompt: "+prompt255.slice(0,500));
+    if(!/ENTRANCE PROVENANCE/.test(prompt255)||!/pushes the closed door open from outside/.test(prompt255)
+      ||!/steps through the threshold/.test(prompt255)||!/never spawn/.test(prompt255))
+      fail("v2.5.5 thieu nhip mo cua buoc vao: "+prompt255.slice(0,900));
+    if(!prompt255.endsWith(golden255))fail("v2.5.5 phan Excel sau dau audio/entrance bi sua");
+    if(!sandbox.filmHasSpeech(scene255,mProj))fail("v2.5.5 filmHasSpeech narrator false -> audio flags off");
+    const pf255=sandbox.filmMasterScenePreflight(JSON.parse(JSON.stringify(scene255)),prev255,{proj:mProj});
+    if(!pf255.repairs.some(r=>/nhịp vào cảnh|cấm spawn/.test(r)))
+      fail("v2.5.5 preflight khong bat entrance provenance: "+JSON.stringify(pf255));
+    for(const needle of ["STEP 25 — ENTRANCE PROVENANCE","filmEntranceProvenanceBeat","filmGoldenAudioHead","prevScene:prevSc"])
+      if(!html.includes(needle))fail("v2.5.5 thieu "+needle);
+    ok("v2.5.5 narrator AUDIO FIRST dau prompt + mo cua buoc vao cam spawn khung cuoi, Excel verbatim phia sau, preflight/STEP25");
+
 
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
