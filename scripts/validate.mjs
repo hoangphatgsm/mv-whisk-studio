@@ -1168,6 +1168,22 @@ else ok("index.html co nut Kiem tra nang cap");
     if(html.includes('safeUiRender("Tab 3 Biên tập",renderEditor);\n  if(activeTab==="workflow"'))
       fail("v2.3.7 renderAll van ve editor an");
     ok("v2.3.7 het lag editor: chu ky tu-day on dinh/doi khi xoa video-phan tich, nhac nen 60s "+bedMs+"ms khong im, don cache an toan, renderAll chi pane dang mo");
+    // v2.3.8 import Excel vang v2: den buong thap khong phai dat xuong,
+    // dao gam rut tu vo -> roi canh cot -> nhat len khong bi chan oan
+    const propOkScenes=[
+      {index:1,visualPrompt:"Bui Tich (coin at belt, sword at left hip) picks the lantern up from the third stone step with his right hand.",motionPrompt:"",actionVi:""},
+      {index:2,visualPrompt:"Bui Tich stopping still, lantern glow hangs low, den long buong thap ben hong, fingers tighten around the swinging lantern wire handle.",motionPrompt:"",actionVi:""},
+      {index:3,visualPrompt:"Bui Tich holding the lantern in his right hand throws that same lantern toward Ma Tam, both hands now empty.",motionPrompt:"",actionVi:""},
+      {index:4,visualPrompt:"Ma Tam draws the steel dagger from his own belt sheath with his right hand.",motionPrompt:"",actionVi:""},
+      {index:5,visualPrompt:"He twists the wrist until the dagger falls to the stone floor, dagger resting on the floor beside the pillar.",motionPrompt:"",actionVi:""},
+      {index:6,visualPrompt:"Bui Tich picks the fallen dagger up from the floor beside the pillar with his right hand, cuts the rope, setting the blade safely aside.",motionPrompt:"",actionVi:""}];
+    const propOkRows=sandbox.filmContinuityLedgerAudit(propOkScenes,{projectKind:"film",characters:[],scenes:propOkScenes});
+    const propOkViol=propOkRows.flatMap(r=>r.violations.filter(v=>v.kind!=="geography"));
+    if(propOkViol.length)fail("v2.3.8 den/dao neo dung bi chan oan: "+JSON.stringify(propOkViol));
+    for(const needle of ["cửa sổ ±120 ký tự","đồ đeo người trong Character Anchor","negInstruction","pf.passed+\"/\""])
+      if(!html.includes(needle))fail("v2.3.8 thieu "+needle);
+    ok("v2.3.8 import Excel vang: den buong thap van cam, nem den, dao gam rut vo-roi canh cot-nhat len khong chan oan, bao cao dat X/63");
+
 
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);

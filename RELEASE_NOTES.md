@@ -1,3 +1,10 @@
+## v2.3.8 — Import Excel chuẩn vàng v2 đạt 63/63, hết chặn oan đèn/dao
+
+- Lee nhập bộ Excel chuẩn vàng v2: preflight báo đạt 61 cảnh, tự sửa 29, chặn cảnh 50 đèn lồng và cảnh 52 dao, chưa nạp. Tổng vẫn 63 cảnh (61 đạt + 2 bị chặn), báo cáo nay ghi rõ đạt X/63.
+- Nguyên nhân nhận sai: “đèn lồng buông thấp bên hông” bị hiểu là đặt đèn xuống nên mất trạng thái đang cầm, tới cảnh ném đèn bị coi chưa neo; dao găm/dagger chưa có trong từ điển, “dao rơi cạnh cột” chưa nhận là điểm neo, chữ blade chung bị tách thành đạo cụ đao riêng; đồ đeo người trong Character Anchor (coin at belt, sword at left hip) bị lây trạng thái cầm đèn trong cùng câu dài; câu cấm địa lý “never invent a new door / no second door” bị hiểu là tự tạo cửa.
+- Sửa kiểm toán đạo cụ: xét cửa sổ ±120 ký tự quanh đúng lần nhắc đạo cụ thay vì cả câu; buông thấp vẫn là đang cầm; dao găm rút từ vỏ thắt lưng, rơi cạnh cột/trên sàn, nhặt lên đều là chuỗi neo hợp lệ; blade chung không còn là đao riêng; đồ đeo người là neo sẵn; câu cấm địa lý không còn báo tự tạo cửa.
+- Kiểm chứng import đúng file Tham_Tu_Bui_Tich_Tap_1_Prompts_Chuan_Vang_v2.xlsx: 63 cảnh, đạt 63/63, chặn 0, 8 voice anchor; validate + update-compat PASS.
+
 ## v2.3.7 — Hết lag nhóm Biên Tập Video + Dọn cache/dọn rác
 
 - Lee báo xóa toàn bộ phân tích và video rồi vẫn lag, lỗi bắt đầu từ lúc tách Biên Tập Video ra nhóm riêng. Rà soát thấy: mỗi lần bấm vào nhóm là tool dọn sạch rồi tự đẩy lại toàn bộ, render lại WAV nhạc nền procedural đồng bộ trên luồng chính (vòng duck thoại O(mẫu × thoại) + Math.sin/exp từng mẫu), deep-copy nhân vật/clip kèm ảnh base64, lưu dự án editor đồng bộ, và renderAll dựng lại cả Tab MV + Editor ẩn kể cả dự án trống; object URL nhạc tự tạo cũ không được thu hồi.

@@ -25515,7 +25515,7 @@ function filmRemoveEpisodeIntro(proj){
 function filmPropDefs(){return [
  {key:"lantern",en:"lantern",vi:"đèn lồng",re:/\blantern\b|đèn lồng/i},
  {key:"sword",en:"sword",vi:"kiếm",re:/\bsword\b|thanh kiếm|trường kiếm|cầm kiếm|kiếm trong tay/i},
- {key:"blade",en:"blade",vi:"đao",re:/\bblade\b|\bsaber\b|thanh đao|đao đeo|cầm đao/i},
+ {key:"blade",en:"saber",vi:"đao",re:/\bsaber\b|thanh đao|đao đeo lưng|cầm đao|đao trong tay/i},
  {key:"umbrella",en:"umbrella",vi:"ô/dù",re:/\bumbrella\b|cây ô|chiếc ô|cây dù|chiếc dù/i},
  {key:"letter",en:"letter",vi:"lá thư",re:/\bletter\b|lá thư|bức thư/i},
  {key:"coin",en:"coin",vi:"đồng xu",re:/\bcoin\b|đồng xu/i},
@@ -25531,7 +25531,7 @@ function filmPropDefs(){return [
  {key:"flute",en:"flute",vi:"tiêu/sáo",re:/\bflute\b|ống tiêu|cây sáo/i},
  {key:"bag",en:"bag",vi:"túi",re:/\bbag\b|chiếc túi|cái túi|túi hồ sơ/i},
  {key:"box",en:"box",vi:"hộp",re:/\bbox\b|chiếc hộp|cái hộp/i},
- {key:"knife",en:"knife",vi:"dao",re:/\bknife\b|con dao/i},
+ {key:"knife",en:"dagger",vi:"dao",re:/\b(dagger|knife)\b|dao găm|con dao|chuôi dao|cầm dao|dao trong tay|dao tay|kề dao|siết[^.]{0,20}dao/i},
  {key:"spear",en:"spear",vi:"thương",re:/\bspear\b|cây thương|ngọn thương/i},
  {key:"herb",en:"herbs",vi:"thảo dược",re:/\bherbs?\b|thảo dược|dược liệu/i},
  {key:"bottle",en:"bottle",vi:"lọ/chai",re:/\bbottle\b|cái lọ|chiếc lọ|cái chai/i},
@@ -25558,19 +25558,36 @@ function filmPropMentions(text){
  var out={},sents=String(text||"").split(/(?<=[.!?;])\s+|\n+/);
  filmPropDefs().forEach(function(d){out[d.key]={def:d,held:false,nearby:false,anchorText:"",
    pickup:false,putdown:false,handover:false,left:false,right:false}});
+ /* v2.3.8: xét cửa sổ ±120 ký tự quanh đúng lần nhắc đạo cụ, không xét
+    cả câu dài — câu giao đấu có giọt nước rơi + siết dao + đèn lồng
+    không còn lây trạng thái sang nhau (đèn bị hiểu đặt xuống, dao găm
+    bị hiểu là đao, kiếm/đồng xu bị hiểu vừa rút ra). */
  sents.forEach(function(sent){
   filmPropDefs().forEach(function(d){
-   if(!d.re.test(sent))return;var m=out[d.key];
-   if(/\b(no|not|never|without|forbidden)\b[^.]{0,60}$/i.test(sent.slice(0,sent.search(d.re)))||/không cầm|chưa cầm|tay trống/i.test(sent))return;
-   if(/\b(holding|holds|held|carrying|carries|gripping|grips|clutching|in (his|her|the) (left |right )?hand|hand holds)\b|cầm|nắm|xách|ôm|giữ chặt|trong tay/i.test(sent))m.held=true;
-   if(/\b(picks? up|picking up|takes?|taking|grabs?|grabbing|lifts?|lifting|retrieves?|reaches? for|collects?)\b|nhặt|lấy|cầm lên|với tay|đưa tay lấy|đi tới.{0,40}lấy/i.test(sent)
-     &&!/\btakes? (a|the) (step|breath|look|seat)\b/i.test(sent))m.pickup=true;
-   if(/\b(puts? down|places?|placing|sets? down|leaves?|drops?)\b|đặt xuống|đặt lên|để xuống|buông|thả xuống/i.test(sent))m.putdown=true;
-   if(/\b(hands? over|handed|gives?|given|passes?|receives?)\b|trao|đưa cho|nhận lấy|chuyền tay/i.test(sent))m.handover=true;
-   if(/\b(resting|placed|sitting|standing|hanging|pre-placed|anchored|on the (stone )?(step|table|desk|ground|floor|shelf|hook|rack)|beside the|next to the|by the (gate|door|step|table))\b|đặt trên|đặt ở|nằm trên|treo (trên|ở|cạnh)|bên cạnh|trên bậc|trên bàn|dưới mái|neo ở|để sẵn/i.test(sent)){
-     m.nearby=true;if(!m.anchorText)m.anchorText=sent.trim().slice(0,180);}
-   if(/left hand|tay trái/i.test(sent))m.left=true;
-   if(/right hand|tay phải/i.test(sent))m.right=true;
+   var re=new RegExp(d.re.source,"gi"),mm;
+   while((mm=re.exec(sent))){
+    var m=out[d.key];
+    var win=sent.slice(Math.max(0,mm.index-120),mm.index+mm[0].length+120);
+    if(/\b(no|not|never|without|forbidden)\b[^.]{0,50}$/i.test(sent.slice(Math.max(0,mm.index-70),mm.index))
+      ||/không cầm|chưa cầm|tay trống/i.test(win))continue;
+    /* đồ đeo người trong Character Anchor (coin at belt, sword at left
+       hip, sheathed sword) là neo sẵn trên người, không phải vừa cầm
+       trong tay — trừ khi có nhịp rút/lấy rõ ràng trong cùng cửa sổ. */
+    if(/sword|blade|coin|knife|bow|staff|spear|bag|fan/.test(d.key)
+      &&/\b(at (his |her |the )?(belt|hip|waist|back)|sheathed|in (its|the|his|her) sheath|worn)\b|đeo (lưng|hông|thắt lưng)|bên hông|thắt lưng/i.test(win)
+      &&!/\b(draws?|drawing|unsheathes?|picks? up|grabs?)\b|rút/i.test(win)){
+      m.nearby=true;if(!m.anchorText)m.anchorText=win.trim().slice(0,180);continue;}
+    if(/\b(holding|holds|held|carrying|carries|gripping|grips|clutching|throws?|throwing|tightens? (his |her )?fingers around|fingers? (tighten|close) around|in (his|her|the) (left |right )?hand|hand holds)\b|cầm|nắm|xách|ôm|giữ chặt|trong tay|đang cầm|siết chặt|buông thấp/i.test(win))m.held=true;
+    if(/\b(picks?\s+(?:the\s+|a\s+|that\s+|this\s+)?(?:\w+\s+){0,3}up|picking up|takes?|taking|grabs?|grabbing|lifts?|lifting|retrieves?|reaches? for|collects?|draws?|drawing|unsheathes?)\b|nhặt|lấy|cầm lên|với tay|đưa tay lấy|rút[^.]{0,40}từ vỏ|đi tới.{0,40}lấy/i.test(win)
+      &&!/\btakes? (a|the) (step|breath|look|seat)\b/i.test(win))m.pickup=true;
+    if(/\b(puts? down|places?|placing|sets? down|sets? the \w+ on|leaves?|drops?|falls?|falling|lays? (it |the \w+ )?back|setting the \w+ (safely )?aside)\b|đặt xuống|đặt lên|để xuống|buông xuống|buông tay|thả xuống|văng xuống|rơi xuống|đặt [^.]{0,30}xuống/i.test(win))m.putdown=true;
+    if(/\b(hands? over|handed|gives?|given|passes?|receives?)\b|trao|đưa cho|nhận lấy|chuyền tay/i.test(win))m.handover=true;
+    if(/\b(resting|placed|sitting|standing|hanging|pre-placed|anchored|fallen|(on|from) the (?:\w+ )?(?:\w+ )?(step|table|desk|ground|floor|shelf|hook|rack)|beside the|next to the|by the (gate|door|step|table|pillar|hatch)|belt sheath|sheath at (his|her) waist)\b|đặt trên|đặt ở|nằm trên|nằm cạnh|treo (trên|ở|cạnh)|bên cạnh|cạnh cột|cạnh nắp|trên bậc|trên bàn|trên sàn|dưới mái|neo ở|để sẵn|dao rơi|rơi cạnh|vỏ thắt lưng|vỏ đeo/i.test(win)){
+      m.nearby=true;if(!m.anchorText)m.anchorText=win.trim().slice(0,180);}
+    if(/left hand|tay trái/i.test(win))m.left=true;
+    if(/right hand|tay phải/i.test(win))m.right=true;
+    if(mm[0].length===0)re.lastIndex++;
+   }
   });
  });
  return out;
@@ -25616,7 +25633,8 @@ function filmGeoParse(text){
   var type=isWindow?"window":(isGate?"gate":(isDoor?"door":""));
   var neg=/\b(no|not|never|without)\b[^.]{0,40}\b(door|gate|window|opening)\b|không\s+(có\s+)?(cửa|cổng)|tường\s+(đặc|kín)|solid\s+wall|blank\s+wall/i.test(sent);
   if(neg&&dir)out.solid.push(dir.key);
-  if(/\b(new|another|second|extra|hidden)\s+(door|gate|path|opening)\b|appears?\b[^.]{0,30}\b(door|gate)\b|cửa\s+mới|thêm\s+(một\s+)?cửa|đường\s+mới|tự\s+vẽ/i.test(sent))
+  var negInstruction=/\b(never|no|not|without|forbidden|invent no)\b|cấm|không\s+tự|không\s+có/i.test(sent);
+  if(!negInstruction&&(/\b(new|another|second|extra|hidden)\s+(door|gate|path|opening)\b|appears?\b[^.]{0,30}\b(door|gate)\b|cửa\s+mới|thêm\s+(một\s+)?cửa|đường\s+mới|tự\s+vẽ/i.test(sent)))
     out.invented.push({dir:dir?dir.key:"",raw:sent.slice(0,160)});
   if(type&&dir&&!neg){
     var only=/\bonly\s+(one|a\s+single|1)\b|single\s+(door|gate|exit)|one\s+(door|gate|exit)\s+only|duy\s+nhất|chỉ\s+(có\s+)?(một|1)\s+(cửa|cổng|lối)/i.test(sent);
@@ -25627,7 +25645,7 @@ function filmGeoParse(text){
   if(/faces?\s+(north|south|east|west)|facing\s+(north|south|east|west)|hướng\s+(nhà\s+)?(bắc|nam|đông|tây)|nhà\s+hướng/i.test(sent)&&dir&&!out.orientation)
     out.orientation=dir.key;
   var exitVerb=/\b(exits?|exiting|leaves?|leaving|escapes?|escaping|enters?|entering|goes\s+out|walks\s+out|steps\s+out|passes?\s+through|through\s+the\s+(north|south|east|west)?\s*(door|gate|wall))\b|đi\s+ra|rời\s+(khỏi|phòng|nhà)|thoát\s+(ra|khỏi)|bước\s+ra|đi\s+vào|bước\s+vào|qua\s+(cửa|cổng|tường)/i.test(sent);
-  if(exitVerb&&(dir||type))
+  if(exitVerb&&(dir||type)&&!negInstruction)
     out.exits.push({dir:dir?dir.key:"",type:type,raw:sent.slice(0,160)});
  });
  return out}
@@ -25713,9 +25731,10 @@ function filmContinuityLedgerAudit(scenes,proj){
      if(!anchors[d.key])anchors[d.key]={placedScene:sc.index||(i+1),
        location:m.anchorText||loc||location,state:"placed"};}
    var signature=/sword|blade|bow|staff|spear/.test(d.key)
-     &&/signature|worn|at (his|her) (waist|back)|đeo lưng|đeo hông|vũ khí/i.test(text);
+     &&/signature|worn|sheathed|at (his|her|the)? ?(waist|back|hip|belt)|đeo lưng|đeo hông|vũ khí/i.test(text);
    var anchoredPickup=!!(anchorBefore||m.nearby)&&(m.pickup||m.handover);
-   if(i>0&&!signature&&!before.held.includes(d.key)
+   var anchoredHeld=!!(anchorBefore&&anchorBefore.state==="held"&&m.held);
+   if(i>0&&!signature&&!before.held.includes(d.key)&&!anchoredHeld
      &&((m.held&&!anchoredPickup)||(m.pickup&&!anchorBefore&&!m.nearby))){
      var freeHand=!before.right?"right":(!before.left?"left":"");
      violations.push({key:d.key,en:d.en,vi:d.vi,freeHand:freeHand,
@@ -25979,7 +25998,7 @@ function filmAnalysisPreflight(inputScenes,proj,opts){
 }
 function filmPreflightReportText(pf,attempts){
   if(!pf)return "";
-  return "🛡 Kiểm tra phân tích trước khi nạp (preflight): đạt "+pf.passed+" cảnh"
+  return "🛡 Kiểm tra phân tích trước khi nạp (preflight): đạt "+pf.passed+"/"+(pf.scenes?pf.scenes.length:pf.passed)+" cảnh"
     +" · đã tự sửa "+pf.repaired+" chỗ"+(pf.repairs.length?": "+pf.repairs.slice(0,5).join("; "):"")
     +" · chặn "+pf.blocked+(pf.blockers.length?": "+pf.blockers.slice(0,5).join("; "):"")
     +(attempts?" · AI thử lại "+attempts+" lần với lỗi cụ thể":"")
