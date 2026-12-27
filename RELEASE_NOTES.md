@@ -1,3 +1,10 @@
+## v2.3.0 — Nhóm Biên Tập Video riêng, tự đẩy video thành công
+
+- Lee báo chuyển sang biên tập phim vẫn kẹt MV nhạc, video tạo thành công không thấy đẩy vào editor. Nguyên nhân editor nằm trong nhóm TẠO MV và mở lại dự án biên tập cũ.
+- Nay **Biên Tập Video** là nhóm menu riêng độc lập, không dính TẠO MV/LÀM PHIM/AFFILIATE; mọi video sau này đều biên tập và xuất ở nhóm này.
+- Bấm vào Biên Tập Video (hoặc nút biên tập từ MV/phim): dọn sạch timeline/lớp/phụ đề/nhạc cũ, tự đẩy toàn bộ video đã tạo thành công của dự án hiện tại đúng thứ tự cảnh — phim kèm phụ đề thoại, thẻ tiêu đề, nhạc nền cổ phong, tiếng cảnh; MV kèm phụ đề/SRT và nhạc MV. Thiếu cảnh báo rõ, chưa có video thì editor sạch trống, không kẹt dự án cũ.
+- Kiểm chứng mock phim + MV đẩy sạch, validate + update-compat, render scope đủ tab/menu.
+
 ## v2.2.2 — Gắn sâu Avatar/Full cảnh nối tiếp, không còn mỗi khung cuối
 
 - Lee báo vẫn chỉ tải mỗi ảnh khung cuối, nhân vật tham chiếu không tải lên. Truy vết payload: họ trường ảnh legacy 1 trường từng rơi về preparedReference chỉ chứa khung cuối, mảng images chuẩn bị hụt cũng lặng lẽ xuống legacy mỗi khung cuối; một số thẻ lưu ảnh ở field alias image/url/front/faceAvatar nên identity refs trống.

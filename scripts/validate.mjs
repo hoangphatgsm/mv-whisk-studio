@@ -1003,6 +1003,15 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("v2.2.2 thieu "+needle);
     ok("v2.2.2 gan Avatar/Full sau khung cuoi, legacy sheet gop anh co ten, log gan/bo qua, QC chan thieu ref");
 
+    // v2.3.0 Bien Tap Video nhom rieng + don sach + tu day video OK
+    for(const needle of ['data-side-group="editor"','BIÊN TẬP VIDEO',
+        'editor:"editor"','edAutoPushCurrentProject','sourceAutoId',
+        'dọn sạch + tự đẩy video vào Biên Tập Video','film-autoedit','mv-autoedit'])
+      if(!html.includes(needle))fail("v2.3.0 thieu "+needle);
+    if((html.match(/data-nav="editor"/g)||[]).length!==1)
+      fail("v2.3.0 editor phai dung 1 muc menu o nhom rieng");
+    ok("v2.3.0 Bien Tap Video nhom rieng, don sach timeline, tu day video phim/MV thanh cong");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);
