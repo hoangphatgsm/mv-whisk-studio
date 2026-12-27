@@ -1093,6 +1093,13 @@ else ok("index.html co nut Kiem tra nang cap");
         'edTrackHidden("subs")','edTrackHidden("video")',"drawbox=x=0:y=0","Thanh timeline v2.3.2"])
       if(!html.includes(needle))fail("v2.3.2 thieu "+needle);
     ok("v2.3.2 mute/con mat tung thanh: Phu de/Video/Nhac/Lop/SFX, SFX mute/an/xoa, xuat loai thanh tat");
+    for(const needle of ["content-visibility:auto",'loading=\"lazy\" decoding=\"async\"',
+        "range.spans.length<=30",'preload=\"none\"','preload=\"metadata\"',
+        "edSaveTimer","sp.end-ed.time>2.5"])
+      if(!html.includes(needle))fail("v2.3.4 hieu nang editor thieu "+needle);
+    if(html.includes('id="edVideoNext" muted playsinline preload="auto"'))
+      fail("v2.3.4 video phu van preload auto decode nang");
+    ok("v2.3.4 editor nhe: thumbnail lazy/virtualize 63 clip, video phu khong preload, debounce luu");
 
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);

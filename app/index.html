@@ -1605,6 +1605,10 @@ body.tab-editor .ed-main{height:clamp(380px,calc((100dvh - 96px - var(--ed-tl-h,
 .ed-track.overlay,.ed-track.audio-layer{height:calc(16px*var(--ed-tls))}
 .ed-track .tracklbl{font-size:7.5px;padding:0 4px;top:1px;left:2px;line-height:12px}
 .ed-track-hint{left:64px;font-size:9.5px}
+/* v2.3.4 hieu nang editor: clip ngoai khung khong render/decode */
+.ed-media{content-visibility:auto;contain-intrinsic-size:120px 110px}
+.ed-tlblock{contain:layout paint}
+.ed-media .thumb img,.ed-tlblock img{content-visibility:auto}
 /* v2.3.2 nut mute/con mat tung thanh timeline */
 .ed-trackctl{position:absolute;left:2px;top:1px;z-index:6;display:flex;align-items:center;gap:2px;background:rgba(18,18,22,.82);border:1px solid rgba(255,255,255,.14);border-radius:5px;padding:1px 3px}
 .ed-trackctl .tracklbl{position:static;background:none;padding:0}
@@ -28154,13 +28158,22 @@ function edStore(){
   edStoreAll[id]=st;
   return st;
 }
-function edSave(){
+var edSaveTimer=0;
+function edSaveNow(){
   var copy=JSON.parse(JSON.stringify(edStoreAll,function(k,v){
     if(k==="url"&&typeof v==="string"&&v.indexOf("blob:")===0)return undefined;
     return v;
   }));
   lsSet(LS.editor,copy);
 }
+function edSave(){
+  /* v2.3.4 debounce: keo tha/bam lien tuc khong serialize+luu moi lan */
+  if(edSaveTimer)clearTimeout(edSaveTimer);
+  edSaveTimer=setTimeout(function(){edSaveTimer=0;edSaveNow()},350);
+}
+window.addEventListener("beforeunload",function(){
+  if(edSaveTimer){clearTimeout(edSaveTimer);edSaveTimer=0;edSaveNow()}
+});
 /* ================= CHUYỂN TIẾP GIỮA CÁC CẢNH (Tab 3) =================
    Chuẩn điện ảnh: điểm NỐI TIẾP LIỀN MẠCH (continuous/same-scene-new-angle/
    cùng sequence, xem jointIsSeamless) bị KHÓA CỨNG — không hiệu ứng, thời
@@ -32277,7 +32290,7 @@ function edLeftPanelHtml(range,cues,store,st){
           +'" data-act="ed-seek-scene" data-idx="'+sp.idx+'" data-mediascene="'+sp.idx
           +'" title="'+esc(sp.scene.name||("Cảnh #"+sp.scene.index))+" · "+edFmtT(sp.start)+" → "+edFmtT(sp.end)+'">'
           +'<span class="thumb">'
-          +(thumb?'<img src="'+esc(thumb)+'" alt="">':"")
+          +(thumb?'<img loading="lazy" decoding="async" src="'+esc(thumb)+'" alt="">':"")
           +(hasMedia?"":'<span class="novidtag">chưa có file</span>')
           +'<span class="dur">'+sp.dur.toFixed(1)+"s</span></span>"
           +'<span class="cap">'+esc(sp.scene.name||("Cảnh #"+sp.scene.index))
@@ -32595,15 +32608,15 @@ function renderEditor(){
     +'<div class="ed-layer" id="edLayerA">'
     +'<img class="ed-still ed-holdframe'+(holdImg?"":" hidden")+'" id="edHoldFrame" alt=""'
     +(holdImg?' src="'+esc(holdImg)+'"':"")+">"
-    +'<video id="edVideoNext" muted playsinline preload="auto"></video>'
-    +'<video id="edVideo" muted playsinline preload="auto"></video>'
+    +'<video id="edVideoNext" muted playsinline preload="none"></video>'
+    +'<video id="edVideo" muted playsinline preload="metadata"></video>'
     +'<img class="ed-still hidden" id="edStill" alt="">'
     +'<div class="ed-novid hidden" id="edNoVid"><div style="font-size:30px">🎬</div>'
     +'<div id="edNoVidText" style="font-weight:600"></div>'
     +'<div class="note" id="edNoVidNote" style="color:#d4d4d8">Cảnh này chưa có video ở Tab 2</div></div></div>'
     +'<div class="ed-layer ed-layer-b hidden" id="edLayerB">'
     +'<img class="ed-still" id="edStillPrev" alt="">'
-    +'<video id="edVideoPrev" muted playsinline preload="auto"></video></div>'
+    +'<video id="edVideoPrev" muted playsinline preload="none"></video></div>'
     +'<div class="ed-transfx" id="edTransFx"></div>'
     +'<div class="ed-flash" id="edFlash"></div>'
     +'<div class="ed-flash" id="edFlash2"></div>'
@@ -32629,7 +32642,7 @@ function renderEditor(){
     +'title="Enter để lưu · Shift+Enter xuống dòng · Esc hủy"></textarea>'
     +'<div class="ed-bigplay" id="edBigPlay" aria-hidden="true"><span></span></div>'
     +"</div></div>"
-    +'<audio id="edAudio" preload="auto"'+(music3.url?' src="'+esc(music3.url)+'"':"")+"></audio>"
+    +'<audio id="edAudio" preload="metadata"'+(music3.url?' src="'+esc(music3.url)+'"':"")+"></audio>"
     +'<div class="ed-transportbar">'
     +'<div class="ed-seekbar" id="edSeekBar" role="slider" tabindex="0" aria-label="Tua timeline"'
     +' aria-valuemin="0" aria-valuemax="'+range.total.toFixed(1)+'" aria-valuenow="'+ed.time.toFixed(1)
@@ -33433,6 +33446,9 @@ function edSetHoldFrame(img){
 }
 function edPreloadStandby(range,sp){
   var standby=edStandbyVideo();if(!standby)return;
+  /* v2.3.4: dung yen thi khong decode clip ke tiep (63 clip rat nang);
+     chi nap san khi dang phat hoac con <=2.5s toi diem noi */
+  if(!ed.playing&&sp.end-ed.time>2.5)return;
   var next=range.spans[sp.idx+1];
   var url=next?edSceneVideoUrl(next.scene):"";
   if(!next||!url){
@@ -37058,7 +37074,7 @@ function edTimelineHtml(range,cues){
         +(hasMedia?"":" · chưa có file")
         +" — bấm chọn, kéo ngang để đổi vị trí, Shift+bấm bôi đen thêm, Delete để xóa"
         +(isMain?", kéo mép phải cho bằng nhạc/khối khác":"")+'">'
-        +(thumb?'<img src="'+esc(thumb)+'" alt="">':"")
+        +(thumb&&range.spans.length<=30?'<img loading="lazy" decoding="async" src="'+esc(thumb)+'" alt="">':"")
         +(function(){
           var an=edClipAnimFor(sp);
           if(!edClipAnimActive(an))return"";
