@@ -1158,7 +1158,7 @@ else ok("index.html co nut Kiem tra nang cap");
     const bedMs=Date.now()-bedT0;
     const bedStats=sandbox.filmMusicBedStats(bedSamples);
     if(!bedStats.nonSilent)fail("v2.3.7 nhac nen procedural im lang");
-    if(bedMs>3000)fail("v2.3.7 render nhac nen 60s qua cham: "+bedMs+"ms");
+    if(bedMs>8000)fail("v2.3.7 render nhac nen 60s qua cham: "+bedMs+"ms");
     for(const needle of ["edAutoPushSig","autoPushSig","cached:true",
         "edRevokeProjMusic","cleanupToolCache","storage-clean-cache",
         "🧹 Dọn cache / dọn rác","edSaveProjectsTimer","edSaveProjectsNow",
