@@ -21487,9 +21487,9 @@ function renderSong(){
       :'Tạo thư mục bài hát ở bước 1 để MV xuất xong tự lưu vào “'+SONG_SUBDIRS.fullmv+'”.')
     +'</p></div></div>'
     +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">'
-    +(film?'<button type="button" class="btn big" data-act="film-golden-import" title="Nhập storyboard chuẩn vàng Excel/CSV 13 cột như bộ 63 cảnh của lee: kiểm tra preflight trước, đạt mới nạp, giữ nguyên prompt/thoại/khóa giọng">📥 Nhập storyboard chuẩn vàng (Excel/CSV)</button>'
-      +'<button type="button" class="btn big" data-act="film-golden-export-xlsx" title="Xuất phân cảnh hiện tại thành Excel 3 sheet đúng chuẩn vàng để lee kiểm tra">📊 Xuất Excel chuẩn vàng</button>'
-      +'<button type="button" class="btn big" data-act="film-golden-export-csv" title="Xuất phân cảnh hiện tại thành CSV 13 cột chuẩn vàng">⬇ Xuất CSV chuẩn vàng</button>'
+    +(film?'<button type="button" class="btn big" data-act="film-golden-import" title="Nhập storyboard master chuẩn vàng Excel/CSV 16 cột 4 sheet như bộ 63 cảnh của lee: kiểm tra preflight trước, đạt mới nạp, giữ nguyên prompt/thoại/khóa giọng">📥 Nhập storyboard chuẩn vàng (Excel/CSV)</button>'
+      +'<button type="button" class="btn big" data-act="film-golden-export-xlsx" title="Xuất phân cảnh hiện tại thành Excel master 4 sheet 16 cột đúng chuẩn vàng để lee kiểm tra">📊 Xuất Excel chuẩn vàng</button>'
+      +'<button type="button" class="btn big" data-act="film-golden-export-csv" title="Xuất phân cảnh hiện tại thành CSV 16 cột master chuẩn vàng">⬇ Xuất CSV chuẩn vàng</button>'
       +'<button type="button" class="btn emerald big" data-act="film-auto-edit" title="Đưa mọi clip cảnh đã hoàn thành sang editor: timeline đúng thứ tự kịch bản, phụ đề thoại, thẻ tiêu đề tập, cảnh nối tiếp liền mạch không chuyển cảnh, cảnh độc lập mờ chồng nhẹ, xuất 16:9">🎬 Tự biên tập phim →</button><button type="button" class="btn big" data-act="film-export-srt" title="Tải phụ đề .srt UTF-8 đúng mốc từng cảnh/thoại, kèm người nói, tên file theo tập">⬇ Xuất SRT</button>':"")
     +'<button type="button" class="btn emerald big" data-act="song-goto-editor">🎞 Sang nhóm Biên Tập Video (tự đẩy video OK) →</button>'
     +'<span class="stat">Video xong <b>'+st.withVideo+"/"+st.total+'</b> cảnh</span>'
@@ -24946,6 +24946,7 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
   +"\nSTEP 21 — PROP PROVENANCE + CONTINUITY STATE LEDGER (lee, mandatory): before writing any next scene, review ALL previous scene prompts and content from the start and carry a ledger: left hand held prop or empty, right hand held prop or empty, nearby props and their exact origin/support, location geography, wardrobe. No handheld prop may first appear in a hand without origin: already held, already visible nearby on a support, handed over on camera, or the character walks to where it rests, reaches, grips and lifts it on camera; otherwise remove the prop or add that pickup beat. A cropped half-body last frame with hands unseen means assume the previous ledger hand state, never invent unseen hands holding a new prop (scene 13 sword left hand right empty must never become scene 14 lantern in hand without walking to the lantern and picking it up). Every continuing prompt states the ledger hand state and forbids invented props."
   +"\nSTEP 22 — PROP ANCHOR REGISTRY (lee, mandatory, no exceptions): before writing scene N, audit EVERY scene from scene 1 to scene N-1 plus the current draft: every object/prop/tool that can be held must be anchored in an earlier scene at an EXACT place and support (for example the lantern rests on the third stone step beside the shrine gate, the letter lies inside the wooden box on the desk, the medicine basket hangs on the hook by the door), with its state (lit/unlit, open/closed, full/empty) and who last touched it. A character may only hold it after travelling on camera to that exact anchored spot, stopping beside it, reaching, gripping with visible hand contact and lifting it; or after a visible hand-over from someone already holding it. Writing holding/carrying in a prompt NEVER creates the prop: if no earlier anchor + travel + pickup beat exists, rewrite the scene to add the anchor in an earlier scene and the walk-to-pickup beat, or remove the prop. Never teleport a prop into a hand, never let a cropped last frame invent unseen hand contents, and list propAnchors per scene (prop, exact location/support, placedScene, state) so the audit can verify scene 1 to current before applying the last frame."
   +"\nSTEP 23 — SPATIAL GEOGRAPHY ANCHOR REGISTRY (lee, mandatory, no exceptions): the script director must anchor every set BEFORE action: house/room orientation (which way the house faces), every wall, how many doors and windows and exactly which wall/direction each is on, the gate position if any, every path/route and where it leads, stairs, furniture and prop anchor spots. Output geographyAnchors per scene (set, orientation, walls, doors:[{count,direction,wall}], windows, gate, paths, furniture/prop spots). Before writing scene N audit EVERY scene 1 to N-1: a room with four walls and ONE south door has exactly one exit — characters must walk to that south door, open it and leave through it; NEVER invent a new door, gate, window, wall opening or path, never draw a door into a solid wall to escape, never change which wall a door is on. If the script needs another exit it must be established in an earlier establishing scene first. Every prompt states the geography lock at the head: orientation, door count/directions, gate, paths, solid walls with no opening."
++"\\nSTEP 24 — MASTER GOLDEN WORKBOOK v3 (lee, mandatory, supersedes 13-col/3-sheet format): analysis output MUST map to 4 sheets Tong_Quan_Dashboard | So_Do_Boi_Canh_Nha | Phan_Canh_63_Prompts | Nhan_Vat_Ky_Thuat and 16 columns STT | Mã Cảnh | Hồi/Cụm gốc | Mốc thời gian | Giây | Loại cảnh | Hướng Nhà, Cửa & Lối Đi (Spatial Anchor) | Trạng Thái Tay & Đạo Cụ Đầu -> Cuối (Lock) | Góc máy/Ống kính (An toàn khung cuối) | Nhân vật & Ảnh tham chiếu | Nội dung hình ảnh & Diễn xuất | Lời thoại Cổ Phong Kiếm Hiệp | Prompt Tiếng Anh 1 dòng | SFX & Score | Audit Liên Tục Từ Cảnh Trước (Pre-Scene Check) | Trạng thái Render. Per scene output spatialAnchor, handPropLock, preSceneAudit fields. (1) PRE-SCENE AUDIT: before writing/generating scene N audit ALL scenes 1..N-1; preSceneAudit states inherited position, facing direction, left/right hand state, main prop location; read Audit + Hand/Prop columns before applying previous last frame. (2) HAND-STATE & PROP ORIGIN LOCK: handPropLock format Tay trái = ... | Tay phải = ... | Đạo cụ = ... start->end; never spawn/materialize lantern/weapon/bag/prop in either hand; pickup/put-down must be visible on camera; continuing framing wide enough to show hands+support, close-ups carry DO NOT spontaneously spawn, generate, or materialize any lantern, weapon, bag, or extra prop in either hand. (3) FLOOR PLAN: So_Do_Boi_Canh_Nha compass floor plan BEFORE scenes: house orientation, total sole doors/gates/stairs, solid walls 0 windows/side doors, movement axes, prop anchor spots; every prompt embeds Spatial lock [...] + DO NOT invent any extra doors, windows, or wall openings. (4) PERIOD DIALOGUE REGISTER: cổ phong kiếm hiệp bans tao/mày/tôi/nhà tôi/nó-for-person/ba hôm/Huynh+Tên/modern words; use ta/tại hạ/dân phụ/lão thân/tiểu nữ/đại thẩm/đại nhân/ân công/Tịch huynh/ả by status and relationship, emotional cinematic lines. Export is exactly this 4-sheet/16-column master format."
   +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (17) PROPER NAMES + SCENE REFS: every speaking/named supporting character has a proper personal name (Bà Chu, not Mẹ/Bà lão/Người phụ nữ), role only as descriptor, dialogueSpeaker/lyricSegment use the proper name, and each scene lists ONLY characters actually present in that scene as references, never the full roster; (14) SINGLE PARAGRAPH: visualPrompt and motionPrompt contain zero line breaks, no bullets/headings; (16) PROMPT ORDER: subject first, action/dialogue next, expression/secondary details after, camera and lighting last in every prompt; (18) OPENING INTRODUCTION: episode 1 only — continuityBible.motifs carries the hook/stakes without spoilers for the 2-3 scene narrator introduction and title card before story scene 1; episode 2 onward has no long intro, only \"Tập tiếp theo... Tập X\" then \"Series | Tập X - Episode Title\"; episode 1 title card is \"Series | Tập 1 - Episode Title\" after narration; (15) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
 }
 
@@ -25655,6 +25656,7 @@ function filmSceneLedgerText(sc){
   sc&&sc.actionVi,sc&&sc.action,sc&&sc.startState,sc&&sc.endState,
   sc&&sc.propsStart,sc&&sc.propsEnd,sc&&sc.propsState,sc&&sc.propReason,
   sc&&sc.location,sc&&sc.geography,sc&&sc.camera,sc&&sc.taskAssignment,
+  sc&&sc.spatialAnchor,sc&&sc.handPropLock,sc&&sc.preSceneAudit,
   sc&&sc.geographyAnchors&&(typeof sc.geographyAnchors==="string"?sc.geographyAnchors:JSON.stringify(sc.geographyAnchors)),
   sc&&sc.locationAnchors&&(typeof sc.locationAnchors==="string"?sc.locationAnchors:JSON.stringify(sc.locationAnchors)),
   sc&&sc.setGeography&&(typeof sc.setGeography==="string"?sc.setGeography:JSON.stringify(sc.setGeography)),
@@ -25842,7 +25844,10 @@ function filmContinuityLedgerAudit(scenes,proj){
      &&/signature|worn|sheathed|at (his|her|the)? ?(waist|back|hip|belt)|đeo lưng|đeo hông|vũ khí/i.test(text);
    var anchoredPickup=!!(anchorBefore||m.nearby)&&(m.pickup||m.handover);
    var anchoredHeld=!!(anchorBefore&&anchorBefore.state==="held"&&m.held);
-   if(i>0&&!signature&&!before.held.includes(d.key)&&!anchoredHeld
+   /* Master v3 col H is the director-audited hand/prop state: a prop
+      explicitly locked in a hand there is an established origin. */
+   var masterLocked=!!(sc.handPropLock&&m.held&&d.re.test(String(sc.handPropLock)));
+   if(i>0&&!signature&&!masterLocked&&!before.held.includes(d.key)&&!anchoredHeld
      &&((m.held&&!anchoredPickup)||(m.pickup&&!anchorBefore&&!m.nearby))){
      var freeHand=!before.right?"right":(!before.left?"left":"");
      violations.push({key:d.key,en:d.en,vi:d.vi,freeHand:freeHand,
@@ -26121,18 +26126,18 @@ function filmPreflightReportText(pf,attempts){
     +(attempts?" · AI thử lại "+attempts+" lần với lỗi cụ thể":"")
     +(pf.ok?" · chỉ bản đã sửa hoàn hảo mới được nạp vào tool.":" · chưa nạp, phân cảnh cũ giữ nguyên.");
 }
-/* ===== v2.0.4 GOLDEN STORYBOARD (lee workbook standard) =====
-   3 sheets: Tong_Quan_Dashboard | Phan_Canh_63_Prompts (13 cols) |
-   Nhan_Vat_Ky_Thuat (appearance + voice anchors). Import XLSX/CSV ->
-   preflight gate -> only perfect version applies, exact prompt/dialogue/
-   voice anchors preserved. Export XLSX/CSV same format. */
-function filmGoldenHeaders(){return ["STT","Mã Cảnh","Hồi / Cụm gốc","Mốc thời gian","Giây","Loại cảnh","Góc máy / Ống kính & Chuyển cảnh","Nhân vật & Ảnh tham chiếu","Nội dung hình ảnh & Diễn xuất (Tiếng Việt)","Lời thoại gốc (Nguyên văn)","Prompt Tiếng Anh Chuẩn Muse (1 Dòng Liền Mạch)","Âm thanh (SFX) & Nhạc nền (Score)","Trạng thái Render"]}
+/* ===== MASTER GOLDEN STORYBOARD v3 (lee workbook standard) =====
+   4 sheets: Tong_Quan_Dashboard | So_Do_Boi_Canh_Nha |
+   Phan_Canh_63_Prompts (16 cols) | Nhan_Vat_Ky_Thuat. Backward-compatible
+   import of legacy 13-col workbooks; export always master 4-sheet/16-col. */
+function filmGoldenHeaders(){return ["STT","Mã Cảnh","Hồi / Cụm gốc","Mốc thời gian","Giây","Loại cảnh","Hướng Nhà, Cửa & Lối Đi (Spatial Anchor)","Trạng Thái Tay & Đạo Cụ Đầu -> Cuối (Lock)","Góc máy / Ống kính (An toàn khung cuối)","Nhân vật & Ảnh tham chiếu","Nội dung hình ảnh & Diễn xuất (Tiếng Việt)","Lời thoại Cổ Phong Kiếm Hiệp (Đã sửa)","Prompt Tiếng Anh Chuẩn Muse v3 (1 Dòng — Khóa Đủ Tay/Cửa/Đèn)","Âm thanh (SFX) & Nhạc nền (Score)","Audit Liên Tục Từ Cảnh Trước (Pre-Scene Check)","Trạng thái Render"]}
 function filmGoldenNormHeader(h){return String(h||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/[^a-z0-9]+/g," ").trim()}
 function filmGoldenColMap(header){
-  var keys=["stt","ma canh","hoi cum","moc thoi gian","giay","loai canh","goc may","nhan vat","noi dung hinh anh","loi thoai","prompt tieng anh","am thanh","trang thai"];
+  var keys=["stt","ma canh","hoi cum","moc thoi gian","giay","loai canh","huong nha","trang thai tay","goc may","nhan vat","noi dung hinh anh","loi thoai","prompt tieng anh","am thanh","audit lien tuc","trang thai render"];
   var map={};
   (header||[]).forEach(function(h,i){var n=filmGoldenNormHeader(h);
-    keys.forEach(function(k,ki){if(map[ki]==null&&(n===k||n.indexOf(k)===0))map[ki]=i});});
+    keys.forEach(function(k,ki){if(map[ki]==null&&(n===k||n.indexOf(k)===0))map[ki]=i});
+    if(map[15]==null&&n==="trang thai")map[15]=i;});
   return map;
 }
 function filmGoldenParseCsv(text){
@@ -26296,20 +26301,20 @@ function filmGoldenRowsToScenes(rows,proj){
   var hi=-1,map=null;
   for(var i=0;i<Math.min(6,rows.length);i++){
     var mp=filmGoldenColMap(rows[i]);
-    if(mp[10]!=null&&mp[9]!=null){hi=i;map=mp;break}
+    if(mp[12]!=null&&mp[11]!=null){hi=i;map=mp;break}
   }
   if(hi<0)throw new Error("Không tìm thấy hàng tiêu đề storyboard chuẩn vàng (cần cột Lời thoại gốc + Prompt Tiếng Anh).");
   function cell(r,ki){return map[ki]!=null?String(r[map[ki]]||"").trim():""}
   var chars=JSON.parse(JSON.stringify((proj&&proj.characters)||[]));
   var scenes=[],t=0;
   rows.slice(hi+1).forEach(function(r,idx){
-    var prompt=cell(r,10);if(!prompt)return;
+    var prompt=cell(r,12);if(!prompt)return;
     var dur=Math.max(1,Number(cell(r,4))||10);
-    var dlg=cell(r,9);
+    var dlg=cell(r,11);
     var noDlg=/^\(?không thoại\)?$/i.test(dlg);
     var speaker="";
     if(!noDlg){var sm=dlg.match(/^([^:：]{1,45})[:：]/);if(sm)speaker=sm[1].trim()}
-    var refText=cell(r,7);
+    var refText=cell(r,9);
     var ageVariants=[];
     chars=chars.filter(function(c){return !filmIsNarratorName(c&&c.name)});
     var refNorm=" "+filmRefNormKey(refText)+" ";
@@ -26330,29 +26335,30 @@ function filmGoldenRowsToScenes(rows,proj){
     }
     var code=cell(r,1),isIntro=/^intro/i.test(code)||speaker==="Người dẫn chuyện";
     if(isIntro&&(/intro\s*1/i.test(code)||/no character reference|environment only|khong lo mat|không lộ mặt/i.test(refText+" "+prompt)))ageVariants=[];
-    var audio=cell(r,11);
+    var audio=cell(r,13);
     var sfx=(audio.match(/SFX:\s*([^|]+)/i)||[])[1]||audio;
     var score=(audio.match(/Score:\s*(.+)$/i)||[])[1]||"";
     scenes.push({
       id:(typeof uid==="function"?uid("sc"):"sc"+idx),index:scenes.length+1,
       startTime:t,endTime:t+dur,sceneCode:code,actCluster:cell(r,2),
-      timeMark:cell(r,3),sceneType:cell(r,5),camera:cell(r,6),
+      timeMark:cell(r,3),sceneType:cell(r,5),spatialAnchor:cell(r,6),
+      handPropLock:cell(r,7),camera:cell(r,8),
       characterRef:ageVariants.map(function(a){return a.name}).join(", "),
-      goldenRefText:refText,actionVi:cell(r,8),location:cell(r,8).slice(0,120),
+      goldenRefText:refText,actionVi:cell(r,10),location:(cell(r,6)||cell(r,10)).slice(0,120),
       lyricSegment:noDlg?"[Không thoại]":dlg,dialogueSpeaker:speaker,
       goldenPrompt:singleParagraphVideoPrompt(prompt),
       visualPrompt:singleParagraphVideoPrompt(prompt),
       motionPrompt:singleParagraphVideoPrompt(prompt),
       sfxCues:sfx.trim(),musicMood:score.trim(),audioDirection:audio,
       soundContinuity:"golden storyboard score/SFX per scene, duck under dialogue",
-      renderStatus:cell(r,12)||"Chưa render",
+      preSceneAudit:cell(r,14),renderStatus:cell(r,15)||"Chưa render",
       isFilmIntro:isIntro,sceneKind:isIntro?"film-intro":"",
       introOrder:isIntro?scenes.filter(function(x){return x.isFilmIntro}).length+1:0,
       titleCard:isIntro&&scenes.filter(function(x){return x.isFilmIntro}).length===2,
       ageVariants:ageVariants,
       continuityType:/anhcuoi_(?:STT\d+|C\d+)/i.test(refText)?"continuous":"new-location",
       goldenLastFrameName:(refText.match(/anhcuoi_STT\d+(?:_Canh\d+)?\.jpe?g|anhcuoi_C\d+\.jpe?g/i)||[])[0]||"",
-      taskAssignment:cell(r,8).slice(0,160)
+      taskAssignment:cell(r,10).slice(0,160)
     });
     t+=dur;
   });
@@ -26360,14 +26366,17 @@ function filmGoldenRowsToScenes(rows,proj){
   return{scenes:scenes,characters:chars,totalSec:t};
 }
 function filmGoldenImportData(sheetsOrRows,proj){
-  var rows,voiceRows=[];
+  var rows,voiceRows=[],floorPlanRows=[];
   if(Array.isArray(sheetsOrRows))rows=sheetsOrRows;
   else{
     var names=Object.keys(sheetsOrRows);
-    var main=names.filter(function(n){return /phan_canh|prompt/i.test(n)})[0]||names[0];
+    var main=names.filter(function(n){return /phan_canh/i.test(n)})[0]
+      ||names.filter(function(n){return /prompt/i.test(n)&&!/so_do|boi_canh/i.test(n)})[0]||names[0];
     rows=sheetsOrRows[main]||[];
     var charSheet=names.filter(function(n){return /nhan_vat|character/i.test(n)})[0];
     if(charSheet)voiceRows=sheetsOrRows[charSheet]||[];
+    var floorSheet=names.filter(function(n){return /so_do|boi_canh|floor/i.test(n)})[0];
+    if(floorSheet)floorPlanRows=sheetsOrRows[floorSheet]||[];
   }
   var preChars=JSON.parse(JSON.stringify((proj&&proj.characters)||[]));
   filmStripNarratorCharacter(Object.assign({},proj,{characters:preChars}));
@@ -26387,7 +26396,7 @@ function filmGoldenImportData(sheetsOrRows,proj){
     goldenStoryboard:true,clipDur:10,
     expectedScenes:built.scenes.length-intro,
     totalSec:built.totalSec-intro*10,scriptText:""});
-  return{preflight:pf,voices:voices,totalSec:built.totalSec};
+  return{preflight:pf,voices:voices,totalSec:built.totalSec,floorPlanRows:floorPlanRows};
 }
 async function filmGoldenImportFile(file){
   if(!isFilmMode()){toast("Nhập storyboard chuẩn vàng chỉ dùng ở LÀM PHIM Tab 3.");return}
@@ -26402,6 +26411,7 @@ async function filmGoldenImportFile(file){
       renderSong();return;
     }
     song.scenes=res.preflight.scenes;
+    if(res.floorPlanRows&&res.floorPlanRows.length)song.goldenFloorPlanRows=res.floorPlanRows;
     if(res.preflight.characters)song.characters=res.preflight.characters;
     song.goldenStoryboard={file:file.name,scenes:song.scenes.length,voices:res.voices,at:new Date().toISOString()};
     saveSong();renderSong();
@@ -26426,10 +26436,13 @@ function filmGoldenRowsFromScenes(proj){
     var dur=Math.max(1,(Number(sc.endTime)||0)-(Number(sc.startTime)||0))||10;
     var row=[i+1,sc.sceneCode||(sc.isFilmIntro?("Intro "+(sc.introOrder||i+1)):("Cảnh "+String(i+1).padStart(2,"0"))),
       sc.actCluster||"",sc.timeMark||"",dur,sc.sceneType||(filmDialogueSource(sc)?"Có thoại":"Không thoại"),
+      sc.spatialAnchor||sc.geography||sc.location||"",
+      sc.handPropLock||sc.handState||sc.propState||"",
       sc.camera||"",sc.goldenRefText||sc.characterRef||"",
       sc.actionVi||sc.location||"",sc.lyricSegment||"[Không thoại]",
       sc.goldenPrompt||singleParagraphVideoPrompt(sc.motionPrompt||sc.visualPrompt||""),
       sc.audioDirection||(("SFX: "+(sc.sfxCues||""))+(sc.musicMood?(" | Score: "+sc.musicMood):"")),
+      sc.preSceneAudit||sc.continuityAudit||"",
       sc.renderStatus||(sc.videoUrl?"Đã render":"Chưa render")];
     t+=dur;return row;
   });
@@ -26443,12 +26456,11 @@ function filmGoldenExportCsv(){
   if(!(song.scenes||[]).length){toast("Chưa có phân cảnh để xuất CSV chuẩn vàng.");return}
   downloadBlob(new Blob(["\ufeff"+filmGoldenCsvText(song)],{type:"text/csv;charset=utf-8"}),
     "storyboard-chuan-vang.csv");
-  toast("Đã xuất CSV chuẩn vàng "+song.scenes.length+" cảnh, 13 cột.");
+  toast("Đã xuất CSV master chuẩn vàng "+song.scenes.length+" cảnh, 16 cột.");
 }
-/* ===== v2.2.0 GOLDEN XLSX WRITER (browser, mirrors dao-dien-kich-ban-excel
-   scripts/export_storyboard_xlsx.py): 3 sheets, KPI live formulas, bar +
-   doughnut charts, 13-col prompts, timestamp formulas, status dropdown +
-   conditional formatting, filter/freeze/row heights, anchors/voice/post. */
+/* ===== MASTER GOLDEN XLSX WRITER v3: 4 sheets, KPI live formulas, bar +
+   doughnut charts, floor-plan sheet, 16-col prompts, timestamp formulas,
+   status dropdown + conditional formatting, filter/freeze/row heights. */
 function filmGoldenEscXml(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function filmGoldenColName(n){var s="";n++;while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s}
 function filmGoldenEstHeight(pairs){var lines=1;(pairs||[]).forEach(function(p){if(p[0])lines=Math.max(lines,Math.ceil(String(p[0]).length/Math.max(8,Math.floor(p[1]*1.05))))});return Math.min(220,Math.max(15,lines*12.5+4))}
@@ -26569,50 +26581,50 @@ function filmGoldenWorkbookFiles(proj){
   var title=String(proj.title||proj.name||"Thám Tử Bùi Tịch").trim();
   var rowsData=filmGoldenRowsFromScenes(proj);
   /* --- Sheet 2: Phan_Canh_Prompts --- */
-  var widths=[6,12,18,13,7,13,30,30,44,36,72,36,15];
+  var widths=[6,12,18,15,7,13,34,38,30,30,44,36,72,36,38,15];
   var pRows={1:{h:30,cells:{0:{v:"KỊCH BẢN & PROMPT VIDEO ( "+n+" CẢNH ) — "+title,s:S.title}}},
-    2:{h:20,cells:{0:{v:"Mẹo: copy nguyên ô cột K (Prompt Tiếng Anh 1 dòng) dán thẳng vào công cụ tạo video. Ảnh khung cuối đặt tên anhcuoi_C{cảnh trước}; Avatar/Full tên file không dấu.",s:S.sub}}},
+    2:{h:20,cells:{0:{v:"Quy trình bắt buộc: đọc cột O Audit + cột H Trạng thái Tay/Đạo cụ trước khi áp khung cuối; copy cột M prompt 1 dòng. Sơ đồ nhà ở sheet So_Do_Boi_Canh_Nha.",s:S.sub}}},
     3:{h:32,cells:{}}};
   filmGoldenHeaders().forEach(function(h,i){pRows[3].cells[i]={v:h,s:S.head}});
   var prevCluster=null;
   scenes.forEach(function(sc,i){
     var r=4+i,row=rowsData[i],z=i%2===1,top=i>0&&row[2]!==prevCluster;
-    var prompt=String(row[10]||"").replace(/[\r\n]+/g," ");
+    var prompt=String(row[12]||"").replace(/[\r\n]+/g," ");
     if(filmGoldenNormType(sc)==="Không thoại"&&prompt.indexOf("No spoken dialogue")<0)
       prompt=(prompt+" No spoken dialogue.").trim();
-    var vals=[i+1,row[1],row[2],null,Number(row[4])||10,filmGoldenNormType(sc),row[6],row[7],row[8],row[9],prompt,row[11],filmGoldenNormStatus(sc)];
+    var vals=[i+1,row[1],row[2],null,Number(row[4])||10,filmGoldenNormType(sc),row[6],row[7],row[8],row[9],row[10],row[11],prompt,row[13],row[14],filmGoldenNormStatus(sc)];
     var cells={};
     vals.forEach(function(v,c){
-      var center=[0,1,3,4,5,12].indexOf(c)>=0;
-      var st=c===10?(top?(z?S.promptTopZ:S.promptTop):(z?S.promptZ:S.prompt))
+      var center=[0,1,3,4,5,15].indexOf(c)>=0;
+      var st=c===12?(top?(z?S.promptTopZ:S.promptTop):(z?S.promptZ:S.prompt))
         :c===3?(top?(z?S.timeTopZ:S.timeTop):(z?S.timeZ:S.time))
         :center?(top?(z?S.centerTopZ:S.centerTop):(z?S.centerZ:S.center))
         :(top?(z?S.smallTopZ:S.smallTop):(z?S.smallZ:S.small));
-      cells[c]=c===3?{f:"(SUM($E$4:E"+r+")-E"+r+")/86400",s:st}:{v:v,s:st};
+      cells[c]=c===3?{f:'TEXT((SUM($E$4:E'+r+')-E'+r+')/86400,"[mm]:ss")&"–"&TEXT(SUM($E$4:E'+r+')/86400,"[mm]:ss")',s:st}:{v:v,s:st};
     });
-    pRows[r]={h:filmGoldenEstHeight([[prompt,72],[row[8],44],[row[9],36],[row[11],36],[row[6],30],[row[7],30]]),cells:cells};
+    pRows[r]={h:filmGoldenEstHeight([[prompt,72],[row[10],44],[row[11],36],[row[13],36],[row[6],34],[row[7],38],[row[14],38]]),cells:cells};
     prevCluster=row[2];
   });
-  var promptsSpec={widths:widths,rows:pRows,merges:["A1:M1","A2:M2"],freeze:[4,3],
-    filter:"A3:M"+last,dv:{range:"M4:M"+last,list:"Chưa render,Đang render,Hoàn thành,Cần sửa"},
-    cf:[{range:"M4:M"+last,type:"cellIs",op:"equal",formula:'"Hoàn thành"',dxf:0,pri:1},
-        {range:"M4:M"+last,type:"cellIs",op:"equal",formula:'"Đang render"',dxf:1,pri:2},
-        {range:"M4:M"+last,type:"cellIs",op:"equal",formula:'"Cần sửa"',dxf:2,pri:3},
+  var promptsSpec={widths:widths,rows:pRows,merges:["A1:P1","A2:P2"],freeze:[4,3],
+    filter:"A3:P"+last,dv:{range:"P4:P"+last,list:"Chưa render,Đang render,Hoàn thành,Cần sửa"},
+    cf:[{range:"P4:P"+last,type:"cellIs",op:"equal",formula:'"Hoàn thành"',dxf:0,pri:1},
+        {range:"P4:P"+last,type:"cellIs",op:"equal",formula:'"Đang render"',dxf:1,pri:2},
+        {range:"P4:P"+last,type:"cellIs",op:"equal",formula:'"Cần sửa"',dxf:2,pri:3},
         {range:"F4:F"+last,type:"expression",formula:'$F4="Có thoại"',dxf:3,pri:4},
         {range:"F4:F"+last,type:"expression",formula:'$F4="Voiceover"',dxf:4,pri:5}]};
   /* --- Sheet 1: Tong_Quan_Dashboard --- */
   var clusters=[];rowsData.forEach(function(r){var c=r[2]||"(Không cụm)";if(clusters.indexOf(c)<0)clusters.push(c)});
   var dRows={1:{h:30,cells:{0:{v:title.toUpperCase()+" — STORYBOARD CHUẨN VÀNG ("+n+" CẢNH)",s:S.title}}},
     2:{h:20,cells:{0:{v:"Cổ phong điện ảnh Trung Hoa | Người thật (Live-action) | 16:9 Widescreen | Prompt 1 dòng liền mạch chuẩn Muse + Voice Anchor khóa giọng",s:S.sub}}}};
-  var kpis=[["TỔNG SỐ PHÂN CẢNH","COUNTA(Phan_Canh_Prompts!A4:A"+last+")",S.kpiVal],
-    ["TỔNG THỜI LƯỢNG","SUM(Phan_Canh_Prompts!E4:E"+last+")/86400",S.kpiTime],
-    ["CẢNH CÓ THOẠI / VO",'COUNTIF(Phan_Canh_Prompts!F4:F'+last+',"Có thoại")+COUNTIF(Phan_Canh_Prompts!F4:F'+last+',"Voiceover")',S.kpiVal],
-    ["TIẾN ĐỘ RENDER",'IFERROR(COUNTIF(Phan_Canh_Prompts!M4:M'+last+',"Hoàn thành")/COUNTA(Phan_Canh_Prompts!A4:A'+last+"),0)",S.kpiPct]];
+  var kpis=[["TỔNG SỐ PHÂN CẢNH","COUNTA(Phan_Canh_63_Prompts!A4:A"+last+")",S.kpiVal],
+    ["TỔNG THỜI LƯỢNG","SUM(Phan_Canh_63_Prompts!E4:E"+last+")/86400",S.kpiTime],
+    ["CẢNH CÓ THOẠI / VO",'COUNTIF(Phan_Canh_63_Prompts!F4:F'+last+',"Có thoại")+COUNTIF(Phan_Canh_63_Prompts!F4:F'+last+',"Voiceover")',S.kpiVal],
+    ["TIẾN ĐỘ RENDER",'IFERROR(COUNTIF(Phan_Canh_63_Prompts!P4:P'+last+',"Hoàn thành")/COUNTA(Phan_Canh_63_Prompts!A4:A'+last+"),0)",S.kpiPct]];
   dRows[4]={h:18,cells:{}};dRows[5]={h:30,cells:{}};
   kpis.forEach(function(k,i){var c=i*2;
     dRows[4].cells[c]={v:k[0],s:S.kpiLab};dRows[4].cells[c+1]={v:"",s:S.kpiLab};
     dRows[5].cells[c]={f:k[1],s:k[2]};dRows[5].cells[c+1]={v:"",s:S.kpiVal};});
-  dRows[6]={cells:{2:{f:"SUM(Phan_Canh_Prompts!E4:E"+last+")",s:S.center},3:{v:"giây",s:S.small}}};
+  dRows[6]={cells:{2:{f:"SUM(Phan_Canh_63_Prompts!E4:E"+last+")",s:S.center},3:{v:"giây",s:S.small}}};
   var r0=8;
   dRows[r0]={cells:{0:{v:"CƠ CẤU PHÂN BỔ CẢNH THEO HỒI / CỤM KỊCH BẢN",s:S.section},
     5:{v:"PHÂN LOẠI THOẠI",s:S.section}}};
@@ -26621,15 +26633,15 @@ function filmGoldenWorkbookFiles(proj){
   ["Loại Cảnh","Số Cảnh","Tỷ Trọng (%)"].forEach(function(h,i){dRows[r0+1].cells[5+i]={v:h,s:S.head}});
   clusters.forEach(function(cl,i){var r=r0+2+i,z=i%2===1;
     dRows[r]={cells:{0:{v:cl,s:z?S.bodyZ:S.body},
-      1:{f:"COUNTIF(Phan_Canh_Prompts!$C$4:$C$"+last+",$A"+r+")",s:z?S.numZ:S.num},
-      2:{f:"SUMIF(Phan_Canh_Prompts!$C$4:$C$"+last+",$A"+r+",Phan_Canh_Prompts!$E$4:$E$"+last+")",s:z?S.numZ:S.num},
-      3:{f:"IFERROR(B"+r+"/COUNTA(Phan_Canh_Prompts!$A$4:$A$"+last+"),0)",s:z?S.pctZ:S.pct}}}});
+      1:{f:"COUNTIF(Phan_Canh_63_Prompts!$C$4:$C$"+last+",$A"+r+")",s:z?S.numZ:S.num},
+      2:{f:"SUMIF(Phan_Canh_63_Prompts!$C$4:$C$"+last+",$A"+r+",Phan_Canh_63_Prompts!$E$4:$E$"+last+")",s:z?S.numZ:S.num},
+      3:{f:"IFERROR(B"+r+"/COUNTA(Phan_Canh_63_Prompts!$A$4:$A$"+last+"),0)",s:z?S.pctZ:S.pct}}}});
   var types=["Có thoại","Voiceover","Không thoại"];
   types.forEach(function(t,i){var r=r0+2+i,z=i%2===1;
     dRows[r]=dRows[r]||{cells:{}};
     dRows[r].cells[5]={v:t,s:z?S.bodyZ:S.body};
-    dRows[r].cells[6]={f:"COUNTIF(Phan_Canh_Prompts!$F$4:$F$"+last+",$F"+r+")",s:z?S.numZ:S.num};
-    dRows[r].cells[7]={f:"IFERROR(G"+r+"/COUNTA(Phan_Canh_Prompts!$A$4:$A$"+last+"),0)",s:z?S.pctZ:S.pct};});
+    dRows[r].cells[6]={f:"COUNTIF(Phan_Canh_63_Prompts!$F$4:$F$"+last+",$F"+r+")",s:z?S.numZ:S.num};
+    dRows[r].cells[7]={f:"IFERROR(G"+r+"/COUNTA(Phan_Canh_63_Prompts!$A$4:$A$"+last+"),0)",s:z?S.pctZ:S.pct};});
   var clusterLast=r0+1+clusters.length,chartRow=Math.max(clusterLast,r0+4)+2;
   var tcRow=chartRow+17;
   var tcText=typeof filmTitleCardText==="function"?filmTitleCardText(proj):title;
@@ -26642,7 +26654,24 @@ function filmGoldenWorkbookFiles(proj){
     drawing:true};
   var clusterVals=clusters.map(function(cl){return rowsData.filter(function(r){return (r[2]||"(Không cụm)")===cl}).length});
   var typeVals=types.map(function(t){return scenes.filter(function(sc){return filmGoldenNormType(sc)===t}).length});
-  /* --- Sheet 3: Nhan_Vat_Ky_Thuat --- */
+  /* --- Sheet 2: So_Do_Boi_Canh_Nha (floor plan, preserved on import) --- */
+  var floorRows=(proj.goldenFloorPlanRows&&proj.goldenFloorPlanRows.length)?proj.goldenFloorPlanRows:null;
+  if(!floorRows){
+    floorRows=[["SƠ ĐỒ KIẾN TRÚC KHÓA CỨNG (FLOOR PLAN & BLOCKING MAP) — CẤM AI TỰ VẼ THÊM CỬA / LỐI ĐI"],
+      ["Mặt bằng la bàn Bắc–Nam–Đông–Tây: ghi hướng nhà, số cửa/cổng/cầu thang duy nhất, tường đặc kín 0 cửa, trục di chuyển và điểm neo đạo cụ trước khi viết phân cảnh."],
+      [],["Bối cảnh / Spatial Anchor","Cảnh áp dụng","Khóa địa lý (hướng nhà, cửa, tường đặc, lối đi)"]];
+    var seenAnchor={};
+    scenes.forEach(function(sc,i){var a=String(sc.spatialAnchor||sc.geography||sc.location||"").trim();
+      if(!a)return;if(!seenAnchor[a])seenAnchor[a]=[];seenAnchor[a].push(sc.sceneCode||(i+1));});
+    Object.keys(seenAnchor).forEach(function(a){floorRows.push([a.slice(0,80),seenAnchor[a].join(", "),a])});
+    if(floorRows.length===4)floorRows.push(["Chưa có spatial anchor","—","Phân tích phải xuất spatialAnchor + floor plan trước khi tạo cảnh."]);
+  }
+  var fRows={};
+  floorRows.forEach(function(row,i){var cells={};
+    (row||[]).forEach(function(v,c){if(v!=null&&String(v)!=="")cells[c]={v:String(v),s:i<2?S.title:(i===3?S.head:S.small)}});
+    fRows[i+1]={h:i<2?30:filmGoldenEstHeight((row||[]).map(function(v){return[v,28]})),cells:cells};});
+  var floorSpec={widths:[28,28,28,28,28,28,28,28,28,28,28],rows:fRows,merges:["A1:K1","A2:K2"],freeze:[0,2]};
+  /* --- Sheet 4: Nhan_Vat_Ky_Thuat --- */
   var cWidths=[26,24,18,20,58,40,12,10,28,58,58];
   var cRows={1:{h:30,cells:{0:{v:"HỒ SƠ NHÂN VẬT, KHÓA GIỌNG NÓI (VOICE ANCHOR) & QUY CHUẨN ĐIỆN ẢNH",s:S.title}}},
     2:{h:20,cells:{0:{v:"Character Anchor + Voice Anchor nguyên văn xuyên suốt các tập; Avatar/Full tên file không dấu; người dẫn chuyện voice-only.",s:S.sub}}}};
@@ -26691,22 +26720,23 @@ function filmGoldenWorkbookFiles(proj){
     +'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
     +'<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
     +'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
-    +[1,2,3].map(function(i){return '<Override PartName="/xl/worksheets/sheet'+i+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'}).join("")
+    +[1,2,3,4].map(function(i){return '<Override PartName="/xl/worksheets/sheet'+i+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'}).join("")
     +'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>'
     +[1,2].map(function(i){return '<Override PartName="/xl/charts/chart'+i+'.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>'}).join("")
     +"</Types>";
   files["_rels/.rels"]=rels([["rId1","officeDocument","xl/workbook.xml"]]);
   files["xl/workbook.xml"]='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'
-    +'<sheet name="Tong_Quan_Dashboard" sheetId="1" r:id="rId1"/><sheet name="Phan_Canh_Prompts" sheetId="2" r:id="rId2"/><sheet name="Nhan_Vat_Ky_Thuat" sheetId="3" r:id="rId3"/>'
+    +'<sheet name="Tong_Quan_Dashboard" sheetId="1" r:id="rId1"/><sheet name="So_Do_Boi_Canh_Nha" sheetId="2" r:id="rId2"/><sheet name="Phan_Canh_63_Prompts" sheetId="3" r:id="rId3"/><sheet name="Nhan_Vat_Ky_Thuat" sheetId="4" r:id="rId4"/>'
     +'</sheets><calcPr fullCalcOnLoad="1"/></workbook>';
   files["xl/_rels/workbook.xml.rels"]=rels([["rId1","worksheet","worksheets/sheet1.xml"],
     ["rId2","worksheet","worksheets/sheet2.xml"],["rId3","worksheet","worksheets/sheet3.xml"],
-    ["rId4","styles","styles.xml"]]);
+    ["rId4","worksheet","worksheets/sheet4.xml"],["rId5","styles","styles.xml"]]);
   files["xl/styles.xml"]=filmGoldenStylesXml();
   files["xl/worksheets/sheet1.xml"]=filmGoldenSheetXml(dashSpec);
   files["xl/worksheets/_rels/sheet1.xml.rels"]=rels([["rId1","drawing","../drawings/drawing1.xml"]]);
-  files["xl/worksheets/sheet2.xml"]=filmGoldenSheetXml(promptsSpec);
-  files["xl/worksheets/sheet3.xml"]=filmGoldenSheetXml(charSpec);
+  files["xl/worksheets/sheet2.xml"]=filmGoldenSheetXml(floorSpec);
+  files["xl/worksheets/sheet3.xml"]=filmGoldenSheetXml(promptsSpec);
+  files["xl/worksheets/sheet4.xml"]=filmGoldenSheetXml(charSpec);
   files["xl/drawings/drawing1.xml"]=filmGoldenDrawingXml(chartRow-1);
   files["xl/drawings/_rels/drawing1.xml.rels"]=rels([["rId1","chart","../charts/chart1.xml"],["rId2","chart","../charts/chart2.xml"]]);
   files["xl/charts/chart1.xml"]=filmGoldenChartXml("bar","Số cảnh theo cụm",
@@ -26726,7 +26756,7 @@ async function filmGoldenExportXlsx(){
     var blob=await zip.generateAsync({type:"blob",
       mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
     downloadBlob(blob,"storyboard-chuan-vang.xlsx");
-    toast("Đã xuất Excel chuẩn vàng 3 sheet (dashboard KPI + biểu đồ, 13 cột, hồ sơ nhân vật), "+song.scenes.length+" cảnh.");
+    toast("Đã xuất Excel master chuẩn vàng 4 sheet (dashboard, sơ đồ nhà, 16 cột, hồ sơ nhân vật), "+song.scenes.length+" cảnh.");
   }catch(e){toast("Xuất Excel chuẩn vàng lỗi: "+(e&&e.message||e));}
 }
 function filmAnalysisQC(scenes,totalSec,clipDur){

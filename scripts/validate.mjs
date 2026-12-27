@@ -603,10 +603,14 @@ else ok("index.html co nut Kiem tra nang cap");
           :"No spoken dialogue. Ma Tam fights Bui Tich, Bui Tich restrains and captures him alive.")
         +" SFX: rain on tiles. Music: low guqin. Photorealistic cinematic lighting, natural lip-syncing.";
       gRows.push([i+1,i<3?("Intro "+(i+1)):("Cảnh "+String(i-2).padStart(2,"0")),"Cụm","",10,
-        i<3?"Voiceover":(i===4?"Có thoại":"Không thoại"),"MS 50mm push-in",
+        i<3?"Voiceover":(i===4?"Có thoại":"Không thoại"),
+        "Miếu hướng Nam, 1 cổng Nam, 1 cửa đôi Nam, tường Đông/Tây/Bắc đặc kín.",
+        "Tay trái = chuôi kiếm hông trái | Tay phải = trống | Đèn lồng = đặt bậc đá thứ ba.",
+        "MS 50mm push-in thấy rõ hai tay",
         i===4?"Bà Chu, Bùi Tịch (Bùi_Tịch_FullTre.jpg)":"Bùi Tịch (Bùi_Tịch_FullTre.jpg)",
         "Miếu hoang đêm mưa, diễn xuất thật.",dlg,prompt,
-        "SFX: Mưa rơi. | Score: Cổ cầm trầm.","Chưa render"]);
+        "SFX: Mưa rơi. | Score: Cổ cầm trầm.",
+        "Audit cảnh trước: vị trí/hướng mặt/tay/đèn kế thừa đúng.","Chưa render"]);
     }
     const gVoice=[["Nhân Vật","Vai","Tông","Cụm Voice Anchor","Nhịp","Thoại"],
       ["Bùi Tịch (28t)","Nam chính","Baritone","Bui Tich speaks in a deep, warm, slightly raspy young male baritone voice at a calm, measured pace","",""],
@@ -618,7 +622,7 @@ else ok("index.html co nut Kiem tra nang cap");
     if(gRes.preflight.scenes.length!==63)fail("golden phai 63 canh: "+gRes.preflight.scenes.length);
     if(gRes.voices!==2)fail("golden voice anchors phai 2: "+gRes.voices);
     const g5=gRes.preflight.scenes[4];
-    if(g5.goldenPrompt!==gRows[7][10])fail("golden prompt canh 5 phai nguyen van");
+    if(g5.goldenPrompt!==gRows[7][12])fail("golden prompt canh 5 phai nguyen van");
     if(g5.lyricSegment!==gDlg[4])fail("golden thoai canh 5 nguyen van: "+g5.lyricSegment);
     if(g5.dialogueSpeaker!=="Bà Chu")fail("golden nguoi noi Ba Chu");
     const gBt=gRes.preflight.characters.filter(c=>c.name==="Bùi Tịch")[0];
@@ -633,7 +637,7 @@ else ok("index.html co nut Kiem tra nang cap");
       fail("CSV roundtrip preflight: "+gRe.preflight.blockers.join("; "));
     const gXml=sandbox.filmGoldenSheetXml([sandbox.filmGoldenHeaders(),gRows[3]]);
     const gParsed=sandbox.filmGoldenSheetRows(gXml,[]);
-    if(gParsed[1][10]!==gRows[3][10])fail("XLSX sheet XML roundtrip prompt");
+    if(gParsed[1][12]!==gRows[3][12])fail("XLSX sheet XML roundtrip prompt");
     const gQc=sandbox.filmPreVideoQC(gRes.preflight.scenes,
       {...gProj,characters:gRes.preflight.characters},10);
     if(gQc.rows.some(r=>!r.pass))fail("QC golden khong duoc chan oan: "
@@ -645,20 +649,20 @@ else ok("index.html co nut Kiem tra nang cap");
     // v2.2.0 golden analysis workflow + Excel export identical 3-sheet
     const gFiles=sandbox.filmGoldenWorkbookFiles({...gProj,scenes:gRes.preflight.scenes,characters:gRes.preflight.characters});
     for(const part of ["xl/styles.xml","xl/drawings/drawing1.xml","xl/charts/chart1.xml","xl/charts/chart2.xml",
-        "xl/worksheets/sheet1.xml","xl/worksheets/sheet2.xml","xl/worksheets/sheet3.xml"])
+        "xl/worksheets/sheet1.xml","xl/worksheets/sheet2.xml","xl/worksheets/sheet3.xml","xl/worksheets/sheet4.xml"])
       if(!gFiles[part])fail("golden xlsx thieu "+part);
     const gWb=gFiles["xl/workbook.xml"],gDash=gFiles["xl/worksheets/sheet1.xml"],
-      gProm=gFiles["xl/worksheets/sheet2.xml"],gChar=gFiles["xl/worksheets/sheet3.xml"];
-    for(const nm of ["Tong_Quan_Dashboard","Phan_Canh_Prompts","Nhan_Vat_Ky_Thuat"])
+      gProm=gFiles["xl/worksheets/sheet3.xml"],gChar=gFiles["xl/worksheets/sheet4.xml"],gFloor=gFiles["xl/worksheets/sheet2.xml"];
+    for(const nm of ["Tong_Quan_Dashboard","So_Do_Boi_Canh_Nha","Phan_Canh_63_Prompts","Nhan_Vat_Ky_Thuat"])
       if(!gWb.includes(nm))fail("golden xlsx sheet "+nm);
-    for(const f of ["COUNTA(Phan_Canh_Prompts!A4:A66)","SUM(Phan_Canh_Prompts!E4:E66)/86400",
-        'COUNTIF(Phan_Canh_Prompts!F4:F66,&quot;Có thoại&quot;)','COUNTIF(Phan_Canh_Prompts!M4:M66,&quot;Hoàn thành&quot;)',
-        "COUNTIF(Phan_Canh_Prompts!$C$4:$C$66","SUMIF(Phan_Canh_Prompts!$C$4:$C$66"])
+    for(const f of ["COUNTA(Phan_Canh_63_Prompts!A4:A66)","SUM(Phan_Canh_63_Prompts!E4:E66)/86400",
+        'COUNTIF(Phan_Canh_63_Prompts!F4:F66,&quot;Có thoại&quot;)','COUNTIF(Phan_Canh_63_Prompts!P4:P66,&quot;Hoàn thành&quot;)',
+        "COUNTIF(Phan_Canh_63_Prompts!$C$4:$C$66","SUMIF(Phan_Canh_63_Prompts!$C$4:$C$66"])
       if(!gDash.includes(f))fail("dashboard KPI formula "+f);
     if(!gFiles["xl/charts/chart1.xml"].includes("barChart"))fail("chart1 phai bar");
     if(!gFiles["xl/charts/chart2.xml"].includes("doughnutChart"))fail("chart2 phai doughnut");
-    if(!gProm.includes("(SUM($E$4:E4)-E4)/86400"))fail("timestamp formula canh 1");
-    if(!gProm.includes("(SUM($E$4:E66)-E66)/86400"))fail("timestamp formula canh 63");
+    if(!gProm.includes("SUM($E$4:E4)-E4"))fail("timestamp formula canh 1");
+    if(!gProm.includes("SUM($E$4:E66)-E66"))fail("timestamp formula canh 63");
     if(!gProm.includes("<autoFilter")||!gProm.includes('state="frozen"'))fail("filter/freeze prompts");
     if(!gProm.includes("dataValidation")||!gProm.includes("Chưa render,Đang render,Hoàn thành,Cần sửa"))fail("status dropdown");
     if((gProm.match(/conditionalFormatting/g)||[]).length<5)fail("conditional formatting 5 rules");
@@ -668,10 +672,11 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!gFiles["xl/styles.xml"].includes("[mm]:ss"))fail("styles mm:ss");
     const gParsed2=sandbox.filmGoldenSheetRows(gProm,[]);
     if(gParsed2.length<64)fail("prompts sheet rows "+gParsed2.length);
-    for(const needle of ["STEP 20 — GOLDEN DIRECTOR WORKFLOW","AUDIT MATH","LOCK ANCHORS verbatim",
+    for(const needle of ["STEP 24 — MASTER GOLDEN WORKBOOK v3","So_Do_Boi_Canh_Nha","PRE-SCENE AUDIT","STEP 20 — GOLDEN DIRECTOR WORKFLOW","AUDIT MATH","LOCK ANCHORS verbatim",
         "EXPAND INTO CINEMATIC BEATS","NO DIALOGUE HALLUCINATION","filmGoldenWorkbookFiles"])
       if(!html.includes(needle))fail("thieu "+needle);
-    ok("v2.2.0 golden workflow STEP20 + Excel 3 sheet KPI formulas/charts/dropdown/CF/timestamp");
+    if(!gFloor.includes("SƠ ĐỒ"))fail("floor plan sheet");
+    ok("master v3 STEP24 + Excel 4 sheet/16 cot KPI formulas/charts/dropdown/CF/timestamp/floor plan");
 
     // v2.0.5 supporting auto-fill + missing avatar button (lee: the trong)
     const sProj={projectKind:"film",filmPart:"Phần 1",songTitle:"Thám Tử Bùi Tịch | Tập 1",lyrics:"",
