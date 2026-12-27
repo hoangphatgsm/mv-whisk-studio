@@ -24565,6 +24565,7 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
   +"\nSTEP 16 — CONVENTION HEADER IS NEVER DIALOGUE (CRITICAL): a script header starting 'Quy ước:' (style/aspect/red-mark/dialogue-verbatim instructions) is direction metadata only. NEVER copy it into lyricSegment/dialogue/dialogueText/subtitle or any dialogue field, and never treat it as a spoken line. The dialogue box holds ONLY exact speaker lines such as 'Bà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!'; scenes without speech leave dialogue empty."
   +"\nSTEP 18 — ANALYSIS PREFLIGHT (CRITICAL): narration lines belong ONLY to intro scenes 1-3, never repeat them in story scenes; episode title/title card is never dialogue or a speaker; never output placeholders like [Nhạc / lời đoạn này]; no duplicate dialogue lines; supporting speakers have proper names; dialogue exact from script. The tool validates and auto-repairs analysis before applying it, and retries AI with specific errors if unrepairable.\nSTEP 17 — EPISODE OPENING INTRODUCTION (mandatory, lee chốt): ONLY EPISODE 1 gets the long introduction — before story scene 1 the tool prepends 2-3 opening introduction scenes (20-30s total) with an impressive narrator/host voiceover that introduces the series and episode 1 stakes, then AFTER the narration ends a title card exactly \"Series | Tập 1 - Episode Title\" (e.g. \"Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc\"), then the film begins. EPISODE 2 ONWARD: NO long narrator introduction, only a short title card \"Tập tiếp theo... Tập X\" followed by \"Series | Tập X - Episode Title\" in auto-edit, then straight into the film. Put the episode hook, central mystery and stakes (NO culprit, NO ending, NO spoiler) into continuityBible.motifs so the narration is written from THIS script. Narration lines are exact, one per intro scene, spoken by Người dẫn chuyện in one consistent deep warm cinematic Vietnamese narrator voice across every episode; on-screen characters never lip-sync the narration. Intro visuals are a montage only: rain, ancient shrine or episode location, Bùi Tịch vermilion-red forehead mark, team silhouettes in depth, evidence traces without answers. In auto-edit the title card appears immediately AFTER the final narration scene ends, before story scene 1 dialogue. Story scenes in the grid start AFTER the introduction; never repeat the introduction inside story scene 1."
   +"\nSTEP 19 — GOLDEN STORYBOARD FORMAT (lee standard workbook, mandatory): structure analysis exactly like the golden 63-scene workbook columns: STT | Mã Cảnh | Hồi/Cụm gốc | Mốc thời gian | Giây | Loại cảnh | Góc máy/Ống kính & Chuyển cảnh | Nhân vật & Ảnh tham chiếu | Nội dung hình ảnh & Diễn xuất (Tiếng Việt) | Lời thoại gốc (Nguyên văn) | Prompt Tiếng Anh Chuẩn Muse (1 Dòng Liền Mạch) | Âm thanh (SFX) & Nhạc nền (Score) | Trạng thái Render. Intro voiceover scenes first, then story scenes; each English prompt is ONE line containing subject+costume anchor, action/dialogue with fixed voice anchor verbatim and stop command, expression, camera movement, SFX, music score, lighting/grade last; supporting characters have proper names and appearance anchors; character sheet carries fixed voice anchors copied verbatim across episodes. FEW-SHOT PATTERNS (structure only, never copy episode 1 plot): intro voiceover pattern = aerial/location establishing, narrator voice-only exact line, unseen narrator, characters silent no lip-sync, then title card Series | Tap X - Title, then story; dialogue pattern = Unaccented Name, costume anchor, turns to listener and speaks in FIXED VOICE ANCHOR verbatim, saying ONLY once exact Vietnamese line, immediately closes mouth stays silent, listener reacts silent, consistent vocal timbre, natural lip-syncing, camera movement, lighting last; insert pattern = macro prop detail with physical support, hand contact beats, SFX, score; combat pattern = named opponents ages weapons distance, beats attack block counter result winner; continuing pattern = anhcuoi_C{prev} IMAGE 1 exact first frame plus named Avatar/Full references mapped by filename. Every character appearing gets character-sheet row gender age personality voice anchor Avatar prompt Full prompt; narrator voice-only no character row; supporting proper names detailed cinematic; age safety 18+ modest; no MV hairstyle lock in film; J-cut rain ambience Act 1. This workbook format is importable/exportable in the tool (XLSX/CSV) and preflight must pass it unchanged."
+  +"\nSTEP 20 — GOLDEN DIRECTOR WORKFLOW (dao-dien-kich-ban-excel skill, mandatory): (1) AUDIT MATH first: main_scenes=(target_minutes*60)/clip_duration, total=intro+main (e.g. 3 intro + 60 main = 63 scenes x 10s = 10:30); title card separate from scene count; inventory reference filenames unaccented (Bui_Tich_Avatar.jpg, Bui_Tich_Full.jpg, anhcuoi_C{prev}); note secondary characters lacking turnaround and give them full profiles with proper names. (2) LOCK ANCHORS verbatim, never synonyms: Character Anchor = Unaccented Name (age, exact garment and color, signature props/weapons, hairstyle/accessories, distinctive mark), separate young/old timeline anchors merged on one card; Voice Anchor = Name speaks in a [pitch/timbre] [age/gender] voice at a [pace] pace, copied character-for-character every scene. (3) EXPAND INTO CINEMATIC BEATS without inventing plot: establishing/atmosphere, movement/reveal with physical entrances, macro insert of evidence/hands/eyes/marks, ONE dialogue beat per clip (~22 words/10s), reaction/silence beat with matched eyelines and micro-expressions, action escalation split pre-tension/impact/grapple/aftermath with explicit combat result, hook/cliffhanger macro or silhouette. Expand pacing/camera/sensory detail only; never new subplots, characters or twist dialogue. (4) SINGLE-LINE ENGLISH PROMPTS, zero newline, blocks in order: format+length, subject, action/dialogue with stop command, expression/secondary detail, camera scale/lens/movement, SFX, music score, lighting/grade last; paste exact anchors for characters actually present; continuing scenes begin exactly from anhcuoi_C{prev} IMAGE 1 plus named Avatar/Full mapped by filename. (5) NO DIALOGUE HALLUCINATION: speaking clip = exact Voice Anchor + saying ONLY once + verbatim original-language line + immediately closes mouth, stops speaking completely, stays silent; listeners explicit silence order; two speakers only tightly bounded with full lock per speaker; silent/action/reaction clip MUST contain the exact sentence No spoken dialogue. Narration only in intro, never repeated; title card never dialogue; no placeholders. (6) VALIDATE before applying: scene count equals audited math, zero newline in every prompt, every original dialogue line verbatim in its prompt, anchors verbatim, preflight gate repairs first and only the perfect version loads. Export matches golden 3-sheet Excel: Tong_Quan_Dashboard KPI live formulas + bar/doughnut charts, Phan_Canh_Prompts 13 columns with timestamp formulas/status dropdown, Nhan_Vat_Ky_Thuat anchors/voice/post guide."
   +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (17) PROPER NAMES + SCENE REFS: every speaking/named supporting character has a proper personal name (Bà Chu, not Mẹ/Bà lão/Người phụ nữ), role only as descriptor, dialogueSpeaker/lyricSegment use the proper name, and each scene lists ONLY characters actually present in that scene as references, never the full roster; (14) SINGLE PARAGRAPH: visualPrompt and motionPrompt contain zero line breaks, no bullets/headings; (16) PROMPT ORDER: subject first, action/dialogue next, expression/secondary details after, camera and lighting last in every prompt; (18) OPENING INTRODUCTION: episode 1 only — continuityBible.motifs carries the hook/stakes without spoilers for the 2-3 scene narrator introduction and title card before story scene 1; episode 2 onward has no long intro, only \"Tập tiếp theo... Tập X\" then \"Series | Tập X - Episode Title\"; episode 1 title card is \"Series | Tập 1 - Episode Title\" after narration; (15) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
 }
 
@@ -25693,43 +25694,288 @@ function filmGoldenExportCsv(){
     "storyboard-chuan-vang.csv");
   toast("Đã xuất CSV chuẩn vàng "+song.scenes.length+" cảnh, 13 cột.");
 }
-function filmGoldenSheetXml(rows){
-  function escXml(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
-  function colName(n){var s="";n++;while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s}
-  var body=rows.map(function(r,ri){
-    return '<row r="'+(ri+1)+'">'+r.map(function(v,ci){
-      return '<c r="'+colName(ci)+(ri+1)+'" t="inlineStr"><is><t xml:space="preserve">'+escXml(v)+'</t></is></c>';
-    }).join("")+"</row>";
+/* ===== v2.2.0 GOLDEN XLSX WRITER (browser, mirrors dao-dien-kich-ban-excel
+   scripts/export_storyboard_xlsx.py): 3 sheets, KPI live formulas, bar +
+   doughnut charts, 13-col prompts, timestamp formulas, status dropdown +
+   conditional formatting, filter/freeze/row heights, anchors/voice/post. */
+function filmGoldenEscXml(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function filmGoldenColName(n){var s="";n++;while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s}
+function filmGoldenEstHeight(pairs){var lines=1;(pairs||[]).forEach(function(p){if(p[0])lines=Math.max(lines,Math.ceil(String(p[0]).length/Math.max(8,Math.floor(p[1]*1.05))))});return Math.min(220,Math.max(15,lines*12.5+4))}
+function filmGoldenStylesXml(){
+  var fonts=[["Calibri",11,0,"1A2332"],["Calibri",16,1,"FFFFFF"],["Calibri",10,0,"F3D27A",1],
+    ["Calibri",10,1,"FFFFFF"],["Calibri",10,0,"1A2332"],["Calibri",9,0,"1A2332"],
+    ["Consolas",9,0,"1A2332"],["Calibri",9,1,"16233F"],["Calibri",18,1,"16233F"],
+    ["Calibri",12,1,"16233F"],["Calibri",10,1,"16233F"],["Calibri",10,1,"006100"],
+    ["Calibri",10,1,"9C6500"],["Calibri",10,1,"9C0006"]];
+  var fills=[null,null,"16233F","24365E","C9A227","FBF3D9","EEF1F7","C6EFCE","FFEB9C","FFC7CE","DDEBF7","F3D27A"];
+  var fontXml=fonts.map(function(f){return "<font>"+(f[2]?"<b/>":"")+(f[4]?"<i/>":"")+'<sz val="'+f[1]+'"/><color rgb="FF'+f[3]+'"/><name val="'+f[0]+'"/></font>'}).join("");
+  var fillXml=fills.map(function(f,i){return i===0?'<fill><patternFill patternType="none"/></fill>':i===1?'<fill><patternFill patternType="gray125"/></fill>':'<fill><patternFill patternType="solid"><fgColor rgb="FF'+f+'"/><bgColor rgb="FF'+f+'"/></patternFill></fill>'}).join("");
+  var thin='<border><left style="thin"><color rgb="FFB8C0D4"/></left><right style="thin"><color rgb="FFB8C0D4"/></right><top style="thin"><color rgb="FFB8C0D4"/></top><bottom style="thin"><color rgb="FFB8C0D4"/></bottom></border>';
+  var medTop='<border><left style="thin"><color rgb="FFB8C0D4"/></left><right style="thin"><color rgb="FFB8C0D4"/></right><top style="medium"><color rgb="FF16233F"/></top><bottom style="thin"><color rgb="FFB8C0D4"/></bottom></border>';
+  /* xf: [font,fill,border,numFmt,alignH,wrap] ; index = style id used below */
+  var xfs=[[0,0,0,0,"left",0],[1,2,0,0,"left",0],[2,3,0,0,"left",1],[3,2,1,0,"center",1],
+    [4,0,1,0,"left",1],[5,0,1,0,"left",1],[5,6,1,0,"left",1],[6,0,1,0,"left",1],[6,6,1,0,"left",1],
+    [5,0,1,0,"center",1],[5,6,1,0,"center",1],[7,4,1,0,"center",1],[8,5,1,0,"center",0],
+    [9,0,0,0,"left",0],[4,0,0,0,"left",1],[4,6,1,0,"left",1],[4,0,1,0,"center",0],
+    [4,6,1,0,"center",0],[5,0,1,164,"center",0],[5,6,1,164,"center",0],
+    [8,5,1,164,"center",0],[8,5,1,165,"center",0],[4,0,1,165,"center",0],
+    [4,6,1,165,"center",0],[5,0,2,0,"left",1],[5,6,2,0,"left",1],[6,0,2,0,"left",1],
+    [6,6,2,0,"left",1],[5,0,2,0,"center",1],[5,6,2,0,"center",1],[5,0,2,164,"center",0],
+    [5,6,2,164,"center",0],[1,2,0,0,"center",1],[6,5,1,0,"left",1],[10,4,1,0,"center",1]];
+  var xfXml=xfs.map(function(x){return '<xf numFmtId="'+x[3]+'" fontId="'+x[0]+'" fillId="'+x[1]+'" borderId="'+x[2]+'" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="'+x[4]+'" vertical="center" wrapText="'+x[5]+'"/></xf>'}).join("");
+  var dxfs=[[11,7],[12,8],[13,9],[10,10],[10,11]].map(function(d){
+    return '<dxf><font><b/><color rgb="FF'+fonts[d[0]][3]+'"/></font><fill><patternFill><bgColor rgb="FF'+fills[d[1]]+'"/></patternFill></fill></dxf>'}).join("");
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    +'<numFmts count="2"><numFmt numFmtId="164" formatCode="[mm]:ss"/><numFmt numFmtId="165" formatCode="0%"/></numFmts>'
+    +'<fonts count="'+fonts.length+'">'+fontXml+'</fonts><fills count="'+fills.length+'">'+fillXml+'</fills>'
+    +'<borders count="3"><border><left/><right/><top/><bottom/></border>'+thin+medTop+'</borders>'
+    +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    +'<cellXfs count="'+xfs.length+'">'+xfXml+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="5">'+dxfs+'</dxfs></styleSheet>';
+}
+function filmGoldenST(){return {plain:0,title:1,sub:2,head:3,body:4,small:5,smallZ:6,prompt:7,promptZ:8,
+  center:9,centerZ:10,kpiLab:11,kpiVal:12,section:13,bodyNoB:14,bodyZ:15,num:16,numZ:17,
+  time:18,timeZ:19,kpiTime:20,kpiPct:21,pct:22,pctZ:23,smallTop:24,smallTopZ:25,
+  promptTop:26,promptTopZ:27,centerTop:28,centerTopZ:29,timeTop:30,timeTopZ:31,
+  titleCenter:32,promptCream:33,headGold:34}}
+function filmGoldenSheetXml(spec){
+  if(Array.isArray(spec)){var lr={};spec.forEach(function(r,i){lr[i+1]={cells:{}};r.forEach(function(v,c){lr[i+1].cells[c]={v:v}})});spec={rows:lr}}
+  var S=filmGoldenST(),rows=spec.rows||{};
+  var cols=(spec.widths||[]).map(function(w,i){return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>'}).join("");
+  var body=Object.keys(rows).map(Number).sort(function(a,b){return a-b}).map(function(r){
+    var row=rows[r],cells=Object.keys(row.cells||{}).map(Number).sort(function(a,b){return a-b}).map(function(c){
+      var cell=row.cells[c],ref=filmGoldenColName(c)+r,st=cell.s!=null?cell.s:S.plain;
+      if(cell.f)return '<c r="'+ref+'" s="'+st+'"><f>'+filmGoldenEscXml(cell.f)+'</f></c>';
+      if(typeof cell.v==="number")return '<c r="'+ref+'" s="'+st+'"><v>'+cell.v+'</v></c>';
+      if(cell.v==null||cell.v==="")return '<c r="'+ref+'" s="'+st+'"/>';
+      return '<c r="'+ref+'" s="'+st+'" t="inlineStr"><is><t xml:space="preserve">'+filmGoldenEscXml(cell.v)+'</t></is></c>';
+    }).join("");
+    return '<row r="'+r+'"'+(row.h?' ht="'+row.h+'" customHeight="1"':"")+">"+cells+"</row>";
   }).join("");
-  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+body+"</sheetData></worksheet>";
+  var merges=(spec.merges||[]).length?'<mergeCells count="'+spec.merges.length+'">'+spec.merges.map(function(m){return '<mergeCell ref="'+m+'"/>'}).join("")+"</mergeCells>":"";
+  var dv=spec.dv?'<dataValidations count="1"><dataValidation type="list" allowBlank="1" showDropDown="0" sqref="'+spec.dv.range+'"><formula1>"'+filmGoldenEscXml(spec.dv.list)+'"</formula1></dataValidation></dataValidations>':"";
+  var cf=(spec.cf||[]).map(function(x){
+    return '<conditionalFormatting sqref="'+x.range+'"><cfRule type="'+x.type+'" priority="'+x.pri+'" dxfId="'+x.dxf+'"'
+      +(x.op?' operator="'+x.op+'"':"")+"><formula>"+filmGoldenEscXml(x.formula)+"</formula></cfRule></conditionalFormatting>"}).join("");
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+    +'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+    +'<sheetViews><sheetView workbookViewId="0">'
+    +(spec.freeze?'<pane xSplit="'+spec.freeze[0]+'" ySplit="'+spec.freeze[1]+'" topLeftCell="'+filmGoldenColName(spec.freeze[0])+(spec.freeze[1]+1)+'" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="'+filmGoldenColName(spec.freeze[0])+(spec.freeze[1]+1)+'" sqref="'+filmGoldenColName(spec.freeze[0])+(spec.freeze[1]+1)+'"/>':"")
+    +'</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>'
+    +(cols?"<cols>"+cols+"</cols>":"")+"<sheetData>"+body+"</sheetData>"
+    +(spec.filter?'<autoFilter ref="'+spec.filter+'"/>':"")+merges+dv+cf
+    +(spec.drawing?'<drawing r:id="rId1"/>':"")
+    +'<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+}
+function filmGoldenChartXml(kind,title,catRef,valRef,vals,cats){
+  var cache='<numCache><formatCode>General</formatCode><ptCount val="'+vals.length+'"/>'
+    +vals.map(function(v,i){return '<pt idx="'+i+'"><v>'+v+'</v></pt>'}).join("")+"</numCache>";
+  var catCache='<strCache><ptCount val="'+cats.length+'"/>'
+    +cats.map(function(v,i){return '<pt idx="'+i+'"><v>'+filmGoldenEscXml(v)+"</v></pt>"}).join("")+"</strCache>";
+  var ser='<ser><idx val="0"/><order val="0"/><tx><strRef><f>'+filmGoldenEscXml(title)+"</f></strRef></tx>"
+    +"<cat><strRef><f>"+filmGoldenEscXml(catRef)+"</f>"+catCache+"</strRef></cat>"
+    +"<val><numRef><f>"+filmGoldenEscXml(valRef)+"</f>"+cache+"</numRef></val></ser>";
+  var plot=kind==="bar"
+    ?'<barChart><barDir val="col"/><grouping val="clustered"/><varyColors val="0"/>'+ser+'<axId val="111"/><axId val="222"/></barChart>'
+      +'<catAx><axId val="111"/><scaling><orientation val="minMax"/></scaling><axPos val="b"/><crossAx val="222"/></catAx>'
+      +'<valAx><axId val="222"/><scaling><orientation val="minMax"/></scaling><axPos val="l"/><crossAx val="111"/></valAx>'
+    :'<doughnutChart><varyColors val="1"/>'+ser+'<firstSliceAng val="0"/></doughnutChart>';
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+    +'<c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr/></a:pPr><a:r><a:rPr lang="vi-VN"/><a:t>'
+    +filmGoldenEscXml(title)+'</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>'
+    +'<c:plotArea><c:layout/>'+plot+'</c:plotArea><c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>'
+    +'<c:plotVisOnly val="1"/></c:chart></c:chartSpace>';
+}
+function filmGoldenDrawingXml(row){
+  function anchor(id,name,col,r){
+    return '<xdr:twoCellAnchor><xdr:from><xdr:col>'+col+'</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>'+r+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>'
+      +'<xdr:to><xdr:col>'+(col+4)+'</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>'+(r+15)+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>'
+      +'<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="'+id+'" name="'+name+'"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>'
+      +'<xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>'
+      +'<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">'
+      +'<c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId'+id+'"/>'
+      +'</a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>';
+  }
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+    +anchor(1,"Chart 1",0,row)+anchor(2,"Chart 2",5,row)+"</xdr:wsDr>";
+}
+function filmGoldenNormType(sc){
+  var t=String(sc.sceneType||"");
+  if(/voiceover|dẫn/i.test(t)||sc.isFilmIntro)return "Voiceover";
+  if(/có thoại/i.test(t))return "Có thoại";
+  var d=String(sc.lyricSegment||"").trim();
+  if(d&&!/^\(?\[?không thoại/i.test(d))return "Có thoại";
+  return "Không thoại";
+}
+function filmGoldenNormStatus(sc){
+  var s=String(sc.renderStatus||"");
+  if(/hoàn thành|đã render|done|completed/i.test(s)||sc.videoUrl)return "Hoàn thành";
+  if(/đang/i.test(s))return "Đang render";
+  if(/cần sửa|lỗi/i.test(s))return "Cần sửa";
+  return "Chưa render";
+}
+function filmGoldenWorkbookFiles(proj){
+  var S=filmGoldenST(),scenes=proj.scenes||[],n=scenes.length,last=3+n;
+  var title=String(proj.title||proj.name||"Thám Tử Bùi Tịch").trim();
+  var rowsData=filmGoldenRowsFromScenes(proj);
+  /* --- Sheet 2: Phan_Canh_Prompts --- */
+  var widths=[6,12,18,13,7,13,30,30,44,36,72,36,15];
+  var pRows={1:{h:30,cells:{0:{v:"KỊCH BẢN & PROMPT VIDEO ( "+n+" CẢNH ) — "+title,s:S.title}}},
+    2:{h:20,cells:{0:{v:"Mẹo: copy nguyên ô cột K (Prompt Tiếng Anh 1 dòng) dán thẳng vào công cụ tạo video. Ảnh khung cuối đặt tên anhcuoi_C{cảnh trước}; Avatar/Full tên file không dấu.",s:S.sub}}},
+    3:{h:32,cells:{}}};
+  filmGoldenHeaders().forEach(function(h,i){pRows[3].cells[i]={v:h,s:S.head}});
+  var prevCluster=null;
+  scenes.forEach(function(sc,i){
+    var r=4+i,row=rowsData[i],z=i%2===1,top=i>0&&row[2]!==prevCluster;
+    var prompt=String(row[10]||"").replace(/[\r\n]+/g," ");
+    if(filmGoldenNormType(sc)==="Không thoại"&&prompt.indexOf("No spoken dialogue")<0)
+      prompt=(prompt+" No spoken dialogue.").trim();
+    var vals=[i+1,row[1],row[2],null,Number(row[4])||10,filmGoldenNormType(sc),row[6],row[7],row[8],row[9],prompt,row[11],filmGoldenNormStatus(sc)];
+    var cells={};
+    vals.forEach(function(v,c){
+      var center=[0,1,3,4,5,12].indexOf(c)>=0;
+      var st=c===10?(top?(z?S.promptTopZ:S.promptTop):(z?S.promptZ:S.prompt))
+        :c===3?(top?(z?S.timeTopZ:S.timeTop):(z?S.timeZ:S.time))
+        :center?(top?(z?S.centerTopZ:S.centerTop):(z?S.centerZ:S.center))
+        :(top?(z?S.smallTopZ:S.smallTop):(z?S.smallZ:S.small));
+      cells[c]=c===3?{f:"(SUM($E$4:E"+r+")-E"+r+")/86400",s:st}:{v:v,s:st};
+    });
+    pRows[r]={h:filmGoldenEstHeight([[prompt,72],[row[8],44],[row[9],36],[row[11],36],[row[6],30],[row[7],30]]),cells:cells};
+    prevCluster=row[2];
+  });
+  var promptsSpec={widths:widths,rows:pRows,merges:["A1:M1","A2:M2"],freeze:[4,3],
+    filter:"A3:M"+last,dv:{range:"M4:M"+last,list:"Chưa render,Đang render,Hoàn thành,Cần sửa"},
+    cf:[{range:"M4:M"+last,type:"cellIs",op:"equal",formula:'"Hoàn thành"',dxf:0,pri:1},
+        {range:"M4:M"+last,type:"cellIs",op:"equal",formula:'"Đang render"',dxf:1,pri:2},
+        {range:"M4:M"+last,type:"cellIs",op:"equal",formula:'"Cần sửa"',dxf:2,pri:3},
+        {range:"F4:F"+last,type:"expression",formula:'$F4="Có thoại"',dxf:3,pri:4},
+        {range:"F4:F"+last,type:"expression",formula:'$F4="Voiceover"',dxf:4,pri:5}]};
+  /* --- Sheet 1: Tong_Quan_Dashboard --- */
+  var clusters=[];rowsData.forEach(function(r){var c=r[2]||"(Không cụm)";if(clusters.indexOf(c)<0)clusters.push(c)});
+  var dRows={1:{h:30,cells:{0:{v:title.toUpperCase()+" — STORYBOARD CHUẨN VÀNG ("+n+" CẢNH)",s:S.title}}},
+    2:{h:20,cells:{0:{v:"Cổ phong điện ảnh Trung Hoa | Người thật (Live-action) | 16:9 Widescreen | Prompt 1 dòng liền mạch chuẩn Muse + Voice Anchor khóa giọng",s:S.sub}}}};
+  var kpis=[["TỔNG SỐ PHÂN CẢNH","COUNTA(Phan_Canh_Prompts!A4:A"+last+")",S.kpiVal],
+    ["TỔNG THỜI LƯỢNG","SUM(Phan_Canh_Prompts!E4:E"+last+")/86400",S.kpiTime],
+    ["CẢNH CÓ THOẠI / VO",'COUNTIF(Phan_Canh_Prompts!F4:F'+last+',"Có thoại")+COUNTIF(Phan_Canh_Prompts!F4:F'+last+',"Voiceover")',S.kpiVal],
+    ["TIẾN ĐỘ RENDER",'IFERROR(COUNTIF(Phan_Canh_Prompts!M4:M'+last+',"Hoàn thành")/COUNTA(Phan_Canh_Prompts!A4:A'+last+"),0)",S.kpiPct]];
+  dRows[4]={h:18,cells:{}};dRows[5]={h:30,cells:{}};
+  kpis.forEach(function(k,i){var c=i*2;
+    dRows[4].cells[c]={v:k[0],s:S.kpiLab};dRows[4].cells[c+1]={v:"",s:S.kpiLab};
+    dRows[5].cells[c]={f:k[1],s:k[2]};dRows[5].cells[c+1]={v:"",s:S.kpiVal};});
+  dRows[6]={cells:{2:{f:"SUM(Phan_Canh_Prompts!E4:E"+last+")",s:S.center},3:{v:"giây",s:S.small}}};
+  var r0=8;
+  dRows[r0]={cells:{0:{v:"CƠ CẤU PHÂN BỔ CẢNH THEO HỒI / CỤM KỊCH BẢN",s:S.section},
+    5:{v:"PHÂN LOẠI THOẠI",s:S.section}}};
+  dRows[r0+1]={h:28,cells:{}};
+  ["Hồi / Cụm Kịch Bản","Số Cảnh","Thời Lượng (s)","Tỷ Trọng (%)"].forEach(function(h,i){dRows[r0+1].cells[i]={v:h,s:S.head}});
+  ["Loại Cảnh","Số Cảnh","Tỷ Trọng (%)"].forEach(function(h,i){dRows[r0+1].cells[5+i]={v:h,s:S.head}});
+  clusters.forEach(function(cl,i){var r=r0+2+i,z=i%2===1;
+    dRows[r]={cells:{0:{v:cl,s:z?S.bodyZ:S.body},
+      1:{f:"COUNTIF(Phan_Canh_Prompts!$C$4:$C$"+last+",$A"+r+")",s:z?S.numZ:S.num},
+      2:{f:"SUMIF(Phan_Canh_Prompts!$C$4:$C$"+last+",$A"+r+",Phan_Canh_Prompts!$E$4:$E$"+last+")",s:z?S.numZ:S.num},
+      3:{f:"IFERROR(B"+r+"/COUNTA(Phan_Canh_Prompts!$A$4:$A$"+last+"),0)",s:z?S.pctZ:S.pct}}}});
+  var types=["Có thoại","Voiceover","Không thoại"];
+  types.forEach(function(t,i){var r=r0+2+i,z=i%2===1;
+    dRows[r]=dRows[r]||{cells:{}};
+    dRows[r].cells[5]={v:t,s:z?S.bodyZ:S.body};
+    dRows[r].cells[6]={f:"COUNTIF(Phan_Canh_Prompts!$F$4:$F$"+last+",$F"+r+")",s:z?S.numZ:S.num};
+    dRows[r].cells[7]={f:"IFERROR(G"+r+"/COUNTA(Phan_Canh_Prompts!$A$4:$A$"+last+"),0)",s:z?S.pctZ:S.pct};});
+  var clusterLast=r0+1+clusters.length,chartRow=Math.max(clusterLast,r0+4)+2;
+  var tcRow=chartRow+17;
+  var tcText=typeof filmTitleCardText==="function"?filmTitleCardText(proj):title;
+  dRows[tcRow]={cells:{0:{v:"TITLE CARD (tùy chọn, không tính vào số cảnh)",s:S.section}}};
+  dRows[tcRow+1]={h:26,cells:{0:{v:tcText,s:S.titleCenter}}};
+  dRows[tcRow+2]={h:44,cells:{0:{v:"Cinematic title card, elegant gold serif Vietnamese text \""+tcText+"\" centered on dark teal-black ancient Chinese temple rain background, drifting mist, soft lantern glow, slow push-in, photorealistic, 16:9. No spoken dialogue.",s:S.promptCream}}};
+  var dashSpec={widths:[34,16,16,14,4,34,16,16],rows:dRows,
+    merges:["A1:H1","A2:H2","A4:B4","C4:D4","E4:F4","G4:H4","A5:B5","C5:D5","E5:F5","G5:H5",
+      "A"+tcRow+":H"+tcRow,"A"+(tcRow+1)+":H"+(tcRow+1),"A"+(tcRow+2)+":H"+(tcRow+2)],
+    drawing:true};
+  var clusterVals=clusters.map(function(cl){return rowsData.filter(function(r){return (r[2]||"(Không cụm)")===cl}).length});
+  var typeVals=types.map(function(t){return scenes.filter(function(sc){return filmGoldenNormType(sc)===t}).length});
+  /* --- Sheet 3: Nhan_Vat_Ky_Thuat --- */
+  var cWidths=[26,24,18,20,58,40,12,10,28,58,58];
+  var cRows={1:{h:30,cells:{0:{v:"HỒ SƠ NHÂN VẬT, KHÓA GIỌNG NÓI (VOICE ANCHOR) & QUY CHUẨN ĐIỆN ẢNH",s:S.title}}},
+    2:{h:20,cells:{0:{v:"Character Anchor + Voice Anchor nguyên văn xuyên suốt các tập; Avatar/Full tên file không dấu; người dẫn chuyện voice-only.",s:S.sub}}}};
+  var cr=3;
+  function cTable(titleText,headers,rows){
+    cRows[cr]={cells:{0:{v:titleText,s:S.section}}};cr++;
+    cRows[cr]={h:32,cells:{}};headers.forEach(function(h,i){cRows[cr].cells[i]={v:h,s:S.head}});cr++;
+    rows.forEach(function(row,i){var z=i%2===1,cells={};
+      row.forEach(function(v,c){cells[c]={v:v==null?"":v,s:(typeof v==="string"&&v.length>90)?(z?S.promptZ:S.prompt):(z?S.smallZ:S.small)}});
+      cRows[cr]={h:filmGoldenEstHeight(row.map(function(v,c){return[v,cWidths[c]||20]})),cells:cells};cr++;});
+    cr++;
+  }
+  var chars=(proj.characters||[]).filter(function(c){return !filmIsNonCharacterName(c.name)&&!filmIsNarratorName(c.name)});
+  function sceneList(name){var out=[];scenes.forEach(function(sc,i){
+    if((sc.ageVariants||[]).some(function(a){return a.name===name})||String(sc.characterRef||"").indexOf(name)>=0)out.push(i+1)});
+    return out.join(", ")}
+  function anchorOf(c){return c.goldenAppearanceAnchor||c.identityPrompt||c.supportingPrompt||c.personality||""}
+  function fileOf(c,kind){return filmUnaccentedName(c.name).replace(/\s+/g,"_")+"_"+kind+".jpg"}
+  var main=chars.filter(function(c){return filmFactionOf(c)!=="Nhân vật phụ"&&!c.supportingVault});
+  var secondary=chars.filter(function(c){return main.indexOf(c)<0});
+  cTable("1. NHÂN VẬT CHÍNH / TEAM / ĐỐI LẬP (ĐÃ CÓ ẢNH TURNAROUND CHUẨN)",
+    ["Tên Nhân Vật","Tên File Ảnh Đính Kèm","Trạng Thái","Xuất Hiện Tại Cảnh","Cụm Mô Tả Ngoại Hình Cố Định (English Anchor)","Ghi Chú Đạo Diễn"],
+    main.map(function(c){return[c.name,fileOf(c,"Full"),filmFactionOf(c),sceneList(c.name),anchorOf(c),c.goldenNote||c.roleDescriptor||""]}));
+  cTable("2. NHÂN VẬT PHỤ (FULL HỒ SƠ — TẠO AVATAR + FULL ĐỂ DÙNG ĐỒNG BỘ)",
+    ["Tên Nhân Vật","Vai Trò","Cảnh Xuất Hiện","Mô Tả Tạo Hình (English Anchor)","Ghi Chú","Ưu Tiên Tạo Ảnh","Giới Tính","Tuổi","Cá Tính / Phong Cách","Prompt Avatar","Prompt Full Ba Góc"],
+    secondary.map(function(c){return[c.name,c.roleDescriptor||"Nhân vật phụ",sceneList(c.name),anchorOf(c),c.goldenNote||"","Cao",
+      c.gender==="female"?"Nữ":c.gender==="male"?"Nam":"",c.ageYoung||"",c.personality||"",c.avatarPrompt||"",c.fullPrompt||""]}));
+  var voiceRows=chars.map(function(c){return[c.name,filmFactionOf(c),"",
+    c.goldenVoiceAnchor||(filmUnaccentedName(c.name)+" ("+filmVoiceProfileOf(c.name,c,proj)+")"),"",sceneList(c.name)]});
+  voiceRows.unshift(["Người dẫn chuyện","Voiceover Intro (voice-only, không xuất hiện khuôn mặt)","Trầm vang điện ảnh",
+    "Nguoi Dan Chuyen ("+filmNarratorVoiceProfile(proj)+")","Chậm rãi, bí ẩn, ngắt nghỉ rõ","Intro"]);
+  cTable("3. BẢNG KHÓA GIỌNG NÓI (VOICE ANCHOR) — COPY NGUYÊN VĂN XUYÊN SUỐT CÁC TẬP",
+    ["Nhân Vật","Vai Trò","Tông Giọng","Cụm Voice Anchor Tiếng Anh (Không Đổi Từ Đồng Nghĩa)","Nhịp Đọc / Cảm Xúc","Lời Thoại / Cảnh"],
+    voiceRows);
+  cTable("4. QUY CHUẨN MÀU SẮC (COLOR GRADING), ÂM THANH & HẬU KỲ",
+    ["Tuyến Truyện / Bối Cảnh","Áp Dụng Cảnh","Color Palette / Nhiệt Màu","Ánh Sáng & Ống Kính","Nhạc Nền (Score) Chủ Đạo","Mẹo Dựng"],
+    [["Intro & Hiện tại","Toàn tập","Teal Blue 6500K + Amber Lantern 2700K","Chiaroscuro, 24–85mm, 35mm grain","Cổ cầm, sáo trúc, tỳ bà; ngũ cung Rê thứ 72 BPM","J-cut mưa/ambience nối xuyên clip; duck nhạc dưới thoại -12dB"],
+     ["Flashback","Cảnh hồi ức","Bleach-bypass Cyan lạnh, giảm Saturation","Sương mù ngược sáng","Tiêu lạnh, trống trận, nhị","White flash 2–3 frame khi chạm vật chứng"],
+     ["Giao đấu / Cao trào","Cảnh hành động","Tối sâu, tương phản gắt, tàn lửa cam","Handheld 35mm","Trống hành động, cello gắt","Cắt chặt theo tiếng va chạm SFX"],
+     ["Kết tập / Móc tập sau","Cảnh cuối","Blue-hour xanh thép êm dịu","24mm rộng & 100mm macro","Cổ cầm buồn, chuông đồng kết tập","Fade to black giữ dư âm 2–3s"]]);
+  var charSpec={widths:cWidths,rows:cRows,merges:["A1:K1","A2:K2"],freeze:[0,2]};
+  var rels=function(items){return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    +items.map(function(it){return '<Relationship Id="'+it[0]+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'+it[1]+'" Target="'+it[2]+'"/>'}).join("")+"</Relationships>"};
+  var files={};
+  files["[Content_Types].xml"]='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    +'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+    +'<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+    +'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+    +[1,2,3].map(function(i){return '<Override PartName="/xl/worksheets/sheet'+i+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'}).join("")
+    +'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>'
+    +[1,2].map(function(i){return '<Override PartName="/xl/charts/chart'+i+'.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>'}).join("")
+    +"</Types>";
+  files["_rels/.rels"]=rels([["rId1","officeDocument","xl/workbook.xml"]]);
+  files["xl/workbook.xml"]='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'
+    +'<sheet name="Tong_Quan_Dashboard" sheetId="1" r:id="rId1"/><sheet name="Phan_Canh_Prompts" sheetId="2" r:id="rId2"/><sheet name="Nhan_Vat_Ky_Thuat" sheetId="3" r:id="rId3"/>'
+    +'</sheets><calcPr fullCalcOnLoad="1"/></workbook>';
+  files["xl/_rels/workbook.xml.rels"]=rels([["rId1","worksheet","worksheets/sheet1.xml"],
+    ["rId2","worksheet","worksheets/sheet2.xml"],["rId3","worksheet","worksheets/sheet3.xml"],
+    ["rId4","styles","styles.xml"]]);
+  files["xl/styles.xml"]=filmGoldenStylesXml();
+  files["xl/worksheets/sheet1.xml"]=filmGoldenSheetXml(dashSpec);
+  files["xl/worksheets/_rels/sheet1.xml.rels"]=rels([["rId1","drawing","../drawings/drawing1.xml"]]);
+  files["xl/worksheets/sheet2.xml"]=filmGoldenSheetXml(promptsSpec);
+  files["xl/worksheets/sheet3.xml"]=filmGoldenSheetXml(charSpec);
+  files["xl/drawings/drawing1.xml"]=filmGoldenDrawingXml(chartRow-1);
+  files["xl/drawings/_rels/drawing1.xml.rels"]=rels([["rId1","chart","../charts/chart1.xml"],["rId2","chart","../charts/chart2.xml"]]);
+  files["xl/charts/chart1.xml"]=filmGoldenChartXml("bar","Số cảnh theo cụm",
+    "Tong_Quan_Dashboard!$A$"+(r0+2)+":$A$"+clusterLast,
+    "Tong_Quan_Dashboard!$B$"+(r0+2)+":$B$"+clusterLast,clusterVals,clusters);
+  files["xl/charts/chart2.xml"]=filmGoldenChartXml("doughnut","Phân loại thoại",
+    "Tong_Quan_Dashboard!$F$"+(r0+2)+":$F$"+(r0+4),
+    "Tong_Quan_Dashboard!$G$"+(r0+2)+":$G$"+(r0+4),typeVals,types);
+  return files;
 }
 async function filmGoldenExportXlsx(){
   if(!(song.scenes||[]).length){toast("Chưa có phân cảnh để xuất Excel chuẩn vàng.");return}
   try{
     var JSZip=await ensureJsZip();var zip=new JSZip();
-    var dash=[["THÁM TỬ BÙI TỊCH — STORYBOARD CHUẨN VÀNG"],
-      ["Tổng cảnh",song.scenes.length],["Tổng thời lượng (giây)",
-        song.scenes.reduce(function(a,s){return a+Math.max(0,(s.endTime||0)-(s.startTime||0))},0)],
-      ["Chuẩn","Prompt 1 dòng liền mạch, thoại nguyên văn, khóa giọng cố định, SFX + Score từng cảnh"]];
-    var prompts=[["KỊCH BẢN & PROMPT VIDEO (CHUẨN VÀNG)"],[],filmGoldenHeaders()]
-      .concat(filmGoldenRowsFromScenes(song));
-    var chars=[["HỒ SƠ NHÂN VẬT, KHÓA GIỌNG NÓI (VOICE ANCHOR) & QUY CHUẨN ĐIỆN ẢNH"],[],
-      ["Nhân Vật","Vai Trò","Tông Giọng","Cụm Voice Anchor Tiếng Anh (Không Đổi Từ Đồng Nghĩa)","Nhịp Đọc / Cảm Xúc","Ghi Chú","Giới Tính","Tuổi","Cá Tính / Phong Cách","Prompt Avatar","Prompt Full Ba Góc"]]
-      .concat((song.characters||[]).filter(function(c){return !filmIsNonCharacterName(c.name)}).map(function(c){
-        return[c.name,filmFactionOf(c),"",c.goldenVoiceAnchor||(filmUnaccentedName(c.name)+" ("+filmVoiceProfileOf(c.name,c,song)+")"),"",c.roleDescriptor||"",
-          c.gender==="female"?"Nữ":c.gender==="male"?"Nam":"",c.ageYoung||"",c.personality||"",c.avatarPrompt||"",c.fullPrompt||""];}))
-      .concat([["Người dẫn chuyện","Giọng đọc giới thiệu (voice-only, không xuất hiện khuôn mặt)","","Nguoi Dan Chuyen ("+filmNarratorVoiceProfile(song)+")","","Chỉ giữ khóa giọng xuyên suốt; không thẻ nhân vật nhất quán, không Avatar/Full, không ô tham chiếu","","","","",""]]);
-    zip.file("[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
-    zip.file("_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
-    zip.file("xl/workbook.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Tong_Quan_Dashboard" sheetId="1" r:id="rId1"/><sheet name="Phan_Canh_63_Prompts" sheetId="2" r:id="rId2"/><sheet name="Nhan_Vat_Ky_Thuat" sheetId="3" r:id="rId3"/></sheets></workbook>');
-    zip.file("xl/_rels/workbook.xml.rels",'<?xml version="1.0" encoding="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/></Relationships>');
-    zip.file("xl/worksheets/sheet1.xml",filmGoldenSheetXml(dash));
-    zip.file("xl/worksheets/sheet2.xml",filmGoldenSheetXml(prompts));
-    zip.file("xl/worksheets/sheet3.xml",filmGoldenSheetXml(chars));
+    var files=filmGoldenWorkbookFiles(song);
+    Object.keys(files).forEach(function(p){zip.file(p,files[p])});
     var blob=await zip.generateAsync({type:"blob",
       mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
     downloadBlob(blob,"storyboard-chuan-vang.xlsx");
-    toast("Đã xuất Excel chuẩn vàng 3 sheet, "+song.scenes.length+" cảnh.");
+    toast("Đã xuất Excel chuẩn vàng 3 sheet (dashboard KPI + biểu đồ, 13 cột, hồ sơ nhân vật), "+song.scenes.length+" cảnh.");
   }catch(e){toast("Xuất Excel chuẩn vàng lỗi: "+(e&&e.message||e));}
 }
 function filmAnalysisQC(scenes,totalSec,clipDur){
