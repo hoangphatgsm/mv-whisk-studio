@@ -16435,7 +16435,10 @@ function filmGoldenPromptForVideo(sc,proj,opts){
   try{parts=filmPropLedgerPartsForScene(sc,proj||song)}catch(e){}
   var repair=parts?parts.repair:"",lock=parts?parts.lock:"";
   var golden=String(sc.goldenPrompt||"");
-  var cont=(opts.continuation?"Begin exactly from the provided first frame (IMAGE 1), keeping the same positions, wardrobe, props, geography and camera framing as that exact frame, then continue. ":"");
+  /* v2.4.0 lee Intro2: intro cuts are independent (exterior -> interior
+     -> courtyard); forcing exact first frame + interior visual made the
+     model invent posture/props. No continuation lead for intro scenes. */
+  var cont=(opts.continuation&&!sc.isFilmIntro?"Begin exactly from the provided first frame (IMAGE 1), keeping the same positions, wardrobe, props, geography and camera framing as that exact frame, then continue. ":"");
   var narrator=!!sc.isFilmIntro||filmIsNarratorName(sc.dialogueSpeaker||"");
   if(narrator){
     var line=filmNarratorLine(sc,proj);
@@ -16459,10 +16462,20 @@ function filmGoldenPromptForVideo(sc,proj,opts){
     var visual=kept.filter(function(sent){return !isLock(sent)}).join(" ");
     var locks=kept.filter(isLock).join(" ");
     var conciseLock="Continuity locks after the visual: keep the anchored geography, doors, paths and prop placement exactly as written, invent no door, path, prop or person.";
+    /* v2.4.0: no prop-repair override on narrator intro; it reintroduced
+       lantern pickup wording against the audited empty-hands visual. */
     return singleParagraphVideoPrompt(cont+head+" "+visual+(locks?" "+locks:"")
-      +(repair?" "+repair:"")+" "+conciseLock);
+      +" "+conciseLock);
   }
-  return singleParagraphVideoPrompt(cont+(repair?repair+" ":"")+golden+(lock?" "+lock:""));
+  /* v2.4.0 lee: same lock-head root cause on EVERY golden scene, not only
+     intro. Strip meta audit sentence, visual/dialogue first, locks after. */
+  var keptAll=splitPromptSentences(golden).filter(function(sent){
+    return !/^HANDS AND PROP AUDIT: before this scene, audit/i.test(sent.trim());});
+  var isLockAll=function(sent){return /^(GEOGRAPHY LOCK|PROP ANCHOR|PROP PICKUP|PROP PLACEMENT|REFERENCE LOCK|HANDS|CONTINUITY|NARRATOR LOCK|COMBAT AND PROP|PROP BEAT)/i.test(sent.trim())};
+  var visualAll=keptAll.filter(function(sent){return !isLockAll(sent)}).join(" ");
+  var locksAll=keptAll.filter(isLockAll).join(" ");
+  return singleParagraphVideoPrompt(cont+(repair?repair+" ":"")+visualAll
+    +(locksAll?" "+locksAll:"")+(lock?" "+lock:""));
 }
 function filmSimpleDialoguePrompt(sc,proj,opts){
   opts=opts||{};
