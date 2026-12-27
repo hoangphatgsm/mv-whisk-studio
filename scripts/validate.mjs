@@ -1027,8 +1027,8 @@ else ok("index.html co nut Kiem tra nang cap");
     if(ledgerRows[1].violations.length!==1||ledgerRows[1].violations[0].key!=="lantern"||!ledgerRows[1].violations[0].repairable)
       fail("v2.3.1 den long khong nguon goc khong bi bat/sua: "+JSON.stringify(ledgerRows[1].violations));
     sandbox.filmApplyPropProvenance(ledgerScenes[1],ledgerRows[1]);
-    if(!/PROP PROVENANCE LOCK v2.3.1/.test(ledgerScenes[1].motionPrompt)
-      ||!/walks to it/.test(ledgerScenes[1].motionPrompt)
+    if(!/PROP ANCHOR AUDIT v2.3.3/.test(ledgerScenes[1].motionPrompt)
+      ||!/walks to that exact spot/.test(ledgerScenes[1].motionPrompt)
       ||!/only after that lift may the lantern be carried/.test(ledgerScenes[1].motionPrompt))
       fail("v2.3.1 prompt chua khoa nguon goc/nhip lay den");
     // pickup origin passes clean
@@ -1038,9 +1038,37 @@ else ok("index.html co nut Kiem tra nang cap");
        motionPrompt:"He walks to the lantern, reaches with his right hand, picks up the lantern and lifts it, then carries it."}];
     const okRows=sandbox.filmContinuityLedgerAudit(okScenes,{projectKind:"film",characters:[],scenes:okScenes});
     if(okRows[1].violations.length)fail("v2.3.1 pickup co nguon goc bi chan oan");
-    for(const needle of ["STEP 21 — PROP PROVENANCE","filmContinuityLedgerAudit","filmApplyPropProvenance","nguồn gốc đạo cụ"])
+    for(const needle of ["STEP 21 — PROP PROVENANCE","STEP 22 — PROP ANCHOR REGISTRY","filmContinuityLedgerAudit","filmApplyPropProvenance","propAnchorRegistry","nguồn gốc đạo cụ"])
       if(!html.includes(needle))fail("v2.3.1 thieu "+needle);
     ok("v2.3.1 so trang thai lien tuc: canh13 kiem tay trai/phai trong cat nua nguoi -> canh14 den long bi bat va sua thanh di toi lay, pickup dung khong chan oan");
+
+
+    // v2.3.3 prop anchor registry: prompt says holding, no earlier anchor -> blocked/repaired even non-continuation
+    const anchorBad=[ledgerScenes[0],
+      {index:14,continuityType:"independent",location:"temple gate",
+       visualPrompt:"Bui Tich holding a glowing lantern in his right hand.",
+       motionPrompt:"He carries the lantern through the gate."}];
+    const anchorBadRows=sandbox.filmContinuityLedgerAudit(anchorBad,{projectKind:"film",characters:[],scenes:anchorBad});
+    if(anchorBadRows[1].violations.length!==1||anchorBadRows[1].violations[0].key!=="lantern")
+      fail("v2.3.3 prompt ghi cam den chua neo khong bi bat: "+JSON.stringify(anchorBadRows[1].violations));
+    sandbox.filmApplyPropProvenance(anchorBad[1],anchorBadRows[1]);
+    if(!anchorBad[1].motionPrompt.startsWith("PROP ANCHOR REPAIR OVERRIDE")
+      ||!/NO lantern is in any hand/.test(anchorBad[1].motionPrompt)
+      ||!/walks to that exact spot/.test(anchorBad[1].motionPrompt)
+      ||!/forbidden teleport props/.test(anchorBad[1].motionPrompt))
+      fail("v2.3.3 repair chua dung dau prompt/cam teleport");
+    const anchorOk=[
+      {index:12,location:"ancient shrine courtyard",visualPrompt:"A lantern resting on the third stone step beside the shrine gate.",
+       motionPrompt:"Rain falls on the lantern resting on the third stone step beside the shrine gate."},
+      ledgerScenes[0],
+      {index:14,continuityType:"continuous",location:"ancient shrine courtyard",
+       visualPrompt:"The lantern resting on the third stone step beside the shrine gate.",
+       motionPrompt:"He walks to the third stone step beside the shrine gate, reaches with his right hand, picks up the lantern and lifts it, then carries it."}];
+    const anchorOkRows=sandbox.filmContinuityLedgerAudit(anchorOk,{projectKind:"film",characters:[],scenes:anchorOk});
+    if(anchorOkRows[2].violations.length)fail("v2.3.3 neo truoc + di lay dung bi chan oan: "+JSON.stringify(anchorOkRows[2].violations));
+    if(!anchorOkRows[2].before.anchors.lantern||anchorOkRows[2].before.anchors.lantern.placedScene!==12)
+      fail("v2.3.3 registry thieu placedScene den: "+JSON.stringify(anchorOkRows[2].before.anchors));
+    ok("v2.3.3 neo dao cu: prompt ghi cam den chua neo bi bat/sua di toi lay, neo canh truoc + pickup dung khong chan oan, registry placedScene");
 
     // v2.3.2 mute + con mat tung thanh timeline, SFX xoa/mute duoc
     sandbox.song={id:"track-test-v232",scenes:[]};sandbox.ED_BLENDS=[{id:"normal",css:"normal",ff:"normal"}];sandbox.edStoreAll={"track-test-v232":{__ready:true,global:{},cues:{},effects:{},transitions:{},clipAnim:{},textAnim:{},cineStyle:{},applyAllSubs:true,layers:[]}};

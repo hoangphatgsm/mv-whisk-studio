@@ -1,3 +1,12 @@
+## v2.3.3 — Neo đạo cụ bắt buộc, rà toàn bộ cảnh 1 đến hiện tại
+
+- Lee tạo lại cảnh 14 vẫn cầm đèn lồng: prompt ghi cầm đèn lấn át khóa nguồn gốc nằm cuối prompt. Nay kiểm toán neo đạo cụ đứng đầu prompt gửi API, ghi rõ ưu tiên cao nhất, supersede mọi câu chữ phía sau đặt đạo cụ chưa neo vào tay.
+- Sổ neo đạo cụ (prop anchor registry): mỗi đồ vật/đạo cụ/dụng cụ cầm được phải neo ở cảnh trước tại vị trí và điểm tựa chính xác, kèm cảnh đặt và trạng thái. Nhân vật chỉ cầm sau khi đi tới đúng điểm neo, dừng cạnh, với tay nắm có tiếp xúc, nhấc lên; hoặc được trao tay thấy rõ.
+- Prompt ghi holding/carrying không tạo ra đạo cụ: cầm trong tay mà chưa neo + chưa có nhịp đi lấy thì QC/preflight bắt sửa thành hiện đạo cụ đặt sẵn tại điểm neo rồi đi tới lấy, bất kể cảnh nối tiếp hay độc lập; hai tay bận thì chặn. Cấm teleport đạo cụ vào tay.
+- Trước mỗi cảnh tool rà toàn bộ prompt/nội dung từ cảnh 1 đến cảnh hiện tại, lập sổ tay trái/phải + registry neo, rồi mới áp khung cuối; khung cắt nửa người không thấy tay giữ nguyên trạng thái đã rà.
+- Chỉ dẫn phân tích thêm STEP 22 bắt AI neo mọi đạo cụ từ khi viết kịch bản, xuất propAnchors từng cảnh.
+- Kiểm chứng mock cảnh 14 ghi cầm đèn chưa neo bị bắt/sửa, neo cảnh 12 trên bậc đá + đi lấy đúng không chặn oan, validate + update-compat.
+
 ## v2.3.2 — Nút mute và con mắt ẩn/hiện từng thanh timeline
 
 - Mỗi thanh trong timeline Biên Tập Video có nút 👁 ẩn/hiện; thanh có âm thanh (Video, Nhạc, Nhạc +, SFX/tiếng cảnh, lớp video) thêm nút 🔊/🔇 mute. Thanh SFX và lớp chèn thêm nút 🗑 xóa thanh khỏi timeline, Ctrl+Z hoàn tác.
