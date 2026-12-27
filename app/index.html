@@ -8936,10 +8936,12 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   if(logFn&&(opts.referenceRoles&&opts.referenceRoles.length))
     logFn("Thứ tự ảnh payload: "+opts.referenceRoles.map(function(r,i){
       return "IMAGE "+(i+1)+" = "+r}).join("; ")
-      +" — IMAGE 1 là khung hình đầu tiên nguyên văn, ảnh nhân vật có tên riêng chỉ khóa danh tính.");
+      +(startFrame?" — IMAGE 1 là khung hình đầu tiên nguyên văn, ảnh nhân vật có tên riêng chỉ khóa danh tính."
+        :" — cảnh cắt cứng/độc lập: các ảnh chỉ khóa danh tính nhân vật, IMAGE 1 KHÔNG phải khung đầu và không có khung cuối cảnh trước trong payload."));
   if(logFn&&opts.referenceNames&&opts.referenceNames.length)
     logFn("Ảnh tham chiếu có tên: "+opts.referenceNames.join(", ")
-      +" — prompt đã gán đúng tên từng ảnh (khung cuối anhcuoi_C{cảnh trước} là khung đầu, tên nhân vật là ảnh khóa mặt/trang phục).");
+      +(startFrame?" — prompt đã gán đúng tên từng ảnh (khung cuối anhcuoi là khung đầu, tên nhân vật là ảnh khóa mặt/trang phục)."
+        :" — tên nhân vật là ảnh khóa mặt/trang phục, không phải khung đầu; cảnh cắt cứng không gửi khung cuối."));
   basePayload=stripImageFields(basePayload);
   if(!imageUrl&&refImages.length)imageUrl=refImages[0];
   var multi=refImages.length>1;
@@ -16159,6 +16161,20 @@ function filmDialogueRefPlan(sc,proj){
     note:"đầy đủ ảnh khóa mặt/khung cuối — nhất quán mạnh nhất, có rủi ro model bỏ tiếng nói"};
   var refs=spk&&spk.image?[{name:spk.name,image:spk.image,faceAvatar:spk.image,
     role:spk.name+" — "+(spk.source||"avatar người nói")}]:[];
+  if(sc&&sc.goldenPrompt&&!goldenContinuingRef(sc)){
+    refs=[];
+    ((sc.ageVariants||[]).map(function(av){return av.name})).forEach(function(nm){
+      var c=filmFindCharacterByRef((proj&&proj.characters)||[],nm);if(!c)return;
+      var av=c.avatarYoung||c.faceAvatar||"",fu=c.fullYoung||c.fullBody||c.front||"";
+      if(av)refs.push({name:nm,image:av,faceAvatar:av,fileName:characterRefFileName(nm,"avatar"),
+        role:characterRefFileName(nm,"avatar")+" Avatar khóa mặt của "+nm+", chỉ khóa danh tính, KHÔNG phải khung đầu, cảnh cắt cứng không gửi khung cuối"});
+      if(fu&&fu!==av)refs.push({name:nm,image:fu,faceAvatar:av,fileName:characterRefFileName(nm,"full"),
+        role:characterRefFileName(nm,"full")+" Full khóa trang phục của "+nm+", chỉ khóa danh tính, KHÔNG phải khung đầu, cảnh cắt cứng không gửi khung cuối"});
+    });
+    return{mode:mode,speaker:spk,refs:refs,image:refs.length?refs[0].image:"",
+      roles:refs.map(function(r){return r.role}),names:refs.map(function(r){return r.fileName}),
+      note:"cảnh cắt cứng chuẩn vàng: "+refs.length+" ảnh Avatar/Full có tên chỉ khóa danh tính, KHÔNG gửi khung cuối, IMAGE 1 không phải khung đầu"};
+  }
   var planNames=((sc&&sc.ageVariants)||[]).map(function(av){return av.name});
   /* v1.9.5: nhan vat phu trong kho co mat trong canh (ke ca chua co
      ageVariant) bat buoc duoc gan anh kho, khong de sai nhan vat. */
@@ -27544,7 +27560,7 @@ async function genSongScene(sc,shortRetry,owner,anchor){
        dau, IMAGE 2+ = avatar/kho nhan vat phu/Full. */
     var ref=(simpleDlg&&!cont)?{image:dlgPlan.image||"",refs:dlgPlan.refs||[],layout:undefined,
         referenceImages:(dlgPlan.refs||[]).map(function(r){return r.image}),
-        referenceRoles:dlgPlan.roles||[],
+        referenceRoles:dlgPlan.roles||[],referenceNames:dlgPlan.names||[],
         source:filmDialogueModeLabel(dlgPlan.mode)+": "+dlgPlan.note,prepared:null,textOnly:!dlgPlan.image}
       :await prepareReferenceForScene({
       item:sc,prev:prevSc,continuation:cont,anchor:!!anchor,
