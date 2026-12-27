@@ -16304,7 +16304,7 @@ function filmEnsureVoiceProfiles(proj){
 }
 function filmSimpleDialoguePrompt(sc,proj,opts){
   opts=opts||{};
-  if(sc&&sc.goldenPrompt)return singleParagraphVideoPrompt((opts.continuation?"Begin exactly from the provided first frame (IMAGE 1), keeping the same positions, wardrobe, props, geography and camera framing as that exact frame, then continue: ":"")+sc.goldenPrompt);
+  if(sc&&sc.goldenPrompt)return singleParagraphVideoPrompt((opts.continuation?"Begin exactly from the provided first frame (IMAGE 1), keeping the same positions, wardrobe, props, geography and camera framing as that exact frame, then continue: ":"")+sc.goldenPrompt+" "+filmPropLedgerLockForScene(sc,proj||song));
   var parsed=null;try{parsed=filmParseDialogue(sc,proj||song)}catch(e){}
   if(!parsed||!parsed.lines.length)return "";
   var allChars=(proj||song).characters||[];
@@ -16355,7 +16355,7 @@ function filmSimpleDialoguePrompt(sc,proj,opts){
     :"";
   /* v1.9.2 công thức thứ tự: Chủ thể (người nói) -> Thoại -> biểu cảm/
      chi tiết phụ (lip-sync, bối cảnh, ambience) -> Góc máy & Ánh sáng cuối. */
-  return orderVideoPrompt(spoken+listenerText
+  return orderVideoPrompt(spoken+listenerText+" "+filmPropLedgerLockForScene(sc,proj||song)
     +" Consistent vocal timbre throughout, each voice stays with its own character. Subtle, natural lip-syncing, realistic blinking, gentle breathing, and slight head movements. "
     +(setting?("Setting: "+setting+". "):"")
     +"Maintaining exact character consistency and filmic realism. "
@@ -16377,7 +16377,7 @@ function filmDialoguePayloadSummary(sc,proj,dur){
 }
 function continuityVideoText(sc,proj,bible,opts){
   opts=opts||{};
-  if(sc&&sc.goldenPrompt)return singleParagraphVideoPrompt((isContinuation(sc)&&opts.prev?"Begin exactly from the provided first frame (IMAGE 1), keeping the same positions, wardrobe, props, geography and camera framing as that exact frame, then continue: ":"")+sc.goldenPrompt);
+  if(sc&&sc.goldenPrompt)return singleParagraphVideoPrompt((isContinuation(sc)&&opts.prev?"Begin exactly from the provided first frame (IMAGE 1), keeping the same positions, wardrobe, props, geography and camera framing as that exact frame, then continue: ":"")+sc.goldenPrompt+" "+filmPropLedgerLockForScene(sc,proj));
   filmSignatureSceneRepair(sc,proj); /* v1.7.1: cảnh cũ thiếu chấm đỏ tự sửa trước tạo video */
   directorQaScene(sc); /* hậu kiểm nghĩa đen + đạo cụ ngữ cảnh ngay khi biên dịch prompt */
   var dur=Math.max(3,Math.round(Number(opts.duration)||10));
@@ -16439,6 +16439,7 @@ function continuityVideoText(sc,proj,bible,opts){
   }
   if(cont)parts.push("Continuing the previous shot from its exact final frame; "
     +"do not replay the entrance or reset positions, distance, gaze or props");
+  if(filmMode){var ledgerLock=filmPropLedgerLockForScene(sc,proj);if(ledgerLock)parts.push(ledgerLock)}
   /* Anchor khung đầu CHỈ cho cảnh nối tiếp (khung cuối thật). Cảnh độc lập
      tuyệt đối không "match reference as frame one" — đó là gốc lỗi video đầu
      lấy nền trắng ảnh Full làm bối cảnh. */
@@ -24728,6 +24729,7 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
   +"\nSTEP 18 — ANALYSIS PREFLIGHT (CRITICAL): narration lines belong ONLY to intro scenes 1-3, never repeat them in story scenes; episode title/title card is never dialogue or a speaker; never output placeholders like [Nhạc / lời đoạn này]; no duplicate dialogue lines; supporting speakers have proper names; dialogue exact from script. The tool validates and auto-repairs analysis before applying it, and retries AI with specific errors if unrepairable.\nSTEP 17 — EPISODE OPENING INTRODUCTION (mandatory, lee chốt): ONLY EPISODE 1 gets the long introduction — before story scene 1 the tool prepends 2-3 opening introduction scenes (20-30s total) with an impressive narrator/host voiceover that introduces the series and episode 1 stakes, then AFTER the narration ends a title card exactly \"Series | Tập 1 - Episode Title\" (e.g. \"Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc\"), then the film begins. EPISODE 2 ONWARD: NO long narrator introduction, only a short title card \"Tập tiếp theo... Tập X\" followed by \"Series | Tập X - Episode Title\" in auto-edit, then straight into the film. Put the episode hook, central mystery and stakes (NO culprit, NO ending, NO spoiler) into continuityBible.motifs so the narration is written from THIS script. Narration lines are exact, one per intro scene, spoken by Người dẫn chuyện in one consistent deep warm cinematic Vietnamese narrator voice across every episode; on-screen characters never lip-sync the narration. Intro visuals are a montage only: rain, ancient shrine or episode location, Bùi Tịch vermilion-red forehead mark, team silhouettes in depth, evidence traces without answers. In auto-edit the title card appears immediately AFTER the final narration scene ends, before story scene 1 dialogue. Story scenes in the grid start AFTER the introduction; never repeat the introduction inside story scene 1."
   +"\nSTEP 19 — GOLDEN STORYBOARD FORMAT (lee standard workbook, mandatory): structure analysis exactly like the golden 63-scene workbook columns: STT | Mã Cảnh | Hồi/Cụm gốc | Mốc thời gian | Giây | Loại cảnh | Góc máy/Ống kính & Chuyển cảnh | Nhân vật & Ảnh tham chiếu | Nội dung hình ảnh & Diễn xuất (Tiếng Việt) | Lời thoại gốc (Nguyên văn) | Prompt Tiếng Anh Chuẩn Muse (1 Dòng Liền Mạch) | Âm thanh (SFX) & Nhạc nền (Score) | Trạng thái Render. Intro voiceover scenes first, then story scenes; each English prompt is ONE line containing subject+costume anchor, action/dialogue with fixed voice anchor verbatim and stop command, expression, camera movement, SFX, music score, lighting/grade last; supporting characters have proper names and appearance anchors; character sheet carries fixed voice anchors copied verbatim across episodes. FEW-SHOT PATTERNS (structure only, never copy episode 1 plot): intro voiceover pattern = aerial/location establishing, narrator voice-only exact line, unseen narrator, characters silent no lip-sync, then title card Series | Tap X - Title, then story; dialogue pattern = Unaccented Name, costume anchor, turns to listener and speaks in FIXED VOICE ANCHOR verbatim, saying ONLY once exact Vietnamese line, immediately closes mouth stays silent, listener reacts silent, consistent vocal timbre, natural lip-syncing, camera movement, lighting last; insert pattern = macro prop detail with physical support, hand contact beats, SFX, score; combat pattern = named opponents ages weapons distance, beats attack block counter result winner; continuing pattern = anhcuoi_C{prev} IMAGE 1 exact first frame plus named Avatar/Full references mapped by filename. Every character appearing gets character-sheet row gender age personality voice anchor Avatar prompt Full prompt; narrator voice-only no character row; supporting proper names detailed cinematic; age safety 18+ modest; no MV hairstyle lock in film; J-cut rain ambience Act 1. This workbook format is importable/exportable in the tool (XLSX/CSV) and preflight must pass it unchanged."
   +"\nSTEP 20 — GOLDEN DIRECTOR WORKFLOW (dao-dien-kich-ban-excel skill, mandatory): (1) AUDIT MATH first: main_scenes=(target_minutes*60)/clip_duration, total=intro+main (e.g. 3 intro + 60 main = 63 scenes x 10s = 10:30); title card separate from scene count; inventory reference filenames unaccented (Bui_Tich_Avatar.jpg, Bui_Tich_Full.jpg, anhcuoi_C{prev}); note secondary characters lacking turnaround and give them full profiles with proper names. (2) LOCK ANCHORS verbatim, never synonyms: Character Anchor = Unaccented Name (age, exact garment and color, signature props/weapons, hairstyle/accessories, distinctive mark), separate young/old timeline anchors merged on one card; Voice Anchor = Name speaks in a [pitch/timbre] [age/gender] voice at a [pace] pace, copied character-for-character every scene. (3) EXPAND INTO CINEMATIC BEATS without inventing plot: establishing/atmosphere, movement/reveal with physical entrances, macro insert of evidence/hands/eyes/marks, ONE dialogue beat per clip (~22 words/10s), reaction/silence beat with matched eyelines and micro-expressions, action escalation split pre-tension/impact/grapple/aftermath with explicit combat result, hook/cliffhanger macro or silhouette. Expand pacing/camera/sensory detail only; never new subplots, characters or twist dialogue. (4) SINGLE-LINE ENGLISH PROMPTS, zero newline, blocks in order: format+length, subject, action/dialogue with stop command, expression/secondary detail, camera scale/lens/movement, SFX, music score, lighting/grade last; paste exact anchors for characters actually present; continuing scenes begin exactly from anhcuoi_C{prev} IMAGE 1 plus named Avatar/Full mapped by filename. (5) NO DIALOGUE HALLUCINATION: speaking clip = exact Voice Anchor + saying ONLY once + verbatim original-language line + immediately closes mouth, stops speaking completely, stays silent; listeners explicit silence order; two speakers only tightly bounded with full lock per speaker; silent/action/reaction clip MUST contain the exact sentence No spoken dialogue. Narration only in intro, never repeated; title card never dialogue; no placeholders. (6) VALIDATE before applying: scene count equals audited math, zero newline in every prompt, every original dialogue line verbatim in its prompt, anchors verbatim, preflight gate repairs first and only the perfect version loads. Export matches golden 3-sheet Excel: Tong_Quan_Dashboard KPI live formulas + bar/doughnut charts, Phan_Canh_Prompts 13 columns with timestamp formulas/status dropdown, Nhan_Vat_Ky_Thuat anchors/voice/post guide."
+  +"\nSTEP 21 — PROP PROVENANCE + CONTINUITY STATE LEDGER (lee, mandatory): before writing any next scene, review ALL previous scene prompts and content from the start and carry a ledger: left hand held prop or empty, right hand held prop or empty, nearby props and their exact origin/support, location geography, wardrobe. No handheld prop may first appear in a hand without origin: already held, already visible nearby on a support, handed over on camera, or the character walks to where it rests, reaches, grips and lifts it on camera; otherwise remove the prop or add that pickup beat. A cropped half-body last frame with hands unseen means assume the previous ledger hand state, never invent unseen hands holding a new prop (scene 13 sword left hand right empty must never become scene 14 lantern in hand without walking to the lantern and picking it up). Every continuing prompt states the ledger hand state and forbids invented props."
   +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (17) PROPER NAMES + SCENE REFS: every speaking/named supporting character has a proper personal name (Bà Chu, not Mẹ/Bà lão/Người phụ nữ), role only as descriptor, dialogueSpeaker/lyricSegment use the proper name, and each scene lists ONLY characters actually present in that scene as references, never the full roster; (14) SINGLE PARAGRAPH: visualPrompt and motionPrompt contain zero line breaks, no bullets/headings; (16) PROMPT ORDER: subject first, action/dialogue next, expression/secondary details after, camera and lighting last in every prompt; (18) OPENING INTRODUCTION: episode 1 only — continuityBible.motifs carries the hook/stakes without spoilers for the 2-3 scene narrator introduction and title card before story scene 1; episode 2 onward has no long intro, only \"Tập tiếp theo... Tập X\" then \"Series | Tập X - Episode Title\"; episode 1 title card is \"Series | Tập 1 - Episode Title\" after narration; (15) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
 }
 
@@ -25391,6 +25393,172 @@ function filmRemoveEpisodeIntro(proj){
   proj.scenes.forEach(function(sc,i){sc.index=i+1});
   return{removed:intro.length};
 }
+
+/* ===== v2.3.1 PROP PROVENANCE + CONTINUITY STATE LEDGER (lee) =====
+   Serious case: scene 13 last frame cropped half-body, hands unseen,
+   sword in left hand, right hand empty; scene 14 AI invented a lantern
+   in hand. Rule: before any next scene, review ALL previous scene
+   prompts/content and carry a state ledger (left/right hands, held
+   props, nearby props with origin, location, wardrobe). No handheld
+   prop may appear without a visible origin: it was already held,
+   already nearby on a support, handed over, or picked up on camera
+   after walking to where it rests. Cropped frame with hands unseen
+   means assume the previous ledger state, never invent. */
+function filmPropDefs(){return [
+ {key:"lantern",en:"lantern",vi:"đèn lồng",re:/\blantern\b|đèn lồng/i},
+ {key:"sword",en:"sword",vi:"kiếm",re:/\bsword\b|thanh kiếm|trường kiếm|cầm kiếm|kiếm trong tay/i},
+ {key:"blade",en:"blade",vi:"đao",re:/\bblade\b|\bsaber\b|thanh đao|đao đeo|cầm đao/i},
+ {key:"umbrella",en:"umbrella",vi:"ô/dù",re:/\bumbrella\b|cây ô|chiếc ô|cây dù|chiếc dù/i},
+ {key:"letter",en:"letter",vi:"lá thư",re:/\bletter\b|lá thư|bức thư/i},
+ {key:"coin",en:"coin",vi:"đồng xu",re:/\bcoin\b|đồng xu/i},
+ {key:"medicine",en:"medicine",vi:"thuốc",re:/\bmedicine\b|gói thuốc|thang thuốc|lọ thuốc/i},
+ {key:"basket",en:"basket",vi:"giỏ",re:/\bbasket\b|giỏ thuốc|chiếc giỏ|cái giỏ/i},
+ {key:"fan",en:"fan",vi:"quạt",re:/\bfan\b|chiếc quạt|cây quạt|quạt giấy/i},
+ {key:"book",en:"book",vi:"sổ/sách",re:/\bbook\b|\bledger\b|cuốn sổ|cuốn sách|sổ vụ án/i},
+ {key:"cup",en:"cup",vi:"chén",re:/\bcup\b|chén trà|cái chén/i},
+ {key:"key",en:"key",vi:"chìa khóa",re:/\bkey\b|chìa khóa/i},
+ {key:"rope",en:"rope",vi:"dây thừng",re:/\brope\b|dây thừng/i},
+ {key:"bow",en:"bow",vi:"cung",re:/\bbow\b|cây cung/i},
+ {key:"staff",en:"staff",vi:"gậy",re:/\bstaff\b|cây gậy/i},
+ {key:"flute",en:"flute",vi:"tiêu/sáo",re:/\bflute\b|ống tiêu|cây sáo/i},
+ {key:"bag",en:"bag",vi:"túi",re:/\bbag\b|chiếc túi|cái túi|túi hồ sơ/i},
+ {key:"box",en:"box",vi:"hộp",re:/\bbox\b|chiếc hộp|cái hộp/i},
+ {key:"knife",en:"knife",vi:"dao",re:/\bknife\b|con dao/i},
+ {key:"spear",en:"spear",vi:"thương",re:/\bspear\b|cây thương|ngọn thương/i},
+ {key:"herb",en:"herbs",vi:"thảo dược",re:/\bherbs?\b|thảo dược|dược liệu/i},
+ {key:"bottle",en:"bottle",vi:"lọ/chai",re:/\bbottle\b|cái lọ|chiếc lọ|cái chai/i},
+ {key:"scroll",en:"scroll",vi:"cuộn giấy",re:/\bscroll\b|cuộn giấy|cuộn tranh/i},
+ {key:"map",en:"map",vi:"bản đồ",re:/\bmap\b|bản đồ/i},
+ {key:"candle",en:"candle",vi:"nến",re:/\bcandle\b|cây nến|ngọn nến/i},
+ {key:"torch",en:"torch",vi:"đuốc",re:/\btorch\b|cây đuốc|ngọn đuốc/i},
+ {key:"tray",en:"tray",vi:"khay",re:/\btray\b|cái khay|chiếc khay/i},
+ {key:"seal",en:"seal",vi:"ấn/triện",re:/\bseal\b|con ấn|con triện/i}
+]}
+function filmSceneLedgerText(sc){
+ return [sc&&sc.goldenPrompt,sc&&sc.visualPrompt,sc&&sc.motionPrompt,
+  sc&&sc.actionVi,sc&&sc.action,sc&&sc.startState,sc&&sc.endState,
+  sc&&sc.propsStart,sc&&sc.propsEnd,sc&&sc.propsState,sc&&sc.propReason,
+  sc&&sc.location,sc&&sc.geography,sc&&sc.camera,sc&&sc.taskAssignment]
+  .filter(Boolean).join(". ");
+}
+function filmPropMentions(text){
+ var out={},sents=String(text||"").split(/(?<=[.!?;])\s+|\n+/);
+ filmPropDefs().forEach(function(d){out[d.key]={def:d,held:false,nearby:false,
+   pickup:false,putdown:false,handover:false,left:false,right:false}});
+ sents.forEach(function(sent){
+  filmPropDefs().forEach(function(d){
+   if(!d.re.test(sent))return;var m=out[d.key];
+   if(/\b(holding|holds|held|carrying|carries|gripping|grips|clutching|in (his|her|the) (left |right )?hand|hand holds)\b|cầm|nắm|xách|ôm|giữ chặt|trong tay/i.test(sent))m.held=true;
+   if(/\b(picks? up|picking up|takes?|taking|grabs?|grabbing|lifts?|lifting|retrieves?|reaches? for|collects?)\b|nhặt|lấy|cầm lên|với tay|đưa tay lấy|đi tới.{0,40}lấy/i.test(sent)
+     &&!/\btakes? (a|the) (step|breath|look|seat)\b/i.test(sent))m.pickup=true;
+   if(/\b(puts? down|places?|placing|sets? down|leaves?|drops?)\b|đặt xuống|đặt lên|để xuống|buông|thả xuống/i.test(sent))m.putdown=true;
+   if(/\b(hands? over|handed|gives?|given|passes?|receives?)\b|trao|đưa cho|nhận lấy|chuyền tay/i.test(sent))m.handover=true;
+   if(/\b(resting|placed|sitting|standing|hanging|on the|on a|beside|nearby|next to|by the|at the)\b|đặt trên|đặt ở|nằm trên|treo|bên cạnh|gần đó|trên bậc|trên bàn|dưới mái/i.test(sent)
+     &&!m.held)m.nearby=true;
+   if(/left hand|tay trái/i.test(sent))m.left=true;
+   if(/right hand|tay phải/i.test(sent))m.right=true;
+  });
+ });
+ return out;
+}
+function filmLedgerLocation(sc){
+ return String((sc&&(sc.location||sc.geography))||"").trim().slice(0,140);
+}
+function filmLedgerWardrobe(sc,proj){
+ var t=filmSceneLedgerText(sc);
+ var m=t.match(/[^.]{0,90}\b(robe|gown|costume|outfit|áo|trang phục|y phục)\b[^.]{0,90}/i);
+ return m?m[0].trim().slice(0,160):"";
+}
+function filmContinuityLedgerAudit(scenes,proj){
+ scenes=scenes||[];var rows=[];
+ var held={},nearby={},hands={left:"",right:""},location="",wardrobe="";
+ var seen={};
+ scenes.forEach(function(sc,i){
+  var text=filmSceneLedgerText(sc),mentions=filmPropMentions(text);
+  var before={held:Object.keys(held),nearby:Object.keys(nearby),
+    left:hands.left,right:hands.right,location:location,wardrobe:wardrobe};
+  var cont=/continu|same-scene|nối tiếp/i.test(String(sc.continuityType||""));
+  var loc=filmLedgerLocation(sc);
+  var sameLoc=!!(loc&&location&&filmRefNormKey(loc)===filmRefNormKey(location));
+  var cropped=/close-up|medium close|half-body|half body|waist-up|chest-up|nửa người|bán thân|không thấy tay|hands? (not visible|unseen|below (the )?frame|out of frame)|cropped/i
+    .test(text+" "+String(sc.camera||""));
+  var violations=[];
+  filmPropDefs().forEach(function(d){
+   var m=mentions[d.key];
+   if(m.nearby)nearby[d.key]=1;
+   if(m.pickup||m.handover){held[d.key]=1;delete nearby[d.key];
+     if(m.left)hands.left=d.key;else if(m.right)hands.right=d.key;
+     else if(!hands.right)hands.right=d.key;else if(!hands.left)hands.left=d.key;}
+   if(m.held&&!m.pickup&&!m.handover){
+     var hadOrigin=!!before.held.includes(d.key)||!!before.nearby.includes(d.key)
+       ||!!nearby[d.key]&&m.nearby;
+     var signature=/sword|blade|bow|staff|spear/.test(d.key)
+       &&/signature|worn|at (his|her) (waist|back)|đeo lưng|đeo hông|vũ khí/i.test(text);
+     if(i>0&&(cont||sameLoc)&&!hadOrigin&&!signature){
+       var freeHand=!before.right?"right":(!before.left?"left":"");
+       violations.push({key:d.key,en:d.en,vi:d.vi,freeHand:freeHand,
+         repairable:!!freeHand});
+     }
+     held[d.key]=1;
+     if(m.left)hands.left=d.key;else if(m.right)hands.right=d.key;
+     else if(!hands.left&&!hands.right)hands.right=d.key;
+   }
+   if(m.putdown&&!m.pickup){delete held[d.key];nearby[d.key]=1;
+     if(hands.left===d.key)hands.left="";if(hands.right===d.key)hands.right="";}
+   if(m.held||m.pickup||m.nearby)seen[d.key]=1;
+  });
+  /* explicit empty-hand statements in prompt/content */
+  if(/right hand (is )?(empty|free)|tay phải (trống|chưa cầm|không cầm)/i.test(text)
+    &&!violations.length)hands.right="";
+  if(/left hand (is )?(empty|free)|tay trái (trống|chưa cầm|không cầm)/i.test(text)
+    &&!violations.length)hands.left="";
+  if(loc)location=loc;
+  var ward=filmLedgerWardrobe(sc,proj);if(ward)wardrobe=ward;
+  var defOf=function(k){return (filmPropDefs().filter(function(d){return d.key===k})[0]||{}).en||k};
+  var lock="PROP PROVENANCE LOCK v2.3.1: reviewed every previous scene prompt and content before this scene; continuity ledger at the exact first frame is left hand "
+    +(before.left?("holding the "+defOf(before.left)):"empty")
+    +", right hand "+(before.right?("holding the "+defOf(before.right)):"empty")
+    +(before.location?(", location "+before.location.replace(/\.+$/,"")):"")
+    +(before.wardrobe?(", wardrobe "+before.wardrobe.replace(/\.+$/,"")):"")
+    +". No handheld prop may suddenly be in a hand or be carried unless it was already held in that ledger, already visible nearby on a real support, handed over on camera, or picked up on camera after walking to where it rests and showing reach, grip and lift. "
+    +(cropped?"The previous frame is cropped half-body and the hands are unseen below the frame, so assume this exact ledger hand state and never invent what the unseen hands hold. ":"")
+    +"Forbidden invented props: any new handheld object not established by that origin chain.";
+  var repair=violations.filter(function(v){return v.repairable}).map(function(v){
+    return "PROVENANCE REPAIR OVERRIDE for the "+v.en+": despite any earlier wording, at frame one the "+v.freeHand+" hand is empty and no "+v.en+" is in any hand; the "+v.en+" rests visibly on a real support in this location, the character walks to it, stops beside it, reaches with the "+v.freeHand+" hand, grips it with clear hand contact, lifts it, and only after that lift may the "+v.en+" be carried for the rest of the clip.";
+  }).join(" ");
+  var row={index:sc.index||(i+1),before:before,after:{held:Object.keys(held),
+    nearby:Object.keys(nearby),left:hands.left,right:hands.right,
+    location:location,wardrobe:wardrobe},cropped:cropped,cont:cont,
+    violations:violations,lockText:lock,repairText:repair};
+  sc.continuityLedger={before:before,after:row.after,cropped:cropped,
+    violations:violations.map(function(v){return v.key})};
+  rows.push(row);
+ });
+ return rows;
+}
+function filmApplyPropProvenance(sc,row){
+ if(!sc||!row)return false;
+ var add=row.lockText+(row.repairText?" "+row.repairText:"");
+ var changed=false;
+ if(sc.goldenPrompt){
+   /* giu prompt chuan vang nguyen van trong storyboard; khoa nguon goc
+      chi chen luc gui API qua filmPropLedgerLockForScene */
+   if(sc.propProvenanceLock!==add){sc.propProvenanceLock=add;changed=true;}
+ }else if(String(sc.motionPrompt||"").indexOf("PROP PROVENANCE LOCK v2.3.1")<0){
+   sc.motionPrompt=singleParagraphVideoPrompt(String(sc.motionPrompt||"").trim()+" "+add);changed=true;}
+ return changed;
+}
+function filmPropLedgerLockForScene(sc,proj){
+ try{
+  var scenes=(proj&&proj.scenes)||[];
+  var idx=scenes.indexOf(sc);
+  if(idx<0)idx=scenes.findIndex(function(x){return x&&(x.id===sc.id||x.index===sc.index)});
+  if(idx<=0)return "";
+  var row=filmContinuityLedgerAudit(scenes,proj)[idx];
+  return row?(row.lockText+(row.repairText?" "+row.repairText:"")):"";
+ }catch(e){return ""}
+}
+
 /* ===== v2.0.3 ANALYSIS PREFLIGHT GATE (lee) =====
    AI analysis is CANDIDATE only: validate + auto-repair before applying
    scenes/prompts into tool. Narration repeated later (CSV scenes 5/8/11),
@@ -25533,6 +25701,18 @@ function filmAnalysisPreflight(inputScenes,proj,opts){
     if(/[\r\n]/.test(String(sc.visualPrompt||"")+String(sc.motionPrompt||"")))
       blockers.push("cảnh "+sc.index+" prompt còn xuống dòng");
   });
+  /* v2.3.1 prop provenance: audit all previous scenes ledger */
+  try{
+    var ledgerRows=filmContinuityLedgerAudit(scenes,cand);
+    ledgerRows.forEach(function(row,i){
+      filmApplyPropProvenance(scenes[i],row);
+      if(row.cropped&&i>0)repairs.push("cảnh "+row.index+" khung trước cắt nửa người không thấy tay — giữ nguyên trạng thái tay sổ liên tục (trái: "+(row.before.left||"trống")+", phải: "+(row.before.right||"trống")+"), cấm bịa đạo cụ trong tay khuất");
+      row.violations.forEach(function(v){
+        if(v.repairable)repairs.push("cảnh "+row.index+" đạo cụ "+v.vi+" xuất hiện trong tay không có nguồn gốc — đã sửa thành đi tới nơi đặt "+v.vi+", tay "+(v.freeHand==="right"?"phải":"trái")+" với lấy, nắm và nhấc lên rồi mới cầm");
+        else blockers.push("cảnh "+row.index+" đạo cụ "+v.vi+" xuất hiện trong tay không có nguồn gốc và hai tay đều đang bận — thêm cảnh đặt bớt đạo cụ/đi lấy "+v.vi+" hoặc gỡ "+v.vi+" khỏi cảnh");
+      });
+    });
+  }catch(e){}
   var expected=Number(opts.expectedScenes)||0;
   var expectedTotal=expected+(filmIntroEnabled(cand)?introCount:0);
   if(expected&&scenes.length!==expectedTotal)
@@ -26352,7 +26532,10 @@ function filmPreVideoQC(scenes,proj,clipDur){
   scenes.forEach(cleanFilmHairTemplateScene);
   /* Lượt tự sửa trước: âm thanh, thoại, dấu ấn, camera, bối cảnh */
   try{filmAnalysisQC(scenes,scenes.length*clipDur,clipDur)}catch(e){}
+  var ledgerRows=[];try{ledgerRows=filmContinuityLedgerAudit(scenes,proj)}catch(e){}
   var rows=scenes.map(function(sc,i){
+    var ledgerRow=ledgerRows[i]||null;
+    if(ledgerRow)filmApplyPropProvenance(sc,ledgerRow);
     var blockers=[],checks=[],notes=[];
     if(sc.goldenPrompt){
       var gprompt=singleParagraphVideoPrompt(sc.goldenPrompt);
@@ -26378,6 +26561,13 @@ function filmPreVideoQC(scenes,proj,clipDur){
         if(gparsed&&gparsed.speakers.some(function(n){return filmIsGenericRoleName(n)}))blockers.push("người nói còn là nhãn vai chung chung");}
       if(sc.isFilmIntro&&!(sc.ageVariants||[]).some(function(av){return filmIsNarratorName(av.name)}))
         notes.push("Người dẫn chuyện voice-only: không thẻ/Avatar/Full/ô tham chiếu, chỉ khóa giọng xuyên suốt");
+      if(ledgerRow){
+        if(ledgerRow.cropped&&i>0)notes.push("khung trước cắt nửa người không thấy tay — giữ trạng thái tay sổ liên tục, cấm bịa đạo cụ tay khuất");
+        ledgerRow.violations.forEach(function(v){
+          if(v.repairable)notes.push("đạo cụ "+v.vi+" không nguồn gốc — đã sửa prompt thành đi tới nơi đặt, với tay nắm nhấc lên rồi mới cầm");
+          else blockers.push("đạo cụ "+v.vi+" trong tay không có nguồn gốc, hai tay đều bận — thêm nhịp đặt bớt/đi lấy hoặc gỡ đạo cụ");});
+        checks.push({label:"nguồn gốc đạo cụ + sổ trạng thái tay (mọi cảnh trước)",pass:!ledgerRow.violations.some(function(v){return !v.repairable})});
+      }
       checks.push({label:"storyboard chuẩn vàng nguyên văn (prompt/thoại/khóa giọng/SFX/nhạc)",pass:!blockers.length});
       return{index:sc.index,pass:!blockers.length,blockers:blockers,checks:checks,notes:notes};
     }
@@ -26582,6 +26772,16 @@ function filmPreVideoQC(scenes,proj,clipDur){
         +" Prop physics: every prop has a real support/source in the location, hand contact shown as full trajectory, nothing floats or vanishes.";
     }
     ok("đạo cụ vật lý",true);
+    if(ledgerRow){
+      if(ledgerRow.cropped&&i>0)notes.push("khung trước cắt nửa người không thấy tay — giữ trạng thái tay sổ liên tục (trái: "+(ledgerRow.before.left||"trống")+", phải: "+(ledgerRow.before.right||"trống")+"), cấm bịa đạo cụ tay khuất");
+      ledgerRow.violations.forEach(function(v){
+        if(v.repairable)notes.push("đạo cụ "+v.vi+" không nguồn gốc — đã sửa prompt thành đi tới nơi đặt, với tay nắm nhấc lên rồi mới cầm");
+      });
+      ok("nguồn gốc đạo cụ + sổ trạng thái tay (mọi cảnh trước)",
+        !ledgerRow.violations.some(function(v){return !v.repairable}),
+        ledgerRow.violations.filter(function(v){return !v.repairable}).map(function(v){
+          return "đạo cụ "+v.vi+" trong tay không có nguồn gốc, hai tay đều bận — thêm nhịp đặt bớt/đi lấy hoặc gỡ đạo cụ"}).join("; "));
+    }
     /* 9 người nền vừa */
     ok("người nền vừa",!!sc.extrasPlan||true);
     /* 13 giao đấu chi tiết + 14 chân thật vật lý */
@@ -26681,7 +26881,7 @@ function filmPreVideoQcHtml(){
   var qc=filmPreVideoQC(song.scenes,song,song.clipDuration);
   var blocked=qc.rows.filter(function(r){return !r.pass});
   var grouped=filmQcGroupedNotes(qc);
-  var checklist='nhân vật+tuổi+ảnh tham chiếu, dấu ấn riêng, trang phục/dây chuyền, thoại nguyên văn nằm đầu prompt+khẩu hình+khóa giọng cố định từng nhân vật, nhạc+SFX+liên tục âm thanh, nối tiếp khung cuối, eyeline, đạo cụ vật lý, người nền vừa, camera không lặp, thoại vừa 10s, phe đối lập nhất quán, giao đấu rõ ai đấu ai/ai thắng, chân thật vật lý quỹ đạo vật thể, giới thiệu đầu tập Người dẫn chuyện + thẻ tiêu đề, nhân vật phụ tên riêng + prompt chi tiết chuẩn điện ảnh, tham chiếu chỉ nhân vật thật trong cảnh, prompt một đoạn liền mạch 0 xuống dòng, thứ tự video Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách; ảnh tĩnh Chủ thể & trang phục → Tư thế/Biểu cảm → Bối cảnh → Góc máy & Bố cục → Ánh sáng & Màu sắc/Phong cách';
+  var checklist='nhân vật+tuổi+ảnh tham chiếu, dấu ấn riêng, trang phục/dây chuyền, thoại nguyên văn nằm đầu prompt+khẩu hình+khóa giọng cố định từng nhân vật, nhạc+SFX+liên tục âm thanh, nối tiếp khung cuối, eyeline, đạo cụ vật lý + nguồn gốc đạo cụ/sổ trạng thái tay mọi cảnh trước (cấm đèn lồng tự xuất hiện trong tay), người nền vừa, camera không lặp, thoại vừa 10s, phe đối lập nhất quán, giao đấu rõ ai đấu ai/ai thắng, chân thật vật lý quỹ đạo vật thể, giới thiệu đầu tập Người dẫn chuyện + thẻ tiêu đề, nhân vật phụ tên riêng + prompt chi tiết chuẩn điện ảnh, tham chiếu chỉ nhân vật thật trong cảnh, prompt một đoạn liền mạch 0 xuống dòng, thứ tự video Chủ thể → Hành động/Thoại → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách; ảnh tĩnh Chủ thể & trang phục → Tư thế/Biểu cảm → Bối cảnh → Góc máy & Bố cục → Ánh sáng & Màu sắc/Phong cách';
   return '<div class="notice '+(qc.blocked?"err":"info")+'" style="margin:12px 0">'
     +'🛡 <b>Cổng QC trước khi tạo video:</b> đạt <b>'+qc.pass+"/"+qc.total
     +'</b> cảnh · thiếu/chặn <b>'+qc.blocked+'</b> cảnh · sẽ tạo <b>'

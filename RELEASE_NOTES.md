@@ -1,3 +1,10 @@
+## v2.3.1 — Khóa nguồn gốc đạo cụ, sổ trạng thái liên tục mọi cảnh trước
+
+- Trước cảnh tiếp theo tool quét lại toàn bộ prompt/nội dung các cảnh trước, lập sổ trạng thái: tay trái/tay phải cầm gì hoặc trống, đạo cụ gần đó và nguồn gốc, địa điểm, trang phục.
+- Đạo cụ cầm trong tay lần đầu không có nguồn gốc (chưa từng cầm, chưa thấy đặt gần đó, không trao tay, không nhặt) bị cổng QC/preflight bắt: tự sửa thành đi tới nơi đặt đạo cụ, với tay nắm, nhấc lên rồi mới cầm; hai tay đều bận thì chặn tạo, yêu cầu thêm nhịp đặt bớt/đi lấy hoặc gỡ đạo cụ.
+- Khung cuối cắt nửa người không thấy tay: giữ nguyên trạng thái tay của sổ liên tục, cấm AI bịa đạo cụ trong tay khuất (cảnh 13 kiếm tay trái, tay phải trống không được thành cảnh 14 cầm đèn lồng).
+- Khóa PROP PROVENANCE chèn vào prompt gửi API mọi cảnh phim nối tiếp, gồm storyboard chuẩn vàng và cảnh thoại.
+
 ## v2.3.0 — Nhóm Biên Tập Video riêng, tự đẩy video thành công
 
 - Lee báo chuyển sang biên tập phim vẫn kẹt MV nhạc, video tạo thành công không thấy đẩy vào editor. Nguyên nhân editor nằm trong nhóm TẠO MV và mở lại dự án biên tập cũ.

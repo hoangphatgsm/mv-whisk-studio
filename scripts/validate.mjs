@@ -1012,6 +1012,36 @@ else ok("index.html co nut Kiem tra nang cap");
       fail("v2.3.0 editor phai dung 1 muc menu o nhom rieng");
     ok("v2.3.0 Bien Tap Video nhom rieng, don sach timeline, tu day video phim/MV thanh cong");
 
+    // v2.3.1 prop provenance ledger: scene13 sword left/right empty cropped -> scene14 lantern invented
+    const ledgerScenes=[
+      {index:13,continuityType:"continuous",camera:"medium close-up half-body, hands unseen below frame",
+       location:"ancient shrine courtyard",visualPrompt:"Bui Tich in deep teal robe, sword in his left hand, right hand empty, cropped half-body, hands unseen below frame.",
+       motionPrompt:"He walks through rain holding the sword in his left hand, right hand empty."},
+      {index:14,continuityType:"continuous",camera:"close-up",
+       location:"ancient shrine courtyard",visualPrompt:"Bui Tich holding a glowing lantern in his right hand.",
+       motionPrompt:"He carries the lantern toward the shrine steps."}];
+    const ledgerRows=sandbox.filmContinuityLedgerAudit(ledgerScenes,{projectKind:"film",characters:[],scenes:ledgerScenes});
+    if(!ledgerRows[1].cropped && !ledgerRows[0].cropped)fail("v2.3.1 cropped hands-unseen khong nhan dien");
+    if(ledgerRows[1].before.left!=="sword"||ledgerRows[1].before.right!=="")
+      fail("v2.3.1 ledger tay sai: "+JSON.stringify(ledgerRows[1].before));
+    if(ledgerRows[1].violations.length!==1||ledgerRows[1].violations[0].key!=="lantern"||!ledgerRows[1].violations[0].repairable)
+      fail("v2.3.1 den long khong nguon goc khong bi bat/sua: "+JSON.stringify(ledgerRows[1].violations));
+    sandbox.filmApplyPropProvenance(ledgerScenes[1],ledgerRows[1]);
+    if(!/PROP PROVENANCE LOCK v2.3.1/.test(ledgerScenes[1].motionPrompt)
+      ||!/walks to it/.test(ledgerScenes[1].motionPrompt)
+      ||!/only after that lift may the lantern be carried/.test(ledgerScenes[1].motionPrompt))
+      fail("v2.3.1 prompt chua khoa nguon goc/nhip lay den");
+    // pickup origin passes clean
+    const okScenes=[ledgerScenes[0],
+      {index:14,continuityType:"continuous",location:"ancient shrine courtyard",
+       visualPrompt:"A lantern resting on the stone step beside the gate.",
+       motionPrompt:"He walks to the lantern, reaches with his right hand, picks up the lantern and lifts it, then carries it."}];
+    const okRows=sandbox.filmContinuityLedgerAudit(okScenes,{projectKind:"film",characters:[],scenes:okScenes});
+    if(okRows[1].violations.length)fail("v2.3.1 pickup co nguon goc bi chan oan");
+    for(const needle of ["STEP 21 — PROP PROVENANCE","filmContinuityLedgerAudit","filmApplyPropProvenance","nguồn gốc đạo cụ"])
+      if(!html.includes(needle))fail("v2.3.1 thieu "+needle);
+    ok("v2.3.1 so trang thai lien tuc: canh13 kiem tay trai/phai trong cat nua nguoi -> canh14 den long bi bat va sua thanh di toi lay, pickup dung khong chan oan");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);
