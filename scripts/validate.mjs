@@ -988,6 +988,21 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("v2.2.1 thieu "+needle);
     ok("v2.2.1 anh ten co dau khop alias khong dau, gan Avatar/Full, thumbnail tu anh cu, log alias");
 
+    // v2.2.2 deep reference attach: legacy sheet + field aliases + QC block
+    const deepChars=[{id:"bt2",name:"Bùi Tịch",gender:"male",ageYoung:28,
+      image:"data:image/jpeg;base64,FULL2",avatarYoung:"data:image/jpeg;base64,AV2",refPool:[]}];
+    const deepScene={index:6,continuityType:"continuation",goldenPrompt:"Bui Tich speaks.",
+      ageVariants:[{charId:"",name:"Bùi Tịch (28 tuổi)",age:28,variant:"young"}],
+      goldenRefText:"Bùi_Tịch_FullTre.jpg",characterRef:"Bùi Tịch (28 tuổi)"};
+    const deepPicked=sandbox.sceneCharacters(deepChars,deepScene);
+    if(deepPicked.length!==1)fail("v2.2.2 sceneCharacters tuoi/golden khong khop");
+    const deepRefs=sandbox.identityCharRefs(deepPicked,null,{projectKind:"film",characters:deepChars},deepScene);
+    if(!deepRefs[0].faceAvatar||!deepRefs[0].image)fail("v2.2.2 field alias image/avatar khong gan");
+    for(const needle of ["composeNamedReferenceSheet","REFERENCE SHEET gộp","ĐÃ GẮN","BỎ QUA — thẻ nhân vật",
+        "waiting-character-reference","chỉ còn khung cuối"])
+      if(!html.includes(needle))fail("v2.2.2 thieu "+needle);
+    ok("v2.2.2 gan Avatar/Full sau khung cuoi, legacy sheet gop anh co ten, log gan/bo qua, QC chan thieu ref");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);

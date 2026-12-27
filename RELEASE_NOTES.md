@@ -1,3 +1,10 @@
+## v2.2.2 — Gắn sâu Avatar/Full cảnh nối tiếp, không còn mỗi khung cuối
+
+- Lee báo vẫn chỉ tải mỗi ảnh khung cuối, nhân vật tham chiếu không tải lên. Truy vết payload: họ trường ảnh legacy 1 trường từng rơi về preparedReference chỉ chứa khung cuối, mảng images chuẩn bị hụt cũng lặng lẽ xuống legacy mỗi khung cuối; một số thẻ lưu ảnh ở field alias image/url/front/faceAvatar nên identity refs trống.
+- Nay chuẩn hóa mọi field ảnh nhân vật, khớp tên kèm tuổi/tên file Excel có dấu-không dấu, log từng nhân vật ĐÃ GẮN/BỎ QUA kèm lý do. Họ legacy gộp anhcuoi + Avatar/Full vào REFERENCE SHEET có nhãn tên trong 1 trường ảnh; mảng hụt cũng chuyển sheet đủ ảnh, không gửi mỗi khung cuối.
+- Cổng QC chặn cảnh nối tiếp có nhân vật nhưng không gắn được Avatar/Full trước khi tốn tiền tạo video.
+- Kiểm chứng mock thẻ lưu field alias + cảnh golden nối tiếp payload nhiều ảnh, validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v2.2.1 — Ảnh cũ tên có dấu khớp alias không dấu
 
 - Lee báo ảnh nhân vật cũ tên có dấu (Bùi_Tịch_AvatarTre.jpg) không được nhận diện khi tool tìm tên chuẩn không dấu (Bui_Tich_Avatar.jpg), chỉ khung cuối được gửi, ảnh nhân vật bị bỏ qua làm mất nhất quán; thumbnail thẻ danh tính cũng trống.

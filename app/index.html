@@ -7415,6 +7415,7 @@ async function genImage(prompt,size,opts){
         log("Không chuẩn bị được 1 ảnh gốc trong mảng images: "
         +shortBody(scrubSecrets(e.message||String(e))));}
     }
+    if(vals.length<=1&&logFn)logFn("[tham chiếu v2.2.2] ⚠ Mảng images chỉ chuẩn bị được "+vals.length+"/"+refImages.length+" ảnh — chuyển họ legacy REFERENCE SHEET gộp đủ ảnh có tên, không gửi mỗi khung cuối.");
     if(vals.length>1){
       var arrPayload=stripImageFields(basePayload);
       arrPayload.images=vals;
@@ -8274,10 +8275,10 @@ function filmRefNormKey(value){
   var plain=(typeof filmUnaccentedName==="function"?filmUnaccentedName(raw):raw)
     .normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D")
     .toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-  var drop={avatar:1,full:1,tre:1,gia:1,young:1,old:1,turnaround:1,ref:1,reference:1,anh:1};
+  var drop={avatar:1,full:1,tre:1,gia:1,young:1,old:1,turnaround:1,ref:1,reference:1,anh:1,tuoi:1,yo:1};
   return plain.split(/\s+/).map(function(t){
     return t.replace(/^(avatar|full)(tre|gia|young|old)$/,"$1");
-  }).filter(function(t){return t&&!drop[t]}).join(" ");
+  }).filter(function(t){return t&&!drop[t]&&!/^\d+$/.test(t)}).join(" ");
 }
 function filmRefFileKind(value){
   var plain=filmRefNormKey(value)+" "+String(value||"").normalize("NFD")
@@ -8940,6 +8941,7 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
       }catch(e){if(logFn)logFn("Không chuẩn bị được 1 ảnh gốc trong mảng images: "
         +shortBody(scrubSecrets(e.message||String(e))));}
     }
+    if(vals.length<=1&&logFn)logFn("[tham chiếu v2.2.2] ⚠ Mảng images chỉ chuẩn bị được "+vals.length+"/"+refImages.length+" ảnh — chuyển họ legacy REFERENCE SHEET gộp đủ ảnh có tên, không gửi mỗi khung cuối.");
     if(vals.length>1){
       var arrPayload=stripImageFields(basePayload);
       arrPayload.images=vals;
@@ -8999,6 +9001,22 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   var prepared=(opts.preparedReference&&opts.preparedReference.value)
     ?opts.preparedReference
     :await prepareReferencePayload(imageUrl,logFn,opts);
+  /* v2.2.2: ho legacy chi co 1 truong anh KHONG duoc roi ve moi khung
+     cuoi. Ghep REFERENCE SHEET co nhan ten chua anhcuoi + Avatar/Full. */
+  if(multi&&refImages.length>1){
+    try{
+      var sheet=await composeNamedReferenceSheet(refImages,opts.referenceNames||[],opts.referenceRoles||[]);
+      if(sheet&&sheet.image){
+        prepared={value:sheet.image,format:"data URL REFERENCE SHEET gộp "+refImages.length+" ảnh có tên",
+          width:sheet.width,height:sheet.height,bytes:dataUrlApproxBytes(sheet.image)};
+        if(logFn)logFn("[tham chiếu v2.2.2] Họ legacy 1 trường: đã gộp "+refImages.length
+          +" ảnh ("+(opts.referenceNames||[]).join(", ")+") vào REFERENCE SHEET có nhãn tên, không gửi mỗi khung cuối.");
+      }
+    }catch(sheetErr){
+      if(logFn)logFn("[tham chiếu v2.2.2] ⚠ Ghép REFERENCE SHEET lỗi: "+shortBody(scrubSecrets(sheetErr.message||String(sheetErr))));
+      if(opts.startFrame)throw sheetErr;
+    }
+  }
   if(!prepared||!prepared.value||!String(prepared.value).trim()){
     var emptyErr=new Error("Ảnh tham chiếu rỗng/không hợp lệ — tool không POST tạo video thiếu ảnh.");
     emptyErr.code="REFERENCE_NOT_READY";
@@ -9619,7 +9637,7 @@ function normalizeFilmAgeChar(c){
   /* Anh cu co the luu dang {url,name:"Bùi_Tịch_AvatarTre.jpg"}: bo vo,
      giu ten file co dau lam alias, anh van gan dung the. */
   ["avatarYoung","avatarOld","fullYoung","fullOld","refYoung","refOld",
-   "front","faceAvatar","fullBody"].forEach(function(k){
+   "front","faceAvatar","fullBody","left","right","image","imageUrl","dataUrl","url"].forEach(function(k){
     var v=c[k];
     if(v&&typeof v==="object"){
       var nm=v.name||v.filename||v.fileName||"";
@@ -9649,8 +9667,10 @@ function normalizeFilmAgeChar(c){
   c.refPool=(Array.isArray(c.refPool)?c.refPool:[]).filter(Boolean).slice(0,5);
   [c.front,c.faceAvatar].forEach(function(u){
     if(u&&c.refPool.indexOf(u)<0&&c.refPool.length<5)c.refPool.push(u);});
-  c.fullYoung=c.fullYoung||c.refYoung||"";
+  c.avatarYoung=c.avatarYoung||c.faceAvatar||"";
+  c.fullYoung=c.fullYoung||c.refYoung||c.fullBody||c.front||c.left||c.right||c.image||c.imageUrl||c.dataUrl||c.url||"";
   c.fullOld=c.fullOld||c.refOld||"";
+  if(!c.faceAvatar&&c.avatarYoung)c.faceAvatar=c.avatarYoung;
   c.refYoung=c.fullYoung;c.refOld=c.fullOld;
   if(!c.front&&c.refPool[0])c.front=c.refPool[0];
   if(!c.faceAvatar&&c.refPool[1])c.faceAvatar=c.refPool[1];
@@ -10646,7 +10666,8 @@ function identityCharRefs(chars,hairAssignments,proj,sc){
     var variantImg=(proj&&proj.projectKind==="film")?"":hairVariantImage(c,hv);
     /* Thẻ danh tính cảnh MV ưu tiên avatar khuôn mặt gốc (ô ② Tab 2) cho
        khuôn mặt, kết hợp crop tấm Full mẫu tóc đã chọn cho kiểu tóc. */
-    var faceAvatar=c.faceAvatar||"";
+    normalizeFilmAgeChar(c);
+    var faceAvatar=c.faceAvatar||c.avatarYoung||c.avatarOld||"";
     var ageVar=filmAgeVariantFor(c,sc,proj);
     var ageImg=ageVar?filmAgeRefImage(c,ageVar.variant):"";
     /* v1.7.1: cảnh phim đính Avatar cận mặt đúng ô tuổi (thấy rõ chấm đỏ/
@@ -11188,6 +11209,21 @@ async function composeIdentityReference(lastFrame,refs,opts){
   }catch(e){thumb=""}
   return{image:image,thumb:thumb};
 }
+async function composeNamedReferenceSheet(images,names,roles){
+  images=(images||[]).filter(Boolean);if(!images.length)return null;
+  var cols=images.length<=2?images.length:3;
+  var rows=Math.ceil(images.length/cols),cw=640,ch=420,labelH=54;
+  var canvas=document.createElement("canvas");
+  canvas.width=cols*cw;canvas.height=rows*(ch+labelH);
+  var ctx=canvas.getContext("2d");ctx.fillStyle="#111827";ctx.fillRect(0,0,canvas.width,canvas.height);
+  for(var i=0;i<images.length;i++){
+    var img=await loadRefImage(images[i],{});
+    var x=(i%cols)*cw,y=Math.floor(i/cols)*(ch+labelH);
+    drawContain(ctx,img,x+8,y+8,cw-16,ch-16);
+    refLabelBar(ctx,x,y+ch,cw,"IMAGE "+(i+1)+" · "+(names[i]||("ref_"+(i+1))));
+  }
+  return{image:canvas.toDataURL("image/jpeg",0.88),width:canvas.width,height:canvas.height};
+}
 /* Điểm vào duy nhất dựng ảnh tham chiếu khóa mặt cho 1 cảnh.
    opts: {lastFrame, characters (roster đã lọc theo cảnh), logFn}
    Trả {image, layout, label, refs, missingFull, thumb, compositeError} */
@@ -11507,6 +11543,20 @@ async function prepareReferenceForScene(opts){
             +(en.alias&&en.alias!==refName?" (alias ảnh cũ: "+en.alias+")":"")
             +", không phải khung đầu");});
       });
+      var skippedRefs=[];
+      identityRefs.forEach(function(r){
+        var attached=filmNames.some(function(n){return n.indexOf(characterRefName(r.baseName||r.name)+"_")===0});
+        if(logFn)logFn("[tham chiếu v2.2.2] "+(r.baseName||r.name)+": "
+          +(attached?"ĐÃ GẮN "+filmNames.filter(function(n){return n.indexOf(characterRefName(r.baseName||r.name)+"_")===0}).join(", ")
+            :"BỎ QUA — thẻ nhân vật không có Avatar/Full dùng được (avatarYoung/fullYoung/refPool/front/faceAvatar đều trống)"));
+        if(!attached)skippedRefs.push(r.baseName||r.name);
+      });
+      if(identityRefs.length&&filmRefs.length<=1){
+        return blocked("waiting-character-reference",
+          "Cổng QC chặn "+curLabel+": nhân vật trong cảnh ("+skippedRefs.join(", ")
+          +") chưa gắn được Avatar/Full, chỉ còn khung cuối — tạo sẽ lệch mặt và tốn tiền. "
+          +"Sang Tab 2 kiểm tra Avatar/Full của nhân vật rồi tạo lại, hoặc bấm Tạo không ảnh tham chiếu nếu lee chủ động chấp nhận.");
+      }
       var filmMapping=namedReferenceMappingSentence(filmNames,item&&item.index);
       var filmLabel="IMAGE 1 "+startRefName+" khung đầu nối tiếp nguyên văn (khung cuối "+prevLabel+")"
         +(filmNames.length>1?(" + ảnh nhân vật tên file không dấu "+filmNames.slice(1).join(", ")):"")
@@ -26313,8 +26363,10 @@ function filmPreVideoQC(scenes,proj,clipDur){
         var ch=(proj.characters||[]).filter(function(c){return c.id===av.charId||c.name===av.name})[0];
         var ref=ch?(ch.refYoung||ch.fullYoung||ch.avatarYoung||ch.faceAvatar||ch.front||ch.fullBody):"";
         var isVault=ch&&(ch.supportingVault||filmFactionOf(ch)==="Nhân vật phụ");
-        if(!ref&&isVault)notes.push(av.name+" nhân vật phụ chưa có ảnh kho — tạo xong cảnh đầu tool tự chụp vào Kho nhân vật phụ");
-        else if(!ref)blockers.push(av.name+" chưa có ảnh tham chiếu Avatar/Full — sang Tab 2 tạo trước");
+        var contGolden=/continu|same-scene|nối tiếp/i.test(String(sc.continuityType||""))
+          &&scenes.slice(0,i).some(function(prev){return (prev.ageVariants||[]).some(function(pav){return pav.name===av.name||(av.charId&&pav.charId===av.charId)})});
+        if(!ref&&isVault&&!contGolden)notes.push(av.name+" nhân vật phụ chưa có ảnh kho — tạo xong cảnh đầu tool tự chụp vào Kho nhân vật phụ");
+        else if(!ref)blockers.push(av.name+" chưa có ảnh tham chiếu Avatar/Full gắn vào cảnh nối tiếp — sang Tab 2 tạo trước, tránh chỉ gửi khung cuối lệch mặt");
       });
       var gline=filmDialogueSource(sc);
       if(gline){var gparsed=filmParseDialogue(sc,proj,{scenes:scenes,index:i});
