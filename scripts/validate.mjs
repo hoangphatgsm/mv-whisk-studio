@@ -946,6 +946,48 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("v2.1.5 thieu "+needle);
     ok("v2.1.5 Avatar/Full ten file khong dau chuan, gui ca hai gan dung ten trong prompt");
 
+    // v2.2.1 accented stored filename alias matching (lee)
+    if(sandbox.filmRefNormKey("Bùi_Tịch_AvatarTre.jpg")!==sandbox.filmRefNormKey("Bui_Tich_Avatar.jpg"))
+      fail("v2.2.1 khoa chuan hoa Avatar co dau/khong dau khac nhau");
+    if(sandbox.filmRefNormKey("Bùi_Tịch_FullTre.jpg")!==sandbox.filmRefNormKey("Bui Tich"))
+      fail("v2.2.1 khoa Full co dau sai");
+    const aliasChars=[{id:"bt",name:"Bùi Tịch",gender:"male",ageYoung:28,
+      avatarYoung:{url:"data:image/jpeg;base64,AVATAR",name:"Bùi_Tịch_AvatarTre.jpg"},
+      fullYoung:{url:"data:image/jpeg;base64,FULL",name:"Bùi_Tịch_FullTre.jpg"},
+      refPool:[],personality:"detective"}];
+    const aliasScene={index:6,ageVariants:[{charId:"",name:"Bui Tich",age:28,variant:"young"}],
+      goldenRefText:"Bui_Tich_Avatar.jpg, Bui_Tich_Full.jpg",characterRef:"Bui Tich"};
+    const pickedAlias=sandbox.sceneCharacters(aliasChars,aliasScene);
+    if(pickedAlias.length!==1||pickedAlias[0].id!=="bt")
+      fail("v2.2.1 sceneCharacters khong khop ten khong dau");
+    const aliasRefs=sandbox.identityCharRefs(pickedAlias,null,
+      {projectKind:"film",characters:aliasChars},aliasScene);
+    if(!aliasRefs[0].faceAvatar||!aliasRefs[0].image)
+      fail("v2.2.1 anh co dau khong duoc gan: "+JSON.stringify(aliasRefs[0]));
+    if(aliasRefs[0].aliasAvatar!=="Bùi_Tịch_AvatarTre.jpg -> Bui_Tich_Avatar.jpg")
+      fail("v2.2.1 alias Avatar sai: "+aliasRefs[0].aliasAvatar);
+    if(aliasRefs[0].aliasFull!=="Bùi_Tịch_FullTre.jpg -> Bui_Tich_Full.jpg")
+      fail("v2.2.1 alias Full sai: "+aliasRefs[0].aliasFull);
+    const dupProj={characters:[
+      {id:"new",name:"Bui Tich",ageYoung:28,avatarPrompt:"x".repeat(120)},
+      {id:"old",name:"Bùi Tịch",ageYoung:28,avatarYoung:"data:image/jpeg;base64,A",
+       fullYoung:"data:image/jpeg;base64,F",refPool:[]}],
+      scenes:[{index:6,ageVariants:[{name:"Bui_Tich_Avatar.jpg",age:28}]}]};
+    sandbox.filmCleanCharacterCards(dupProj);
+    if(dupProj.characters.length!==1||dupProj.characters[0].name!=="Bùi Tịch"
+      ||!dupProj.characters[0].avatarYoung||!dupProj.characters[0].fullYoung)
+      fail("v2.2.1 gop the co dau/khong dau mat anh");
+    const thumbCard=sandbox.identityRefCardHtml(aliasChars,
+      {index:6,referenceSentLabel:"IMAGE 1 anhcuoi_C5 + Bui_Tich_Avatar.jpg",
+       referenceSentThumb:"",lastFrame:"data:image/jpeg;base64,LAST"},
+      {project:{projectKind:"film",characters:aliasChars}});
+    if(thumbCard.includes("Chưa có thumbnail")||!thumbCard.includes("data:image/jpeg;base64,LAST"))
+      fail("v2.2.1 thumbnail khong tu anh da co");
+    for(const needle of ["alias ảnh cũ:","item.referenceSentThumb=prev.lastFrame",
+        "filmFindCharacterByRef(chars,fileCol)","c.goldenFileName=fileCol"])
+      if(!html.includes(needle))fail("v2.2.1 thieu "+needle);
+    ok("v2.2.1 anh ten co dau khop alias khong dau, gan Avatar/Full, thumbnail tu anh cu, log alias");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);

@@ -8263,6 +8263,57 @@ function characterRefName(name){
 function characterRefFileName(name,kind){
   return characterRefName(name)+"_"+(kind==="full"?"Full":"Avatar")+".jpg";
 }
+/* v2.2.1 (lee): anh cu ten co dau (Bùi_Tịch_AvatarTre.jpg) phai khop
+   ten chuan khong dau (Bui_Tich_Avatar.jpg) theo khoa chuan hoa, khong
+   bat lee tai len/doi ten/tao lai. Moi doi chieu ten nhan vat/ten file
+   Excel/canh deu qua khoa nay. */
+function filmRefNormKey(value){
+  var raw=String(value||"").trim();
+  try{raw=decodeURIComponent(raw)}catch(e){}
+  raw=raw.split(/[\\/]/).pop().replace(/\.(jpe?g|png|webp)$/i,"");
+  var plain=(typeof filmUnaccentedName==="function"?filmUnaccentedName(raw):raw)
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D")
+    .toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  var drop={avatar:1,full:1,tre:1,gia:1,young:1,old:1,turnaround:1,ref:1,reference:1,anh:1};
+  return plain.split(/\s+/).map(function(t){
+    return t.replace(/^(avatar|full)(tre|gia|young|old)$/,"$1");
+  }).filter(function(t){return t&&!drop[t]}).join(" ");
+}
+function filmRefFileKind(value){
+  var plain=filmRefNormKey(value)+" "+String(value||"").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  if(/full|turnaround/.test(plain))return "full";
+  if(/avatar/.test(plain))return "avatar";
+  return "";
+}
+function filmCharacterStoredNames(c){
+  if(!c)return[];
+  return [c.name].concat(c.aliases||[],[c.goldenFileName,c.avatarFileName,c.fullFileName,
+    c.sourceFileName,c.imageFileName,c.refFileName,c.storedAvatarName,c.storedFullName,
+    c.avatarSourceName,c.fullSourceName]).filter(Boolean);
+}
+function filmFindCharacterByRef(chars,ref){
+  var key=filmRefNormKey(ref);if(!key)return null;
+  return (chars||[]).filter(Boolean).filter(function(c){
+    return filmCharacterStoredNames(c).some(function(n){return filmRefNormKey(n)===key});
+  })[0]||null;
+}
+function filmStoredRefName(c,kind){
+  if(!c)return "";
+  var meta=kind==="full"
+    ?(c.fullFileName||c.storedFullName||c.fullSourceName||"")
+    :(c.avatarFileName||c.storedAvatarName||c.avatarSourceName||"");
+  if(meta)return String(meta).split(/[\\/]/).pop();
+  if(c.goldenFileName&&filmRefFileKind(c.goldenFileName)===kind)
+    return String(c.goldenFileName).split(/[\\/]/).pop();
+  /* Ten cu mac dinh truoc chuan khong dau: Bùi_Tịch_AvatarTre.jpg */
+  return String(c.name||"Nhan_vat").trim().replace(/\s+/g,"_")
+    +"_"+(kind==="full"?"FullTre":"AvatarTre")+".jpg";
+}
+function filmRefAliasText(c,kind){
+  var stored=filmStoredRefName(c,kind),canon=characterRefFileName(c&&c.name,kind);
+  return stored&&stored!==canon?stored+" -> "+canon:canon;
+}
 function namedReferenceMappingSentence(names,curIndex){
   names=(names||[]).filter(Boolean);
   if(!names.length)return "";
@@ -9495,7 +9546,7 @@ function charFullImage(c,hairVariant){
     var img=hairVariantImage(c,hairVariant);
     if(img)return img;
   }
-  return c.fullBody||c.front||c.left||c.right||c.faceAvatar||"";
+  return c.fullYoung||c.fullOld||c.fullBody||c.front||c.left||c.right||c.avatarYoung||c.avatarOld||c.faceAvatar||"";
 }
 function charGenderOf(c){
   if(!c)return null;
@@ -9517,17 +9568,31 @@ function sceneCharacters(chars,sc){
   /* v1.9.4: canh phim chi gan tham chieu nhan vat THAT SU trong canh
      (ageVariants da duoc QC loc), khong liet ke ca roster 12 nguoi. */
   if(sc.ageVariants&&sc.ageVariants.length){
-    var inScene={};sc.ageVariants.forEach(function(av){if(av&&av.name)inScene[av.name]=1});
-    var picked=chars.filter(function(c){return inScene[c.name]});
+    var inScene={};sc.ageVariants.forEach(function(av){
+      if(av&&av.name)inScene[filmRefNormKey(av.name)]=1;
+      if(av&&av.charId)inScene["id:"+av.charId]=1;});
+    var picked=chars.filter(function(c){
+      return inScene["id:"+c.id]||filmCharacterStoredNames(c)
+        .some(function(n){return inScene[filmRefNormKey(n)]})});
     if(picked.length)return picked;
   }
+  /* Ten file co dau/khong dau trong Excel (Bùi_Tịch_FullTre.jpg /
+     Bui_Tich_Full.jpg) deu nhan dien dung nhan vat da co anh. */
+  var refHay=" "+filmRefNormKey([sc.goldenRefText,sc.characterRef].join(" "))+" ";
+  var byFile=chars.filter(function(c){
+    var key=filmRefNormKey(c.name);
+    return key&&refHay.indexOf(" "+key+" ")>=0;});
+  if(byFile.length)return byFile;
   var rawText=[sc.visualPrompt,sc.startState,sc.endState,sc.motionPrompt,sc.lyricSegment,sc.dialogueSpeaker,
     sc.characterRef,sc.wardrobeStart,sc.wardrobeEnd,sc.performanceOutfit].join(" ");
   if(typeof filmStripLockBlocks==="function")rawText=filmStripLockBlocks(rawText);
   var text=rawText.toLowerCase();
+  var normText=" "+filmRefNormKey(rawText)+" ";
   var named=chars.filter(function(c){
     var name=String(c.name||"").trim().toLowerCase();
-    return name.length>=2&&text.indexOf(name)>=0;
+    var key=filmRefNormKey(c.name);
+    return (name.length>=2&&text.indexOf(name)>=0)
+      ||(key&&normText.indexOf(" "+key+" ")>=0);
   });
   return named.length?named:chars;
 }
@@ -9551,6 +9616,29 @@ function filmFactionBadge(c){var f=filmFactionOf(c);var col=f==="Phe đối lậ
 var filmCharFilter="all";
 function normalizeFilmAgeChar(c){
   if(!c)return c;
+  /* Anh cu co the luu dang {url,name:"Bùi_Tịch_AvatarTre.jpg"}: bo vo,
+     giu ten file co dau lam alias, anh van gan dung the. */
+  ["avatarYoung","avatarOld","fullYoung","fullOld","refYoung","refOld",
+   "front","faceAvatar","fullBody"].forEach(function(k){
+    var v=c[k];
+    if(v&&typeof v==="object"){
+      var nm=v.name||v.filename||v.fileName||"";
+      if(nm){
+        if(/full/i.test(nm)&&!c.fullFileName)c.fullFileName=nm;
+        else if(/avatar/i.test(nm)&&!c.avatarFileName)c.avatarFileName=nm;
+        else if(!c.sourceFileName)c.sourceFileName=nm;
+      }
+      c[k]=v.url||v.src||v.image||"";
+    }
+  });
+  if(Array.isArray(c.refPool))c.refPool=c.refPool.map(function(v){
+    if(v&&typeof v==="object"){
+      var nm=v.name||v.filename||v.fileName||"";
+      if(nm&&!c.sourceFileName)c.sourceFileName=nm;
+      return v.url||v.src||v.image||"";
+    }
+    return v;
+  });
   var d=filmAgeDefaults(c.name);
   c.ageYoung=Math.max(1,Math.min(100,Math.round(Number(c.ageYoung))||d[0]));
   if(String(c.name||"").trim()==="Bùi Tịch"&&c.ageYoung===20)c.ageYoung=28; /* mặc định kết giao 28, sửa từ v1.2.6 */
@@ -10582,6 +10670,10 @@ function identityCharRefs(chars,hairAssignments,proj,sc){
       hairDesc:def.desc,hairFront:def.front,hairFrontVi:def.frontVi,
       beautyMark:normalizeBeautyMark(c),
       scenic:!!(proj&&performanceActiveMode(proj)==="scenic"),
+      storedAvatarName:filmStoredRefName(c,"avatar"),
+      storedFullName:filmStoredRefName(c,"full"),
+      aliasAvatar:filmRefAliasText(c,"avatar"),
+      aliasFull:filmRefAliasText(c,"full"),
       hairImageMissing:!variantImg,char:c};
   });
 }
@@ -11224,9 +11316,14 @@ function identityRefCardHtml(chars,scene,opts){
       +esc(scene.referenceSentLabel)
       +(scene.referenceSentField?" · trường <span class=\"mono\"><b>"
         +esc(scene.referenceSentField)+"</b></span>":"")
-      +(scene.referenceSentThumb?'<img src="'+esc(scene.referenceSentThumb)
+      +((scene.referenceSentThumb||scene.lastFrame||scene.firstFrame
+          ||(refs.filter(function(r){return r.faceAvatar||r.image})[0]||{}).faceAvatar
+          ||(refs.filter(function(r){return r.image})[0]||{}).image)
+        ?'<img src="'+esc(scene.referenceSentThumb||scene.lastFrame||scene.firstFrame
+          ||(refs.filter(function(r){return r.faceAvatar||r.image})[0]||{}).faceAvatar
+          ||(refs.filter(function(r){return r.image})[0]||{}).image)
         +'" alt="Thẻ tham chiếu danh tính đã gửi cho cảnh này">'
-        :'<br><span class="qwarn">Chưa có thumbnail ảnh đã gửi — tạo lại cảnh để tool ghi thumbnail thẻ danh tính.</span>')
+        :'<br><span class="qwarn">Chưa có thumbnail ảnh đã gửi.</span>')
       +"</p>";
   }
   return h+"</div>";
@@ -11393,10 +11490,11 @@ async function prepareReferenceForScene(opts){
            anhcuoi_C{truoc}, prompt gan dung ten file tung anh. */
         var entries=[];
         if(r.faceAvatar&&r.faceAvatar!==prev.lastFrame)
-          entries.push({image:r.faceAvatar,kind:"avatar",
+          entries.push({image:r.faceAvatar,kind:"avatar",alias:r.aliasAvatar,
             role:"Avatar cận mặt khóa danh tính khuôn mặt"});
         if(r.image&&r.image!==prev.lastFrame&&r.image!==r.faceAvatar)
           entries.push({image:r.image,kind:r.imageIsAvatar?"avatar":"full",
+            alias:r.imageIsAvatar?r.aliasAvatar:r.aliasFull,
             role:r.imageIsAvatar?"Avatar cận mặt khóa danh tính khuôn mặt"
               :"Full khóa tóc/trang phục/vóc dáng"});
         entries.forEach(function(en){
@@ -11406,6 +11504,7 @@ async function prepareReferenceForScene(opts){
             refName=refName.replace(/\.jpg$/,"_"+(filmNames.length+1)+".jpg");
           filmRefs.push(en.image);filmNames.push(refName);
           filmRoles.push(refName+" "+en.role+" của "+(r.baseName||r.name)
+            +(en.alias&&en.alias!==refName?" (alias ảnh cũ: "+en.alias+")":"")
             +", không phải khung đầu");});
       });
       var filmMapping=namedReferenceMappingSentence(filmNames,item&&item.index);
@@ -11424,7 +11523,11 @@ async function prepareReferenceForScene(opts){
         item.referenceBlocked=false;item.referenceError="";
         item.referenceSourceLabel=filmLabel;item.referenceSentLabel=filmLabel;
         item.referenceNames=filmNames.slice();
-        item.referenceSentThumb="";item.referenceReadyAt=Date.now();
+        /* Thumbnail tu anh da co (khung cuoi/Avatar/Full), khong bat tao lai. */
+        item.referenceSentThumb=prev.lastFrame
+          ||(identityRefs.filter(function(r){return r.faceAvatar||r.image})[0]||{}).faceAvatar
+          ||(identityRefs.filter(function(r){return r.image})[0]||{}).image||"";
+        item.referenceReadyAt=Date.now();
         item.referenceSentField=api.imageFieldConfirmed||api.imageField||"images";
       }
       stage("last-frame-ready",
@@ -15888,7 +15991,7 @@ function filmDialogueRefPlan(sc,proj){
     if(planNames.indexOf(n)<0)planNames.push(n)})}catch(e){}
   planNames.forEach(function(nm){
     if(refs.length>=5||!nm||nm===(spk&&spk.name))return;
-    var c=((proj&&proj.characters)||[]).filter(function(x){return x.name===nm})[0];
+    var c=filmFindCharacterByRef((proj&&proj.characters)||[],nm);
     if(!c)return;
     var img=c.avatarYoung||c.faceAvatar||c.front||c.fullYoung||c.fullBody||"";
     if(img&&!refs.some(function(r){return r.image===img}))
@@ -16037,7 +16140,7 @@ function filmCleanCharacterCards(proj){
   var removed=[],merged=[],byBase={},order=[];
   ((proj.characters)||[]).forEach(function(c){
     if(!c||filmIsNonCharacterName(c.name)){if(c&&c.name)removed.push(c.name);return}
-    var canon=filmCanonicalCharacterName(c.name),key=canon.base.toLowerCase();
+    var canon=filmCanonicalCharacterName(c.name),key=filmRefNormKey(canon.base);
     c._canonVariant=canon.variant;c._canonAge=canon.age;
     if(!byBase[key]){byBase[key]=[];order.push(key)}
     byBase[key].push(c);
@@ -16047,7 +16150,9 @@ function filmCleanCharacterCards(proj){
     var group=byBase[key].slice().sort(function(a,b){
       return filmCharacterCardScore(b)-filmCharacterCardScore(a)});
     var keep=group[0],canon=filmCanonicalCharacterName(keep.name);
-    keep.name=canon.base;keepers[key]=keep;
+    var accented=group.map(function(x){return filmCanonicalCharacterName(x.name).base})
+      .filter(function(n){return /[^\x00-\x7F]/.test(n)})[0];
+    keep.name=accented||canon.base;keepers[key]=keep;
     group.slice(1).forEach(function(dup){
       merged.push(dup.name+" -> "+keep.name);
       keep.aliases=(keep.aliases||[]).concat([dup.name])
@@ -16073,6 +16178,10 @@ function filmCleanCharacterCards(proj){
         else if(!oldVariant&&!keep.voiceProfileYoung)keep.voiceProfileYoung=dup.voiceProfile;
       }
       if(dup.supportingVault&&keep.faction==="Nhân vật phụ")keep.supportingVault=true;
+      ["goldenFileName","avatarFileName","fullFileName","sourceFileName"]
+        .forEach(function(k){if(!keep[k]&&dup[k])keep[k]=dup[k]});
+      keep.refPool=(keep.refPool||[]).concat(dup.refPool||[])
+        .filter(function(u,i,a){return u&&a.indexOf(u)===i}).slice(0,5);
     });
     delete keep._canonVariant;delete keep._canonAge;
   });
@@ -16083,10 +16192,10 @@ function filmCleanCharacterCards(proj){
       sc.ageVariants=sc.ageVariants.map(function(av){
         if(!av||filmIsNonCharacterName(av.name))return null;
         var canon=filmCanonicalCharacterName(av.name);
-        var keep=keepers[canon.base.toLowerCase()];
+        var keep=keepers[filmRefNormKey(canon.base)];
         var age=Number(av.age)||canon.age||(keep&&keep.ageYoung)||25;
         var variant=canon.variant||av.variant||(age>=50?"old":"young");
-        var dedupe=canon.base.toLowerCase()+"|"+variant;
+        var dedupe=filmRefNormKey(canon.base)+"|"+variant;
         if(seen[dedupe])return null;seen[dedupe]=1;
         return Object.assign({},av,{charId:keep?keep.id:av.charId,
           name:canon.base,age:age,variant:variant});
@@ -24663,6 +24772,11 @@ function filmStripLockBlocks(text){
 function filmNameAliases(name){
   var n=String(name||"").trim();if(!n)return[];
   var parts=n.split(/\s+/),out=[n];
+  var plain=filmUnaccentedName(n);
+  if(plain&&plain!==n)out.push(plain);
+  out.push(plain.replace(/\s+/g,"_"),n.replace(/\s+/g,"_"),
+    characterRefFileName(n,"avatar"),characterRefFileName(n,"full"),
+    n.replace(/\s+/g,"_")+"_AvatarTre.jpg",n.replace(/\s+/g,"_")+"_FullTre.jpg");
   if(parts.length>=3)out.push(parts.slice(-2).join(" "));
   if(parts.length>=2&&parts[parts.length-1].length>=4)out.push(parts[parts.length-1]); /* v1.9.4: alias 1 tu ngan (Chu) khop nham Ba Chu */
   return out.filter(function(a,i){return a&&out.indexOf(a)===i});
@@ -24671,7 +24785,8 @@ function filmRosterEntries(proj,sc){
   var out=[],seen={};
   ((proj&&proj.characters)||[]).forEach(function(c){
     if(c&&c.name&&!seen[c.name]){seen[c.name]=1;
-      out.push({name:c.name,char:c,aliases:filmNameAliases(c.name).concat(c.aliases||[])});}
+      out.push({name:c.name,char:c,aliases:filmNameAliases(c.name)
+        .concat(filmCharacterStoredNames(c))});}
   });
   ((sc&&sc.ageVariants)||[]).forEach(function(av){
     if(av&&av.name&&!seen[av.name]){seen[av.name]=1;
@@ -25474,7 +25589,7 @@ function filmGoldenApplyVoiceAnchors(chars,sheetRows,proj){
         proj.narratorGoldenVoiceAnchor=anchor;proj.narratorVoiceOnly=true;}
       applied++;return;
     }
-    var c=(chars||[]).filter(function(x){return x.name===name})[0];
+    var c=filmFindCharacterByRef(chars,name)||filmFindCharacterByRef(chars,rawName);
     if(!c){c={id:(typeof uid==="function"?uid("char"):"char"+Math.random().toString(36).slice(2,8)),
       name:name,faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",ageYoung:25};
       chars.push(c);}
@@ -25519,12 +25634,22 @@ function filmGoldenApplyCharacterSheet(chars,sheetRows){
     if((!anchor||anchor.length<12||!/\(|woman|man|maiden|kidnapper|chief|assistant/i.test(anchor))
       &&String(r[3]||"").trim().length>=12){anchor=String(r[3]).trim();noteCol=String(r[4]||"").trim()}
     if(!anchor||anchor.length<12)return;
-    var c=(chars||[]).filter(function(x){return x.name===name})[0];
+    var fileCol=[r[1],r[2]].map(function(x){return String(x||"").trim()})
+      .filter(function(x){return /\.(jpe?g|png|webp)$/i.test(x)})[0]||"";
+    var c=filmFindCharacterByRef(chars,name)
+      ||(fileCol?filmFindCharacterByRef(chars,fileCol):null);
     if(!c){c={id:(typeof uid==="function"?uid("char"):"char"+added),name:name,
       faction:filmFactionOf({name:name}),part:"Phần 1",ageYoung:filmAgeDefaults(name)[0]};
       if(c.faction==="Khác"){c.faction="Nhân vật phụ";c.supportingVault=true}
       chars.push(c);added++;}
     c.goldenAppearanceAnchor=anchor;
+    if(fileCol){
+      c.goldenFileName=fileCol;
+      if(filmRefFileKind(fileCol)==="full")c.fullFileName=fileCol;
+      else if(filmRefFileKind(fileCol)==="avatar")c.avatarFileName=fileCol;
+      else if(!c.sourceFileName)c.sourceFileName=fileCol;
+      c.refAlias=filmRefAliasText(c,filmRefFileKind(fileCol)||"avatar");
+    }
     if(roleCol&&!/\.jpg|\.png/i.test(roleCol)&&!c.roleDescriptor)c.roleDescriptor=roleCol;
     var statusText=(roleCol+" "+String(r[2]||"")+" "+anchor).toLowerCase();
     if(/chính|nam chính|nữ chính|team|đồng hành|trợ lý/.test(statusText)&&filmFactionOf(c)==="Khác")c.faction="Team chính";
@@ -25568,13 +25693,18 @@ function filmGoldenRowsToScenes(rows,proj){
     var refText=cell(r,7);
     var ageVariants=[];
     chars=chars.filter(function(c){return !filmIsNarratorName(c&&c.name)});
+    var refNorm=" "+filmRefNormKey(refText)+" ";
     chars.forEach(function(c){
-      if(c.name&&refText.indexOf(c.name)>=0)
-        ageVariants.push({charId:c.id,name:c.name,age:c.ageYoung||25,variant:"young"});
+      var key=filmRefNormKey(c.name);
+      var hit=key&&refNorm.indexOf(" "+key+" ")>=0;
+      if(!hit)hit=filmCharacterStoredNames(c).some(function(n){
+        var k=filmRefNormKey(n);return k&&refNorm.indexOf(" "+k+" ")>=0;});
+      if(hit)ageVariants.push({charId:c.id,name:c.name,age:c.ageYoung||25,variant:"young"});
     });
     if(speaker)speaker=filmIsNonCharacterName(speaker)?"":filmCanonicalCharacterName(speaker).base;
     if(speaker&&speaker!=="Người dẫn chuyện"&&!ageVariants.some(function(a){return a.name===speaker})){
-      var sc2=chars.filter(function(c){return c.name===speaker})[0];
+      var sc2=filmFindCharacterByRef(chars,speaker);
+      if(sc2)speaker=sc2.name;
       if(!sc2){sc2={id:(typeof uid==="function"?uid("char"):"char"+idx),name:speaker,
         faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",ageYoung:25};chars.push(sc2);}
       ageVariants.push({charId:sc2.id,name:speaker,age:sc2.ageYoung||25,variant:"young"});

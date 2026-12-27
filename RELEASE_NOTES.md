@@ -1,3 +1,10 @@
+## v2.2.1 — Ảnh cũ tên có dấu khớp alias không dấu
+
+- Lee báo ảnh nhân vật cũ tên có dấu (Bùi_Tịch_AvatarTre.jpg) không được nhận diện khi tool tìm tên chuẩn không dấu (Bui_Tich_Avatar.jpg), chỉ khung cuối được gửi, ảnh nhân vật bị bỏ qua làm mất nhất quán; thumbnail thẻ danh tính cũng trống.
+- Nay mọi đối chiếu tên nhân vật/tên file Excel/cảnh qua khóa chuẩn hóa không dấu: Bùi_Tịch_AvatarTre.jpg = Bui_Tich_Avatar.jpg, Bùi_Tịch_FullTre.jpg = Bui_Tich_Full.jpg. Thẻ trùng có dấu/không dấu tự gộp giữ ảnh, nhập Excel tên file có dấu tự gắn đúng thẻ đã có ảnh, log ghi alias ảnh cũ -> tên chuẩn.
+- Thumbnail thẻ danh tính tự lấy từ khung cuối/Avatar/Full đã có, không bắt lee tạo lại cảnh, không phải tải lại/đổi tên/tạo lại từ đầu.
+- Kiểm chứng mock ảnh lưu tên có dấu được gắn Avatar+Full, gộp thẻ giữ ảnh, thumbnail từ ảnh cũ. Validate + update-compat PASS, render scope đủ 9 tab.
+
 ## v2.1.5 — Tên file Avatar/Full không dấu chuẩn
 
 - Lee bổ sung: ảnh tham chiếu nhân vật Avatar và Full đều đặt tên file không dấu mới chuẩn, ví dụ Bui_Tich_Avatar.jpg, Bui_Tich_Full.jpg, Ba_Chu_Avatar.jpg, áp mọi nhân vật.
