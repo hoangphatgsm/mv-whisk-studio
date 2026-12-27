@@ -1,3 +1,9 @@
+## v2.5.1 — Sửa video phim im ru không lời thoại
+
+- Lee báo nâng cấp xong video không có lời thoại. Nguyên nhân: prompt master đặt Spatial lock dài trước câu thoại (thoại nằm khoảng ký tự 900–1450), model ưu tiên hình/khóa địa lý và bỏ tiếng nói; thêm nữa cờ audio từng bị API từ chối một lần thì tool ghi nhớ tắt vĩnh viễn, và chế độ Khóa mặt đầy đủ không đi đường prompt thoại.
+- Sửa prompt gửi API theo thoại-first: người nói tên không dấu + khóa giọng cố định + câu thoại nguyên văn đúng một lần + đóng miệng/lip-sync + người nghe im lặng đứng đầu prompt; phần hình, Spatial lock, neo tay/đạo cụ giữ phía sau. Người dẫn chuyện voice-only lên đầu, Intro bối cảnh ENVIRONMENT ONLY không người. Cảnh phim có thoại/dẫn truyện luôn ép lại enable_audio/generate_audio/with_audio (API từ chối thì tự gửi lại không cờ, không trùng task), kể cả chế độ Khóa mặt đầy đủ.
+- Kiểm chứng mock: cảnh Bà Chu thoại nguyên văn một lần trong 420 ký tự đầu, đúng speaker/voice/mouth/lip-sync/người nghe im lặng; narrator environment-only; validate + update-compat PASS. API thật chờ lee test rẻ 1 cảnh thoại.
+
 ## v2.5.0 — Master Excel bắt buộc khi phân tích, cách ly phim khỏi MV, cổng Avatar/Full/anhcuoi
 
 - Phân tích phim nay dùng đúng schema master 4 sheet/16 cột: floor plan la bàn trước phân cảnh, mỗi cảnh bắt buộc spatialAnchor + handPropLock + preSceneAudit, prompt gắn Spatial lock + DO NOT invent any extra doors, windows, or wall openings + cấm đạo cụ tự sinh trong tay, thoại cổ phong kiếm hiệp. Thiếu trường mà suy được từ địa lý/đạo cụ/cảnh trước thì tool tự sửa; không suy được hoặc thoại còn tôi/tao/mày/ba hôm thì chặn trước khi nạp, phân cảnh cũ giữ nguyên và AI được thử lại với lỗi cụ thể. Merge không còn làm rơi ba trường master.

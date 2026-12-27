@@ -8905,8 +8905,8 @@ function isAudioFieldRejection(e){
 }
 async function genVideoOnce(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,opts){
   opts=opts||{};
-  var speech=!!opts.speech||/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:/.test(String(prompt||""));
-  if(speech&&!opts.audioFlagsOff&&api.audioFlagsSupported!==false){
+  var speech=!!opts.speech||/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:|saying ONLY once|narrator voiceover only|speaks clearly and naturally in Vietnamese/i.test(String(prompt||""));
+  if(speech&&!opts.audioFlagsOff&&(opts.forceAudioFlags||api.audioFlagsSupported!==false)){
     try{
       return await genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,Object.assign({},opts,{speech:true,audioFlags:true}));
     }catch(e){
@@ -9209,7 +9209,7 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
   /* mỗi lần thử lại prompt ngắn dần thật sự, kể cả khi prompt gốc đã dưới 700 ký tự */
   /* prompt compiler nối tiếp cần đủ FIRST FRAME -> beat phủ toàn bộ duration -> FINAL FRAME sống -> khóa;
      cắt ở 1800 từng làm mất khung cuối/negative nên lần đầu giữ tới 2600 ký tự */
-  var speechPrompt=/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:/.test(String(prompt||""))||/saying ONLY once/.test(String(prompt||""));
+  var speechPrompt=/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:|saying ONLY once|narrator voiceover only|speaks clearly and naturally in Vietnamese/i.test(String(prompt||""));
   if(speechPrompt)opts.speech=true;
   var pFirst=opts.golden?singleParagraphVideoPrompt(prompt):cleanVideoPrompt(prompt,speechPrompt?1000:(opts.audioFirst?(opts.startShort?1100:1900):(opts.startShort?1200:3300)));
   var pShort=opts.golden?pFirst:cleanVideoPrompt(prompt,Math.min(1750,Math.max(520,Math.floor(pFirst.length*0.58))));
@@ -16642,6 +16642,44 @@ function filmNarratorLine(sc,proj){
   if(!line)line=String(sc&&sc.lyricSegment||"").replace(/^[^:：]{1,45}[:：]\s*/,"");
   return String(line||"").replace(/^["“]|["”]$/g,"").trim();
 }
+
+/* v2.5.1 DIALOGUE-FIRST GOLDEN PROMPT: master prompts put a long Spatial
+   lock before the spoken line (dialogue at ~900-1450 chars), so the model
+   rendered silent video. Rebuild ONLY the send prompt: exact speaker +
+   fixed voice anchor + exact line + mouth/lip-sync at the head, visual and
+   geography/prop locks after, exact line kept exactly once. */
+function filmDialogueFirstGoldenPrompt(sc,proj,gp){
+  var parsed=null;try{parsed=filmParseDialogue(sc,proj||song)}catch(e){}
+  if(!parsed||!parsed.lines.length)return gp;
+  var bodies=parsed.lines.map(function(l){return String(l.body||"").replace(/^[\"“]|[\"”]$/g,"").trim()}).filter(Boolean);
+  if(!bodies.length)return gp;
+  var kept=splitPromptSentences(gp).filter(function(sent){
+    if(/saying ONLY once/i.test(sent))return false;
+    return !bodies.some(function(b){return b&&sent.indexOf(b)>=0});
+  }).join(" ");
+  var chars=(proj||song).characters||[];
+  var lead=parsed.lines.map(function(l){
+    var name=l.speaker||parsed.speakers[0]||sc.dialogueSpeaker||"";
+    var body=String(l.body||"").replace(/^[\"“]|[\"”]$/g,"").trim();
+    if(filmIsNarratorName(name)||sc.isFilmIntro){
+      var env=filmIntroEnvironmentOnly(sc);
+      return (env?"ENVIRONMENT ONLY, NO PERSON AT ALL: empty ancient location, no character, no face, no body, no silhouette, invent no person. "
+        :"Visible characters stay completely silent with mouths firmly closed and no lip movement for the entire shot. ")
+        +"An unseen male narrator voiceover only, never any visible character speaking, speaks clearly and naturally in Vietnamese in a "
+        +filmNarratorVoiceProfile(proj).replace(/^speaking in a /,"")
+        +", saying ONLY once: \""+body+"\" Immediately after finishing this single sentence, the narration stops completely.";
+    }
+    var c=chars.filter(function(x){return x.name===name})[0]||null;
+    var female=c&&(c.gender==="female")||/^Bà |^Cô |^Chị |Nương|Thanh Yến|Hồng Nương/.test(name);
+    return filmUnaccentedName(name)+" ("+filmVoiceProfileOf(name,c,proj||song)+") speaks clearly and naturally in Vietnamese, saying ONLY once: \""
+      +body+"\" Immediately after finishing this single sentence, "+(female?"she":"he")
+      +" closes "+(female?"her":"his")+" mouth, stops speaking completely, and silently holds the expression; subtle natural lip-syncing matches the Vietnamese words exactly, consistent vocal timbre, every other visible character stays silent with mouth closed and does not say this line.";
+  }).join(" ");
+  return singleParagraphVideoPrompt(lead+" "+kept);
+}
+function filmHasSpeech(sc,proj){
+  try{var parsed=filmParseDialogue(sc,proj||song);return !!(parsed&&parsed.lines.length)}catch(e){return false}
+}
 function filmGoldenPromptForVideo(sc,proj,opts){
   opts=opts||{};
   /* v2.4.1 audit 63 canh: golden prompt da kiem toan tu the/tay/dao cu/thoai o dau, khoa ngan cuoi — gui NGUYEN VAN, tool khong chen repair/lock, khong xep lai. */
@@ -16652,7 +16690,7 @@ function filmGoldenPromptForVideo(sc,proj,opts){
       var lfAlias=lastFrameRefName(opts.prevIndex);
       gp="Begin exactly from "+lfName+" (IMAGE 1, also named "+lfAlias+"), the exact last frame of the previous shot, keeping the same composition, camera framing, positions, wardrobe, hand state, props, geography and lighting, then continue without a cut. "+gp;
     }
-    return filmEnsureMasterPromptLocks(gp,sc);
+    return filmEnsureMasterPromptLocks(filmDialogueFirstGoldenPrompt(sc,proj,gp),sc);
   }
   var parts=null;
   try{parts=filmPropLedgerPartsForScene(sc,proj||song)}catch(e){}
@@ -27973,7 +28011,8 @@ async function genSongScene(sc,shortRetry,owner,anchor){
   }
   var prevSc=songPrevScene(sc);
   var cont=isContinuation(sc)&&!!prevSc&&(!sc.goldenPrompt||goldenContinuingRef(sc));
-  var simpleDlg=filmGen&&sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont,prevIndex:prevSc&&prevSc.index}):((filmGen&&filmDialoguePriorityOn(song))?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"");
+  var filmSpeech=filmGen&&filmHasSpeech(sc,song);
+  var simpleDlg=filmGen&&sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont,prevIndex:prevSc&&prevSc.index}):((filmGen&&filmSpeech)?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"");
   var dlgPlan=simpleDlg?filmDialogueRefPlan(sc,song):null;
   var filmRefPlan=null;
   if(filmGen){
@@ -28069,7 +28108,7 @@ async function genSongScene(sc,shortRetry,owner,anchor){
     var res=await genVideo(simpleDlg||songTextFor(sc,wantDur,!!anchor,ref),
       wantDur,song.aspectRatio,onPoll,
       function(){return songStop},ref.image,
-      {startShort:!!shortRetry,audioFirst:filmGen,speech:!!simpleDlg,golden:filmGen&&!!sc.goldenPrompt,
+      {startShort:!!shortRetry,audioFirst:filmGen,speech:filmGen?filmSpeech:!!simpleDlg,forceAudioFlags:filmGen&&filmSpeech,golden:filmGen&&!!sc.goldenPrompt,
        core:simpleDlg||continuityCoreText(sc,song,song.continuityBible,
          {prev:prevSc,characters:songChars,refLayout:ref.layout,duration:wantDur,
           hairAssignments:ref.hairAssignments||hairMapScene}),

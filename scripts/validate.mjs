@@ -628,8 +628,10 @@ else ok("index.html co nut Kiem tra nang cap");
     if(g5.dialogueSpeaker!=="Bà Chu")fail("golden nguoi noi Ba Chu");
     const gBt=gRes.preflight.characters.filter(c=>c.name==="Bùi Tịch")[0];
     if(!gBt.goldenVoiceAnchor.includes("deep, warm, slightly raspy"))fail("voice anchor Bui Tich");
-    if(sandbox.filmSimpleDialoguePrompt(g5,{...gProj,characters:gRes.preflight.characters})!==g5.goldenPrompt)
-      fail("tao video phai dung golden prompt nguyen van");
+    const g5Send=sandbox.filmSimpleDialoguePrompt(g5,{...gProj,characters:gRes.preflight.characters});
+    const g5Body=gDlg[4].replace(/^[^:]+:\s*/,"").replace(/^[\"“]|[\"”]$/g,"");
+    if(g5Send.indexOf(g5Body)<0||g5Send.indexOf(g5Body)>520||(g5Send.split(g5Body).length-1)!==1)
+      fail("v2.5.1 golden thoai phai len dau + nguyen van mot lan: at="+g5Send.indexOf(g5Body));
     const gCsv=sandbox.filmGoldenCsvText({...gProj,scenes:gRes.preflight.scenes,characters:gRes.preflight.characters});
     const gRound=sandbox.filmGoldenParseCsv(gCsv);
     if(gRound.length!==64)fail("CSV chuan vang phai header+63: "+gRound.length);
@@ -1333,6 +1335,37 @@ else ok("index.html co nut Kiem tra nang cap");
         "FILM ISOLATION","MASTER SCHEMA PREFLIGHT","REF PAYLOAD GUARANTEE"])
       if(!html.includes(needle))fail("v2.5 thieu "+needle);
     ok("v2.5.0 ref payload: cat cung Avatar+Full khong anhcuoi, noi tiep anhcuoi_C5 truoc Avatar/Full, intro 0 anh, thieu Full/khung cuoi chan ro");
+
+    // v2.5.1 dialogue silent regression: master Spatial lock buried dialogue
+    const dlgScene251={index:6,sceneType:"Có thoại",dialogueSpeaker:"Bà Chu",
+      lyricSegment:'Bà Chu: "Đại nhân, cầu xin ngài! Nữ nhi của dân phụ đã mất tích suốt ba ngày rồi!"',
+      goldenPrompt:"Live-action cinema, 16:9, 10-second shot. Spatial lock [Main Hall]: "+"solid walls, sole south door, fixed geography. ".repeat(18)
+        +"Medium shot Ba Chu kneeling opposite Bui Tich. Ba Chu speaks in a trembling voice, saying ONLY once: \"Đại nhân, cầu xin ngài! Nữ nhi của dân phụ đã mất tích suốt ba ngày rồi!\" She closes her mouth. DO NOT invent any extra doors, windows, or wall openings. DO NOT spontaneously spawn, generate, or materialize any lantern, weapon, bag, or extra prop in either hand.",
+      ageVariants:[{name:"Bùi Tịch",age:28},{name:"Bà Chu",age:45}]};
+    const dlgPrompt251=sandbox.filmGoldenPromptForVideo(dlgScene251,mProj,{});
+    const dlgBody251="Đại nhân, cầu xin ngài! Nữ nhi của dân phụ đã mất tích suốt ba ngày rồi!";
+    if(dlgPrompt251.indexOf(dlgBody251)<0||dlgPrompt251.indexOf(dlgBody251)>420)
+      fail("v2.5.1 thoai master chua len dau prompt: at="+dlgPrompt251.indexOf(dlgBody251)+" "+dlgPrompt251.slice(0,300));
+    if((dlgPrompt251.split(dlgBody251).length-1)!==1||!/Ba Chu \(speaking in/.test(dlgPrompt251)
+      ||!/saying ONLY once/.test(dlgPrompt251)||!/closes her mouth/.test(dlgPrompt251)
+      ||!/lip-syncing/.test(dlgPrompt251)||!/every other visible character stays silent/.test(dlgPrompt251))
+      fail("v2.5.1 prompt thoai thieu speaker/voice/mouth/lip-sync/listener: "+dlgPrompt251.slice(0,600));
+    if(!sandbox.filmHasSpeech(dlgScene251,mProj))fail("v2.5.1 filmHasSpeech false");
+    const narrScene251={index:1,isFilmIntro:true,introOrder:1,sceneType:"Voiceover",dialogueSpeaker:"Người dẫn chuyện",
+      lyricSegment:'Người dẫn chuyện: "Giữa đêm mưa, một thiếu nữ bỗng bặt vô âm tín."',
+      goldenPrompt:"Spatial lock [Temple]: "+"sole south gate, solid walls. ".repeat(18)
+        +"Aerial roofs in rain. An unseen narrator saying ONLY once: \"Giữa đêm mưa, một thiếu nữ bỗng bặt vô âm tín.\" DO NOT invent any extra doors, windows, or wall openings. DO NOT spontaneously spawn, generate, or materialize any lantern, weapon, bag, or extra prop in either hand.",
+      goldenRefText:"không ảnh tham chiếu",ageVariants:[]};
+    const narrPrompt251=sandbox.filmGoldenPromptForVideo(narrScene251,mProj,{});
+    if(!/^ENVIRONMENT ONLY, NO PERSON AT ALL/.test(narrPrompt251)
+      ||narrPrompt251.indexOf("Giữa đêm mưa")>520
+      ||(narrPrompt251.split("Giữa đêm mưa, một thiếu nữ bỗng bặt vô âm tín.").length-1)!==1)
+      fail("v2.5.1 narrator chua len dau/environment only: "+narrPrompt251.slice(0,500));
+    for(const needle of ["filmDialogueFirstGoldenPrompt","forceAudioFlags:filmGen&&filmSpeech",
+        "opts.forceAudioFlags||api.audioFlagsSupported!==false","speech:filmGen?filmSpeech"])
+      if(!html.includes(needle))fail("v2.5.1 thieu "+needle);
+    ok("v2.5.1 thoai master len dau prompt dung speaker/voice/mouth/lip-sync, narrator environment-only, audio flags ep lai cho canh phim co thoai");
+
 
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
