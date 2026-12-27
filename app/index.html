@@ -9609,6 +9609,7 @@ function charLeadLabel(c,animated){
 /* Nhân vật xuất hiện trong cảnh: khớp tên trong prompt/trạng thái cảnh;
    không khớp tên nào thì khóa TẤT CẢ nhân vật chính (thà thừa còn hơn trôi mặt). */
 function sceneCharacters(chars,sc){
+  if(sc&&typeof filmIntroEnvironmentOnly==="function"&&filmIntroEnvironmentOnly(sc))return [];
   chars=(chars||[]).filter(Boolean);
   if(!chars.length||!sc)return chars;
   /* v1.9.4: canh phim chi gan tham chieu nhan vat THAT SU trong canh
@@ -16135,6 +16136,8 @@ function filmSpeakerReference(sc,proj){
   return{name:name,image:image||"",source:source||("chưa có avatar/kho của "+name)};
 }
 function filmDialogueRefPlan(sc,proj){
+  if(filmIntroEnvironmentOnly(sc))return{mode:"balanced",speaker:{name:"Người dẫn chuyện",image:"",source:"voice-only"},
+    refs:[],image:"",roles:[],note:"Intro 1 bối cảnh only — 0 ảnh nhân vật, người dẫn chuyện voice-only"};
   var mode=filmDialogueMode(proj);
   var spk=filmSpeakerReference(sc,proj);
   if(mode==="priority")return{mode:mode,speaker:spk,refs:[],image:"",
@@ -16408,9 +16411,62 @@ function filmEnsureVoiceProfiles(proj){
   (proj.characters||[]).forEach(function(c){
     if(c&&c.name)filmVoiceProfileOf(c.name,c,proj)});return proj;
 }
+
+/* v2.3.9 INTRO NARRATOR PRIORITY (lee): Excel Intro 1 dung boi canh only,
+   nhung khoa dao cu/dia ly chen dau + rut gon prompt cat mat cau dan
+   truyen o cuoi, model tu bia nhan vat. Chu the/thoai dung dau, khoa sau. */
+function filmIntroEnvironmentOnly(sc){
+  if(!sc)return false;
+  var ref=String(sc.goldenRefText||sc.characterRef||"");
+  var prompt=String(sc.goldenPrompt||sc.visualPrompt||sc.motionPrompt||"");
+  return !!(sc.isFilmIntro&&Number(sc.introOrder||0)===1)
+    ||/no character reference|environment only|khong lo mat|không lộ mặt|boi canh tran|bối cảnh trấn/i.test(ref+" "+prompt)
+      &&!!sc.isFilmIntro;
+}
+function filmNarratorLine(sc,proj){
+  var parsed=null;try{parsed=filmParseDialogue(sc,proj||song)}catch(e){}
+  var line=parsed&&parsed.lines&&parsed.lines[0]&&parsed.lines[0].body;
+  if(!line)line=String(sc&&sc.lyricSegment||"").replace(/^[^:：]{1,45}[:：]\s*/,"");
+  return String(line||"").replace(/^["“]|["”]$/g,"").trim();
+}
+function filmGoldenPromptForVideo(sc,proj,opts){
+  opts=opts||{};
+  var parts=null;
+  try{parts=filmPropLedgerPartsForScene(sc,proj||song)}catch(e){}
+  var repair=parts?parts.repair:"",lock=parts?parts.lock:"";
+  var golden=String(sc.goldenPrompt||"");
+  var cont=(opts.continuation?"Begin exactly from the provided first frame (IMAGE 1), keeping the same positions, wardrobe, props, geography and camera framing as that exact frame, then continue. ":"");
+  var narrator=!!sc.isFilmIntro||filmIsNarratorName(sc.dialogueSpeaker||"");
+  if(narrator){
+    var line=filmNarratorLine(sc,proj);
+    var envOnly=filmIntroEnvironmentOnly(sc);
+    var head=(envOnly
+      ?"ENVIRONMENT ONLY, NO PERSON AT ALL: empty ancient location, no character, no face, no body, no silhouette, invent no person. "
+      :"Visible characters stay completely silent with mouths firmly closed and no lip movement for the entire shot. ")
+      +"An unseen male narrator voiceover only, never any visible character speaking, speaks in a "
+      +filmNarratorVoiceProfile(proj).replace(/^speaking in a /,"")
+      +", saying ONLY once: \""+line+"\" Immediately after finishing this single sentence, the narration stops completely.";
+    /* Bo cau dan trung o cuoi golden de khong doc hai lan / bi rut gon cat. */
+    var kept=splitPromptSentences(golden).filter(function(sent){
+      return !(line&&sent.indexOf(line)>=0)
+        &&!/unseen male narrator|narration stops|mouth firmly closed|no lip movement|^ENVIRONMENT ONLY|^Visible characters stay/i.test(sent);
+    });
+    /* v2.3.9 lee correction: geography/prop/reference locks in the golden
+       prompt stood BEFORE the visual and buried subject+narrator; temple/
+       lantern detail then triggered an invented character. Visual first,
+       locks after, audit lock concise at the very end. */
+    var isLock=function(sent){return /^(GEOGRAPHY LOCK|PROP ANCHOR|PROP PICKUP|REFERENCE LOCK|HANDS|CONTINUITY|NARRATOR LOCK)/i.test(sent.trim())};
+    var visual=kept.filter(function(sent){return !isLock(sent)}).join(" ");
+    var locks=kept.filter(isLock).join(" ");
+    var conciseLock="Continuity locks after the visual: keep the anchored geography, doors, paths and prop placement exactly as written, invent no door, path, prop or person.";
+    return singleParagraphVideoPrompt(cont+head+" "+visual+(locks?" "+locks:"")
+      +(repair?" "+repair:"")+" "+conciseLock);
+  }
+  return singleParagraphVideoPrompt(cont+(repair?repair+" ":"")+golden+(lock?" "+lock:""));
+}
 function filmSimpleDialoguePrompt(sc,proj,opts){
   opts=opts||{};
-  if(sc&&sc.goldenPrompt)return singleParagraphVideoPrompt((opts.continuation?"Begin exactly from the provided first frame (IMAGE 1), keeping the same positions, wardrobe, props, geography and camera framing as that exact frame, then continue: ":"")+filmPropLedgerLockForScene(sc,proj||song)+" "+sc.goldenPrompt);
+  if(sc&&sc.goldenPrompt)return filmGoldenPromptForVideo(sc,proj||song,opts);
   var parsed=null;try{parsed=filmParseDialogue(sc,proj||song)}catch(e){}
   if(!parsed||!parsed.lines.length)return "";
   var allChars=(proj||song).characters||[];
@@ -16483,7 +16539,7 @@ function filmDialoguePayloadSummary(sc,proj,dur){
 }
 function continuityVideoText(sc,proj,bible,opts){
   opts=opts||{};
-  if(sc&&sc.goldenPrompt)return singleParagraphVideoPrompt((isContinuation(sc)&&opts.prev?"Begin exactly from the provided first frame (IMAGE 1), keeping the same positions, wardrobe, props, geography and camera framing as that exact frame, then continue: ":"")+filmPropLedgerLockForScene(sc,proj)+" "+sc.goldenPrompt);
+  if(sc&&sc.goldenPrompt)return filmGoldenPromptForVideo(sc,proj,{continuation:isContinuation(sc)&&!!opts.prev});
   filmSignatureSceneRepair(sc,proj); /* v1.7.1: cảnh cũ thiếu chấm đỏ tự sửa trước tạo video */
   directorQaScene(sc); /* hậu kiểm nghĩa đen + đạo cụ ngữ cảnh ngay khi biên dịch prompt */
   var dur=Math.max(3,Math.round(Number(opts.duration)||10));
@@ -25810,6 +25866,15 @@ function filmApplyPropProvenance(sc,row){
    if(next!==sc.motionPrompt){sc.motionPrompt=next;changed=true;}}
  return changed;
 }
+function filmPropLedgerPartsForScene(sc,proj){
+  try{
+   var scenes=(proj&&proj.scenes)||[];var idx=scenes.indexOf(sc);
+   if(idx<0)idx=scenes.findIndex(function(x){return x&&(x.id===sc.id||x.index===sc.index)});
+   if(idx<0)return{repair:"",lock:""};
+   var row=filmContinuityLedgerAudit(scenes,proj)[idx];
+   return row?{repair:row.repairText||"",lock:row.lockText||""}:{repair:"",lock:""};
+  }catch(e){return{repair:"",lock:""}}
+}
 function filmPropLedgerLockForScene(sc,proj){
  try{
   var scenes=(proj&&proj.scenes)||[];
@@ -26212,6 +26277,7 @@ function filmGoldenRowsToScenes(rows,proj){
       ageVariants.push({charId:sc2.id,name:speaker,age:sc2.ageYoung||25,variant:"young"});
     }
     var code=cell(r,1),isIntro=/^intro/i.test(code)||speaker==="Người dẫn chuyện";
+    if(isIntro&&(/intro\s*1/i.test(code)||/no character reference|environment only|khong lo mat|không lộ mặt/i.test(refText+" "+prompt)))ageVariants=[];
     var audio=cell(r,11);
     var sfx=(audio.match(/SFX:\s*([^|]+)/i)||[])[1]||audio;
     var score=(audio.match(/Score:\s*(.+)$/i)||[])[1]||"";
@@ -35922,6 +35988,7 @@ function filmRenameGenericSupporting(proj){
 /* Nhan vat THAT SU trong canh: nhac trong thoai/phan cong/hanh dong,
    khong tinh ten liet ke trong khoa danh tinh/AGE LOCK. */
 function filmScenePresentNames(sc,proj){
+  if(typeof filmIntroEnvironmentOnly==="function"&&filmIntroEnvironmentOnly(sc))return [];
   var fields=[sc.lyricSegment,sc.dialogueSpeaker,sc.taskAssignment,
     sc.startState,sc.endState,sc.entrance,sc.location,sc.characterRef,
     sc.visualPrompt,sc.motionPrompt].map(function(x){return String(x||"")}).join("\n");

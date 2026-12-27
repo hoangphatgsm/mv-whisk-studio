@@ -1,3 +1,10 @@
+## v2.3.9 — Intro 1 bối cảnh only, người dẫn chuyện lên đầu prompt
+
+- Lee tạo cảnh 1 thấy nhân vật xuất hiện, không nghe giới thiệu. Excel Intro 1 đúng: chỉ bối cảnh trấn biên viễn/miếu, không lộ mặt, người dẫn chuyện voice-only, không ảnh tham chiếu nhân vật.
+- Nguyên nhân tool: khóa kiểm toán đạo cụ/địa lý dài chèn trước prompt chuẩn vàng, câu dẫn truyện nằm gần cuối prompt rồi bị rút gọn cắt mất; model không thấy lệnh dẫn truyện nên tự bịa nhân vật trong sân.
+- Sửa thứ tự lắp prompt vàng: chủ thể/thoại trước, khóa đạo cụ/địa lý sau (sửa đạo cụ khẩn vẫn trước). Intro 1 mở đầu ENVIRONMENT ONLY, NO PERSON AT ALL, câu dẫn nguyên văn ngay đầu, 0 ảnh nhân vật trong payload; Intro 2/3 nhân vật đóng miệng tuyệt đối, người dẫn chuyện voice-only.
+- Kiểm chứng import đúng Excel chuẩn vàng v3: 63/63, Intro 1 ageVariants rỗng, refs 0, câu dẫn ở đầu prompt trước khóa; validate + update-compat PASS.
+
 ## v2.3.8 — Import Excel chuẩn vàng v2 đạt 63/63, hết chặn oan đèn/dao
 
 - Lee nhập bộ Excel chuẩn vàng v2: preflight báo đạt 61 cảnh, tự sửa 29, chặn cảnh 50 đèn lồng và cảnh 52 dao, chưa nạp. Tổng vẫn 63 cảnh (61 đạt + 2 bị chặn), báo cáo nay ghi rõ đạt X/63.
