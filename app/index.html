@@ -16333,7 +16333,7 @@ function filmManualAssignHtml(sc){
     +'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
     +'<select class="txt film-manual-select" data-id="'+sc.id+'" style="max-width:260px">'
     +'<option value="">— Chọn nhân vật —</option>'
-    +chars.map(function(c){return '<option value="'+esc(c.id||"")+'" data-name="'+esc(c.name)+'">'+esc(c.name)+'</option>'}).join("")
+    +chars.map(function(c){return '<option value="'+esc(c.id||c.name)+'" data-name="'+esc(c.name)+'">'+esc(c.name)+'</option>'}).join("")
     +'</select><button type="button" class="btn small" data-act="film-manual-assign" data-id="'+sc.id+'"'
     +(chars.length?"":" disabled")+' title="Chỉ thêm Avatar/Full và tên nhân vật vào đúng cảnh này + Excel; mọi cảnh khác giữ nguyên">＋ Gán vào cảnh #'+sc.index+'</button>'
     +'<span class="note">Chỉ sửa đúng cảnh này, cảnh khác giữ nguyên.</span></div></div>';
@@ -46031,9 +46031,14 @@ document.addEventListener("click",function(e){
     case "film-dialogue-mode":{song.filmDialogueMode=el.dataset.mode||"balanced";song.filmDialoguePriority=song.filmDialogueMode!=="lock";saveSong();renderSong();toast("🎙 Chế độ cảnh thoại: "+filmDialogueModeLabel(song.filmDialogueMode)+".");break}
     case "film-dialogue-priority":{song.filmDialogueMode=el.checked?"priority":"lock";song.filmDialoguePriority=!!el.checked;saveSong();toast(song.filmDialoguePriority?"🎙 Thoại ưu tiên BẬT: cảnh thoại bỏ ảnh tham chiếu.":"🎙 Khóa mặt đầy đủ: cảnh thoại giữ ảnh tham chiếu.");break}
     case "film-manual-assign":{var msc=songScene(id);
-      var card=el.closest("[data-songscene]"),sel=card?card.querySelector(".film-manual-select"):null;
+      /* v2.5.8: the canh phim khong co data-songscene (chi card MV co),
+         nen tim select theo data-id cua dung canh, khong qua closest card. */
+      var sel=document.querySelector('.film-manual-select[data-id="'+id+'"]');
       var cid=sel?sel.value:"",opt=sel&&sel.selectedOptions?sel.selectedOptions[0]:null;
-      var ch=(song.characters||[]).filter(function(c){return (cid&&c.id===cid)||(opt&&c.name===opt.dataset.name)})[0];
+      var cname=opt?(opt.dataset.name||opt.textContent||"").trim():"";
+      var ch=(song.characters||[]).filter(function(c){return (cid&&c.id===cid)
+        ||(cname&&filmRefNormKey(c.name)===filmRefNormKey(cname))
+        ||(cid&&filmRefNormKey(c.name)===filmRefNormKey(cid))})[0];
       if(!msc||!ch){toast("Chọn nhân vật trước rồi bấm Gán vào cảnh nhé.");break}
       var mr=filmManualAssignCharacter(msc,ch);
       if(!mr.ok){toast(mr.reason);break}

@@ -1,3 +1,9 @@
+## v2.5.8 — Sửa chọn Bà Chu bấm Gán vẫn báo chọn nhân vật
+
+- Lee chọn Bà Chu rồi bấm Gán, tool vẫn nói chọn nhân vật trước. Nguyên nhân: thẻ cảnh phim không có dấu data-songscene (chỉ card MV có), nút Gán tìm ô chọn qua card đó nên không đọc được lựa chọn của lee.
+- Nút Gán nay đọc đúng ô chọn theo mã cảnh đang bấm; nhân vật import từ Excel chưa có mã thẻ thì ô chọn dùng tên nhân vật, khớp tên chuẩn hóa không dấu. Mọi thứ khác giữ nguyên, chỉ cảnh lee gán mới sửa.
+- Kiểm chứng mock chọn Bà Chu không mã thẻ: payload anhcuoi_C1.jpg,Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg,Ba_Chu_Avatar.jpg,Ba_Chu_Full.jpg, Excel đúng cảnh có tên/ref, cảnh khác nguyên; validate + update-compat PASS.
+
 ## v2.5.7 — Gán nhân vật nhất quán thủ công vào đúng một cảnh
 
 - Lee duyệt giữ nguyên mọi thứ đang ổn, chỉ thêm gán thủ công và sửa đúng cảnh lee chọn. Mỗi thẻ cảnh phim có ô chọn nhân vật + nút Gán vào cảnh; nhân vật đã gán hiện chip gỡ đúng cảnh đó.

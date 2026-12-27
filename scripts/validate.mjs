@@ -1482,6 +1482,38 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("v2.5.7 thieu UI "+needle);
     ok("v2.5.7 gan thu cong dung 1 canh: Avatar/Full payload sau anhcuoi, ten vao script+Excel, canh khac/prompt/thoai nguyen van");
 
+    // v2.5.8 lee chon Ba Chu bam Gan van bao chon lai: the canh phim
+    // khong co data-songscene nen handler cu tim select qua closest card
+    // ra null. Handler phai tim select theo data-id dung canh; nhan vat
+    // khong id (import Excel) option value fallback ten, khop chuan hoa.
+    for(const needle of [".film-manual-select[data-id=",
+        "esc(c.id||c.name)","filmRefNormKey(c.name)===filmRefNormKey(cname)"])
+      if(!html.includes(needle))fail("v2.5.8 thieu "+needle);
+    if(html.includes('el.closest("[data-songscene]"),sel=card?card.querySelector(".film-manual-select")'))
+      fail("v2.5.8 handler con tim select qua data-songscene");
+    const baProj=JSON.parse(JSON.stringify(manualProj));
+    baProj.characters.push({name:"Bà Chu",ageYoung:45,
+      avatarYoung:"data:image/jpeg;base64,BC_AVATAR",fullYoung:"data:image/jpeg;base64,BC_FULL"});
+    const baScene={index:2,id:"ba2",startTime:10,endTime:20,sceneCode:"Intro 2",
+      goldenPrompt:"Spatial lock. Bui Tich stands.",
+      goldenRefText:"IMAGE 1 = anhcuoi_C1.jpg; IMAGE 2 = Bui_Tich_Avatar.jpg; IMAGE 3 = Bui_Tich_Full.jpg",
+      actionVi:"Bùi Tịch chạm sợi vải.",lyricSegment:"[Không thoại]",
+      ageVariants:[{charId:"c1",name:"Bùi Tịch",age:28}]};
+    const baOther=JSON.parse(JSON.stringify(mSceneB));
+    baProj.scenes=[{index:1,id:"b1",lastFrame:"data:image/jpeg;base64,LAST1"},baScene,baOther];
+    const baBeforeOther=JSON.stringify(baOther);
+    const baRes=sandbox.filmManualAssignCharacter(baScene,
+      baProj.characters.find(c=>c.name==="Bà Chu"));
+    if(!baRes.ok)fail("v2.5.8 gan Ba Chu khong id fail "+JSON.stringify(baRes));
+    const baPlan=sandbox.filmRefPayloadPlan(baScene,baProj,baProj.scenes[0]);
+    if(!baPlan.ok||baPlan.names.join(",")!=="anhcuoi_C1.jpg,Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg,Ba_Chu_Avatar.jpg,Ba_Chu_Full.jpg")
+      fail("v2.5.8 payload Ba Chu sai: "+JSON.stringify(baPlan));
+    const baRows=sandbox.filmGoldenRowsFromScenes(baProj).map(r=>JSON.stringify(r));
+    if(!baRows[1].includes("Bà Chu")||!baRows[1].includes("Ba_Chu_Avatar.jpg"))
+      fail("v2.5.8 Excel canh gan Ba Chu thieu ten/ref");
+    if(JSON.stringify(baOther)!==baBeforeOther)fail("v2.5.8 canh khac bi sua");
+    ok("v2.5.8 chon Ba Chu (khong id) bam Gan: select theo data-id canh, payload Ba_Chu Avatar/Full sau anhcuoi, Excel dung canh, canh khac nguyen");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);
