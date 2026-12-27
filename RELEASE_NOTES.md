@@ -1,3 +1,11 @@
+## v2.3.5 — Chống đơ trang sâu, chỉ nhân vật thật trong cảnh
+
+- Lee báo trang đơ hiện nút Chờ: một cảnh gửi kèm Avatar/Full của cả 15 nhân vật. Nguyên nhân lọc nhân vật trong cảnh không đọc goldenPrompt/actionVi (tên không dấu Bui Tich) nên không khớp tên nào rồi fallback cả roster.
+- Nay chỉ nhân vật thật sự trong cảnh, tối đa 4 người, người nói ưu tiên; cảnh phim không khớp tên trả rỗng, tuyệt đối không cả roster. Tổng ảnh tham chiếu cap 7 (khung cuối + tối đa 3 nhân vật Avatar/Full).
+- Sheet tham chiếu ô nhỏ hơn theo số ảnh, chất lượng nén hơn, nhường luồng giữa các ảnh; ảnh data URL lớn nén xuống 1280px và cache.
+- Kiểm toán đạo cụ cache theo fingerprint, hết O(n²) regex mỗi card; lưới cảnh content-visibility, thumbnail lazy, video cảnh không preload; lưu dự án không JSON.stringify đồng bộ media base64 chặn luồng chính.
+- Kiểm chứng validate + update-compat, render scope đủ 9 tab.
+
 ## v2.3.3 — Neo đạo cụ bắt buộc, rà toàn bộ cảnh 1 đến hiện tại
 
 - Lee tạo lại cảnh 14 vẫn cầm đèn lồng: prompt ghi cầm đèn lấn át khóa nguồn gốc nằm cuối prompt. Nay kiểm toán neo đạo cụ đứng đầu prompt gửi API, ghi rõ ưu tiên cao nhất, supersede mọi câu chữ phía sau đặt đạo cụ chưa neo vào tay.

@@ -1100,6 +1100,12 @@ else ok("index.html co nut Kiem tra nang cap");
     if(html.includes('id="edVideoNext" muted playsinline preload="auto"'))
       fail("v2.3.4 video phu van preload auto decode nang");
     ok("v2.3.4 editor nhe: thumbnail lazy/virtualize 63 clip, video phu khong preload, debounce luu");
+    // v2.3.5 freeze deep fix: chi nhan vat trong canh, cap ref, cache audit
+    for (const needle of ["sc.goldenPrompt,sc.actionVi","named.slice(0,4)",
+        "filmRefs.length>=7","__filmAuditCache","content-visibility:auto;contain-intrinsic-size:auto 640px",
+        "__refCompressCache","khong JSON.stringify dong bo"])
+      if(!html.includes(needle))fail("v2.3.5 chong do trang thieu "+needle);
+    ok("v2.3.5 chong do: chi nhan vat trong canh toi da 4, cap 7 anh ref, cache audit, luoi canh lazy, luu khong serialize media");
 
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
