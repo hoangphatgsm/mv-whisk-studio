@@ -4143,8 +4143,17 @@ function saveApi(){lsSet(LS.api,api)}
    người thật này. Lưu ý trung thực: prompt yêu cầu 2K nhưng API có thể trả
    ảnh/video thấp hơn; xuất thumbnail 2K khi nguồn thấp là upscale. */
 function quality2kOn(){return settings.quality2k!==false}
-function quality2kText(genders,medium){
-  if(!quality2kOn())return "";
+function strip2kFromVideoPrompt(text){
+  var out=String(text||"")
+    .replace(/\s*2K (?:ULTRA-REALISM|ultra-realism)[\s\S]*?(?=\.\s+[A-Z]|$)/gi,"")
+    .replace(/\s*[^.]*\bCanon EOS R5\b[^.]*\./gi,"")
+    .replace(/\s*[^.]*\bsubsurface scattering\b[^.]*\./gi,"");
+  return out.replace(/\s{2,}/g," ").trim();
+}
+function quality2kText(genders,medium,scope){
+  /* v2.5.2 lee: 2K chi cho tao ANH Thumbnail + Workflow. Cam chen vao
+     moi video va anh Full/scene MV-phim. */
+  if(!quality2kOn()||medium!=="image"||(scope!=="thumbnail"&&scope!=="workflow"))return "";
   var g=[];
   (genders||[]).forEach(function(x){if((x==="female"||x==="male")&&g.indexOf(x)<0)g.push(x)});
   if(!g.length)g=["female"];
@@ -4184,6 +4193,7 @@ function quality2kText(genders,medium){
 }
 /* Bản rút gọn cho prompt lõi thử lại (giữ ngắn để tránh lỗi text-only) */
 function quality2kShortText(genders){
+  return ""; /* v2.5.2: ban rut gon chi tung dung cho video -> cam han */
   if(!quality2kOn())return "";
   var g=[];
   (genders||[]).forEach(function(x){if((x==="female"||x==="male")&&g.indexOf(x)<0)g.push(x)});
@@ -4206,8 +4216,8 @@ function quality2kHtml(tab){
   return '<div class="perfmode" id="'+tab+'Quality2k"><label class="flabel">Chất lượng ảnh / video</label>'
     +'<label class="th-tglrow" style="display:flex;align-items:flex-start;gap:9px;cursor:pointer">'
     +'<input type="checkbox" data-quality-2k="'+tab+'"'+(on?" checked":"")
-    +' style="width:18px;height:18px;margin-top:2px;flex:none" aria-label="Ảnh/Video 2K siêu thực">'
-    +'<span><b>Ảnh/Video 2K siêu thực</b><span style="display:block">'
+    +' style="width:18px;height:18px;margin-top:2px;flex:none" aria-label="Ảnh 2K siêu thực (Thumbnail + Workflow)">'
+    +'<span><b>Ảnh 2K siêu thực (Thumbnail + Workflow)</b><span style="display:block">'
     +(on?"Đang bật: prompt thumbnail Tab 1, ảnh Full 3 góc và video từng cảnh Tab 2 đều chèn chuẩn 2K của lee (DSLR Canon EOS R5, da sáng mịn giữ kết cấu tự nhiên + subsurface scattering, vóc dáng người mẫu, negative nhựa/uncanny/hoạt hình/CGI). API vẫn có thể trả thấp hơn 2K; xuất thumbnail cỡ 2K khi ảnh nguồn thấp là upscale."
         :"Đang tắt: tạo theo chuẩn điện ảnh hiện tại, không chèn khối mô tả 2K. Bật lên để áp chuẩn 2K siêu thực cho cả Tab 1 và Tab 2.")
     +"</span></span></label></div>";
@@ -4215,8 +4225,8 @@ function quality2kHtml(tab){
 function setQuality2k(v){
   settings.quality2k=!!v;saveSettings();
   toast(settings.quality2k
-    ?"Đã bật Ảnh/Video 2K siêu thực — áp dụng Tab 1 tạo thumbnail + Tab 2 ảnh Full/video cảnh. API có thể trả thấp hơn 2K, xuất 2K khi nguồn thấp là upscale."
-    :"Đã tắt Ảnh/Video 2K siêu thực — quay về chuẩn điện ảnh hiện tại ở cả hai tab.");
+    ?"Đã bật Ảnh 2K siêu thực (Thumbnail + Workflow) — áp dụng Tab 1 tạo thumbnail + Tab 2 ảnh Full/video cảnh. API có thể trả thấp hơn 2K, xuất 2K khi nguồn thấp là upscale."
+    :"Đã tắt Ảnh 2K siêu thực (Thumbnail + Workflow) — quay về chuẩn điện ảnh hiện tại ở cả hai tab.");
   if(activeTab==="thumb"&&typeof renderThumb==="function")renderThumb();
   else if(activeTab==="song"&&typeof renderSong==="function")renderSong();
 }
@@ -8233,7 +8243,7 @@ async function createFullBodyImage(proj,ch0,lyricsText,log,opts){
      hairVariant:opts.hairVariant,hairStyle:hairDef?hairDef.desc:"",
      hairLabel:hairDef?hairDef.label:"",hairFront:hairDef?hairDef.front:"",
      beautyMark:beautyMark,beautyMarkOff:beautyMarkOff});
-  if(quality2kOn())log("Chuẩn Ảnh/Video 2K siêu thực đang bật: prompt Full đã chèn khối 2K (Canon EOS R5, da sáng mịn subsurface scattering, vóc dáng người mẫu "
+  if(quality2kOn())log("Chuẩn Ảnh 2K siêu thực (Thumbnail + Workflow) đang bật: prompt Full đã chèn khối 2K (Canon EOS R5, da sáng mịn subsurface scattering, vóc dáng người mẫu "
     +(gender==="male"?"nam 180-183cm":"nữ 173-175cm")+", negative nhựa/uncanny/hoạt hình/CGI). API ảnh có thể trả thấp hơn 2K thật.");
   log("Prompt Full 3 góc ("+prompt.length+" ký tự): "+prompt);
   prompt+=ageSuffix+(opts.filmHairText?" "+opts.filmHairText:"");
@@ -8319,7 +8329,9 @@ function goldenLastFrameName(sc,prevIndex){
   return m?m[0]:lastFrameRefName(prevIndex);
 }
 function goldenContinuingRef(sc){
-  return /anhcuoi_(?:STT\d+|C\d+)/i.test(String((sc&&sc.goldenRefText)||""));
+  if(!sc)return false;
+  var hay=[sc.goldenRefText,sc.characterRef,sc.preSceneAudit,sc.camera,sc.continuity,sc.transition].join(" ");
+  return /anhcuoi_(?:STT\d+|C\d+)|nối tiếp khung cuối|khung cuối cảnh trước|exact last frame|begin exactly from/i.test(hay);
 }
 function characterRefName(name){
   var base=(typeof filmUnaccentedName==="function")
@@ -9189,6 +9201,7 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
    chèn ở đầu MỌI lần thử để rút gọn/dịch prompt không làm mất khóa khuôn mặt. */
 async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
   opts=opts||{};
+  prompt=strip2kFromVideoPrompt(prompt); if(opts.core)opts.core=strip2kFromVideoPrompt(opts.core); if(opts.identityPrefix)opts.identityPrefix=strip2kFromVideoPrompt(opts.identityPrefix);
   if(!opts.deadlineAt)opts.deadlineAt=Date.now()+(Number(opts.timeoutMs)||720000);
   var logFn=opts.onLog||null;
   var idPrefix=singleParagraphVideoPrompt(opts.identityPrefix||"");
@@ -21498,7 +21511,6 @@ function renderSong(){
       ?'<p class="note" style="margin:10px 0 0">🎬 <b>'+SMOOTH_STYLE_NAME+'</b>: prompt đạo diễn sẽ quay đầu/cuối mỗi cảnh khớp hướng chuyển động, tốc độ, cỡ cảnh và ánh sáng/màu để nối mượt (match cut, whip pan, zoom-through, foreground wipe, light leak); cảnh nối tiếp vẫn liền mạch không hiệu ứng. Sang Tab 3 chọn đúng phong cách này rồi bấm <b>✨ Tool tự xử lý</b> để áp trọn gói chuyển cảnh + grade điện ảnh. Muốn chất montage du lịch như video mẫu thì chọn preset con <b>'+TRAVEL_STYLE_NAME+'</b> ngay trên.</p>'
       :"")
     +(film?"":performanceModeHtml("song",song))
-    +quality2kHtml("song")
     /* lời / SRT */
     +'<div style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:7px">'
     +'<label class="flabel" style="margin:0" for="songLyrics">'+(film?'Kịch bản / thoại tập phim *':'Lời bài hát * (hoặc nạp file .srt)')+'</label>'
@@ -28099,8 +28111,8 @@ async function genSongScene(sc,shortRetry,owner,anchor){
       :(anchor?"Tạo lại bám khung cuối cảnh trước…"
       :(shortRetry?"Thử lại prompt rút gọn 8s, vẫn giữ ảnh tham chiếu…":"Đang tạo task video…")));
     setLiveCurrent(ref.image?("Ảnh tham chiếu đã sẵn sàng · cảnh #"+sc.index):("cảnh #"+sc.index));
-    if(!filmGen&&quality2kOn()&&!simpleDlg&&!(song.selectedStyle&&isAnimatedStyle(song.selectedStyle)))
-      logLine("["+refNow()+"] Chuẩn Ảnh/Video 2K siêu thực đang bật: prompt video cảnh #"+sc.index
+    if(false&&!filmGen&&quality2kOn()&&!simpleDlg&&!(song.selectedStyle&&isAnimatedStyle(song.selectedStyle)))
+      logLine("["+refNow()+"] Chuẩn Ảnh 2K siêu thực (Thumbnail + Workflow) đang bật: prompt video cảnh #"+sc.index
         +" đã chèn khối 2K (Canon EOS R5, da sáng mịn subsurface scattering, vóc dáng người mẫu, negative nhựa/uncanny/hoạt hình/CGI). API video có thể trả clip thấp hơn 2K thật.");
     if(simpleDlg)logLine("[thoại v1.9.5 · "+filmDialogueModeLabel(dlgPlan.mode)+"] Cảnh thoại prompt tiếng Anh tên không dấu đúng mẫu lee test, GIỮ tham chiếu"
       +(cont?" + khung đầu nối tiếp anhcuoi_C"+((prevSc&&prevSc.index)||"prev")+" IMAGE 1 nguyên văn kèm ảnh nhân vật có tên":"")
@@ -43232,7 +43244,7 @@ function thQualityGenders(){
 function thQualityHtml(){
   var on=quality2kOn();
   return '<label class="th-tglrow"><input type="checkbox" data-quality-2k="thumb"'+(on?" checked":"")+">"
-    +"<span><b>Ảnh/Video 2K siêu thực</b><span>"
+    +"<span><b>Ảnh 2K siêu thực (Thumbnail + Workflow)</b><span>"
     +(on?"Đang bật cho cả Tab 1 + Tab 2: prompt chèn chuẩn 2K của lee (Canon EOS R5, da sáng mịn subsurface scattering, vóc dáng người mẫu 173–175cm, negative nhựa/uncanny/hoạt hình/CGI). API có thể trả thấp hơn 2K; nút Xuất 2K khi ảnh nguồn thấp là upscale."
         :"Đang tắt ở cả hai tab. Bật lên để prompt thumbnail + ảnh Full/video cảnh Tab 2 chèn chuẩn 2K siêu thực của lee.")
     +"</span></span></label>";
@@ -43300,7 +43312,7 @@ function thPrompt(){
     "ABSOLUTELY NO text, no letters, no words, no logo of any kind, no YouTube logo, no channel name or banner, no brand mark, no watermark, no subtitle, no border frame anywhere in the image.",
     thOutfitPromptLine(thOutfitMode(),thumb.outfitText,thumb.outfitEdited)
   );
-  if(q2k)lines.push(quality2kText(thQualityGenders(),"image"));
+  if(q2k)lines.push(quality2kText(thQualityGenders(),"image","thumbnail"));
   else lines.push("Skin natural with life in the eyes; hair dry, groomed and salon-finished unless the setting itself is rain.");
   /* chốt cuối câu lệnh, sau cả khối 2K/phong cách: nốt duyên không bao giờ
      được phóng to vì mặt lớn hay vì cần đọc rõ ở cỡ thumbnail nhỏ */
@@ -46616,9 +46628,9 @@ var WF_TYPES={
   fields:[["prompt","Prompt bổ sung (nối thêm sau prompt vào)","textarea",3,"Mô tả chuyển động, góc máy…"],
     ["duration","Thời lượng (giây)","select",[["5","5s"],["8","8s"],["10","10s"],["15","15s"]]],
     ["ratio","Tỉ lệ","select",[["auto","Auto (theo ảnh tham chiếu)"],["16:9","Ngang 16:9"],["9:16","Dọc 9:16"],["1:1","Vuông 1:1"]]],
-    ["q2k","Video 2K siêu thực (chuẩn Tab 2)","check"],
+    ["q2k","Video (không chèn prompt 2K)","check"],
     ["directorQc","QC mặt + phụ kiện","select",[["auto","Tự động — chỉ khi ghép trang phục/sản phẩm"],["on","Luôn QC sau tạo"],["off","Tắt QC"]]]],
-  defaults:{prompt:"",duration:"10",ratio:"auto",q2k:true,directorQc:"auto"}},
+  defaults:{prompt:"",duration:"10",ratio:"auto",q2k:false,directorQc:"auto"}},
  aiChat:{group:"AI",icon:"🎬",label:"AI Đạo Diễn · Phân Tích",w:372,
   desc:"Mọi cổng đều TÙY CHỌN: chỉ 1 ảnh, chỉ text, hay bất kỳ tổ hợp nào cũng phân tích được. AI tự suy đầu ra ảnh/video từ chỉ đạo + node đích, viết prompt tiếng Anh hoàn chỉnh và mang theo đúng những ảnh đang có sang Tạo Ảnh/Video.",
   ins:[["prompt","text","① Chỉ đạo chính (tùy chọn)",true],
@@ -52043,7 +52055,7 @@ async function wfExecAiImage(node,onProgress){
     onProgress("↻ Tạo lại sửa chỗ thiếu theo QC: "+node._qcFixPrompt);
   }
   if(node.fields.q2k&&quality2kOn())
-    fullPrompt+="\n"+quality2kText(["female"],"image");
+    fullPrompt+="\n"+quality2kText(["female"],"image","workflow");
   fullPrompt+="\n"+thMoleLockText();
   fullPrompt=wfApplySkill(node,fullPrompt,refs,onProgress);
   var ratioInfo=await wfResolveRatioAsync(node,bundle,onProgress);
@@ -53495,7 +53507,7 @@ async function wfExecImageEdit(node,onProgress){
     +"\nFACE LOCK highest priority: exact same person/face as the source image, "
     +"beauty mole only pinhead ~1mm if present, never enlarge or invent. "
     +"Live-action photorealistic, natural skin texture, no logo/watermark/text. "
-    +(quality2kOn()?quality2kText(["female"],"image"):"")
+    +(quality2kOn()?quality2kText(["female"],"image","workflow"):"")
     +"\n"+thMoleLockText();
   prompt=wfApplySkill(node,prompt,refs,onProgress);
   var ratioInfo=await wfResolveRatioAsync(node,null,onProgress);

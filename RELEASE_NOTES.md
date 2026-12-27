@@ -1,3 +1,9 @@
+## v2.5.2 — Gỡ prompt 2K khỏi mọi video, chỉ giữ tạo ảnh Thumbnail + Workflow
+
+- Lee chỉ rõ prompt 2K dài chỉ áp dụng tạo ảnh nhóm Thumbnail và Workflow. Tool nay khóa phạm vi: khối Canon EOS R5/subsurface/vóc dáng người mẫu chỉ chèn khi tạo ảnh Thumbnail hoặc ảnh Workflow; cấm tuyệt đối ở video phim, video MV, video Workflow, video từ thumbnail, ảnh Full và ảnh cảnh MV/phim. Cổng gửi video còn lọc bỏ khối 2K nếu prompt cũ lỡ chứa, giữ nguyên thoại.
+- Cảnh master ghi nối tiếp khung cuối/anhcuoi thì gửi IMAGE 1 khung cuối cảnh trước kèm Avatar/Full; Intro 2 master là teaser cắt cứng nên chỉ Avatar/Full, không ép khung cuối cảnh 1. Prompt thoại vẫn lên đầu, không cộng khối 2K làm dài 3074 ký tự nữa.
+- Kiểm chứng mock phạm vi 2K, lọc prompt video, Intro 2 cắt cứng và cảnh nối tiếp nhận anhcuoi; validate + update-compat PASS. API thật chờ lee test 1 cảnh.
+
 ## v2.5.1 — Sửa video phim im ru không lời thoại
 
 - Lee báo nâng cấp xong video không có lời thoại. Nguyên nhân: prompt master đặt Spatial lock dài trước câu thoại (thoại nằm khoảng ký tự 900–1450), model ưu tiên hình/khóa địa lý và bỏ tiếng nói; thêm nữa cờ audio từng bị API từ chối một lần thì tool ghi nhớ tắt vĩnh viễn, và chế độ Khóa mặt đầy đủ không đi đường prompt thoại.

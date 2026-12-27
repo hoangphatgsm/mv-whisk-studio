@@ -1365,6 +1365,25 @@ else ok("index.html co nut Kiem tra nang cap");
         "opts.forceAudioFlags||api.audioFlagsSupported!==false","speech:filmGen?filmSpeech"])
       if(!html.includes(needle))fail("v2.5.1 thieu "+needle);
     ok("v2.5.1 thoai master len dau prompt dung speaker/voice/mouth/lip-sync, narrator environment-only, audio flags ep lai cho canh phim co thoai");
+    // v2.5.2 2K scope: only Thumbnail + Workflow IMAGE generation
+    if(sandbox.quality2kText(["female"],"video","thumbnail")!==""
+      ||sandbox.quality2kText(["female"],"video","workflow")!==""
+      ||sandbox.quality2kText(["female"],"image")!==""
+      ||sandbox.quality2kText(["female"],"image","film")!==""
+      ||sandbox.quality2kShortText(["female"])!=="")
+      fail("v2.5.2 2K van lot video/MV-phim");
+    if(!/Canon EOS R5/.test(sandbox.quality2kText(["female"],"image","thumbnail"))
+      ||!/Canon EOS R5/.test(sandbox.quality2kText(["female"],"image","workflow")))
+      fail("v2.5.2 2K thumbnail/workflow image bi mat");
+    const stripped252=sandbox.strip2kFromVideoPrompt(
+      'Ba Chu saying ONLY once: "Dai nhan!" 2K ULTRA-REALISM QUALITY: Canon EOS R5 subsurface scattering. Medium shot.');
+    if(/Canon EOS R5|2K ULTRA/.test(stripped252)||!/Dai nhan/.test(stripped252))
+      fail("v2.5.2 strip 2K video sai: "+stripped252);
+    if(sandbox.goldenContinuingRef({goldenRefText:"Bui_Tich_Full.jpg",preSceneAudit:"Teaser doi chieu Intro 1"}))
+      fail("v2.5.2 Intro2 cat cung bi coi noi tiep");
+    if(!sandbox.goldenContinuingRef({goldenRefText:"anhcuoi_C1",preSceneAudit:"noi tiep khung cuoi canh truoc"}))
+      fail("v2.5.2 canh noi tiep master khong nhan anhcuoi");
+    ok("v2.5.2 2K chi anh Thumbnail+Workflow, moi video bi loc 2K, Intro2 cat cung, noi tiep khung cuoi nhan dung");
 
 
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
