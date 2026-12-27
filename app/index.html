@@ -8272,6 +8272,16 @@ function lastFrameRefName(prevIndex){
   var n=parseInt(prevIndex,10);
   return "anhcuoi_C"+(isFinite(n)&&n>0?n:"prev");
 }
+/* v2.4.2 lee khung cuoi loi lai: Excel v6 dat ten anhcuoi_STT50_Canh47.jpg
+   con tool dat anhcuoi_C50 va prompt nguyen van khong gan ten anh nao.
+   Tuong thich ca hai: giu ten Excel neu co, alias anhcuoi_C{STT truoc}. */
+function goldenLastFrameName(sc,prevIndex){
+  var m=String((sc&&sc.goldenRefText)||"").match(/anhcuoi_STT\d+(?:_Canh\d+)?\.jpe?g|anhcuoi_C\d+\.jpe?g/i);
+  return m?m[0]:lastFrameRefName(prevIndex);
+}
+function goldenContinuingRef(sc){
+  return /anhcuoi_(?:STT\d+|C\d+)/i.test(String((sc&&sc.goldenRefText)||""));
+}
 function characterRefName(name){
   var base=(typeof filmUnaccentedName==="function")
     ?filmUnaccentedName(String(name||"").replace(/\s*\([^)]*\)\s*$/,""))
@@ -11561,7 +11571,7 @@ async function prepareReferenceForScene(opts){
       warnMissingFull();
       /* v2.1.4: anhcuoi_C{truoc} = khung dau canh nay; anh nhan vat dat
          ten khong dau gui kem, prompt gan dung ten tung anh. */
-      var startRefName=lastFrameRefName(prev&&prev.index);
+      var startRefName=goldenLastFrameName(item,prev&&prev.index);
       var filmRefs=[prev.lastFrame],filmNames=[startRefName],filmRoles=[
         startRefName+" khung đầu nối tiếp nguyên văn = khung cuối "+prevLabel+" (khung hình đầu tiên của "+curLabel+")"];
       identityRefs.forEach(function(r){
@@ -16435,7 +16445,15 @@ function filmNarratorLine(sc,proj){
 function filmGoldenPromptForVideo(sc,proj,opts){
   opts=opts||{};
   /* v2.4.1 audit 63 canh: golden prompt da kiem toan tu the/tay/dao cu/thoai o dau, khoa ngan cuoi — gui NGUYEN VAN, tool khong chen repair/lock, khong xep lai. */
-  if(sc&&sc.goldenPrompt)return singleParagraphVideoPrompt(sc.goldenPrompt);
+  if(sc&&sc.goldenPrompt){
+    var gp=singleParagraphVideoPrompt(sc.goldenPrompt);
+    if(opts.continuation&&goldenContinuingRef(sc)&&!/anhcuoi_(?:STT\d+|C\d+)/i.test(gp)){
+      var lfName=goldenLastFrameName(sc,opts.prevIndex);
+      var lfAlias=lastFrameRefName(opts.prevIndex);
+      gp="Begin exactly from "+lfName+" (IMAGE 1, also named "+lfAlias+"), the exact last frame of the previous shot, keeping the same composition, camera framing, positions, wardrobe, hand state, props, geography and lighting, then continue without a cut. "+gp;
+    }
+    return gp;
+  }
   var parts=null;
   try{parts=filmPropLedgerPartsForScene(sc,proj||song)}catch(e){}
   var repair=parts?parts.repair:"",lock=parts?parts.lock:"";
@@ -16557,7 +16575,7 @@ function filmDialoguePayloadSummary(sc,proj,dur){
 }
 function continuityVideoText(sc,proj,bible,opts){
   opts=opts||{};
-  if(sc&&sc.goldenPrompt)return filmGoldenPromptForVideo(sc,proj,{continuation:isContinuation(sc)&&!!opts.prev});
+  if(sc&&sc.goldenPrompt)return filmGoldenPromptForVideo(sc,proj,{continuation:isContinuation(sc)&&!!opts.prev,prevIndex:opts.prev&&opts.prev.index});
   filmSignatureSceneRepair(sc,proj); /* v1.7.1: cảnh cũ thiếu chấm đỏ tự sửa trước tạo video */
   directorQaScene(sc); /* hậu kiểm nghĩa đen + đạo cụ ngữ cảnh ngay khi biên dịch prompt */
   var dur=Math.max(3,Math.round(Number(opts.duration)||10));
@@ -26316,7 +26334,8 @@ function filmGoldenRowsToScenes(rows,proj){
       introOrder:isIntro?scenes.filter(function(x){return x.isFilmIntro}).length+1:0,
       titleCard:isIntro&&scenes.filter(function(x){return x.isFilmIntro}).length===2,
       ageVariants:ageVariants,
-      continuityType:/anhcuoi_STT/i.test(refText)?"continuous":"new-location",
+      continuityType:/anhcuoi_(?:STT\d+|C\d+)/i.test(refText)?"continuous":"new-location",
+      goldenLastFrameName:(refText.match(/anhcuoi_STT\d+(?:_Canh\d+)?\.jpe?g|anhcuoi_C\d+\.jpe?g/i)||[])[0]||"",
       taskAssignment:cell(r,8).slice(0,160)
     });
     t+=dur;
@@ -27503,8 +27522,8 @@ async function genSongScene(sc,shortRetry,owner,anchor){
     if(el)el.innerHTML=statusChip(sc)+' <span class="note">'+esc(text)+"</span>";
   }
   var prevSc=songPrevScene(sc);
-  var cont=isContinuation(sc)&&!!prevSc&&(!sc.goldenPrompt||/anhcuoi_STT/i.test(String(sc.goldenRefText||"")));
-  var simpleDlg=sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont}):((isFilmMode()&&filmDialoguePriorityOn(song))?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"");
+  var cont=isContinuation(sc)&&!!prevSc&&(!sc.goldenPrompt||goldenContinuingRef(sc));
+  var simpleDlg=sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont,prevIndex:prevSc&&prevSc.index}):((isFilmMode()&&filmDialoguePriorityOn(song))?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"");
   var dlgPlan=simpleDlg?filmDialogueRefPlan(sc,song):null;
   try{
     var songChars=sceneCharacters(song.characters,sc);
