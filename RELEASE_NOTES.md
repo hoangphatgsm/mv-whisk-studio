@@ -1,3 +1,9 @@
+## v2.5.7 — Gán nhân vật nhất quán thủ công vào đúng một cảnh
+
+- Lee duyệt giữ nguyên mọi thứ đang ổn, chỉ thêm gán thủ công và sửa đúng cảnh lee chọn. Mỗi thẻ cảnh phim có ô chọn nhân vật + nút Gán vào cảnh; nhân vật đã gán hiện chip gỡ đúng cảnh đó.
+- Khi gán: Avatar/Full của nhân vật vào payload sau anhcuoi_C{cảnh trước} (nếu nối tiếp), tên đúng nhân vật được ghi vào nội dung kịch bản và cột Nhân vật & Ảnh tham chiếu của đúng cảnh đó khi xuất Excel/CSV chuẩn vàng.
+- Không sửa prompt chuẩn vàng, thoại, khung cuối hay bất kỳ cảnh nào khác. Kiểm chứng mock gán Diệp Thanh Yến vào một cảnh: payload anhcuoi + Avatar/Full cũ + Avatar/Full mới đúng thứ tự, Excel cảnh được gán có tên/ref, Excel cảnh kề byte-identical; validate + update-compat PASS.
+
 ## v2.5.6 — Khung cuối master v4 đúng tên anhcuoi_C{trước}.jpg IMAGE 1
 
 - Lee chụp cảnh 2/3: card có khung cuối nhưng khung đầu cảnh sau không bám, hỏi tool có áp dụng đúng quy tắc đặt tên ảnh khung cuối đã bàn không. Nguyên nhân: Excel master v4 cột tham chiếu chỉ ghi FullTre, không ghi anhcuoi, nên import mặc định new-location và payload chỉ gửi Avatar/Full; prompt Excel cũng không gán tên ảnh nào.

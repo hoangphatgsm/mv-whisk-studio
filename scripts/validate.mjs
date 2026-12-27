@@ -1441,6 +1441,47 @@ else ok("index.html co nut Kiem tra nang cap");
     ok("v2.5.6 master v4 scene2->3 IMAGE1 anhcuoi_C2.jpg exact first frame + Avatar/Full named after, prompt head + sheet labels, hard cut ro rang khong anhcuoi");
 
 
+    // v2.5.7 manual assign only selected scene: Avatar/Full payload +
+    // exact name in script/Excel refs+content, other scene byte-identical,
+    // golden prompt + anhcuoi/dialogue unchanged.
+    const manualProj=JSON.parse(JSON.stringify(mProj));
+    manualProj.characters.push({id:"c9",name:"Diệp Thanh Yến",ageYoung:26,
+      avatarYoung:"data:image/jpeg;base64,DTY_AVATAR",fullYoung:"data:image/jpeg;base64,DTY_FULL"});
+    const mSceneA={index:2,id:"ma",startTime:10,endTime:20,sceneCode:"Intro 2",
+      goldenPrompt:"Spatial lock. Bui Tich stands. Narrator saying ONLY once: \"Dan truyen.\"",
+      goldenRefText:"IMAGE 1 = anhcuoi_C1.jpg; IMAGE 2 = Bui_Tich_Avatar.jpg; IMAGE 3 = Bui_Tich_Full.jpg",
+      actionVi:"Bùi Tịch chạm sợi vải.",lyricSegment:"Người dẫn chuyện: Dan truyen.",
+      spatialAnchor:"Cửa Nam",handPropLock:"Tay phải trống",preSceneAudit:"audit",
+      ageVariants:[{charId:"c1",name:"Bùi Tịch",age:28}]};
+    const mSceneB={index:3,id:"mb",startTime:20,endTime:30,sceneCode:"Intro 3",
+      goldenPrompt:"Spatial lock. Bui Tich walks.",goldenRefText:"Bùi Tịch (Bùi_Tịch_FullTre.jpg)",
+      actionVi:"Bùi Tịch bước vào.",lyricSegment:"[Không thoại]",
+      ageVariants:[{charId:"c1",name:"Bùi Tịch",age:28}]};
+    manualProj.scenes=[{index:1,id:"m1",lastFrame:"data:image/jpeg;base64,LAST1"},mSceneA,mSceneB];
+    const beforeB=JSON.stringify(mSceneB),beforePrompt=mSceneA.goldenPrompt,beforeDlg=mSceneA.lyricSegment;
+    const rowsBefore=sandbox.filmGoldenRowsFromScenes(manualProj).map(r=>JSON.stringify(r));
+    const assignRes=sandbox.filmManualAssignCharacter(mSceneA,manualProj.characters.find(c=>c.id==="c9"));
+    if(!assignRes.ok)fail("v2.5.7 manual assign fail "+JSON.stringify(assignRes));
+    if(JSON.stringify(mSceneB)!==beforeB)fail("v2.5.7 canh khac bi sua");
+    if(mSceneA.goldenPrompt!==beforePrompt||mSceneA.lyricSegment!==beforeDlg)
+      fail("v2.5.7 prompt/thoai canh duoc gan bi sua");
+    if(!mSceneA.actionVi.includes("Diệp Thanh Yến")||!mSceneA.goldenRefText.includes("Diệp Thanh Yến")
+      ||!mSceneA.goldenRefText.includes("Diep_Thanh_Yen_Avatar.jpg")
+      ||!mSceneA.goldenRefText.includes("Diep_Thanh_Yen_Full.jpg"))
+      fail("v2.5.7 ten/Avatar/Full chua vao script+refs: "+mSceneA.actionVi+" | "+mSceneA.goldenRefText);
+    const manualPlan=sandbox.filmRefPayloadPlan(mSceneA,manualProj,manualProj.scenes[0]);
+    if(!manualPlan.ok||manualPlan.names.join(",")!=="anhcuoi_C1.jpg,Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg,Diep_Thanh_Yen_Avatar.jpg,Diep_Thanh_Yen_Full.jpg")
+      fail("v2.5.7 payload manual sai: "+JSON.stringify(manualPlan));
+    const rowsAfter=sandbox.filmGoldenRowsFromScenes(manualProj).map(r=>JSON.stringify(r));
+    if(rowsAfter[2]!==rowsBefore[2])fail("v2.5.7 Excel canh khac bi sua");
+    if(!rowsAfter[1].includes("Diệp Thanh Yến")||!rowsAfter[1].includes("Diep_Thanh_Yen_Avatar.jpg"))
+      fail("v2.5.7 Excel canh duoc gan thieu ten/ref");
+    const csv257=sandbox.filmGoldenCsvText(manualProj);
+    if(!csv257.includes("Diệp Thanh Yến"))fail("v2.5.7 CSV thieu ten manual");
+    for(const needle of ["film-manual-assign","filmManualAssignHtml","Gán nhân vật nhất quán thủ công"])
+      if(!html.includes(needle))fail("v2.5.7 thieu UI "+needle);
+    ok("v2.5.7 gan thu cong dung 1 canh: Avatar/Full payload sau anhcuoi, ten vao script+Excel, canh khac/prompt/thoai nguyen van");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);
