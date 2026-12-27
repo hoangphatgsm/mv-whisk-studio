@@ -1,3 +1,11 @@
+## v2.3.6 — Neo địa lý bối cảnh: hướng nhà, cửa, cổng, lối đi
+
+- Lee nhấn mạnh khâu chỉ dẫn AI viết kịch bản là vô cùng quan trọng: phải viết rõ hướng nhà, bao nhiêu cánh cửa, cửa nằm hướng nào, cổng vào ở đâu, lối đi neo kỹ lưỡng; phòng 4 góc chỉ một hướng cửa ra mà nhân vật tự vẽ thêm bức tường làm cửa đi ra thì còn gì là phim.
+- Sổ neo địa lý theo từng bối cảnh (geography registry): hướng nhà, từng bức tường, số cửa/cửa sổ và hướng/tường của từng cửa, cổng, lối đi/đường mòn, nội thất/điểm neo đạo cụ; phân tích xuất geographyAnchors từng cảnh (STEP 23).
+- Trước mỗi cảnh tool rà toàn bộ cảnh 1 đến cảnh hiện tại lập sổ địa lý rồi mới áp khung cuối; khóa SPATIAL GEOGRAPHY LOCK đứng đầu prompt gửi API, ưu tiên cao nhất, supersede mọi câu chữ phía sau tự tạo lối ra.
+- Đi ra qua tường/cửa chưa neo, cửa mới tự xuất hiện, mở cửa trên tường đặc đều bị QC/preflight bắt và sửa thành đi tới đúng cửa/cổng đã neo, mở bằng tay và đi ra lối đó; cấm tự tạo thêm cửa, cổng, cửa sổ, lỗ tường hay đường đi.
+- Kiểm chứng mock phòng một cửa nam + cửa sổ đông + tường bắc đặc: cảnh sau đi ra tường bắc bị bắt/sửa về cửa nam, đi đúng cửa nam không chặn oan; validate + update-compat.
+
 ## v2.3.5 — Chống đơ trang sâu, chỉ nhân vật thật trong cảnh
 
 - Lee báo trang đơ hiện nút Chờ: một cảnh gửi kèm Avatar/Full của cả 15 nhân vật. Nguyên nhân lọc nhân vật trong cảnh không đọc goldenPrompt/actionVi (tên không dấu Bui Tich) nên không khớp tên nào rồi fallback cả roster.

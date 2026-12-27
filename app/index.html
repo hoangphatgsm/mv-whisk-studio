@@ -24772,6 +24772,7 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
   +"\nSTEP 20 — GOLDEN DIRECTOR WORKFLOW (dao-dien-kich-ban-excel skill, mandatory): (1) AUDIT MATH first: main_scenes=(target_minutes*60)/clip_duration, total=intro+main (e.g. 3 intro + 60 main = 63 scenes x 10s = 10:30); title card separate from scene count; inventory reference filenames unaccented (Bui_Tich_Avatar.jpg, Bui_Tich_Full.jpg, anhcuoi_C{prev}); note secondary characters lacking turnaround and give them full profiles with proper names. (2) LOCK ANCHORS verbatim, never synonyms: Character Anchor = Unaccented Name (age, exact garment and color, signature props/weapons, hairstyle/accessories, distinctive mark), separate young/old timeline anchors merged on one card; Voice Anchor = Name speaks in a [pitch/timbre] [age/gender] voice at a [pace] pace, copied character-for-character every scene. (3) EXPAND INTO CINEMATIC BEATS without inventing plot: establishing/atmosphere, movement/reveal with physical entrances, macro insert of evidence/hands/eyes/marks, ONE dialogue beat per clip (~22 words/10s), reaction/silence beat with matched eyelines and micro-expressions, action escalation split pre-tension/impact/grapple/aftermath with explicit combat result, hook/cliffhanger macro or silhouette. Expand pacing/camera/sensory detail only; never new subplots, characters or twist dialogue. (4) SINGLE-LINE ENGLISH PROMPTS, zero newline, blocks in order: format+length, subject, action/dialogue with stop command, expression/secondary detail, camera scale/lens/movement, SFX, music score, lighting/grade last; paste exact anchors for characters actually present; continuing scenes begin exactly from anhcuoi_C{prev} IMAGE 1 plus named Avatar/Full mapped by filename. (5) NO DIALOGUE HALLUCINATION: speaking clip = exact Voice Anchor + saying ONLY once + verbatim original-language line + immediately closes mouth, stops speaking completely, stays silent; listeners explicit silence order; two speakers only tightly bounded with full lock per speaker; silent/action/reaction clip MUST contain the exact sentence No spoken dialogue. Narration only in intro, never repeated; title card never dialogue; no placeholders. (6) VALIDATE before applying: scene count equals audited math, zero newline in every prompt, every original dialogue line verbatim in its prompt, anchors verbatim, preflight gate repairs first and only the perfect version loads. Export matches golden 3-sheet Excel: Tong_Quan_Dashboard KPI live formulas + bar/doughnut charts, Phan_Canh_Prompts 13 columns with timestamp formulas/status dropdown, Nhan_Vat_Ky_Thuat anchors/voice/post guide."
   +"\nSTEP 21 — PROP PROVENANCE + CONTINUITY STATE LEDGER (lee, mandatory): before writing any next scene, review ALL previous scene prompts and content from the start and carry a ledger: left hand held prop or empty, right hand held prop or empty, nearby props and their exact origin/support, location geography, wardrobe. No handheld prop may first appear in a hand without origin: already held, already visible nearby on a support, handed over on camera, or the character walks to where it rests, reaches, grips and lifts it on camera; otherwise remove the prop or add that pickup beat. A cropped half-body last frame with hands unseen means assume the previous ledger hand state, never invent unseen hands holding a new prop (scene 13 sword left hand right empty must never become scene 14 lantern in hand without walking to the lantern and picking it up). Every continuing prompt states the ledger hand state and forbids invented props."
   +"\nSTEP 22 — PROP ANCHOR REGISTRY (lee, mandatory, no exceptions): before writing scene N, audit EVERY scene from scene 1 to scene N-1 plus the current draft: every object/prop/tool that can be held must be anchored in an earlier scene at an EXACT place and support (for example the lantern rests on the third stone step beside the shrine gate, the letter lies inside the wooden box on the desk, the medicine basket hangs on the hook by the door), with its state (lit/unlit, open/closed, full/empty) and who last touched it. A character may only hold it after travelling on camera to that exact anchored spot, stopping beside it, reaching, gripping with visible hand contact and lifting it; or after a visible hand-over from someone already holding it. Writing holding/carrying in a prompt NEVER creates the prop: if no earlier anchor + travel + pickup beat exists, rewrite the scene to add the anchor in an earlier scene and the walk-to-pickup beat, or remove the prop. Never teleport a prop into a hand, never let a cropped last frame invent unseen hand contents, and list propAnchors per scene (prop, exact location/support, placedScene, state) so the audit can verify scene 1 to current before applying the last frame."
+  +"\nSTEP 23 — SPATIAL GEOGRAPHY ANCHOR REGISTRY (lee, mandatory, no exceptions): the script director must anchor every set BEFORE action: house/room orientation (which way the house faces), every wall, how many doors and windows and exactly which wall/direction each is on, the gate position if any, every path/route and where it leads, stairs, furniture and prop anchor spots. Output geographyAnchors per scene (set, orientation, walls, doors:[{count,direction,wall}], windows, gate, paths, furniture/prop spots). Before writing scene N audit EVERY scene 1 to N-1: a room with four walls and ONE south door has exactly one exit — characters must walk to that south door, open it and leave through it; NEVER invent a new door, gate, window, wall opening or path, never draw a door into a solid wall to escape, never change which wall a door is on. If the script needs another exit it must be established in an earlier establishing scene first. Every prompt states the geography lock at the head: orientation, door count/directions, gate, paths, solid walls with no opening."
   +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (17) PROPER NAMES + SCENE REFS: every speaking/named supporting character has a proper personal name (Bà Chu, not Mẹ/Bà lão/Người phụ nữ), role only as descriptor, dialogueSpeaker/lyricSegment use the proper name, and each scene lists ONLY characters actually present in that scene as references, never the full roster; (14) SINGLE PARAGRAPH: visualPrompt and motionPrompt contain zero line breaks, no bullets/headings; (16) PROMPT ORDER: subject first, action/dialogue next, expression/secondary details after, camera and lighting last in every prompt; (18) OPENING INTRODUCTION: episode 1 only — continuityBible.motifs carries the hook/stakes without spoilers for the 2-3 scene narrator introduction and title card before story scene 1; episode 2 onward has no long intro, only \"Tập tiếp theo... Tập X\" then \"Series | Tập X - Episode Title\"; episode 1 title card is \"Series | Tập 1 - Episode Title\" after narration; (15) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
 }
 
@@ -25481,9 +25482,12 @@ function filmSceneLedgerText(sc){
   sc&&sc.actionVi,sc&&sc.action,sc&&sc.startState,sc&&sc.endState,
   sc&&sc.propsStart,sc&&sc.propsEnd,sc&&sc.propsState,sc&&sc.propReason,
   sc&&sc.location,sc&&sc.geography,sc&&sc.camera,sc&&sc.taskAssignment,
+  sc&&sc.geographyAnchors&&(typeof sc.geographyAnchors==="string"?sc.geographyAnchors:JSON.stringify(sc.geographyAnchors)),
+  sc&&sc.locationAnchors&&(typeof sc.locationAnchors==="string"?sc.locationAnchors:JSON.stringify(sc.locationAnchors)),
+  sc&&sc.setGeography&&(typeof sc.setGeography==="string"?sc.setGeography:JSON.stringify(sc.setGeography)),
   sc&&sc.propAnchors&&(typeof sc.propAnchors==="string"?sc.propAnchors:JSON.stringify(sc.propAnchors))]
   .filter(Boolean).join(". ")
-  .replace(/PROP (?:ANCHOR AUDIT|ANCHOR REPAIR OVERRIDE|PROVENANCE LOCK|PROVENANCE REPAIR OVERRIDE)[\s\S]*?(?=\. [A-Z][a-z]+ (?:stands|walks|speaks|kneels|looks)|$)/g," ");
+  .replace(/(?:PROP (?:ANCHOR AUDIT|ANCHOR REPAIR OVERRIDE|PROVENANCE LOCK|PROVENANCE REPAIR OVERRIDE)|SPATIAL GEOGRAPHY (?:LOCK|REPAIR OVERRIDE))[\s\S]*?(?=\. [A-Z][a-z]+ (?:stands|walks|speaks|kneels|looks)|$)/g," ");
 }
 function filmPropMentions(text){
  var out={},sents=String(text||"").split(/(?<=[.!?;])\s+|\n+/);
@@ -25514,16 +25518,76 @@ function filmLedgerWardrobe(sc,proj){
  var m=t.match(/[^.]{0,90}\b(robe|gown|costume|outfit|áo|trang phục|y phục)\b[^.]{0,90}/i);
  return m?m[0].trim().slice(0,160):"";
 }
+
+/* ===== v2.3.6 SPATIAL GEOGRAPHY ANCHOR (lee) =====
+   Nha/phong phai neo huong, tuong, so cua + huong cua, cong, loi di.
+   Phong 4 tuong 1 cua nam thi chi mot loi ra cua nam; cam AI tu ve
+   them cua/duong tren tuong dac de thoat. */
+function filmGeoDirs(){return [
+ {key:"northeast",en:"northeast",vi:"đông bắc",re:/\bnortheast\b|đông\s*bắc/i},
+ {key:"northwest",en:"northwest",vi:"tây bắc",re:/\bnorthwest\b|tây\s*bắc/i},
+ {key:"southeast",en:"southeast",vi:"đông nam",re:/\bsoutheast\b|đông\s*nam/i},
+ {key:"southwest",en:"southwest",vi:"tây nam",re:/\bsouthwest\b|tây\s*nam/i},
+ {key:"north",en:"north",vi:"bắc",re:/\bnorth(?:ern)?\b|phía\s*bắc|hướng\s*bắc|tường\s*bắc|cửa\s*bắc|cổng\s*bắc/i},
+ {key:"south",en:"south",vi:"nam",re:/\bsouth(?:ern)?\b|phía\s*nam|hướng\s*nam|tường\s*nam|cửa\s*nam|cổng\s*nam/i},
+ {key:"east",en:"east",vi:"đông",re:/\beast(?:ern)?\b|phía\s*đông|hướng\s*đông|tường\s*đông|cửa\s*đông|cổng\s*đông/i},
+ {key:"west",en:"west",vi:"tây",re:/\bwest(?:ern)?\b|phía\s*tây|hướng\s*tây|tường\s*tây|cửa\s*tây|cổng\s*tây/i}]}
+function filmGeoDirOf(sent){
+ var defs=filmGeoDirs();
+ for(var i=0;i<defs.length;i++)if(defs[i].re.test(sent))return defs[i];
+ return null}
+function filmGeoParse(text){
+ var out={openings:[],exits:[],solid:[],paths:[],orientation:"",invented:[]};
+ /* tach theo cau roi theo menh de phay: mot cau co the neo nhieu cua
+    nhieu huong (cua nam, cua so dong, tuong bac dac) khong duoc tron */
+ var clauses=[];
+ String(text||"").split(/(?<=[.!?;])\s+|\n+/).forEach(function(sent){
+   sent.split(/,\s+/).forEach(function(c){if(c.trim())clauses.push(c.trim())})});
+ clauses.forEach(function(sent){
+  var dir=filmGeoDirOf(sent);
+  var isWindow=/\bwindows?\b|cửa\s*sổ/i.test(sent);
+  var isGate=/\bgates?\b|cổng/i.test(sent)&&!isWindow;
+  var isDoor=(/\bdoors?\b|cửa/i.test(sent)&&!isWindow&&!isGate);
+  var type=isWindow?"window":(isGate?"gate":(isDoor?"door":""));
+  var neg=/\b(no|not|never|without)\b[^.]{0,40}\b(door|gate|window|opening)\b|không\s+(có\s+)?(cửa|cổng)|tường\s+(đặc|kín)|solid\s+wall|blank\s+wall/i.test(sent);
+  if(neg&&dir)out.solid.push(dir.key);
+  if(/\b(new|another|second|extra|hidden)\s+(door|gate|path|opening)\b|appears?\b[^.]{0,30}\b(door|gate)\b|cửa\s+mới|thêm\s+(một\s+)?cửa|đường\s+mới|tự\s+vẽ/i.test(sent))
+    out.invented.push({dir:dir?dir.key:"",raw:sent.slice(0,160)});
+  if(type&&dir&&!neg){
+    var only=/\bonly\s+(one|a\s+single|1)\b|single\s+(door|gate|exit)|one\s+(door|gate|exit)\s+only|duy\s+nhất|chỉ\s+(có\s+)?(một|1)\s+(cửa|cổng|lối)/i.test(sent);
+    var cnt=/\b(two|2)\b|hai\s+(cửa|cổng)/i.test(sent)?2:1;
+    out.openings.push({type:type,dir:dir.key,count:cnt,only:only,raw:sent.slice(0,160)});}
+  if(/\bpath\b|\broad\b|\broute\b|\btrail\b|lối\s*đi|con\s*đường|đường\s*mòn/i.test(sent)&&dir)
+    out.paths.push({dir:dir.key,raw:sent.slice(0,160)});
+  if(/faces?\s+(north|south|east|west)|facing\s+(north|south|east|west)|hướng\s+(nhà\s+)?(bắc|nam|đông|tây)|nhà\s+hướng/i.test(sent)&&dir&&!out.orientation)
+    out.orientation=dir.key;
+  var exitVerb=/\b(exits?|exiting|leaves?|leaving|escapes?|escaping|enters?|entering|goes\s+out|walks\s+out|steps\s+out|passes?\s+through|through\s+the\s+(north|south|east|west)?\s*(door|gate|wall))\b|đi\s+ra|rời\s+(khỏi|phòng|nhà)|thoát\s+(ra|khỏi)|bước\s+ra|đi\s+vào|bước\s+vào|qua\s+(cửa|cổng|tường)/i.test(sent);
+  if(exitVerb&&(dir||type))
+    out.exits.push({dir:dir?dir.key:"",type:type,raw:sent.slice(0,160)});
+ });
+ return out}
+function filmGeoSummary(g){
+ if(!g)return "";
+ var parts=[];
+ if(g.orientation)parts.push("house/set faces "+g.orientation);
+ var ops=Object.keys(g.openings||{}).map(function(d){
+   var o=g.openings[d];return o.count+" "+o.type+(o.count>1?"s":"")+" on the "+d+" wall/side (established scene "+o.scene+")"});
+ if(ops.length)parts.push("openings: "+ops.join(", "));
+ if(g.onlyExit)parts.push("ONLY exit is the "+g.onlyExit+" door/gate");
+ if((g.solid||[]).length)parts.push("solid walls with NO opening: "+g.solid.join(", "));
+ if((g.paths||[]).length)parts.push("anchored paths: "+g.paths.map(function(x){return x.dir}).join(", "));
+ return parts.join("; ")}
 function filmContinuityLedgerAudit(scenes,proj){
  scenes=scenes||[];
  /* v2.3.5 cache: prompt preview moi card goi audit ca 63 canh O(n^2) regex.
     Fingerprint re theo do dai text; doi noi dung moi tinh lai. */
  var fp=scenes.length+"|"+scenes.map(function(x){return String((x&&x.goldenPrompt)||"").length+":"+
-   String((x&&x.motionPrompt)||"").length+":"+String((x&&x.visualPrompt)||"").length}).join(",");
+   String((x&&x.motionPrompt)||"").length+":"+String((x&&x.visualPrompt)||"").length+":"+String((x&&x.location)||"").length+":"+String((x&&x.geography)||"").length+":"+String((x&&x.actionVi)||"").length}).join(",");
  var filmAuditCache=(typeof window!=="undefined"?(window.__filmAuditCache=window.__filmAuditCache||{key:"",rows:null}):{key:"",rows:null});
  if(filmAuditCache.key===fp&&filmAuditCache.rows)return filmAuditCache.rows;
  var rows=[];
  var held={},nearby={},anchors={},hands={left:"",right:""},location="",wardrobe="";
+ var geoSets={},geoCur=null;
  var seen={};
  scenes.forEach(function(sc,i){
   var text=filmSceneLedgerText(sc),mentions=filmPropMentions(text);
@@ -25536,6 +25600,47 @@ function filmContinuityLedgerAudit(scenes,proj){
   var cropped=/close-up|medium close|half-body|half body|waist-up|chest-up|nửa người|bán thân|không thấy tay|hands? (not visible|unseen|below (the )?frame|out of frame)|cropped/i
     .test(text+" "+String(sc.camera||""));
   var violations=[];
+  /* v2.3.6 geography registry audit scene1->current */
+  var geoText=text+" "+String(sc.geographyAnchors&&typeof sc.geographyAnchors==="string"?sc.geographyAnchors:"");
+  var geo=filmGeoParse(geoText);
+  var geoKey=loc?filmRefNormKey(loc):(geoCur?geoCur.key:"current-set");
+  if(!geoSets[geoKey])geoSets[geoKey]={key:geoKey,setName:loc||location||"current set",
+    orientation:"",openings:{},onlyExit:"",solid:[],paths:[],establishedScene:0};
+  geoCur=geoSets[geoKey];
+  if(loc)geoCur.setName=loc;
+  var geoBefore=JSON.parse(JSON.stringify(geoCur));
+  var geoEstablished=Object.keys(geoCur.openings).length>0;
+  geo.openings.forEach(function(o){
+    var known=geoCur.openings[o.dir];
+    if(geoEstablished&&geoCur.onlyExit&&o.dir!==geoCur.onlyExit&&(o.type==="door"||o.type==="gate")){
+      violations.push({kind:"geography",key:"geo-opening-"+o.dir,vi:"cửa/cổng hướng "+o.dir+" tự xuất hiện",
+        repairable:true,geoDir:o.dir,geoOnlyExit:geoCur.onlyExit,geoSet:geoCur.setName});return}
+    if(geoEstablished&&!known&&geoCur.solid.indexOf(o.dir)>=0){
+      violations.push({kind:"geography",key:"geo-solid-"+o.dir,vi:"mở cửa trên tường đặc hướng "+o.dir,
+        repairable:true,geoDir:o.dir,geoOnlyExit:geoCur.onlyExit,geoSet:geoCur.setName});return}
+    if(!known){geoCur.openings[o.dir]={type:o.type,count:o.count,scene:sc.index||(i+1),raw:o.raw};
+      if(!geoCur.establishedScene)geoCur.establishedScene=sc.index||(i+1)}
+    if(o.only&&(o.type==="door"||o.type==="gate"))geoCur.onlyExit=o.dir;
+  });
+  geo.solid.forEach(function(d){if(geoCur.solid.indexOf(d)<0&&!geoCur.openings[d])geoCur.solid.push(d)});
+  geo.paths.forEach(function(x){if(!geoCur.paths.some(function(y){return y.dir===x.dir}))geoCur.paths.push(x)});
+  if(geo.orientation&&!geoCur.orientation)geoCur.orientation=geo.orientation;
+  var geoExitDirs=Object.keys(geoCur.openings).filter(function(d){
+    return geoCur.openings[d].type==="door"||geoCur.openings[d].type==="gate"});
+  geo.exits.forEach(function(x){
+    if(!x.dir||!geoExitDirs.length)return;
+    if(geoExitDirs.indexOf(x.dir)>=0)return;
+    if(violations.some(function(v){return v.kind==="geography"&&v.geoDir===x.dir}))return;
+    violations.push({kind:"geography",key:"geo-exit-"+x.dir,
+      vi:"đi ra hướng "+x.dir+" nhưng lối ra đã neo là "+geoExitDirs.join("/"),
+      repairable:true,geoDir:x.dir,geoOnlyExit:geoCur.onlyExit||geoExitDirs[0],geoSet:geoCur.setName});
+  });
+  geo.invented.forEach(function(x){
+    if(violations.some(function(v){return v.kind==="geography"&&v.geoDir===x.dir}))return;
+    violations.push({kind:"geography",key:"geo-invented-"+(x.dir||"x"),
+      vi:"tự tạo thêm cửa/lối đi"+(x.dir?" hướng "+x.dir:""),
+      repairable:true,geoDir:x.dir,geoOnlyExit:geoCur.onlyExit||geoExitDirs[0]||"",geoSet:geoCur.setName});
+  });
   filmPropDefs().forEach(function(d){
    var m=mentions[d.key];
    var anchorBefore=before.anchors[d.key]||null;
@@ -25582,8 +25687,13 @@ function filmContinuityLedgerAudit(scenes,proj){
     +(before.location?(", location "+before.location.replace(/\.+$/,"")):"")
     +(anchorSummary?(". Prop anchor registry: "+anchorSummary):". Prop anchor registry: no pre-placed handheld prop is established yet")
     +". A prop may enter a hand ONLY by travelling on camera to its exact anchored location/support, stopping beside it, reaching, gripping with visible hand contact and lifting it, or by visible hand-over from someone already holding it. Writing holding or carrying never creates a prop; forbidden teleport props: any handheld object appearing in a hand without that earlier anchor plus travel and pickup chain. "
+    +(" SPATIAL GEOGRAPHY LOCK v2.3.6 — HIGHEST PRIORITY, supersedes any later wording that invents an exit: audited set geography from scene 1 to scene "+(sc.index||(i+1))+": "+(filmGeoSummary(geoCur)||"geography not established yet, so establish orientation, walls, door count/directions, gate and paths in this scene and never change them later")+". Characters may enter or leave ONLY through an anchored door/gate on its registered wall/direction, walking to it, opening it and passing through; NEVER invent a new door, gate, window, wall opening or path, never draw a door into a solid wall, never move a door to another wall. ")
     +(cropped?"The previous frame is cropped half-body and the hands are unseen below the frame, so assume this exact audited hand state and never invent what the unseen hands hold. ":"");
-  var repair=violations.filter(function(v){return v.repairable}).map(function(v){
+  var geoRepair=violations.filter(function(v){return v.kind==="geography"&&v.repairable}).map(function(v){
+    var exitDir=v.geoOnlyExit||"registered";
+    return "SPATIAL GEOGRAPHY REPAIR OVERRIDE: despite any later wording, there is NO door, gate or opening"+(v.geoDir?(" on the "+v.geoDir+" wall"):"")+" and no invented path; that wall stays solid. The ONLY way out is the anchored "+exitDir+" door/gate of "+(v.geoSet||"this set")+": the character turns, walks across the room to that exact "+exitDir+" door, opens it by hand and leaves through it, and the camera geography keeps every wall, door, gate and path exactly as anchored since the establishing scene.";
+  }).join(" ");
+  var repair=(geoRepair?geoRepair+" ":"")+violations.filter(function(v){return v.kind!=="geography"&&v.repairable}).map(function(v){
     var spot=v.anchor?("its exact anchored spot ("+String(v.anchor).replace(/\.+$/,"")+")")
       :("a clearly visible exact support in this location where the "+v.en+" is already resting before anyone touches it, shown in frame before the pickup");
     return "PROP ANCHOR REPAIR OVERRIDE for the "+v.en+": despite any later wording, at frame one the "+v.freeHand+" hand is empty and NO "+v.en+" is in any hand; first show the "+v.en+" resting at "+spot+", then the character walks to that exact spot, stops beside it, reaches with the "+v.freeHand+" hand, grips it with clear hand contact, lifts it, and only after that lift may the "+v.en+" be carried for the rest of the clip.";
@@ -25594,6 +25704,8 @@ function filmContinuityLedgerAudit(scenes,proj){
     location:location,wardrobe:wardrobe},cropped:cropped,cont:cont,
     violations:violations,lockText:lock,repairText:repair};
   sc.propAnchorRegistry=JSON.parse(JSON.stringify(anchors));
+  sc.geographyRegistry=JSON.parse(JSON.stringify(geoCur));
+  row.geography=JSON.parse(JSON.stringify(geoCur));row.geographyBefore=geoBefore;
   sc.continuityLedger={before:before,after:row.after,cropped:cropped,
     violations:violations.map(function(v){return v.key})};
   rows.push(row);
@@ -25609,7 +25721,7 @@ function filmApplyPropProvenance(sc,row){
    if(sc.propProvenanceLock!==add){sc.propProvenanceLock=add;changed=true;}
  }else{
    var cur=String(sc.motionPrompt||"")
-     .replace(/PROP (?:PROVENANCE LOCK v2\.3\.1|ANCHOR AUDIT v2\.3\.3|ANCHOR REPAIR OVERRIDE|PROVENANCE REPAIR OVERRIDE)[\s\S]*?(?=Bui Tich|Diep Thanh Yen|Co Hanh Chu|Hua Nghien|$)/,"").trim();
+     .replace(/(?:PROP (?:PROVENANCE LOCK v2\.3\.1|ANCHOR AUDIT v2\.3\.3|ANCHOR REPAIR OVERRIDE|PROVENANCE REPAIR OVERRIDE)|SPATIAL GEOGRAPHY (?:LOCK v2\.3\.6|REPAIR OVERRIDE))[\s\S]*?(?=Bui Tich|Diep Thanh Yen|Co Hanh Chu|Hua Nghien|$)/,"").trim();
    var next=singleParagraphVideoPrompt(add+" "+cur);
    if(next!==sc.motionPrompt){sc.motionPrompt=next;changed=true;}}
  return changed;
@@ -25619,7 +25731,7 @@ function filmPropLedgerLockForScene(sc,proj){
   var scenes=(proj&&proj.scenes)||[];
   var idx=scenes.indexOf(sc);
   if(idx<0)idx=scenes.findIndex(function(x){return x&&(x.id===sc.id||x.index===sc.index)});
-  if(idx<=0)return "";
+  if(idx<0)return "";
   var row=filmContinuityLedgerAudit(scenes,proj)[idx];
   return row?((row.repairText?row.repairText+" ":"")+row.lockText):"";
  }catch(e){return ""}
@@ -25780,7 +25892,8 @@ function filmAnalysisPreflight(inputScenes,proj,opts){
       filmApplyPropProvenance(scenes[i],row);
       if(row.cropped&&i>0)repairs.push("cảnh "+row.index+" khung trước cắt nửa người không thấy tay — giữ nguyên trạng thái tay sổ liên tục (trái: "+(row.before.left||"trống")+", phải: "+(row.before.right||"trống")+"), cấm bịa đạo cụ trong tay khuất");
       row.violations.forEach(function(v){
-        if(v.repairable)repairs.push("cảnh "+row.index+" đạo cụ "+v.vi+" cầm trong tay nhưng chưa neo ở cảnh trước (prompt ghi cầm không tạo ra đạo cụ) — đã sửa thành hiện "+v.vi+" đặt sẵn tại vị trí neo rõ ràng, đi tới đúng điểm đó, tay "+(v.freeHand==="right"?"phải":"trái")+" với lấy, nắm và nhấc lên rồi mới cầm");
+        if(v.kind==="geography")repairs.push("cảnh "+row.index+" địa lý: "+v.vi+" — đã sửa thành đi tới đúng cửa/cổng đã neo hướng "+(v.geoOnlyExit||"")+", mở cửa bằng tay và đi ra lối đó, tường còn lại đặc kín không tự vẽ thêm cửa/đường");
+        else if(v.repairable)repairs.push("cảnh "+row.index+" đạo cụ "+v.vi+" cầm trong tay nhưng chưa neo ở cảnh trước (prompt ghi cầm không tạo ra đạo cụ) — đã sửa thành hiện "+v.vi+" đặt sẵn tại vị trí neo rõ ràng, đi tới đúng điểm đó, tay "+(v.freeHand==="right"?"phải":"trái")+" với lấy, nắm và nhấc lên rồi mới cầm");
         else blockers.push("cảnh "+row.index+" đạo cụ "+v.vi+" cầm trong tay nhưng chưa neo ở cảnh trước và hai tay đều đang bận — thêm cảnh neo "+v.vi+" tại vị trí rõ ràng rồi đi lấy, hoặc gỡ "+v.vi+" khỏi cảnh");
       });
     });
@@ -26636,9 +26749,10 @@ function filmPreVideoQC(scenes,proj,clipDur){
       if(ledgerRow){
         if(ledgerRow.cropped&&i>0)notes.push("khung trước cắt nửa người không thấy tay — giữ trạng thái tay sổ liên tục, cấm bịa đạo cụ tay khuất");
         ledgerRow.violations.forEach(function(v){
-          if(v.repairable)notes.push("đạo cụ "+v.vi+" không nguồn gốc — đã sửa prompt thành đi tới nơi đặt, với tay nắm nhấc lên rồi mới cầm");
+          if(v.kind==="geography")notes.push("địa lý: "+v.vi+" — đã sửa thành đi ra đúng cửa/cổng đã neo hướng "+(v.geoOnlyExit||"")+", cấm tự vẽ thêm cửa/đường trên tường đặc");
+          else if(v.repairable)notes.push("đạo cụ "+v.vi+" không nguồn gốc — đã sửa prompt thành đi tới nơi đặt, với tay nắm nhấc lên rồi mới cầm");
           else blockers.push("đạo cụ "+v.vi+" trong tay không có nguồn gốc, hai tay đều bận — thêm nhịp đặt bớt/đi lấy hoặc gỡ đạo cụ");});
-        checks.push({label:"nguồn gốc đạo cụ + sổ trạng thái tay (mọi cảnh trước)",pass:!ledgerRow.violations.some(function(v){return !v.repairable})});
+        checks.push({label:"nguồn gốc đạo cụ + sổ tay + neo địa lý cửa/cổng/lối đi (mọi cảnh trước)",pass:!ledgerRow.violations.some(function(v){return !v.repairable})});
       }
       checks.push({label:"storyboard chuẩn vàng nguyên văn (prompt/thoại/khóa giọng/SFX/nhạc)",pass:!blockers.length});
       return{index:sc.index,pass:!blockers.length,blockers:blockers,checks:checks,notes:notes};
@@ -26847,9 +26961,10 @@ function filmPreVideoQC(scenes,proj,clipDur){
     if(ledgerRow){
       if(ledgerRow.cropped&&i>0)notes.push("khung trước cắt nửa người không thấy tay — giữ trạng thái tay sổ liên tục (trái: "+(ledgerRow.before.left||"trống")+", phải: "+(ledgerRow.before.right||"trống")+"), cấm bịa đạo cụ tay khuất");
       ledgerRow.violations.forEach(function(v){
-        if(v.repairable)notes.push("đạo cụ "+v.vi+" không nguồn gốc — đã sửa prompt thành đi tới nơi đặt, với tay nắm nhấc lên rồi mới cầm");
+        if(v.kind==="geography")notes.push("địa lý: "+v.vi+" — đã sửa thành đi ra đúng cửa/cổng đã neo hướng "+(v.geoOnlyExit||"")+", cấm tự vẽ thêm cửa/đường trên tường đặc");
+        else if(v.repairable)notes.push("đạo cụ "+v.vi+" không nguồn gốc — đã sửa prompt thành đi tới nơi đặt, với tay nắm nhấc lên rồi mới cầm");
       });
-      ok("nguồn gốc đạo cụ + sổ trạng thái tay (mọi cảnh trước)",
+      ok("nguồn gốc đạo cụ + sổ tay + neo địa lý cửa/cổng/lối đi (mọi cảnh trước)",
         !ledgerRow.violations.some(function(v){return !v.repairable}),
         ledgerRow.violations.filter(function(v){return !v.repairable}).map(function(v){
           return "đạo cụ "+v.vi+" trong tay không có nguồn gốc, hai tay đều bận — thêm nhịp đặt bớt/đi lấy hoặc gỡ đạo cụ"}).join("; "));

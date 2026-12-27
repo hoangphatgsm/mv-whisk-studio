@@ -1107,6 +1107,36 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("v2.3.5 chong do trang thieu "+needle);
     ok("v2.3.5 chong do: chi nhan vat trong canh toi da 4, cap 7 anh ref, cache audit, luoi canh lazy, luu khong serialize media");
 
+    // v2.3.6 neo dia ly: phong 1 cua nam, canh sau di ra tuong bac bi bat/sua cua nam
+    const geoBad=[
+      {index:1,location:"ancient house interior",geography:"The house faces south. Four walls, only one door on the south wall, one window on the east wall, no door on the north wall. A stone path leads south from the door.",
+       visualPrompt:"Wide shot of the room, single south door, east window, solid north wall.",
+       motionPrompt:"Bui Tich stands inside the room facing the south door."},
+      {index:2,continuityType:"continuous",location:"ancient house interior",
+       visualPrompt:"Bui Tich turns to the north wall.",
+       motionPrompt:"He exits through the north wall as a new door appears in the north wall."}];
+    const geoRows=sandbox.filmContinuityLedgerAudit(geoBad,{projectKind:"film",characters:[],scenes:geoBad});
+    const geoV=geoRows[1].violations.filter(x=>x.kind==="geography");
+    if(!geoV.length||geoV[0].geoOnlyExit!=="south")
+      fail("v2.3.6 di ra tuong bac khong bi bat/sua cua nam: "+JSON.stringify(geoRows[1].violations));
+    if(!geoRows[1].geography||!geoRows[1].geography.openings.south||geoRows[1].geography.openings.north)
+      fail("v2.3.6 registry dia ly sai: "+JSON.stringify(geoRows[1].geography));
+    sandbox.filmApplyPropProvenance(geoBad[1],geoRows[1]);
+    if(!geoBad[1].motionPrompt.startsWith("SPATIAL GEOGRAPHY REPAIR OVERRIDE")
+      ||!/ONLY way out is the anchored south door/.test(geoBad[1].motionPrompt)
+      ||!/SPATIAL GEOGRAPHY LOCK v2.3.6/.test(geoBad[1].motionPrompt)
+      ||!/never draw a door into a solid wall/i.test(geoBad[1].motionPrompt))
+      fail("v2.3.6 prompt chua khoa dia ly dung dau: "+geoBad[1].motionPrompt.slice(0,300));
+    const geoOk=[geoBad[0],
+      {index:2,continuityType:"continuous",location:"ancient house interior",
+       visualPrompt:"Bui Tich walks to the south door.",
+       motionPrompt:"He walks to the south door, opens it by hand and exits through the south door onto the stone path."}];
+    const geoOkRows=sandbox.filmContinuityLedgerAudit(geoOk,{projectKind:"film",characters:[],scenes:geoOk});
+    if(geoOkRows[1].violations.length)fail("v2.3.6 di ra dung cua nam bi chan oan: "+JSON.stringify(geoOkRows[1].violations));
+    for(const needle of ["STEP 23 — SPATIAL GEOGRAPHY ANCHOR REGISTRY","geographyAnchors","filmGeoParse","geographyRegistry","SPATIAL GEOGRAPHY LOCK v2.3.6","neo địa lý"])
+      if(!html.includes(needle))fail("v2.3.6 thieu "+needle);
+    ok("v2.3.6 neo dia ly: phong 1 cua nam + cua so dong + tuong bac dac, di ra bac bi bat/sua cua nam, di dung cua nam khong chan oan");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);
