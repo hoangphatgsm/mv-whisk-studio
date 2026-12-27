@@ -1,3 +1,10 @@
+## v2.5.0 — Master Excel bắt buộc khi phân tích, cách ly phim khỏi MV, cổng Avatar/Full/anhcuoi
+
+- Phân tích phim nay dùng đúng schema master 4 sheet/16 cột: floor plan la bàn trước phân cảnh, mỗi cảnh bắt buộc spatialAnchor + handPropLock + preSceneAudit, prompt gắn Spatial lock + DO NOT invent any extra doors, windows, or wall openings + cấm đạo cụ tự sinh trong tay, thoại cổ phong kiếm hiệp. Thiếu trường mà suy được từ địa lý/đạo cụ/cảnh trước thì tool tự sửa; không suy được hoặc thoại còn tôi/tao/mày/ba hôm thì chặn trước khi nạp, phân cảnh cũ giữ nguyên và AI được thử lại với lỗi cụ thể. Merge không còn làm rơi ba trường master.
+- Cách ly phim khỏi MV: phân tích phim (kể cả lượt retry gọn) không còn nhận prompt đạo diễn MV ballad/ẩn dụ lời/sân khấu/thắng cảnh/mẫu tóc; dự án phim không giữ trạng thái tóc MV, MV ngắn, thắng cảnh hay trường ẩn dụ/thể hiện trong cảnh, nhân vật và khi đẩy sang Biên Tập Video. MV giữ nguyên.
+- Cổng ảnh tham chiếu trước khi tốn tiền tạo video phim: cảnh nối tiếp gửi đúng thứ tự IMAGE 1 anhcuoi_C{cảnh trước} + Avatar/Full từng nhân vật trong cảnh; cảnh cắt cứng chỉ Avatar/Full, tuyệt đối không gửi khung cuối; Intro bối cảnh 0 ảnh. Thiếu/trùng Avatar-Full, thiếu/sai tên khung cuối, tắt gửi ảnh tham chiếu hoặc chế độ thoại 0 ảnh đều bị chặn rõ lý do trước API, log ghi đúng tên/thứ tự payload và đối chiếu lại sau khi chuẩn bị ảnh. Không còn cap/bỏ qua ảnh lặng lẽ.
+- Kiểm chứng mock: import đúng file master 63/63 cảnh, 8 voice anchor, floor plan 22 dòng, spatial/hand/audit đủ 63/63; schema thiếu được sửa/chặn; prompt phim không dấu MV; payload cắt cứng/nối tiếp/intro/thiếu Full đúng chuẩn; validate + update-compat + LAN harness PASS. API thật vẫn chờ lee test 1 cảnh cắt cứng + 1 cảnh nối tiếp.
+
 ## v2.3.9 — Intro 1 bối cảnh only, người dẫn chuyện lên đầu prompt
 
 - Lee tạo cảnh 1 thấy nhân vật xuất hiện, không nghe giới thiệu. Excel Intro 1 đúng: chỉ bối cảnh trấn biên viễn/miếu, không lộ mặt, người dẫn chuyện voice-only, không ảnh tham chiếu nhân vật.

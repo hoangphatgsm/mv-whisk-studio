@@ -278,9 +278,9 @@ else ok("index.html co nut Kiem tra nang cap");
       fail("roles phai ghi anh kho nhan vat phu");
     // payload: start frame dung IMAGE 1, khong noi cuoi mang; canh thoai
     // noi tiep qua cong khung cuoi; MV giu to hop cu
-    for(const needle of ["filmStartFrame:isFilmMode()&&cont",
+    for(const needle of ["filmStartFrame:filmGen&&cont",
         "refImages=[startFrame].concat(refImages.filter","IMAGE 1 là khung hình đầu tiên nguyên văn",
-        "referenceImages:ref.referenceImages","startFrame:(isFilmMode()&&cont&&prevSc)",
+        "referenceImages:ref.referenceImages","startFrame:(filmGen&&cont&&prevSc)",
         "filmCropSupportingCapture","Đã tự chụp ","IMAGE 1 IS THE EXACT FIRST FRAME",
         "TOP: PREVIOUS FINAL FRAME"])
       if(!html.includes(needle))fail("thieu "+needle);
@@ -526,7 +526,7 @@ else ok("index.html co nut Kiem tra nang cap");
     // thanh thoai canh 4/12, placeholder, thoai that thieu nguoi noi.
     const pfProj={projectKind:"film",clipDuration:10,filmIntroEnabled:true,
       songTitle:"Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc",
-      lyrics:'Bà Chu: "Đại nhân, con gái tôi mất tích ba hôm rồi!"\nBùi Tịch: "Bà Chu, bà đứng dậy. Kể từ đầu, chậm thôi."',
+      lyrics:'Bà Chu: "Đại nhân, con gái dân phụ mất tích ba ngày rồi!"\nBùi Tịch: "Bà Chu, bà đứng dậy. Kể từ đầu, chậm thôi."',
       characters:[{id:"bt",name:"Bùi Tịch",gender:"male",ageYoung:28,faction:"Team chính"},
         {id:"bc",name:"Bà Chu",gender:"female",ageYoung:45,faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1"}],
       scenes:[]};
@@ -541,7 +541,7 @@ else ok("index.html co nut Kiem tra nang cap");
       "[Nhạc / lời đoạn này]","[Nhạc / lời đoạn này]",
       "Thám tử Bùi Tịch. Khi mọi chứng cứ chỉ về một hướng, hướng đó có thể là cái bẫy.",
       "Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc","[Nhạc / lời đoạn này]",
-      "Đại nhân, con gái tôi mất tích ba hôm rồi!",
+      "Đại nhân, con gái dân phụ mất tích ba ngày rồi!",
       "Bà Chu, bà đứng dậy. Kể từ đầu, chậm thôi."];
     const pfScenes=pfLines.map((line,i)=>({id:"pf"+i,index:i+1,
       startTime:i*10,endTime:i*10+10,lyricSegment:line,dialogueSpeaker:"",
@@ -557,7 +557,7 @@ else ok("index.html co nut Kiem tra nang cap");
     for(const n of [4,5,6,7,8,9,10,11,12,13])
       if(pf.scenes[n-1].lyricSegment!=="[Không thoại]")
         fail("canh "+n+" phai [Khong thoai], nhan: "+pf.scenes[n-1].lyricSegment);
-    if(pf.scenes[13].lyricSegment!=="Bà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!")
+    if(pf.scenes[13].lyricSegment!=="Bà Chu: Đại nhân, con gái dân phụ mất tích ba ngày rồi!")
       fail("canh 14 phai gan Ba Chu: "+pf.scenes[13].lyricSegment);
     if(pf.scenes[14].lyricSegment!=="Bùi Tịch: Bà Chu, bà đứng dậy. Kể từ đầu, chậm thôi.")
       fail("canh 15 phai gan Bui Tich: "+pf.scenes[14].lyricSegment);
@@ -593,7 +593,7 @@ else ok("index.html co nut Kiem tra nang cap");
       'Người dẫn chuyện: "Bùi Tịch, người mang chấm đỏ giác quan thứ sáu, phải tìm sự thật sau những dấu vết biết nói dối."',
       'Người dẫn chuyện: "Thám tử Bùi Tịch. Khi mọi chứng cứ chỉ về một hướng, hướng đó có thể là cái bẫy."',
       '(Không thoại)',
-      'Bà Chu: "Đại nhân, con gái tôi mất tích ba hôm rồi!"'];
+      'Bà Chu: "Đại nhân, con gái dân phụ mất tích ba ngày rồi!"'];
     for(let i=0;i<63;i++){
       const dlg=i<5?gDlg[i]:"(Không thoại)";
       const body=dlg.replace(/^[^:]+:\s*"/,"").replace(/"$/,"");
@@ -601,6 +601,7 @@ else ok("index.html co nut Kiem tra nang cap");
         +(i<3?('An unseen male narrator speaks in a deep, resonant, calm cinematic male voiceover at a slow measured pace, saying ONLY once: "'+body+'" Immediately after finishing, narration stops completely.')
           :i===4?('Mrs. Chu speaks in a trembling, tearful middle-aged female voice, saying ONLY once: "'+body+'" Immediately after finishing this single sentence, she closes her mouth and stops speaking completely.')
           :"No spoken dialogue. Ma Tam fights Bui Tich, Bui Tich restrains and captures him alive.")
+        +" Spatial lock [shrine facing south, one south gate, one south double door, solid east/west/north walls] DO NOT invent any extra doors, windows, or wall openings. DO NOT spontaneously spawn, generate, or materialize any lantern, weapon, bag, or extra prop in either hand."
         +" SFX: rain on tiles. Music: low guqin. Photorealistic cinematic lighting, natural lip-syncing.";
       gRows.push([i+1,i<3?("Intro "+(i+1)):("Cảnh "+String(i-2).padStart(2,"0")),"Cụm","",10,
         i<3?"Voiceover":(i===4?"Có thoại":"Không thoại"),
@@ -1107,10 +1108,10 @@ else ok("index.html co nut Kiem tra nang cap");
     ok("v2.3.4 editor nhe: thumbnail lazy/virtualize 63 clip, video phu khong preload, debounce luu");
     // v2.3.5 freeze deep fix: chi nhan vat trong canh, cap ref, cache audit
     for (const needle of ["sc.goldenPrompt,sc.actionVi","named.slice(0,4)",
-        "filmRefs.length>=7","__filmAuditCache","content-visibility:auto;contain-intrinsic-size:auto 640px",
+        "filmRefPayloadPlan","__filmAuditCache","content-visibility:auto;contain-intrinsic-size:auto 640px",
         "__refCompressCache","khong JSON.stringify dong bo"])
       if(!html.includes(needle))fail("v2.3.5 chong do trang thieu "+needle);
-    ok("v2.3.5 chong do: chi nhan vat trong canh toi da 4, cap 7 anh ref, cache audit, luoi canh lazy, luu khong serialize media");
+    ok("v2.3.5/v2.5.0 chong do: chi nhan vat trong canh, ref theo plan khong cap/bo qua, cache audit, luoi canh lazy");
 
     // v2.3.6 neo dia ly: phong 1 cua nam, canh sau di ra tuong bac bi bat/sua cua nam
     const geoBad=[
@@ -1224,6 +1225,114 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!/mouth stays closed/.test(intro2Prompt239)||intro2Prompt239.indexOf("Bùi Tịch thề tìm chân tướng")>600)
       fail("v2.3.9 Intro2 chua khoa dong mieng/dan gan dau: "+intro2Prompt239.slice(0,300));
     ok("v2.3.9 Intro1 environment only 0 anh, dan truyen gan dau truoc khoa, Intro2 dong mieng");
+
+
+    // v2.5.0 master schema preflight + film isolation + ref payload gate
+    const mProj={projectKind:"film",filmPart:"Phần 1",filmIntroEnabled:false,
+      songTitle:"Thám Tử Bùi Tịch | Tập 1",lyrics:'Bà Chu: "Đại nhân, con gái dân phụ mất tích ba ngày rồi!"',
+      characters:[
+        {id:"bt",name:"Bùi Tịch",gender:"male",ageYoung:28,avatarYoung:"data:image/jpeg;base64,BT_AV",fullYoung:"data:image/jpeg;base64,BT_FULL"},
+        {id:"bc",name:"Bà Chu",gender:"female",ageYoung:45,avatarYoung:"data:image/jpeg;base64,BC_AV",fullYoung:"data:image/jpeg;base64,BC_FULL"}],
+      scenes:[]};
+    sandbox.song=mProj;
+    // missing master fields but derivable -> repaired + floor plan + prompt locks
+    const mRepair=sandbox.filmAnalysisPreflight([
+      {index:1,startTime:0,endTime:10,lyricSegment:'Bà Chu: "Đại nhân, con gái dân phụ mất tích ba ngày rồi!"',
+       dialogueSpeaker:"Bà Chu",location:"Miếu hoang hướng Nam, 1 cổng Nam, tường Bắc đặc kín",
+       geography:"Miếu hướng Nam, 1 cổng Nam, 1 cửa đôi Nam, tường Đông/Tây/Bắc đặc kín, trục Nam-Bắc",
+       propsStart:"Tay phải Bà Chu trống, đèn lồng đặt bậc đá thứ ba",propsEnd:"Tay phải trống, đèn vẫn bậc đá thứ ba",
+       visualPrompt:"Ba Chu kneeling frame-right in the rainy shrine, Bui Tich opposite, eyelines matched, medium shot.",
+       motionPrompt:"Ba Chu speaks to Bui Tich, eyeline lock, slow dolly in, cinematic lighting.",
+       ageVariants:[{charId:"bt",name:"Bùi Tịch",age:28},{charId:"bc",name:"Bà Chu",age:45}]}],
+      mProj,{expectedScenes:1,totalSec:10,clipDur:10,scriptText:mProj.lyrics});
+    if(!mRepair.ok)fail("v2.5 master thieu truong suy duoc phai sua: "+mRepair.blockers.join("; "));
+    const mSc=mRepair.scenes[0];
+    if(!mSc.spatialAnchor||!mSc.handPropLock||!mSc.preSceneAudit)
+      fail("v2.5 master spatial/hand/audit chua du: "+JSON.stringify([mSc.spatialAnchor,mSc.handPropLock,mSc.preSceneAudit]));
+    if(!mRepair.floorPlanRows||mRepair.floorPlanRows.length<5)
+      fail("v2.5 floor plan chua dung tu spatialAnchor");
+    if(!/Spatial lock/.test(mSc.motionPrompt)||!/DO NOT invent any extra doors/.test(mSc.motionPrompt)
+      ||!/spawn, generate, or materialize/.test(mSc.motionPrompt))
+      fail("v2.5 prompt phim thieu Spatial/DO NOT/no-spawn: "+mSc.motionPrompt);
+    // underivable spatial + modern dialogue -> blocked before loading
+    const mBlock=sandbox.filmAnalysisPreflight([
+      {index:1,startTime:0,endTime:10,lyricSegment:'Bà Chu: "Đại nhân, con gái tôi mất tích ba hôm rồi!"',
+       dialogueSpeaker:"Bà Chu",visualPrompt:"Ba Chu kneeling, medium shot.",
+       motionPrompt:"Ba Chu speaks, slow dolly in.",
+       ageVariants:[{charId:"bc",name:"Bà Chu",age:45}]}],
+      {...mProj,lyrics:'Bà Chu: "Đại nhân, con gái tôi mất tích ba hôm rồi!"'},
+      {expectedScenes:1,totalSec:10,clipDur:10,scriptText:'Bà Chu: "Đại nhân, con gái tôi mất tích ba hôm rồi!"'});
+    if(mBlock.ok||!mBlock.blockers.some(b=>/spatialAnchor/.test(b))
+      ||!mBlock.blockers.some(b=>/cổ phong/.test(b)))
+      fail("v2.5 master thieu spatial + thoai hien dai phai chan: "+mBlock.blockers.join("; "));
+    ok("v2.5.0 master preflight: thieu spatial/hand/audit suy duoc thi sua + floor plan + khoa prompt, khong suy duoc/thoai hien dai thi chan truoc khi nap");
+    // film isolation: analysis prompts (full + compact retry) carry no MV markers
+    const era250=sandbox.styleEra("Cổ phong điện ảnh Trung Hoa");
+    const filmSys=sandbox.analyzeSystemPrompt("video",era250,"Cổ phong điện ảnh Trung Hoa",10,63,"medium","acting",[],{film:true});
+    const filmCompact=sandbox.compactAnalyzeSystem("video","Cổ phong điện ảnh Trung Hoa",10,63,"medium","acting",[],{film:true});
+    for(const [label,sys] of [["full",filmSys],["compact",filmCompact]]){
+      if(/ballad MV director|Music Video \(MV\) director|never illustrate the lyric|scenic chain|Hair Variant|lip-sync singing|handheld microphone/i.test(sys))
+        fail("v2.5 system phan tich phim "+label+" con dau MV");
+      if(!/spatialAnchor/.test(sys)||!/handPropLock/.test(sys)||!/preSceneAudit/.test(sys)
+        ||!/floorPlan/.test(sys)||!/DO NOT invent any extra doors/.test(sys))
+        fail("v2.5 system phan tich phim "+label+" thieu schema master");
+    }
+    const mvSys=sandbox.analyzeSystemPrompt("video",era250,"Nhạc Hoa",10,10,"medium","acting",[]);
+    if(!/Music Video \(MV\) director/.test(mvSys))fail("v2.5 MV system bi doi");
+    // merge preserves master fields, strips MV fields for film
+    for(const needle of ["spatialAnchor:ai.spatialAnchor","handPropLock:ai.handPropLock",
+        "preSceneAudit:ai.preSceneAudit","if(filmMerge)scenes.forEach(cleanFilmSceneIsolation)"])
+      if(!html.includes(needle))fail("v2.5 merge thieu "+needle);
+    const mg=sandbox.cleanFilmSceneIsolation({spatialAnchor:"Miếu hướng Nam, 1 cổng Nam",
+      handPropLock:"Tay trái = trống | Tay phải = trống",preSceneAudit:"Audit cảnh mở màn",
+      psychSubtext:"x",metaphorScene:"y",performanceLocation:"stage",scenicChainId:"A",hairVariant:1,
+      visualPrompt:"Ba Chu in shrine, medium shot.",motionPrompt:"Ba Chu speaks, dolly in."});
+    if(mg.spatialAnchor!=="Miếu hướng Nam, 1 cổng Nam"||!mg.handPropLock||!mg.preSceneAudit)
+      fail("v2.5 isolation lam mat truong master");
+    if(mg.psychSubtext||mg.metaphorScene||mg.performanceLocation||mg.scenicChainId||mg.hairVariant!=null)
+      fail("v2.5 isolation con truong MV trong canh phim: "+JSON.stringify(mg));
+    const filmPrompt250=sandbox.continuityVideoText(
+      {...mSc,continuityType:"new-location"},mProj,null,{duration:10,characters:mProj.characters});
+    if(sandbox.filmMvContaminationMarkers(filmPrompt250).length)
+      fail("v2.5 prompt video phim con dau MV: "+sandbox.filmMvContaminationMarkers(filmPrompt250));
+    if(!/Spatial lock/.test(filmPrompt250)||!/DO NOT invent any extra doors/.test(filmPrompt250))
+      fail("v2.5 prompt video phim thieu khoa master");
+    ok("v2.5.0 cach ly phim: system full/compact khong MV, merge giu master + bo truong MV, prompt video phim sach, MV nguyen ven");
+    // ref payloads: hard cut vs continuing vs environment-only vs missing Full
+    const hard250=sandbox.filmRefPayloadPlan(
+      {index:5,continuityType:"new-location",ageVariants:[{name:"Bùi Tịch",age:28},{name:"Bà Chu",age:45}]},
+      mProj,{index:4,lastFrame:"data:image/jpeg;base64,LAST4"});
+    if(!hard250.ok||hard250.names.join(",")!=="Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg,Ba_Chu_Avatar.jpg,Ba_Chu_Full.jpg")
+      fail("v2.5 hard-cut payload sai: "+JSON.stringify(hard250.names)+" "+hard250.blockers.join(";"));
+    if(hard250.names.some(n=>/anhcuoi/.test(n)))fail("v2.5 hard-cut gui khung cuoi");
+    const cont250=sandbox.filmRefPayloadPlan(
+      {index:6,continuityType:"continuous",ageVariants:[{name:"Bùi Tịch",age:28}]},
+      mProj,{index:5,lastFrame:"data:image/jpeg;base64,LAST5"});
+    if(!cont250.ok||cont250.names.join(",")!=="anhcuoi_C5,Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg")
+      fail("v2.5 continuing payload sai: "+JSON.stringify(cont250.names)+" "+cont250.blockers.join(";"));
+    const contNoFrame=sandbox.filmRefPayloadPlan(
+      {index:6,continuityType:"continuous",ageVariants:[{name:"Bùi Tịch",age:28}]},
+      mProj,{index:5,lastFrame:""});
+    if(contNoFrame.ok||!contNoFrame.blockers.some(b=>/khung cuối/.test(b)))
+      fail("v2.5 continuing thieu khung cuoi phai chan");
+    const env250=sandbox.filmRefPayloadPlan(introScenes239[0],introProj239,
+      {index:0,lastFrame:"data:image/jpeg;base64,X"});
+    if(!env250.ok||env250.names.length||env250.images.length)
+      fail("v2.5 intro boi canh payload phai 0 anh");
+    const missFullProj={...mProj,characters:[
+      {id:"bt",name:"Bùi Tịch",ageYoung:28,avatarYoung:"data:image/jpeg;base64,BT_AV",fullYoung:""}]};
+    const missFull=sandbox.filmRefPayloadPlan(
+      {index:2,continuityType:"new-location",ageVariants:[{name:"Bùi Tịch",age:28}]},
+      missFullProj,null);
+    if(missFull.ok||!missFull.blockers.some(b=>/thiếu Full của Bùi Tịch/.test(b)))
+      fail("v2.5 thieu Full phai chan ro: "+missFull.blockers.join(";"));
+    const verifyBad=sandbox.filmVerifyRefPayload(hard250,
+      {referenceNames:["Bui_Tich_Avatar.jpg"],referenceImages:["x"]});
+    if(verifyBad.ok)fail("v2.5 payload thieu anh van qua verify");
+    for(const needle of ["filmRefPayloadPlan","filmVerifyRefPayload","blocked-ref",
+        "FILM ISOLATION","MASTER SCHEMA PREFLIGHT","REF PAYLOAD GUARANTEE"])
+      if(!html.includes(needle))fail("v2.5 thieu "+needle);
+    ok("v2.5.0 ref payload: cat cung Avatar+Full khong anhcuoi, noi tiep anhcuoi_C5 truoc Avatar/Full, intro 0 anh, thieu Full/khung cuoi chan ro");
 
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
