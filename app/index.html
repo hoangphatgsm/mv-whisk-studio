@@ -8873,7 +8873,7 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   opts=opts||{};
   /* Chốt chặn cuối mọi chế độ (phim/MV/workflow/thumbnail/retry): prompt
      gửi API một đoạn liền mạch, 0 xuống dòng — xuống dòng là API tách cảnh. */
-  prompt=orderVideoPrompt(prompt,{motion:true});
+  prompt=opts.golden?singleParagraphVideoPrompt(prompt):orderVideoPrompt(prompt,{motion:true});
   if(logFn)logFn("Prompt video một đoạn liền mạch theo công thức Chủ thể → Hành động/Thoại (kèm lệnh dừng) → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách, chuyển động liên tục chống đứng hình/tự bịa cảnh: 0 ký tự xuống dòng, "
     +prompt.length+" ký tự (xuống dòng sẽ bị API tách thành cảnh riêng).");
   if(!opts.deadlineAt)opts.deadlineAt=Date.now()+(Number(opts.timeoutMs)||720000);
@@ -8895,8 +8895,8 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   if(opts&&opts.seed!=null&&opts.seed!=="")basePayload.seed=Number(opts.seed);
   if(opts&&opts.extraPayload&&typeof opts.extraPayload==="object")
     Object.assign(basePayload,opts.extraPayload);
-  basePayload.prompt=orderVideoPrompt(basePayload.prompt,{motion:true});
-  if(opts.startFrame)basePayload.prompt=ensureContinuityFirstPrompt(basePayload.prompt,
+  basePayload.prompt=opts.golden?singleParagraphVideoPrompt(basePayload.prompt):orderVideoPrompt(basePayload.prompt,{motion:true});
+  if(opts.startFrame&&!opts.golden)basePayload.prompt=ensureContinuityFirstPrompt(basePayload.prompt,
     opts.namedReferenceMapping||namedReferenceMappingSentence(opts.referenceNames,opts.sceneIndex));
   prompt=basePayload.prompt;
   /* Chuẩn hóa họ trường ảnh: mọi trường ảnh trong extraPayload bị tách ra,
@@ -9143,6 +9143,7 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
   var idPrefix=singleParagraphVideoPrompt(opts.identityPrefix||"");
   function withIdentityLock(text){
     text=String(text||"").trim();
+    if(opts.golden)return text;
     if(!idPrefix)return text;
     if(text.indexOf(idPrefix.slice(0,40))===0)return text;
     /* v1.8.4: thoại/nhạc ở dòng đầu tuyệt đối, khóa mặt chèn sau VISUAL: */
@@ -9157,19 +9158,20 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
   /* mỗi lần thử lại prompt ngắn dần thật sự, kể cả khi prompt gốc đã dưới 700 ký tự */
   /* prompt compiler nối tiếp cần đủ FIRST FRAME -> beat phủ toàn bộ duration -> FINAL FRAME sống -> khóa;
      cắt ở 1800 từng làm mất khung cuối/negative nên lần đầu giữ tới 2600 ký tự */
-  var speechPrompt=/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:/.test(String(prompt||""));
+  var speechPrompt=/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:/.test(String(prompt||""))||/saying ONLY once/.test(String(prompt||""));
   if(speechPrompt)opts.speech=true;
-  var pFirst=cleanVideoPrompt(prompt,speechPrompt?1000:(opts.audioFirst?(opts.startShort?1100:1900):(opts.startShort?1200:3300)));
-  var pShort=cleanVideoPrompt(prompt,Math.min(1750,Math.max(520,Math.floor(pFirst.length*0.58))));
+  var pFirst=opts.golden?singleParagraphVideoPrompt(prompt):cleanVideoPrompt(prompt,speechPrompt?1000:(opts.audioFirst?(opts.startShort?1100:1900):(opts.startShort?1200:3300)));
+  var pShort=opts.golden?pFirst:cleanVideoPrompt(prompt,Math.min(1750,Math.max(520,Math.floor(pFirst.length*0.58))));
   /* lõi continuity (khung đầu + khung cuối + chuyển động đủ giây + vào cảnh vật lý) cho lần thử tối giản */
   var coreSource=opts.core||prompt;
-  var pMini=minimalVideoPrompt(coreSource,Math.min(620,Math.max(320,Math.floor(pShort.length*0.62))));
+  var pMini=opts.golden?pFirst:minimalVideoPrompt(coreSource,Math.min(620,Math.max(320,Math.floor(pShort.length*0.62))));
   /* Ảnh tham chiếu/khung cuối được GIỮ ở mọi lần retry; chỉ mất khi lee tắt cài đặt
      hoặc chủ động chọn tạo text sau khi API từ chối mọi trường ảnh. */
   /* Mỗi lần thử đều chốt khóa chuyển động đủ thời lượng theo ĐÚNG duration
      của lần thử đó (15s phủ tới 15s, hạ 8s/5s thì phủ tới 8s/5s) — gắn sau
      khi rút gọn để không bị cắt mất, và scrub mọi chỉ thị giữ yên cũ. */
   function withMotionLock(text,dur){
+    if(opts.golden)return singleParagraphVideoPrompt(text);
     text=scrubHoldMotionText(String(text||"").trim());
     if(speechPrompt)return text+" Chuyển động tự nhiên liên tục tới cuối clip, không đứng hình.";
     if(/FULL-DURATION MOTION LOCK/.test(text)
@@ -9188,7 +9190,7 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
   for(var i=0;i<plan.length;i++){
     var step=plan[i];
     if(i===plan.length-1&&i>0)
-      step.prompt=speechPrompt?withMotionLock(pMini,step.dur):withIdentityLock(withMotionLock(await englishMinimalPrompt(coreSource,620,logFn,opts),step.dur));
+      step.prompt=opts.golden?pFirst:(speechPrompt?withMotionLock(pMini,step.dur):withIdentityLock(withMotionLock(await englishMinimalPrompt(coreSource,620,logFn,opts),step.dur)));
     if(i>0){
       var msg="Lần "+(i+1)+": hạ duration "+plan[i-1].dur+"→"+step.dur+"s, rút gọn prompt: "
         +plan[i-1].prompt.length+"→"+step.prompt.length+" ký tự"
@@ -9196,7 +9198,7 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
       if(onStatus)onStatus(msg);
       if(logFn)logFn(msg);
     }
-    step.prompt=orderVideoPrompt(step.prompt,{motion:true});
+    step.prompt=opts.golden?singleParagraphVideoPrompt(step.prompt):orderVideoPrompt(step.prompt,{motion:true});
     try{
       var url=await genVideoOnce(step.prompt,step.dur,size,onStatus,shouldStop,step.image,i+1,logFn,opts);
       return{url:url,duration:step.dur,attempts:i+1,
@@ -16136,6 +16138,7 @@ function filmSpeakerReference(sc,proj){
   return{name:name,image:image||"",source:source||("chưa có avatar/kho của "+name)};
 }
 function filmDialogueRefPlan(sc,proj){
+  if(sc&&sc.goldenPrompt&&/không ảnh tham chiếu|không nhân vật/i.test(String(sc.goldenRefText||"")))return{mode:"balanced",speaker:{name:sc.dialogueSpeaker||"",image:"",source:"golden no-ref"},refs:[],image:"",roles:[],note:"Excel v6 ghi không ảnh tham chiếu — 0 ref"};
   if(filmIntroEnvironmentOnly(sc))return{mode:"balanced",speaker:{name:"Người dẫn chuyện",image:"",source:"voice-only"},
     refs:[],image:"",roles:[],note:"Intro 1 bối cảnh only — 0 ảnh nhân vật, người dẫn chuyện voice-only"};
   var mode=filmDialogueMode(proj);
@@ -16149,7 +16152,7 @@ function filmDialogueRefPlan(sc,proj){
   var planNames=((sc&&sc.ageVariants)||[]).map(function(av){return av.name});
   /* v1.9.5: nhan vat phu trong kho co mat trong canh (ke ca chua co
      ageVariant) bat buoc duoc gan anh kho, khong de sai nhan vat. */
-  try{filmScenePresentNames(sc,proj).forEach(function(n){
+  try{if(!(sc&&sc.goldenPrompt))filmScenePresentNames(sc,proj).forEach(function(n){
     if(planNames.indexOf(n)<0)planNames.push(n)})}catch(e){}
   planNames.forEach(function(nm){
     if(refs.length>=5||!nm||nm===(spk&&spk.name))return;
@@ -16431,6 +16434,8 @@ function filmNarratorLine(sc,proj){
 }
 function filmGoldenPromptForVideo(sc,proj,opts){
   opts=opts||{};
+  /* v2.4.1 audit 63 canh: golden prompt da kiem toan tu the/tay/dao cu/thoai o dau, khoa ngan cuoi — gui NGUYEN VAN, tool khong chen repair/lock, khong xep lai. */
+  if(sc&&sc.goldenPrompt)return singleParagraphVideoPrompt(sc.goldenPrompt);
   var parts=null;
   try{parts=filmPropLedgerPartsForScene(sc,proj||song)}catch(e){}
   var repair=parts?parts.repair:"",lock=parts?parts.lock:"";
@@ -26311,7 +26316,7 @@ function filmGoldenRowsToScenes(rows,proj){
       introOrder:isIntro?scenes.filter(function(x){return x.isFilmIntro}).length+1:0,
       titleCard:isIntro&&scenes.filter(function(x){return x.isFilmIntro}).length===2,
       ageVariants:ageVariants,
-      continuityType:scenes.length?"continuation":"new-location",
+      continuityType:/anhcuoi_STT/i.test(refText)?"continuous":"new-location",
       taskAssignment:cell(r,8).slice(0,160)
     });
     t+=dur;
@@ -27498,9 +27503,8 @@ async function genSongScene(sc,shortRetry,owner,anchor){
     if(el)el.innerHTML=statusChip(sc)+' <span class="note">'+esc(text)+"</span>";
   }
   var prevSc=songPrevScene(sc);
-  var cont=isContinuation(sc)&&!!prevSc;
-  var simpleDlg=(isFilmMode()&&filmDialoguePriorityOn(song))
-    ?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"";
+  var cont=isContinuation(sc)&&!!prevSc&&(!sc.goldenPrompt||/anhcuoi_STT/i.test(String(sc.goldenRefText||"")));
+  var simpleDlg=sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont}):((isFilmMode()&&filmDialoguePriorityOn(song))?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"");
   var dlgPlan=simpleDlg?filmDialogueRefPlan(sc,song):null;
   try{
     var songChars=sceneCharacters(song.characters,sc);
@@ -27549,7 +27553,7 @@ async function genSongScene(sc,shortRetry,owner,anchor){
     var res=await genVideo(simpleDlg||songTextFor(sc,wantDur,!!anchor,ref),
       wantDur,song.aspectRatio,onPoll,
       function(){return songStop},ref.image,
-      {startShort:!!shortRetry,audioFirst:isFilmMode(),speech:!!simpleDlg,
+      {startShort:!!shortRetry,audioFirst:isFilmMode(),speech:!!simpleDlg,golden:!!sc.goldenPrompt,
        core:simpleDlg||continuityCoreText(sc,song,song.continuityBible,
          {prev:prevSc,characters:songChars,refLayout:ref.layout,duration:wantDur,
           hairAssignments:ref.hairAssignments||hairMapScene}),
@@ -36369,7 +36373,7 @@ function filmCaptureSupportingFromScene(sc,proj){
      ke ca da co avatar tam. */
   var present={};
   (sc.ageVariants||[]).forEach(function(av){if(av&&av.name)present[av.name]=1});
-  try{filmScenePresentNames(sc,proj).forEach(function(n){present[n]=1})}catch(e){}
+  try{if(!(sc&&sc.goldenPrompt))filmScenePresentNames(sc,proj).forEach(function(n){present[n]=1})}catch(e){}
   var hay=[sc.lyricSegment,sc.dialogueSpeaker,sc.visualPrompt,sc.motionPrompt,
     sc.startState,sc.endState,sc.characterRef]
     .map(function(x){return String(x||"")}).join(" ");

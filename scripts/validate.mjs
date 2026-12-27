@@ -153,9 +153,9 @@ else ok("index.html co nut Kiem tra nang cap");
         ["minimal",sandbox.minimalVideoPrompt(multi,400)],
         ["dialogue",prompt]])
       if(/[\r\n]/.test(out)) fail(label+" prompt con xuong dong");
-    if(!html.includes("prompt=orderVideoPrompt(prompt,{motion:true})"))
+    if(!html.includes("prompt=opts.golden?singleParagraphVideoPrompt(prompt):orderVideoPrompt(prompt,{motion:true})"))
       fail("thieu chot chan cuoi genVideoOnceInner ep mot doan");
-    if(!html.includes("basePayload.prompt=orderVideoPrompt(basePayload.prompt,{motion:true})"))
+    if(!html.includes("basePayload.prompt=opts.golden?singleParagraphVideoPrompt(basePayload.prompt):orderVideoPrompt(basePayload.prompt,{motion:true})"))
       fail("extraPayload.prompt chua duoc ep mot doan");
     if(!html.includes("prompt một đoạn liền mạch, 0 xuống dòng"))
       fail("QC thieu muc prompt mot doan lien mach");
@@ -1193,19 +1193,19 @@ else ok("index.html co nut Kiem tra nang cap");
       {id:"i1",index:1,introOrder:1,isFilmIntro:true,sceneCode:"Intro 1",dialogueSpeaker:"Người dẫn chuyện",
        goldenRefText:"Khong lo mat (Boi canh tran bien vien)",ageVariants:[],
        lyricSegment:'Người dẫn chuyện: "'+introLine239+'"',
-       goldenPrompt:"Live-action cinema, 10-second shot. GEOGRAPHY LOCK: temple faces south, one south gate. PROP ANCHOR: lantern rests on third step. REFERENCE LOCK: no character reference; environment only, invent no person. Extreme wide aerial drone over wet roofs in rain. An unseen male narrator voiceover only, saying ONLY once: \""+introLine239+"\" Immediately after, narration stops completely."},
+       goldenPrompt:"ENVIRONMENT ONLY, NO PERSON: rain over wet roofs, empty courtyard, lit square iron lantern rests on Step 3. An unseen male narrator speaks in a deep, resonant, calm cinematic male voiceover at a slow measured pace, saying ONLY once: \""+introLine239+"\" Immediately after, the narration stops completely; every visible mouth stays closed."},
       {id:"i2",index:2,introOrder:2,isFilmIntro:true,sceneCode:"Intro 2",dialogueSpeaker:"Người dẫn chuyện",
        goldenRefText:"Bùi Tịch (Bui_Tich_Avatar.jpg + Bui_Tich_Full.jpg)",
        ageVariants:[{name:"Bùi Tịch",age:28,variant:"young"}],
        lyricSegment:'Người dẫn chuyện: "Bùi Tịch thề tìm chân tướng."',
-       goldenPrompt:"Live-action cinema. Bui Tich touches fabric. An unseen male narrator voiceover only, saying ONLY once: \"Bùi Tịch thề tìm chân tướng.\""}];
+       goldenPrompt:"Hard cut to courtyard. Bui Tich stands upright, both hands empty, mouth closed. An unseen male narrator speaks in a deep, resonant, calm cinematic male voiceover at a slow measured pace, saying ONLY once: \"Bùi Tịch thề tìm chân tướng.\" Immediately after, the narration stops completely; every visible mouth stays closed with no lip movement."}];
     const introProj239={projectKind:"film",characters:[{id:"bt",name:"Bùi Tịch",avatarYoung:"data:image/jpeg;base64,x",fullYoung:"data:image/jpeg;base64,y"}],scenes:introScenes239};
     if(sandbox.sceneCharacters(introProj239.characters,introScenes239[0]).length)
       fail("v2.3.9 Intro1 van gan nhan vat tham chieu");
     const introPlan239=sandbox.filmDialogueRefPlan(introScenes239[0],introProj239);
     if(introPlan239.refs.length||introPlan239.image)fail("v2.3.9 Intro1 payload phai 0 anh: "+JSON.stringify(introPlan239));
     const introPrompt239=sandbox.filmSimpleDialoguePrompt(introScenes239[0],introProj239);
-    if(!introPrompt239.startsWith("ENVIRONMENT ONLY, NO PERSON AT ALL"))
+    if(!introPrompt239.startsWith("ENVIRONMENT ONLY, NO PERSON"))
       fail("v2.3.9 Intro1 prompt khong mo dau environment only: "+introPrompt239.slice(0,160));
     if(introPrompt239.indexOf(introLine239)<0||introPrompt239.indexOf(introLine239)>500)
       fail("v2.3.9 cau dan truyen bi chon sau khoa: vi tri "+introPrompt239.indexOf(introLine239));
@@ -1216,7 +1216,7 @@ else ok("index.html co nut Kiem tra nang cap");
     const introClean239=sandbox.cleanVideoPrompt(introPrompt239,1900);
     if(!introClean239.includes(introLine239))fail("v2.3.9 rut gon cat mat cau dan");
     const intro2Prompt239=sandbox.filmSimpleDialoguePrompt(introScenes239[1],introProj239,{continuation:true});
-    if(!/mouths firmly closed/.test(intro2Prompt239)||intro2Prompt239.indexOf("Bùi Tịch thề tìm chân tướng")>600)
+    if(!/mouth stays closed/.test(intro2Prompt239)||intro2Prompt239.indexOf("Bùi Tịch thề tìm chân tướng")>600)
       fail("v2.3.9 Intro2 chua khoa dong mieng/dan gan dau: "+intro2Prompt239.slice(0,300));
     ok("v2.3.9 Intro1 environment only 0 anh, dan truyen gan dau truoc khoa, Intro2 dong mieng");
 
