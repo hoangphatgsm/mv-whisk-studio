@@ -901,6 +901,9 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!sandbox.hairBadgeHtml(mvHairProj,mvHairProj.scenes[0]).includes("Mẫu tóc 1"))
       fail("v2.1.2 MV phai giu badge mau toc");
     ok("v2.1.2 phim xoa badge/log/prompt/identity mau toc MV Comma hair, canh cu tu sach, MV giu nguyen");
+    for(const needle of ["songNotice&&!(film&&/Mẫu tóc|Comma hair|HAIR VARIANT/i.test(songNotice))","out.projectKind!==\"film\")ensureHairAssignments(out)","song.projectKind===\"film\"||isFilmMode()"])
+      if(!html.includes(needle))fail("v2.5.4 thieu chan thong bao mau toc phim "+needle);
+    ok("v2.5.4 phim khong thong bao/log/khoa mau toc MV ke ca notice cu, MV giu nguyen");
 
     // v2.1.3 continuity: prompt first sentence + one start image only, badge absent film
     const contPrompt=sandbox.ensureContinuityFirstPrompt("Bui Tich begins exactly from the provided first frame (IMAGE 1), keeping positions. He turns slowly.");

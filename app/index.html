@@ -5111,7 +5111,7 @@ function ensureHairAssignments(proj){
 }
 function ensureHairLock(proj,opts){
   opts=opts||{};
-  if(!proj||isFilmProject(proj)||performanceActiveMode(proj)==="scenic")return[];
+  if(!proj||isFilmProject(proj)||(typeof song!=="undefined"&&proj===song&&typeof isFilmMode==="function"&&isFilmMode())||performanceActiveMode(proj)==="scenic")return[];
   var chars=opts.characters||hairCharsOf(proj),messages=[];
   chars.forEach(function(ch){
     normalizeHairCharacter(ch);
@@ -5128,7 +5128,7 @@ function ensureHairLock(proj,opts){
   return messages;
 }
 function hairAssignmentsForScene(proj,sc,chars){
-  if(isFilmProject(proj))return{};
+  if(isFilmProject(proj)||(typeof song!=="undefined"&&proj===song&&typeof isFilmMode==="function"&&isFilmMode()))return{};
   chars=chars||hairCharsOf(proj);
   var map={};
   chars.forEach(function(ch){
@@ -5171,7 +5171,7 @@ function hairBadgeHtml(proj,sc){
     +'">'+esc(text)+"</span>";
 }
 function hairLockPromptText(refs,proj,sc){
-  if(isFilmProject(proj))return"";
+  if(isFilmProject(proj)||(typeof song!=="undefined"&&proj===song&&typeof isFilmMode==="function"&&isFilmMode()))return"";
   refs=(refs||[]).filter(function(r){return r&&r.hairVariant!=null});
   if(!refs.length)return"";
   var mode=proj?performanceActiveMode(proj):"acting";
@@ -20442,7 +20442,7 @@ function normalizeSongProject(p){
     if(out.projectKind!=="film")normalizeHairCharacter(c);
     return c;
   });
-  if(out.scenes.length)ensureHairAssignments(out);
+  if(out.scenes.length&&out.projectKind!=="film")ensureHairAssignments(out);
   return out;
 }
 /* ===== LÀM PHIM Tab 2: Tạo phim từ kịch bản (dùng chung máy Tab 2 Tạo MV) =====
@@ -20524,7 +20524,8 @@ function bindSongProject(kind){
   if(!pool.length)pool=songProjects;
   var wantId=wantFilm?activeFilmProjectId:activeSongProjectId;
   song=pool.filter(function(p){return p.id===wantId})[0]||pool[0];
-  if(wantFilm)activeFilmProjectId=song.id;else activeSongProjectId=song.id;
+  if(wantFilm){activeFilmProjectId=song.id;if(typeof songNotice!=="undefined"&&/Mẫu tóc|Comma hair|HAIR VARIANT/i.test(songNotice))songNotice="";}
+  else activeSongProjectId=song.id;
 }
 bindSongProject();
 function saveSongProjects(){var ok=lsSet(LS.songProjects,songProjects);
@@ -21455,7 +21456,7 @@ function renderSong(){
     +'<button type="button" class="btn blue" data-act="song-new">✨ '+(film?'Tập phim mới':'Bài hát mới')+'</button>'
     +"</div></div>"
     +songFolderStatusHtml()
-    +(songNotice?'<div class="notice info">'+esc(songNotice)+"</div>":"")
+    +((songNotice&&!(film&&/Mẫu tóc|Comma hair|HAIR VARIANT/i.test(songNotice)))?'<div class="notice info">'+esc(songNotice)+"</div>":"")
     +(film&&song.filmQc&&song.scenes.length?'<div class="notice info">'+esc(filmQcSummaryText(song.filmQc))+"</div>":"")
     +(mp3Locked?'<div class="song-lockbanner">🔒 Nạp MP3 ở thanh nổi trên cùng trước đã — phong cách, lời/SRT, nhân vật, phân cảnh và tạo video đang khóa. Tên bài, Tạo thư mục, Mở lại / Lưu dự án vẫn dùng được.</div>':"")
     +'<div'+lockAttrs+'>'
@@ -27943,7 +27944,7 @@ function songMainCharImage(){
 }
 var songReferenceFallbackDecision="";
 async function genSongScene(sc,shortRetry,owner,anchor){
-  var filmGen=song.projectKind==="film";
+  var filmGen=song.projectKind==="film"||isFilmMode();
   if(filmGen){cleanFilmSceneIsolation(sc);
     song.characters.forEach(cleanFilmCharacterIsolation);
     var gateQc=filmPreVideoQC(song.scenes,song,song.clipDuration);
@@ -28230,8 +28231,8 @@ async function genSongAll(mode){
   if(!tryAcquireGen(owner,"Tab 2 đang tạo video tuần tự")){genBusyToast();return}
   lastStoppedJob=null;
   songReferenceFallbackDecision="";
-  if(song.projectKind!=="film")ensureHairAssignments(song);
-  var hairAutoAll=song.projectKind==="film"?[]:ensureHairLock(song);
+  if(song.projectKind!=="film"&&!isFilmMode())ensureHairAssignments(song);
+  var hairAutoAll=(song.projectKind==="film"||isFilmMode())?[]:ensureHairLock(song);
   if(hairAutoAll.length){
     songNotice="🔒 Chưa khóa mẫu tóc — tool đã tự chọn đúng 1 mẫu và tự khóa xuyên suốt MV "
       +performanceModeLabel(performanceModeOf(song))+": "+hairAutoAll.join("; ")
