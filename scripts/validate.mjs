@@ -918,17 +918,17 @@ else ok("index.html co nut Kiem tra nang cap");
     ok("v2.1.3 prompt cau dau khung dau IMAGE 1, badge phim sach");
 
     // v2.1.4 named references: anhcuoi_C5 first frame Scene 6 + named character refs together
-    if(sandbox.lastFrameRefName(5)!=="anhcuoi_C5")fail("v2.1.4 ten khung cuoi sai");
+    if(sandbox.lastFrameRefName(5)!=="anhcuoi_C5.jpg")fail("v2.1.4 ten khung cuoi sai");
     if(sandbox.characterRefName("Bùi Tịch")!=="Bui_Tich")fail("v2.1.4 ten anh nhan vat sai: "+sandbox.characterRefName("Bùi Tịch"));
     if(sandbox.characterRefName("Bà Chu")!=="Ba_Chu")fail("v2.1.4 ten Ba Chu sai");
-    const mapping=sandbox.namedReferenceMappingSentence(["anhcuoi_C5","Bui_Tich","Ba_Chu"],6);
-    if(!mapping.includes("anhcuoi_C5 (IMAGE 1) is the exact first frame of Scene 6"))
+    const mapping=sandbox.namedReferenceMappingSentence(["anhcuoi_C5.jpg","Bui_Tich_Avatar.jpg","Ba_Chu_Avatar.jpg"],6);
+    if(!mapping.includes("IMAGE 1 = anhcuoi_C5.jpg is the exact first frame of Scene 6"))
       fail("v2.1.4 mapping khung dau sai: "+mapping);
-    if(!mapping.includes("Bui_Tich (IMAGE 2) is the character reference for Bui Tich"))
+    if(!mapping.includes("IMAGE 2 = Bui_Tich_Avatar.jpg is the close-up face identity reference for Bui Tich"))
       fail("v2.1.4 mapping nhan vat sai: "+mapping);
     if(!mapping.includes("never the first frame"))fail("v2.1.4 mapping thieu khoa vai tro");
     const namedPrompt=sandbox.ensureContinuityFirstPrompt("Bui Tich turns slowly.",mapping);
-    if(!namedPrompt.includes("anhcuoi_C5")||!namedPrompt.includes("Ba_Chu"))
+    if(!namedPrompt.includes("anhcuoi_C5.jpg")||!namedPrompt.includes("Ba_Chu"))
       fail("v2.1.4 prompt thieu ten anh: "+namedPrompt);
     if(namedPrompt.includes("\n"))fail("v2.1.4 prompt xuong dong");
     for(const needle of ["refImages=[startFrame].concat(refImages.filter",
@@ -945,12 +945,12 @@ else ok("index.html co nut Kiem tra nang cap");
     if(sandbox.characterRefFileName("Bà Chu","avatar")!=="Ba_Chu_Avatar.jpg")
       fail("v2.1.5 ten Ba Chu Avatar sai");
     const map215=sandbox.namedReferenceMappingSentence(
-      ["anhcuoi_C5","Bui_Tich_Avatar.jpg","Bui_Tich_Full.jpg","Ba_Chu_Avatar.jpg"],6);
-    if(!map215.includes("Bui_Tich_Avatar.jpg (IMAGE 2) is the close-up face identity reference for Bui Tich"))
+      ["anhcuoi_C5.jpg","Bui_Tich_Avatar.jpg","Bui_Tich_Full.jpg","Ba_Chu_Avatar.jpg"],6);
+    if(!map215.includes("IMAGE 2 = Bui_Tich_Avatar.jpg is the close-up face identity reference for Bui Tich"))
       fail("v2.1.5 mapping Avatar sai: "+map215);
-    if(!map215.includes("Bui_Tich_Full.jpg (IMAGE 3) is the full-body costume and hairstyle reference for Bui Tich"))
+    if(!map215.includes("IMAGE 3 = Bui_Tich_Full.jpg is the full-body costume and hairstyle reference for Bui Tich"))
       fail("v2.1.5 mapping Full sai: "+map215);
-    if(!map215.includes("Ba_Chu_Avatar.jpg (IMAGE 4)"))
+    if(!map215.includes("IMAGE 4 = Ba_Chu_Avatar.jpg"))
       fail("v2.1.5 mapping Ba Chu sai: "+map215);
     for(const needle of ["characterRefFileName(r.baseName||r.name,en.kind)",
         "Bui_Tich_Avatar.jpg / Bui_Tich_Full.jpg"])
@@ -1313,7 +1313,7 @@ else ok("index.html co nut Kiem tra nang cap");
     const cont250=sandbox.filmRefPayloadPlan(
       {index:6,continuityType:"continuous",ageVariants:[{name:"Bùi Tịch",age:28}]},
       mProj,{index:5,lastFrame:"data:image/jpeg;base64,LAST5"});
-    if(!cont250.ok||cont250.names.join(",")!=="anhcuoi_C5,Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg")
+    if(!cont250.ok||cont250.names.join(",")!=="anhcuoi_C5.jpg,Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg")
       fail("v2.5 continuing payload sai: "+JSON.stringify(cont250.names)+" "+cont250.blockers.join(";"));
     const contNoFrame=sandbox.filmRefPayloadPlan(
       {index:6,continuityType:"continuous",ageVariants:[{name:"Bùi Tịch",age:28}]},
@@ -1346,8 +1346,10 @@ else ok("index.html co nut Kiem tra nang cap");
       lyricSegment:'Bà Chu: "Đại nhân!"',goldenPrompt:verbatim253,
       visualPrompt:verbatim253,motionPrompt:verbatim253,
       ageVariants:[{name:"Bà Chu",age:45}]};
-    if(sandbox.filmGoldenPromptForVideo(scene253,mProj,{continuation:true,prevIndex:5})!==verbatim253)
-      fail("v2.5.3 golden prompt bi sua (dialogue-first/lock/2K/hair/Begin-exactly)");
+    const prompt253=sandbox.filmGoldenPromptForVideo(scene253,mProj,{continuation:true,prevIndex:5});
+    if(!prompt253.startsWith("IMAGE 1 = anhcuoi_C5.jpg is the exact first frame")
+      ||!prompt253.endsWith(verbatim253))
+      fail("v2.5.6 golden prompt thieu gan ten anhcuoi dau prompt / Excel khong nguyen van phia sau: "+prompt253.slice(0,300));
     sandbox.cleanFilmSceneIsolation(scene253);
     if(scene253.goldenPrompt!==verbatim253)fail("v2.5.3 isolation cat chu prompt golden");
     if(sandbox.verbatimGoldenPrompt(verbatim253)!==verbatim253)
@@ -1406,6 +1408,37 @@ else ok("index.html co nut Kiem tra nang cap");
     for(const needle of ["STEP 25 — ENTRANCE PROVENANCE","filmEntranceProvenanceBeat","filmGoldenAudioHead","prevScene:prevSc"])
       if(!html.includes(needle))fail("v2.5.5 thieu "+needle);
     ok("v2.5.5 narrator AUDIO FIRST dau prompt + mo cua buoc vao cam spawn khung cuoi, Excel verbatim phia sau, preflight/STEP25");
+    // v2.5.6 lee scene2->3 master v4: no anhcuoi in Excel ref column,
+    // sequential master chain must payload IMAGE1 anhcuoi_C2.jpg exact
+    // first frame, then Avatar/Full named; prompt head assigns names.
+    const scene3v4={index:3,sceneType:"Voiceover",isFilmIntro:true,dialogueSpeaker:"Người dẫn chuyện",
+      lyricSegment:'Người dẫn chuyện: "Thám tử Bùi Tịch."',
+      goldenPrompt:"Spatial lock [South Gate]: sole gate. Bui Tich carries lantern. Narrator saying ONLY once: \"Thám tử Bùi Tịch.\"",
+      goldenRefText:"Bùi Tịch (Bùi_Tịch_FullTre.jpg)",camera:"MS -> Slow Push-in CU / Fade to Title",
+      spatialAnchor:"Cổng Nam",handPropLock:"Tay phải cầm đèn",preSceneAudit:"Khóa đèn nối thẳng sang Cảnh 01",
+      continuityType:"new-location",ageVariants:[{name:"Bùi Tịch",age:28}]};
+    const plan256=sandbox.filmRefPayloadPlan(scene3v4,mProj,
+      {index:2,lastFrame:"data:image/jpeg;base64,LAST2"});
+    if(!plan256.ok||!plan256.continuation
+      ||plan256.names.join(",")!=="anhcuoi_C2.jpg,Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg"
+      ||plan256.images[0]!=="data:image/jpeg;base64,LAST2")
+      fail("v2.5.6 scene2->3 payload sai ten/thu tu: "+JSON.stringify(plan256));
+    const prompt256=sandbox.filmGoldenPromptForVideo(scene3v4,mProj,
+      {continuation:plan256.continuation,prevIndex:2,referenceNames:plan256.names,
+       prevScene:{index:2,ageVariants:[{name:"Bùi Tịch",age:28}]}});
+    if(!prompt256.startsWith("IMAGE 1 = anhcuoi_C2.jpg is the exact first frame of Scene 3")
+      ||prompt256.indexOf("IMAGE 2 = Bui_Tich_Avatar.jpg")<0
+      ||prompt256.indexOf("IMAGE 3 = Bui_Tich_Full.jpg")<0
+      ||prompt256.indexOf("anhcuoi_C2.jpg")>80)
+      fail("v2.5.6 prompt head khong gan ten anh: "+prompt256.slice(0,400));
+    const hard256=sandbox.filmRefPayloadPlan({...scene3v4,camera:"Hard cut / 35mm"},mProj,
+      {index:2,lastFrame:"data:image/jpeg;base64,LAST2"});
+    if(hard256.continuation||hard256.names.some(n=>/anhcuoi/.test(n)))
+      fail("v2.5.6 hard cut ro rang van gui anhcuoi");
+    for(const needle of ["EXACT FIRST FRAME","IDENTITY ONLY","startFrameName:filmRefPlan?filmRefPlan.lastFrameName",
+        "goldenExplicitHardCut","referenceNames:filmRefPlan?filmRefPlan.names:[]"])
+      if(!html.includes(needle))fail("v2.5.6 thieu "+needle);
+    ok("v2.5.6 master v4 scene2->3 IMAGE1 anhcuoi_C2.jpg exact first frame + Avatar/Full named after, prompt head + sheet labels, hard cut ro rang khong anhcuoi");
 
 
   const missing = required.filter((n) => typeof sandbox[n] !== "function");

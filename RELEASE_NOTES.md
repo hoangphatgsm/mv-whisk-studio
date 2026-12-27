@@ -1,3 +1,10 @@
+## v2.5.6 — Khung cuối master v4 đúng tên anhcuoi_C{trước}.jpg IMAGE 1
+
+- Lee chụp cảnh 2/3: card có khung cuối nhưng khung đầu cảnh sau không bám, hỏi tool có áp dụng đúng quy tắc đặt tên ảnh khung cuối đã bàn không. Nguyên nhân: Excel master v4 cột tham chiếu chỉ ghi FullTre, không ghi anhcuoi, nên import mặc định new-location và payload chỉ gửi Avatar/Full; prompt Excel cũng không gán tên ảnh nào.
+- Master 16 cột là chuỗi liên tục có audit/tay/spatial: cảnh sau mặc định nối tiếp khung cuối cảnh trước, trừ khi ghi rõ hard cut/flashback/dream/time-skip. Payload đúng thứ tự IMAGE 1 = anhcuoi_C{cảnh trước}.jpg khung đầu nguyên văn, sau đó Avatar/Full từng nhân vật có tên không dấu.
+- Đầu prompt gán rõ IMAGE 1 = anhcuoi_C{trước}.jpg exact first frame, IMAGE 2/3 = Avatar/Full identity only; reference sheet nhãn lớn IMAGE 1 · anhcuoi_C{trước}.jpg · EXACT FIRST FRAME, ảnh nhân vật IDENTITY ONLY.
+- Kiểm chứng mock cảnh 2→3 payload anhcuoi_C2.jpg,Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg đúng thứ tự, prompt head gán tên, hard cut rõ ràng không gửi anhcuoi; validate + update-compat PASS. API thật chờ lee tạo lại cảnh 3.
+
 ## v2.5.3 — Prompt Excel chuẩn vàng gửi nguyên văn, tool chỉ gắn ảnh
 
 - Lee chốt: kịch bản prompt đã có sẵn trong Excel, tool chỉ có trách nhiệm đưa đúng khung cuối và Avatar/Full lên, không thêm gì nữa.

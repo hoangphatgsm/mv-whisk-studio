@@ -8334,7 +8334,7 @@ var CONTINUITY_FIRST_SENTENCE="Begin exactly from the provided first frame (IMAG
    nen gui khung cuoi + anh nhan vat cung luc khong lo nham vai tro. */
 function lastFrameRefName(prevIndex){
   var n=parseInt(prevIndex,10);
-  return "anhcuoi_C"+(isFinite(n)&&n>0?n:"prev");
+  return "anhcuoi_C"+(isFinite(n)&&n>0?n:"prev")+".jpg";
 }
 /* v2.4.2 lee khung cuoi loi lai: Excel v6 dat ten anhcuoi_STT50_Canh47.jpg
    con tool dat anhcuoi_C50 va prompt nguyen van khong gan ten anh nao.
@@ -8343,10 +8343,22 @@ function goldenLastFrameName(sc,prevIndex){
   var m=String((sc&&sc.goldenRefText)||"").match(/anhcuoi_STT\d+(?:_Canh\d+)?\.jpe?g|anhcuoi_C\d+\.jpe?g/i);
   return m?m[0]:lastFrameRefName(prevIndex);
 }
+function goldenExplicitHardCut(sc){
+  if(!sc)return false;
+  var hay=[sc.camera,sc.transition,sc.continuity,sc.continuityType].join(" ");
+  return /hard cut|cắt cứng|flashback|hồi tưởng|dream|giấc mơ|time[- ]skip|nhảy thời gian/i.test(hay);
+}
 function goldenContinuingRef(sc){
   if(!sc)return false;
   var hay=[sc.goldenRefText,sc.characterRef,sc.preSceneAudit,sc.camera,sc.continuity,sc.transition].join(" ");
-  return /anhcuoi_(?:STT\d+|C\d+)|nối tiếp khung cuối|khung cuối cảnh trước|exact last frame|begin exactly from/i.test(hay);
+  if(/anhcuoi_(?:STT\d+|C\d+)|nối tiếp khung cuối|khung cuối cảnh trước|exact last frame|begin exactly from/i.test(hay))return true;
+  /* v2.5.6 lee master v4: Excel khong ghi anhcuoi trong cot tham chieu
+     (chi FullTre) nen import mac dinh new-location, payload chi Avatar/Full,
+     khung dau canh sau khong bam khung cuoi. Master 16 cot co audit/tay/
+     spatial la chuoi lien tuc: mac dinh noi tiep khung cuoi canh truoc
+     anhcuoi_C{truoc}.jpg, tru khi ghi ro hard cut/flashback/dream/time-skip. */
+  var master=!!(sc.goldenPrompt&&(sc.preSceneAudit||sc.handPropLock||sc.spatialAnchor));
+  return master&&!goldenExplicitHardCut(sc)&&Number(sc.index||0)>1;
 }
 function characterRefName(name){
   var base=(typeof filmUnaccentedName==="function")
@@ -8413,13 +8425,14 @@ function namedReferenceMappingSentence(names,curIndex){
   if(!names.length)return "";
   var startName=names[0];
   var chars=names.slice(1);
-  var out="Reference images by name: "+startName+" (IMAGE 1) is the exact first frame of Scene "
-    +(curIndex||"this scene")+", begin exactly from "+startName;
+  var out="IMAGE 1 = "+startName+" is the exact first frame of Scene "
+    +(curIndex||"this scene")+" (the previous scene last frame); begin exactly from "+startName
+    +" with identical composition, camera framing, positions, wardrobe, props, geography and lighting, then continue without a cut or scene change";
   if(chars.length)out+="; "+chars.map(function(nm,i){
     var person=nm.replace(/\.(jpe?g|png)$/i,"").replace(/_(Avatar|Full)$/,"").replace(/_/g," ");
     var kind=/_Full\./.test(nm)?"full-body costume and hairstyle reference"
       :/_Avatar\./.test(nm)?"close-up face identity reference":"character reference";
-    return nm+" (IMAGE "+(i+2)+") is the "+kind+" for "+person
+    return "IMAGE "+(i+2)+" = "+nm+" is the "+kind+" for "+person
       +", identity, face, hairstyle and costume only, never the first frame or scene composition";
   }).join("; ");
   return out+".";
@@ -8950,7 +8963,7 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   /* Chốt chặn cuối mọi chế độ (phim/MV/workflow/thumbnail/retry): prompt
      gửi API một đoạn liền mạch, 0 xuống dòng — xuống dòng là API tách cảnh. */
   prompt=opts.golden?verbatimGoldenPrompt(prompt):orderVideoPrompt(prompt,{motion:true});
-  if(opts.golden&&logFn)logFn("[prompt chuẩn vàng v2.5.5] Gửi NGUYÊN VĂN prompt Excel sau đầu AUDIO/ENTRANCE ngắn khi thoại bị chôn hoặc nhân vật mới chưa có nhịp vào cảnh, không sửa/sắp xếp/lọc/cắt phần Excel: "+prompt.length+" ký tự, hash "+goldenPromptHash(prompt)+", 0 xuống dòng; tool chỉ gắn ảnh anhcuoi/Avatar/Full đúng kế hoạch.");
+  if(opts.golden&&logFn)logFn("[prompt chuẩn vàng v2.5.6] Gửi NGUYÊN VĂN prompt Excel sau đầu AUDIO/ENTRANCE ngắn khi thoại bị chôn hoặc nhân vật mới chưa có nhịp vào cảnh, không sửa/sắp xếp/lọc/cắt phần Excel: "+prompt.length+" ký tự, hash "+goldenPromptHash(prompt)+", 0 xuống dòng; tool chỉ gắn ảnh anhcuoi/Avatar/Full đúng kế hoạch.");
   if(logFn)logFn("Prompt video một đoạn liền mạch theo công thức Chủ thể → Hành động/Thoại (kèm lệnh dừng) → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách, chuyển động liên tục chống đứng hình/tự bịa cảnh: 0 ký tự xuống dòng, "
     +prompt.length+" ký tự (xuống dòng sẽ bị API tách thành cảnh riêng).");
   if(!opts.deadlineAt)opts.deadlineAt=Date.now()+(Number(opts.timeoutMs)||720000);
@@ -8999,6 +9012,13 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   }else if(lastFrame&&imageUrl&&refImages.indexOf(lastFrame)<0){
     if(!refImages.length)refImages=[imageUrl];
     refImages=refImages.concat([lastFrame]);
+  }
+  if(startFrame){
+    var sfName=opts.startFrameName||"anhcuoi_Cprev.jpg";
+    if(!opts.referenceNames||!/^anhcuoi_/i.test(opts.referenceNames[0]||"")){
+      opts.referenceNames=[sfName].concat(opts.referenceNames||[]);
+      opts.referenceRoles=[sfName+" khung đầu nối tiếp nguyên văn"].concat(opts.referenceRoles||[]);
+    }
   }
   if(logFn&&(opts.referenceRoles&&opts.referenceRoles.length))
     logFn("Thứ tự ảnh payload: "+opts.referenceRoles.map(function(r,i){
@@ -11087,11 +11107,11 @@ function drawContain(ctx,img,dx,dy,dw,dh){
   var w=iw*scale,h=ih*scale;
   ctx.drawImage(img,dx+(dw-w)/2,dy+(dh-h)/2,w,h);
 }
-function refLabelBar(ctx,x,y,w,text){
-  ctx.fillStyle="#111827";ctx.fillRect(x,y,w,44);
-  ctx.fillStyle="#ffffff";ctx.font="bold 25px Arial, sans-serif";
+function refLabelBar(ctx,x,y,w,text,first){
+  ctx.fillStyle=first?"#92400e":"#111827";ctx.fillRect(x,y,w,56);
+  ctx.fillStyle="#ffffff";ctx.font="bold 30px Arial, sans-serif";
   ctx.textBaseline="middle";
-  ctx.fillText(text,x+16,y+23,w-32);
+  ctx.fillText(text,x+16,y+29,w-32);
 }
 /* Crop mặt/ngực chính diện từ Full rồi KHỬ nền trắng gần thuần trong crop
    (pixel sáng trung tính -> trong suốt) để thẻ danh tính không còn mảng nền
@@ -11336,7 +11356,7 @@ async function composeNamedReferenceSheet(images,names,roles){
   var cols=images.length<=2?images.length:3;
   var rows=Math.ceil(images.length/cols);
   var cw=images.length<=4?640:(images.length<=7?512:384);
-  var ch=Math.round(cw*0.66),labelH=44;
+  var ch=Math.round(cw*0.66),labelH=56;
   var canvas=document.createElement("canvas");
   canvas.width=cols*cw;canvas.height=rows*(ch+labelH);
   var ctx=canvas.getContext("2d");ctx.fillStyle="#111827";ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -11344,7 +11364,8 @@ async function composeNamedReferenceSheet(images,names,roles){
     var img=await loadRefImage(images[i],{});
     var x=(i%cols)*cw,y=Math.floor(i/cols)*(ch+labelH);
     drawContain(ctx,img,x+8,y+8,cw-16,ch-16);
-    refLabelBar(ctx,x,y+ch,cw,"IMAGE "+(i+1)+" · "+(names[i]||("ref_"+(i+1))));
+    refLabelBar(ctx,x,y+ch,cw,"IMAGE "+(i+1)+" · "+(names[i]||("ref_"+(i+1)))
+      +(/anhcuoi_/i.test(names[i]||"")?" · EXACT FIRST FRAME":" · IDENTITY ONLY"),i===0&&/anhcuoi_/i.test(names[i]||""));
     if(i%2===1)await new Promise(function(r){setTimeout(r,0)}); /* yield tranh do trang */
   }
   return{image:canvas.toDataURL("image/jpeg",0.82),width:canvas.width,height:canvas.height};
@@ -16715,7 +16736,22 @@ function filmGoldenPromptForVideo(sc,proj,opts){
     /* v2.5.5: Excel verbatim after compact audio/entrance head only when
        narration/dialogue is buried or first appearance lacks entrance. */
     var verbatim=verbatimGoldenPrompt(sc.goldenPrompt);
-    return filmGoldenAudioHead(sc,proj,verbatim)
+    /* v2.5.6: gan ten anh dung quy tac lee o DAU prompt: IMAGE 1
+       anhcuoi_C{truoc}.jpg khung dau nguyen van, sau do Avatar/Full co ten.
+       Truoc day prompt Excel khong ghi ten anh nao nen model khong biet
+       anh nao la khung cuoi. */
+    var namedHead="";
+    if(opts.continuation&&opts.prevIndex){
+      var refNames=(opts.referenceNames&&opts.referenceNames.length)
+        ?opts.referenceNames.slice()
+        :[lastFrameRefName(opts.prevIndex)].concat((sc.ageVariants||[])
+          .filter(function(av){return av&&av.name&&!filmIsNarratorName(av.name)})
+          .flatMap(function(av){return[characterRefFileName(av.name,"avatar"),
+            characterRefFileName(av.name,"full")]}));
+      if(!/^anhcuoi_/i.test(refNames[0]||""))refNames.unshift(lastFrameRefName(opts.prevIndex));
+      namedHead=namedReferenceMappingSentence(refNames,sc.index)+" ";
+    }
+    return namedHead+filmGoldenAudioHead(sc,proj,verbatim)
       +filmEntranceProvenanceBeat(sc,proj,opts.prevScene)+verbatim;
   }
   var parts=null;
@@ -26805,8 +26841,11 @@ function filmGoldenRowsToScenes(rows,proj){
       introOrder:isIntro?scenes.filter(function(x){return x.isFilmIntro}).length+1:0,
       titleCard:isIntro&&scenes.filter(function(x){return x.isFilmIntro}).length===2,
       ageVariants:ageVariants,
-      continuityType:/anhcuoi_(?:STT\d+|C\d+)/i.test(refText)?"continuous":"new-location",
-      goldenLastFrameName:(refText.match(/anhcuoi_STT\d+(?:_Canh\d+)?\.jpe?g|anhcuoi_C\d+\.jpe?g/i)||[])[0]||"",
+      continuityType:(/anhcuoi_(?:STT\d+|C\d+)/i.test(refText)
+        ||(scenes.length>0&&!/hard cut|cắt cứng|flashback|hồi tưởng|dream|giấc mơ|time[- ]skip|nhảy thời gian/i.test(cell(r,8)+" "+cell(r,14))))
+        ?"continuous":"new-location",
+      goldenLastFrameName:(refText.match(/anhcuoi_STT\d+(?:_Canh\d+)?\.jpe?g|anhcuoi_C\d+\.jpe?g/i)||[])[0]
+        ||(scenes.length>0?"anhcuoi_C"+scenes.length+".jpg":""),
       taskAssignment:cell(r,10).slice(0,160)
     });
     t+=dur;
@@ -28040,10 +28079,7 @@ async function genSongScene(sc,shortRetry,owner,anchor){
     if(el)el.innerHTML=statusChip(sc)+' <span class="note">'+esc(text)+"</span>";
   }
   var prevSc=songPrevScene(sc);
-  var cont=isContinuation(sc)&&!!prevSc&&(!sc.goldenPrompt||goldenContinuingRef(sc));
   var filmSpeech=filmGen&&filmHasSpeech(sc,song);
-  var simpleDlg=filmGen&&sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont,prevIndex:prevSc&&prevSc.index,prevScene:prevSc}):((filmGen&&filmSpeech)?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"");
-  var dlgPlan=simpleDlg?filmDialogueRefPlan(sc,song):null;
   var filmRefPlan=null;
   if(filmGen){
     filmRefPlan=filmRefPayloadPlan(sc,song,prevSc,{allowPendingLastFrame:true});
@@ -28058,6 +28094,10 @@ async function genSongScene(sc,shortRetry,owner,anchor){
         +(cont?"/anhcuoi":"")+", tắt bỏ qua rồi tạo lại");
     filmRefPlan.ok=!filmRefPlan.blockers.length;
   }
+  var cont=filmGen?!!(filmRefPlan&&filmRefPlan.continuation)
+    :(isContinuation(sc)&&!!prevSc);
+  var simpleDlg=filmGen&&sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont,prevIndex:prevSc&&prevSc.index,prevScene:prevSc,referenceNames:filmRefPlan?filmRefPlan.names:[]}):((filmGen&&filmSpeech)?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"");
+  var dlgPlan=simpleDlg?filmDialogueRefPlan(sc,song):null;
   try{
     var songChars=sceneCharacters(song.characters,sc);
     /* v1.9.5: nhan vat phu trong kho co mat ma chua co trong ageVariants
@@ -28150,7 +28190,7 @@ async function genSongScene(sc,shortRetry,owner,anchor){
          ?ref.referenceImages:undefined,
        referenceRoles:ref.referenceRoles||undefined,
        referenceNames:ref.referenceNames||undefined,
-       namedReferenceMapping:(filmGen&&sc.goldenPrompt)?undefined:(ref.namedReferenceMapping||undefined),
+       namedReferenceMapping:ref.namedReferenceMapping||undefined,startFrameName:filmRefPlan?filmRefPlan.lastFrameName:"",
        sceneIndex:sc.index,
        startFrame:(filmGen&&cont&&prevSc)?(prevSc.lastFrame||""):"",
        referenceRequired:filmGen?filmRefPlan.refs.length>0
