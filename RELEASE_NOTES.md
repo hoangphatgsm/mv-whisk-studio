@@ -1,3 +1,6 @@
+## v2.8.8
+- Chuyển toàn bộ mục Kịch bản & thông tin tập phim từ LÀM PHIM Tab 3 sang Tab 2 Làm phim theo lee (nơi bắt đầu luôn là ảnh tham chiếu): tên tập phim, Tạo thư mục/Mở lại dự án/Lưu dự án/Tập phim mới, trạng thái thư mục, độ dài tập, tỉ lệ khung hình và phong cách phim nằm ở đầu Tab 2, ngay trên ảnh tham chiếu nhân vật. Tab 3 mục 1 đổi thành Dán prompt kịch bản, chỉ còn ô kịch bản/thoại, nhập SRT và checklist; checklist thiếu tên/phong cách bấm vào tự sang Tab 2 đúng ô. Dữ liệu dùng chung một nguồn, MV Tab 2 nguyên vẹn, parser/khóa phong cách/cách ly Avatar-Full/Tạo all/Audit & Patch giữ nguyên. Backup: backup-v2.8.7-before-v2.8.8.
+
 ## v2.8.7
 - Thêm mục Kịch bản & thông tin tập phim ở đầu LÀM PHIM Tab 2 làm nơi bắt đầu từ ảnh tham chiếu: tên tập phim, thời lượng và kịch bản tập nhập tại Tab 2, dùng chung dữ liệu đồng bộ Tab 3, rồi tạo Avatar + Full nhất quán ngay bên dưới. Mọi chức năng đang ổn giữ nguyên: parser, khóa phong cách, cách ly Avatar/Full, Tạo all, Audit & Patch.
 

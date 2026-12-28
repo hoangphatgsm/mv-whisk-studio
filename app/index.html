@@ -20760,17 +20760,18 @@ function sanitizeWinFolderName(title){
   return name;
 }
 function songFolderStatusHtml(){
+  var _noun=isFilmMode()?"tập phim":"bài hát";
   if(song.folderName){
-    return '<p class="note" style="margin:8px 0 0">📁 Thư mục bài hát: <b>'
+    return '<p class="note" style="margin:8px 0 0">📁 Thư mục '+_noun+': <b>'
       +esc(song.folderRelPath||("MV Whisk Studio/Dự Án/"+song.folderName))+'</b>'
       +' — chứa “'+SONG_SUBDIRS.full+'”, “'+SONG_SUBDIRS.clips+'”, “'+SONG_SUBDIRS.fullmv+'”. '
       +'Ảnh Full, clip phân cảnh và MV xuất ở Tab 3 sẽ tự lưu vào đúng thư mục con. '
       +'<button type="button" class="repick-link" data-act="song-repick-root" '+(songFolderBusy?"disabled":"")
       +' title="Khi thư mục MV Whisk Studio đã đổi chỗ/đổi tên hoặc tool báo không truy cập được thư mục cũ">Chọn lại thư mục gốc</button></p>';
   }
-  return '<p class="note" style="margin:8px 0 0">📁 Chưa tạo thư mục bài hát — nhập tên bài rồi bấm <b>Tạo thư mục</b>: '
+  return '<p class="note" style="margin:8px 0 0">📁 Chưa tạo thư mục '+_noun+' — nhập tên '+_noun+' rồi bấm <b>Tạo thư mục</b>: '
     +'lần đầu chọn thư mục <b>MV Whisk Studio</b> trên máy (chọn thư mục cha chứa nó hoặc chính thư mục <b>Dự Án</b> cũng được, tool tự nhận diện), '
-    +'tool chỉ tạo thư mục <b>&lt;Tên bài hát&gt;</b> trong <b>Dự Án</b> sẵn có '
+    +'tool chỉ tạo thư mục <b>&lt;Tên '+_noun+'&gt;</b> trong <b>Dự Án</b> sẵn có '
     +'cùng 3 thư mục con “'+SONG_SUBDIRS.full+'”, “'+SONG_SUBDIRS.clips+'”, “'+SONG_SUBDIRS.fullmv+'” — không tạo thêm MV Whisk Studio lồng bên trong.'
     +(songRootName?' Thư mục gốc đã nhớ: <b>'+esc(songRootName)+'</b> — nếu đã đổi chỗ/đổi tên, bấm Chọn lại thư mục gốc.':"")
     +' <button type="button" class="repick-link" data-act="song-repick-root" '+(songFolderBusy?"disabled":"")
@@ -20966,8 +20967,8 @@ async function saveToSongFolder(kind,blobOrUrl,filename){
 async function createSongFolder(forcePickRoot){
   var title=(song.songTitle||"").trim();
   if(!title&&!forcePickRoot){
-    toast("Nhập tên bài hát trước rồi bấm Tạo thư mục nhé.");
-  var t=$("songTitle");if(t)t.focus();
+    toast(isFilmMode()?"Nhập tên tập phim trước rồi bấm Tạo thư mục nhé.":"Nhập tên bài hát trước rồi bấm Tạo thư mục nhé.");
+  var t=$("filmEpTitle")||$("songTitle");if(t)t.focus();
     return;
   }
   var folderName=title?sanitizeWinFolderName(title):"";
@@ -21142,9 +21143,9 @@ function songLyricsText(){
 }
 function songChecks(){
   if(isFilmMode())return[
-    {key:"title",label:"Nhập tên tập phim",ok:!!(song.songTitle||"").trim(),target:"songTitle",
+    {key:"title",label:"Nhập tên tập phim (Tab 2)",ok:!!(song.songTitle||"").trim(),target:"filmEpTitle",
      hint:(song.songTitle||"").trim()||"Chưa có tên tập phim"},
-    {key:"style",label:"Chọn phong cách phim",ok:!!song.selectedStyle,target:"songStyles",
+    {key:"style",label:"Chọn phong cách phim (Tab 2)",ok:!!song.selectedStyle,target:"filmStyleSelectChar",
      hint:song.selectedStyle||"Chưa chọn phong cách"},
     {key:"lyrics",label:"Nhập kịch bản / thoại tập phim",ok:!!songLyricsText(),target:"songLyrics",
      hint:songLyricsText()?"Đã có kịch bản/thoại":"Chưa có kịch bản"},
@@ -21585,6 +21586,41 @@ function filmCreateAllToolbarHtml(){
     +((st.progress||st.summary)?'<span class="note">'+esc(st.progress||st.summary)+'</span>':"")
     +'</div>';
 }
+function filmEpisodeInfoHtml(){
+  /* v2.8.8 lee: toàn bộ Kịch bản & thông tin tập phim chuyển từ Tab 3
+     sang Tab 2 Làm phim — nơi bắt đầu luôn là ảnh tham chiếu. Tab 3 mục 1
+     chỉ còn dán prompt kịch bản. Dữ liệu dùng chung song project. */
+  return '<div class="card" style="margin:0 0 14px"><div class="stephead"><span class="num">1</span><div>'
+    +'<h2>Kịch bản &amp; thông tin tập phim</h2>'
+    +'<p class="sub">Nơi bắt đầu của mọi tập phim: nhập <b>tên tập phim</b>, tạo thư mục, chọn <b>phong cách phim</b> và độ dài/tỉ lệ tại đây, rồi tạo <b>ảnh tham chiếu nhân vật</b> ngay bên dưới. Kịch bản dán ở <b>Tab 3 mục 1</b>. Mọi thông tin dùng chung một nguồn dữ liệu với Tab 3 — sửa ở đâu cũng đồng bộ, không nhập lại.</p></div></div>'
+    +'<div class="songtitle-row"><div class="grow"><label class="flabel" for="filmEpTitle">1. Tên tập phim *</label>'
+    +'<input class="txt" id="filmEpTitle" value="'+esc(song.songTitle||"")+'" placeholder="Ví dụ: Năm Anh Em Bầu Tiên — Tập 1"></div>'
+    +'<div class="songtitle-actions">'
+    +'<button type="button" class="btn amber" data-act="song-create-folder" '+(songFolderBusy?"disabled":"")+'>'+ICON.folder+(songFolderBusy?"Đang tạo…":"Tạo thư mục")+"</button>"
+    +'<button type="button" class="btn" data-act="song-open-project" title="Chọn file JSON dự án đã lưu để khôi phục tập phim đang làm dở (tên tập/kịch bản/phong cách/nhân vật/phân cảnh)">📂 Mở lại dự án</button>'
+    +'<button type="button" class="btn" data-act="song-save-project" title="Chọn đường dẫn lưu file JSON dự án để sau này mở lại làm tiếp">💾 Lưu dự án</button>'
+    +'<button type="button" class="btn blue" data-act="song-new">✨ Tập phim mới</button>'
+    +"</div></div>"
+    +songFolderStatusHtml()
+    +((songNotice&&!/Mẫu tóc|Comma hair|HAIR VARIANT/i.test(songNotice))?'<div class="notice info">'+esc(songNotice)+"</div>":"")
+    +'<div class="formgrid" style="margin-top:16px">'
+    +'<div><label class="flabel" for="filmEpDuration">Độ dài tập phim (mm:ss) — chuẩn 10:00</label>'
+    +'<input class="txt mono" id="filmEpDuration" value="'+esc(song.duration||"")+'" placeholder="07:30"></div>'
+    +'<div><label class="flabel">Tỉ lệ khung hình</label><span class="seg">'
+    +[["16:9","Ngang 16:9"],["9:16","Dọc 9:16"],["1:1","Vuông 1:1"]].map(function(r){
+      return '<button type="button" data-act="song-ratio" data-r="'+r[0]+'" class="'+(song.aspectRatio===r[0]?"on":"")+'">'+r[1]+"</button>"}).join("")
+    +"</span></div></div>"
+    +'<div style="margin-top:16px" id="filmStyles"><label class="flabel" for="filmStyleSelectChar">Phong cách phim * '
+    +(song.selectedStyle?"":"<span style=\"color:#e11d48;text-transform:none;letter-spacing:0\">— bắt buộc chọn một phong cách</span>")+'</label>'
+    +'<select class="txt" id="filmStyleSelectChar" aria-label="Phong cách phim" style="width:100%;max-width:460px">'
+    +[FILM_STYLE_NAME,FILM_2D_STYLE_NAME].map(function(st){return '<option value="'+esc(st)+'"'+(song.selectedStyle===st?' selected':'')+'>'+esc(st)+'</option>'}).join("")
+    +'</select>'
+    +styleKindBadgeHtml(song.selectedStyle)
+    +(isFilm2DStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">🎞 <b>'+FILM_2D_STYLE_NAME+'</b>: nét viền mực đen đậm, màu phẳng bão hòa, chất gouache/giấy, biểu cảm sân khấu phóng đại, đỏ son, xanh ngọc, vàng mù tạt, hồng nhạt, ánh sáng phẳng, limited animation, lia/zoom chậm — tuyệt đối không 3D CGI, không photorealism, không donghua bán hiện thực.</p>':"")
+    +(isFilmStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">🏮 <b>'+FILM_STYLE_NAME+'</b>: concept art cổ phong Trung Hoa chỉ lấy ở <b>trang phục, bối cảnh, màu sắc, bố cục</b> (Hán phục lớp lớp, đình đài mái cong, sương núi, đèn lồng, grade xanh ngọc-vàng mực tàu); nhân vật và cảnh quay là <b>người thật đóng phim điện ảnh</b>, da/tóc/vải tự nhiên, chiều sâu ảnh chụp — tuyệt đối không tranh concept art, không 3D/CGI/hoạt hình/búp bê.</p>':"")
+    +'<span class="note" style="display:block;margin-top:6px">Đổi phong cách tại đây đồng bộ Tab 3 và đặt lại khóa phong cách chung theo phong cách đó. Dán/sửa khóa phong cách chung bên dưới thì tool giữ nguyên, không tự nhảy về mặc định.</span></div>'
+    +'</div>';
+}
 function renderFilmChar(){
   bindSongProject("film");
   try{var strippedNarrator=filmStripNarratorCharacter(song);
@@ -21598,16 +21634,7 @@ function renderFilmChar(){
     +'Mọi ảnh đều có <b>↻ Tạo lại</b> nếu chưa ưng, <b>⬇ Tải về</b> JPG/PNG thật và <b>⬆ Tải lên từ PC</b> thay thế (tự gán theo luồng Avatar → Full → Tab 3); ảnh cũ giữ nguyên tới khi ảnh mới thành công. '
     +'🎙 <b>Người dẫn chuyện chỉ là giọng đọc</b> ở đoạn giới thiệu: không xuất hiện khuôn mặt, không thẻ nhân vật nhất quán, không Avatar/Full, không ô tham chiếu — tool chỉ giữ khóa giọng xuyên suốt không lệch giọng. '
     +'Tool làm nhiều thể loại: không khóa cứng phong cách/tuổi/trang phục — prompt tổng, khóa phong cách chung và phong cách phim lee chọn là nguồn sự thật duy nhất.</div>'
-    +'<div class="card" style="margin:0 0 14px"><div class="stephead"><span class="num">1</span><div>'
-    +'<h2>Kịch bản &amp; thông tin tập phim</h2>'
-    +'<p class="sub">Nơi bắt đầu của mọi tập phim: nhập thông tin tập và kịch bản tại đây, rồi tạo <b>ảnh tham chiếu nhân vật</b> bên dưới. Tên tập, thời lượng và kịch bản dùng chung một nguồn dữ liệu với Tab 3 — sửa ở đâu cũng đồng bộ, không nhập lại.</p></div></div>'
-    +'<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:2;min-width:260px"><label class="flabel" for="filmEpTitle">Tên tập phim *</label>'
-    +'<input class="txt" id="filmEpTitle" value="'+esc(song.songTitle||"")+'" placeholder="Ví dụ: Năm Anh Em Bầu Tiên — Tập 1" style="width:100%"></div>'
-    +'<div style="flex:1;min-width:140px"><label class="flabel" for="filmEpDuration">Thời lượng tập</label>'
-    +'<input class="txt" id="filmEpDuration" value="'+esc(song.duration||"")+'" placeholder="07:30" style="width:100%"></div></div>'
-    +'<label class="flabel" for="filmEpScript" style="display:block;margin-top:10px">Kịch bản tập phim</label>'
-    +'<textarea class="txt" id="filmEpScript" rows="5" style="width:100%;resize:vertical" placeholder="Dán kịch bản tập phim: mỗi đoạn một phân cảnh (bối cảnh, hành động, thoại/lời bình)...">'+esc(song.lyrics||"")+'</textarea>'
-    +'<span class="note">Bước tiếp theo ngay bên dưới: ảnh tham chiếu Avatar + Full nhất quán cho từng nhân vật, tự đồng bộ sang Tab 3 tạo phim.</span></div>'
+    +filmEpisodeInfoHtml()
     +'<div class="card"><div class="stephead"><span class="num">2</span><div>'
     +'<h2>Nhân vật nhất quán — Avatar + Full 3 góc trẻ/già</h2>'
     +'<p class="sub">Dự án phim: <b>'+esc(song.songTitle||"chưa đặt tên tập phim")+'</b> · '+song.characters.length+' nhân vật · '
@@ -21616,10 +21643,6 @@ function renderFilmChar(){
     +'<button type="button" class="btn rose-soft" data-act="song-film-del-all-chars" style="margin-left:8px" title="Dọn sạch nhân vật cũ trước khi nhập prompt mới">🗑 Xóa nhanh nhân vật</button>'
     +'<button type="button" class="btn emerald" data-act="nav" data-nav="film" style="margin-left:8px">🎬 Sang Tab 3 tạo phim →</button></div>'
     +filmCreateAllToolbarHtml()
-    +'<div class="card" style="margin:0 0 12px;padding:12px"><label class="flabel" for="filmStyleSelectChar"><b>Phong cách phim</b></label>'
-    +'<select class="txt" id="filmStyleSelectChar" aria-label="Phong cách phim" style="width:100%;max-width:460px;margin-top:4px">'
-    +[FILM_STYLE_NAME,FILM_2D_STYLE_NAME].map(function(st){return '<option value="'+esc(st)+'"'+(song.selectedStyle===st?' selected':'')+'>'+esc(st)+'</option>'}).join("")
-    +'</select><span class="note" style="display:block;margin-top:6px">Đổi phong cách ở đây đồng bộ Tab 3 và đặt lại khóa phong cách chung theo phong cách đó. Dán/sửa khóa phong cách chung bên dưới thì tool giữ nguyên, không tự nhảy về mặc định.</span></div>'
     +'<div class="card" style="margin:0 0 12px;padding:12px"><b>📋 Prompt tổng nhân vật</b> '
     +'<span class="note">Dán toàn bộ file prompt (mọi thể loại phim) hoặc tải file .txt/.md lên, bấm <b>Gán</b> — tool tự đọc, tự đặt tên, tự gán prompt Avatar/Full/cá tính/giới tính/tuổi cho từng nhân vật. Không tự điền sẵn prompt.</span>'
     +'<textarea class="txt" id="filmMasterPrompt" rows="5" style="width:100%;margin-top:6px;resize:vertical" placeholder="Dán prompt tổng vào đây (khóa phong cách chung + mục từng nhân vật: Avatar mặt cận, Ảnh Full ba góc, cá tính...) hoặc tải file .txt/.md" aria-label="Ô nhập prompt tổng nhân vật"></textarea>'
@@ -21646,11 +21669,11 @@ function renderFilmChar(){
 function bindFilmCharPane(){
   var root="#pane-filmchar";
   var fet=document.querySelector(root+" #filmEpTitle");
-  if(fet)fet.addEventListener("input",function(){song.songTitle=fet.value;saveSong()});
+  if(fet){fet.addEventListener("input",function(){song.songTitle=fet.value;saveSong()});
+    fet.addEventListener("change",function(){renderFilmChar()});}
   var fed=document.querySelector(root+" #filmEpDuration");
-  if(fed)fed.addEventListener("input",function(){song.duration=fed.value;saveSong()});
-  var fes=document.querySelector(root+" #filmEpScript");
-  if(fes)fes.addEventListener("input",function(){song.lyrics=fes.value;saveSong()});
+  if(fed){fed.addEventListener("input",function(){song.duration=fed.value;saveSong()});
+    fed.addEventListener("change",function(){renderFilmChar()});}
   var cao=document.querySelector(root+" #filmCreateAllOld");
   if(cao)cao.addEventListener("change",function(){filmCreateAll.includeOld=cao.checked});
   var car=document.querySelector(root+" #filmCreateAllRecreate");
@@ -21745,7 +21768,7 @@ function renderSong(){
   if(film){
     h+='<nav class="film-quicknav" id="filmQuickNav" aria-label="Nhảy nhanh tới mục phim">'
       +'<span class="fq-status" title="'+esc(song.songTitle||"")+'">🎬 '+st.withVideo+"/"+st.total+' video · ĐK '+checksOk+"/"+checks.length+'</span>'
-      +[["song-step-1","1 Kịch bản","1. Kịch bản & thông tin tập phim"],
+      +[["song-step-1","1 Dán prompt kịch bản","1. Dán prompt kịch bản"],
          ["song-step-2","2 Nhân vật","2. Nhân vật phim"],
          ["song-step-3","3 Cài đặt","3. Cài đặt phân tích"],
          ["song-step-4","4 Tạo video","4. Tạo video từng cảnh"]].map(function(x){
@@ -21777,34 +21800,34 @@ function renderSong(){
 
   /* ---- Bước 1 ---- */
   h+='<div class="card" id="song-step-1"><div class="stephead"><span class="num">1</span><div>'
-    +(film?'<h2>Kịch bản &amp; thông tin tập phim</h2><p class="sub">Nhập <b>tên tập phim</b>, giữ phong cách <b>'+FILM_STYLE_NAME+'</b> (người thật điện ảnh) và dán <b>kịch bản/thoại</b> của tập — tool chia phân cảnh, khóa nhân vật nhất quán và viết prompt từng cảnh như Tab 2 Tạo MV. Nhân vật tạo ở <b>LÀM PHIM Tab 2 — Tạo nhân vật nhất quán</b> tự đồng bộ sang đây (Avatar + Full trẻ/già), sửa cá tính/tuổi ở đâu cũng đồng bộ, không nhập lại.</p></div></div>'
+    +(film?'<h2>Dán prompt kịch bản</h2><p class="sub">Dán <b>kịch bản/thoại</b> của tập tại đây — tool chia phân cảnh, khóa nhân vật nhất quán và viết prompt từng cảnh. Tên tập, thư mục, độ dài, tỉ lệ và phong cách phim nhập ở <b>LÀM PHIM Tab 2 — Kịch bản &amp; thông tin tập phim</b>; nhân vật tạo ở Tab 2 tự đồng bộ sang đây (Avatar + Full trẻ/già), không nhập lại.</p></div></div>'
       :'<h2>Nhạc &amp; thông tin bài hát</h2><p class="sub">Nạp MP3 ở <b>thanh nổi trên cùng</b> trước — chưa nạp MP3 thì các khâu phía dưới đang khóa. '
     +'Sau đó cần đủ: tên bài hát, phong cách MV, và lời bài hát hoặc file .srt để tool chọn trang phục và tạo nhân vật phù hợp nhất cho MV.</p></div></div>')
     /* tên bài + hàng nút gọn bằng chiều cao ô nhập tên */
-    +'<div class="songtitle-row"><div class="grow"><label class="flabel" for="songTitle">'+(film?'1. Tên tập phim *':'1. Tên bài hát *')+'</label>'
-    +'<input class="txt" id="songTitle" value="'+esc(song.songTitle)+'" placeholder="'+(film?'Ví dụ: Thám tử Bùi Tịch — Tập 1: Đêm Đi Lạc':'Ví dụ: Một Lần Toan Tính...')+'"></div>'
+    +(film?"":'<div class="songtitle-row"><div class="grow"><label class="flabel" for="songTitle">1. Tên bài hát *</label>'
+    +'<input class="txt" id="songTitle" value="'+esc(song.songTitle)+'" placeholder="Ví dụ: Một Lần Toan Tính..."></div>'
     +'<div class="songtitle-actions">'
     +'<button type="button" class="btn amber" data-act="song-create-folder" '+(songFolderBusy?"disabled":"")+'>'+ICON.folder+(songFolderBusy?"Đang tạo…":"Tạo thư mục")+"</button>"
     +'<button type="button" class="btn" data-act="song-open-project" title="Chọn file JSON dự án đã lưu để khôi phục bài đang làm dở (tên bài/lời/SRT/phong cách/nhân vật/phân cảnh), rồi nạp lại MP3 + tải ngược video còn thiếu">📂 Mở lại dự án</button>'
     +'<button type="button" class="btn" data-act="song-save-project" title="Chọn đường dẫn lưu file JSON dự án (tên bài-duan.json) để sau này mở lại làm tiếp">💾 Lưu dự án</button>'
-    +'<button type="button" class="btn blue" data-act="song-new">✨ '+(film?'Tập phim mới':'Bài hát mới')+'</button>'
+    +'<button type="button" class="btn blue" data-act="song-new">✨ Bài hát mới</button>'
     +"</div></div>"
-    +songFolderStatusHtml()
-    +((songNotice&&!(film&&/Mẫu tóc|Comma hair|HAIR VARIANT/i.test(songNotice)))?'<div class="notice info">'+esc(songNotice)+"</div>":"")
+    +songFolderStatusHtml())
+    +((!film&&songNotice)?'<div class="notice info">'+esc(songNotice)+"</div>":"")
     +(film&&song.filmQc&&song.scenes.length?'<div class="notice info">'+esc(filmQcSummaryText(song.filmQc))+"</div>":"")
     +(mp3Locked?'<div class="song-lockbanner">🔒 Nạp MP3 ở thanh nổi trên cùng trước đã — phong cách, lời/SRT, nhân vật, phân cảnh và tạo video đang khóa. Tên bài, Tạo thư mục, Mở lại / Lưu dự án vẫn dùng được.</div>':"")
     +'<div'+lockAttrs+'>'
-    +'<div class="formgrid" style="margin-top:16px">'
-    +'<div><label class="flabel" for="songDuration">'+(film?'Độ dài tập phim (mm:ss) — chuẩn 10:00':'Thời lượng (mm:ss)')+'</label>'
+    +(film?"":'<div class="formgrid" style="margin-top:16px">'
+    +'<div><label class="flabel" for="songDuration">Thời lượng (mm:ss)</label>'
     +'<input class="txt mono" id="songDuration" value="'+esc(song.duration)+'" placeholder="04:15"'
     +(music3.file?' title="Đã tự lấy từ MP3 — vẫn sửa tay được"':"")+"></div>"
     +'<div><label class="flabel">Tỉ lệ khung hình</label><span class="seg">'
     +[["16:9","Ngang 16:9"],["9:16","Dọc 9:16"],["1:1","Vuông 1:1"]].map(function(r){
       return '<button type="button" data-act="song-ratio" data-r="'+r[0]+'" class="'+(song.aspectRatio===r[0]?"on":"")+'">'+r[1]+"</button>"}).join("")
-    +"</span></div></div>"
+    +"</span></div></div>")
     +(film?"":shortMvPanelHtml("song",song,songTotalSec(),song.clipDuration))
     /* phong cách */
-    +'<div style="margin-top:16px" id="songStyles"><label class="flabel">'+(film?'Phong cách phim *':'Phong cách MV *')+' '
+    +(film?"":'<div style="margin-top:16px" id="songStyles"><label class="flabel">Phong cách MV * '
     +(song.selectedStyle?"":"<span style=\"color:#e11d48;text-transform:none;letter-spacing:0\">— bắt buộc chọn một phong cách</span>")+'</label>'
     +(film
       ?'<select class="txt" id="filmStyleSelect" aria-label="Phong cách phim" style="width:100%;max-width:460px">'
@@ -21822,10 +21845,10 @@ function renderSong(){
     +(film&&isFilmStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">🏮 <b>'+FILM_STYLE_NAME+'</b>: concept art cổ phong Trung Hoa chỉ lấy ở <b>trang phục, bối cảnh, màu sắc, bố cục</b> (Hán phục lớp lớp, đình đài mái cong, sương núi, đèn lồng, grade xanh ngọc-vàng mực tàu); nhân vật và cảnh quay là <b>người thật đóng phim điện ảnh</b>, da/tóc/vải tự nhiên, chiều sâu ảnh chụp — tuyệt đối không tranh concept art, không 3D/CGI/hoạt hình/búp bê.</p>':"")
     +(film?"":'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
     +'<input class="txt" id="songNewStyle" placeholder="Nhập phong cách tùy chọn mới..." style="flex:1;min-width:200px;max-width:340px">'
-    +'<button type="button" class="btn" data-act="song-add-style">Lưu phong cách</button></div>')+'</div>'
-    +(isTravelStyle(song.selectedStyle)
+    +'<button type="button" class="btn" data-act="song-add-style">Lưu phong cách</button></div>')+'</div>')
+    +(!film&&isTravelStyle(song.selectedStyle)
       ?'<p class="note" style="margin:10px 0 0">🧳 <b>'+TRAVEL_STYLE_NAME+'</b> (preset con của '+SMOOTH_STYLE_NAME+', theo video mẫu montage du lịch lee gửi): prompt đạo diễn quay thắng cảnh khóa một hướng máy tiến / pan phải / pull-back, đường dẫn thị giác + horizon/vanishing point gần tâm khung, grade Orange-Teal (bóng xanh ngọc sâu, nắng cam-vàng, trời xanh đậm, vignette 15–25%), nhịp mở nhanh 1–2s → giữa tracking dài → cuối giữ cảnh rộng 4–8s thở theo câu hát, kết fade hạ sáng. Đầu/cuối cảnh chuẩn bị đúng hình học cho hệ 5 chuyển cảnh lặp lại: Split Wipe dọc cạnh cứng từ phải, Radial Zoom Blur tỏa tia từ tâm, Page Curl lật trang từ góc dưới-phải, Rectangle Inset Expand, Diagonal Light-Leak vệt sáng cam-vàng chéo trên-phải (0,3–0,8s); cảnh nối tiếp vẫn liền mạch không hiệu ứng. Sang Tab 3 chọn đúng preset này rồi bấm <b>✨ Tool tự xử lý</b> để áp trọn gói.</p>'
-      :isSmoothStyle(song.selectedStyle)
+      :(!film&&isSmoothStyle(song.selectedStyle))
       ?'<p class="note" style="margin:10px 0 0">🎬 <b>'+SMOOTH_STYLE_NAME+'</b>: prompt đạo diễn sẽ quay đầu/cuối mỗi cảnh khớp hướng chuyển động, tốc độ, cỡ cảnh và ánh sáng/màu để nối mượt (match cut, whip pan, zoom-through, foreground wipe, light leak); cảnh nối tiếp vẫn liền mạch không hiệu ứng. Sang Tab 3 chọn đúng phong cách này rồi bấm <b>✨ Tool tự xử lý</b> để áp trọn gói chuyển cảnh + grade điện ảnh. Muốn chất montage du lịch như video mẫu thì chọn preset con <b>'+TRAVEL_STYLE_NAME+'</b> ngay trên.</p>'
       :"")
     +(film?"":performanceModeHtml("song",song))
@@ -46115,6 +46138,9 @@ document.addEventListener("click",function(e){
       break}
     case "song-goto-field":{
       var fTarget=$(el.dataset.target);
+      if(!fTarget&&(el.dataset.target==="filmEpTitle"||el.dataset.target==="filmStyleSelectChar")){
+        switchTab("filmchar");fTarget=$(el.dataset.target);
+      }
       if(fTarget){
         fTarget.scrollIntoView({behavior:"smooth",block:"center"});
         fTarget.classList.add("flash");

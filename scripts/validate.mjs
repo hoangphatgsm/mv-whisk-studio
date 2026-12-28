@@ -921,6 +921,8 @@ else ok("index.html co nut Kiem tra nang cap");
         querySelectorAll:()=>[],getElementById:_el,createElement:()=>_el("x"+Math.random()),
         body:_el("body"),documentElement:_el("html"),activeElement:null};
       sandbox.localStorage=_ls;
+      sandbox.SONG_SUBDIRS={full:"Ảnh Full các nhân vật chính",clips:"Video Phân Cảnh MV",fullmv:"Video Full MV"};
+      sandbox.songFolderBusy=false;sandbox.songNotice="";sandbox.songRootName="";
       const _names=["Anh Kim","Anh Moc","Anh Thuy","Anh Hoa","Anh Tho",
         "Ong Lao Trong Bau","Co Linh Chi","Cho Vang","Ho Ly Tam Nuong",
         "Quy Sai Hac Dien","Quan Tham Luc Huyen"];
@@ -973,6 +975,55 @@ else ok("index.html co nut Kiem tra nang cap");
         selectedStyle:"",filmStyleLock:"",characters:[{id:"k1",name:"Anh Kim"}],scenes:[]});
       if(!/Hoạt hình 2D/.test(_norm.filmStyleLock||""))
         fail("v2.8.5 normalize reload khong khoi phuc khoa tu backup");
+      // v2.8.8 lee: toan bo Kich ban & thong tin tap phim o Tab 2,
+      // Tab 3 muc 1 chi dan prompt kich ban.
+      sandbox.activeTab="filmchar";sandbox.renderSong();
+      const _tab2=_panes["pane-filmchar"].innerHTML;
+      for(const needle of ["Kịch bản &amp; thông tin tập phim",'id="filmEpTitle"',
+          'data-act="song-create-folder"','data-act="song-open-project"',
+          'data-act="song-save-project"','data-act="song-new"',"Tập phim mới",
+          'id="filmEpDuration"','data-act="song-ratio"','data-r="16:9"',
+          'data-r="9:16"','data-r="1:1"','id="filmStyleSelectChar"',
+          "thư mục tập phim"])
+        if(!_tab2.includes(needle))fail("v2.8.8 Tab2 thieu "+needle);
+      if(_tab2.includes('id="filmEpScript"'))
+        fail("v2.8.8 Tab2 khong duoc co o kich ban");
+      if((_tab2.match(/id="filmStyleSelectChar"/g)||[]).length!==1)
+        fail("v2.8.8 Tab2 trung dropdown phong cach");
+      Object.assign(sandbox.song,{srtEntries:[],duration:"07:30",
+        aspectRatio:"16:9",clipDuration:10,exportRes:"1080",lyrics:"Cảnh 1: làng hạn.",
+        customStyles:[],folderName:"Nam Anh Em Bau Tien",
+        folderRelPath:"Dự Án/Nam Anh Em Bau Tien"});
+      sandbox.music3={file:null,url:"",name:"",duration:0};
+      sandbox.DIRECTOR_SKILLS=[];sandbox.songGenAll=false;sandbox.songGenProgress={total:0,done:0};sandbox.songAnalyzing=false;sandbox.EXTRAS_LEVELS=[["none","Không",""],["medium","Vừa",""]];
+      sandbox.activeTab="film";sandbox.renderSong();
+      const _tab3=_panes["pane-song"].innerHTML;
+      const _step1=_tab3.slice(_tab3.indexOf('id="song-step-1"'),
+        _tab3.indexOf('id="song-step-2"'));
+      for(const needle of ["Dán prompt kịch bản",'id="songLyrics"',
+          'data-act="song-import-srt"',"Checklist điều kiện"])
+        if(!_step1.includes(needle))fail("v2.8.8 Tab3 muc1 thieu "+needle);
+      for(const banned of ['id="songTitle"','id="songDuration"',
+          'id="filmStyleSelect"','data-act="song-create-folder"',
+          'data-act="song-ratio"',"Kịch bản &amp; thông tin tập phim</h2>"])
+        if(_step1.includes(banned))fail("v2.8.8 Tab3 muc1 con "+banned);
+      ok("v2.8.8 thong tin tap phim o Tab2, Tab3 muc1 chi dan prompt kich ban");
+      // MV Tab 2 khong doi: van du ten bai/thu muc/thoi luong/ti le/phong cach/loi
+      sandbox.song=Object.assign({},sandbox.song,{id:"mv-v288",projectKind:"mv",
+        songTitle:"Bai Hat Test",selectedStyle:"",lyrics:"loi bai hat",
+        characters:[],scenes:[],srtEntries:[],duration:"04:00"});
+      sandbox.srtAutoState={running:false};sandbox.srtListOpen=false;
+      sandbox.srtWhisperChoice="accurate";sandbox.SRT_WHISPER_MODELS={accurate:{size:"~250MB",label:"Small"},fast:{size:"~80MB",label:"Base"}};sandbox.srtVocalOnly=false;
+      sandbox.songProjects=[sandbox.song];sandbox.activeTab="song";
+      sandbox.renderSong();
+      const _mv=_panes["pane-song"].innerHTML;
+      const _mv1=_mv.slice(_mv.indexOf('id="song-step-1"'),
+        _mv.indexOf('id="song-step-2"'));
+      for(const needle of ["Nhạc &amp; thông tin bài hát",'id="songTitle"',
+          'data-act="song-create-folder"','id="songDuration"',
+          'data-act="song-ratio"','id="songStyles"','id="songLyrics"'])
+        if(!_mv1.includes(needle))fail("v2.8.8 MV Tab2 bi doi, thieu "+needle);
+      ok("v2.8.8 MV Tab2 nguyen ven");
       sandbox.document=_doc;sandbox.localStorage=_oldLs;
       ok("v2.8.5 dan text thuan Gan+render tao anh: 11 nhan vat, o khoa 2D khong trang, backup khoi phuc khi trong");
 
@@ -1091,7 +1142,7 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!sandbox.hairBadgeHtml(mvHairProj,mvHairProj.scenes[0]).includes("Mẫu tóc 1"))
       fail("v2.1.2 MV phai giu badge mau toc");
     ok("v2.1.2 phim xoa badge/log/prompt/identity mau toc MV Comma hair, canh cu tu sach, MV giu nguyen");
-    for(const needle of ["songNotice&&!(film&&/Mẫu tóc|Comma hair|HAIR VARIANT/i.test(songNotice))","out.projectKind!==\"film\")ensureHairAssignments(out)","song.projectKind===\"film\"||isFilmMode()"])
+    for(const needle of ["(!film&&songNotice)","out.projectKind!==\"film\")ensureHairAssignments(out)","song.projectKind===\"film\"||isFilmMode()"])
       if(!html.includes(needle))fail("v2.5.4 thieu chan thong bao mau toc phim "+needle);
     ok("v2.5.4 phim khong thong bao/log/khoa mau toc MV ke ca notice cu, MV giu nguyen");
 
