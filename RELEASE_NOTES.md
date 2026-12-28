@@ -1,3 +1,6 @@
+## v2.8.13
+- Thêm ảnh tham chiếu tùy chỉnh theo cảnh tải từ PC ở cuối mục gán nhân vật thủ công (đạo cụ/vật/bối cảnh không phải nhân vật, vd 5 quả bầu màu cố định cảnh 1 dùng lại cảnh 4): nhiều ảnh/cảnh, xem trước, sửa nhãn, dấu × xóa từng ảnh, lưu bền trong dự án qua reload/chuyển dự án/nâng cấp. Khi tạo video gửi đúng thứ tự anhcuoi IMAGE 1, anhdaocu, ảnh tham chiếu tùy chỉnh, Avatar/Full; ghi chú OBJECT/PROP/LOCATION khóa đúng màu/hình/số lượng/vị trí, không bịa vật mới, không phải khung đầu. Audit & Patch bước 2/4 và tạo thủ công đều gửi kèm. Excel xuất/nhập giữ nhãn + tên file metadata, ảnh giữ trong tool và tự gắn lại khi nhập vào dự án cũ.
+
 ## v2.8.12
 - Video tải ngược lưu bền như video AI tạo (lee báo tạo video 30 phút, phải canh tải xuống rồi tải ngược lên lại): file MP4/WebM tải ngược từng cảnh, hàng loạt hoặc kéo-thả được lưu vào IndexedDB theo dự án + cảnh, reload/chuyển dự án/nâng cấp tự khôi phục preview, khung đầu/cuối, xuất ZIP và Biên Tập Video dùng bình thường. Không tự xóa khi reload/render; muốn xóa bấm dấu × nhỏ ở góc trên phải video, có xác nhận, chỉ xóa đúng cảnh đó, cảnh/dự án khác và file gốc trên máy giữ nguyên. Lưu vào thư mục dự án vẫn là bonus khi có quyền ghi; IndexedDB đầy thì tool báo trung thực chưa lưu bền được thay vì báo thành công giả.
 

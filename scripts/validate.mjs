@@ -1297,6 +1297,63 @@ else ok("index.html co nut Kiem tra nang cap");
           if(!html.includes(needle))fail("v2.8.12 thieu "+needle);
         ok("v2.8.12 video tai nguoc luu ben IndexedDB, reload/chuyen du an khoi phuc, dau x xoa dung 1 canh, quota bao trung thuc");
       }
+      // v2.8.13 lee: anh tham chieu tuy chinh tu PC theo canh (5 qua bau
+      // mau co dinh canh 1 dung lai canh 4), payload sau anhdaocu truoc Avatar.
+      {
+        const _char213={id:"ck213",name:"Anh Kim",gender:"male",ageYoung:10,
+          avatarYoung:"data:image/jpeg;base64,AV",fullYoung:"data:image/jpeg;base64,FU",
+          faceAvatar:"data:image/jpeg;base64,AV",front:"data:image/jpeg;base64,FU"};
+        const _prev213={id:"sc213c",index:3,lastFrame:"data:image/jpeg;base64,LF",
+          videoUrl:"https://example.test/c3.mp4",propFrameSourceVideoUrl:"https://example.test/c3.mp4",
+          handPropLock:"Dao cu: chuong dong",actionVi:"cam chuong dong",
+          propFrames:[{url:"data:image/jpeg;base64,DC",captureAt:5}]};
+        const _sc4213={id:"sc213d",index:4,goldenPrompt:"prompt canh 4",
+          goldenRefText:"anhcuoi_C3.jpg; Anh Kim",characterRef:"Anh Kim",
+          ageVariants:[{name:"Anh Kim",age:10,variant:"young",charId:"ck213"}],customRefs:[]};
+        const _sc5213={id:"sc213e",index:5,customRefs:[]};
+        const _proj213={id:"film-v2813",projectKind:"film",characters:[_char213],
+          scenes:[_prev213,_sc4213,_sc5213]};
+        sandbox.song=_proj213;
+        const _ref213=sandbox.filmAddCustomRef(_sc4213,"5 qua bau mau co dinh canh 1",
+          "5-qua-bau.png","data:image/jpeg;base64,BAU");
+        const _ref213b=sandbox.filmAddCustomRef(_sc4213,"gian bau","gian-bau.png",
+          "data:image/jpeg;base64,GIAN");
+        const _plan213=sandbox.filmRefPayloadPlan(_sc4213,_proj213,_prev213,{});
+        const _kinds213=_plan213.refs.map(r=>r.kind).join(",");
+        if(_kinds213!=="last-frame,prop-keyframe,custom-reference,custom-reference,avatar,full")
+          fail("v2.8.13 payload order sai: "+_kinds213+" "+JSON.stringify(_plan213.names));
+        if(!_plan213.roles[2].includes("OBJECT/PROP/LOCATION")
+          ||!_plan213.roles[2].includes("same colours")
+          ||!_plan213.roles[2].includes("NOT the first frame"))
+          fail("v2.8.13 note custom ref thieu khoa mau/so luong/khong phai khung dau");
+        const _html213=sandbox.filmManualAssignHtml(_sc4213);
+        if(!_html213.includes("Tải ảnh tham chiếu từ PC")
+          ||!_html213.includes("film-custom-ref-label")
+          ||!_html213.includes("film-custom-ref-remove")
+          ||_html213.indexOf("Gán vào cảnh")>_html213.indexOf("Tải ảnh tham chiếu từ PC"))
+          fail("v2.8.13 UI custom ref khong o cuoi muc gan nhan vat");
+        // reload JSON + normalize giu anh; canh khac khong co
+        const _re213=sandbox.normalizeSongProject(JSON.parse(JSON.stringify(_proj213)));
+        const _rsc4=_re213.scenes[1];
+        if(!_rsc4.customRefs||_rsc4.customRefs.length!==2
+          ||_rsc4.customRefs[0].image!=="data:image/jpeg;base64,BAU"
+          ||(_re213.scenes[2].customRefs||[]).length)
+          fail("v2.8.13 reload mat anh custom hoac lan canh khac");
+        // Excel export/import metadata
+        _proj213.scenes=[{..._sc4213,startTime:30,endTime:40,lyricSegment:"[Không thoại]"}];
+        const _rows213=[sandbox.filmGoldenHeaders()].concat(sandbox.filmGoldenRowsFromScenes(_proj213));
+        if(!String(_rows213[1][9]).includes("Ảnh tham chiếu tùy chỉnh: 5 qua bau mau co dinh canh 1 (5_qua_bau.jpg)"))
+          fail("v2.8.13 Excel export thieu metadata custom ref: "+_rows213[1][9]);
+        const _built213=sandbox.filmGoldenRowsToScenes(_rows213,_proj213);
+        if(!_built213.scenes[0].customRefs.length
+          ||_built213.scenes[0].customRefs[0].fileName!=="5_qua_bau.jpg")
+          fail("v2.8.13 Excel import khong parse metadata custom ref");
+        // xoa dung 1 anh
+        if(!sandbox.filmRemoveCustomRef(_sc4213,_ref213.id)
+          ||_sc4213.customRefs.length!==1||_sc4213.customRefs[0].id!==_ref213b.id)
+          fail("v2.8.13 dau x xoa sai anh custom");
+        ok("v2.8.13 anh tham chieu tuy chinh PC theo canh: payload anhcuoi>anhdaocu>custom>Avatar/Full, reload/Excel metadata, xoa dung 1 anh");
+      }
       }
       sandbox.document=_doc;sandbox.localStorage=_oldLs;
       ok("v2.8.5 dan text thuan Gan+render tao anh: 11 nhan vat, o khoa 2D khong trang, backup khoi phuc khi trong");
