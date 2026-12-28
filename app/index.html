@@ -21272,6 +21272,82 @@ function filmScenePromptHtml(sc){
     +'<button type="button" data-act="copy-text" data-copy="'+esc(sc.motionPrompt||"")+'">Copy</button></div>'
     +'<textarea class="txt song-motion" data-id="'+sc.id+'" rows="3">'+esc(sc.motionPrompt||"")+"</textarea></div>";
 }
+
+/* v2.6.3 lee: o chat bao loi rieng tung canh phim. Chi THEM chuc nang:
+   luu prompt goc de hoan tac, AI chi sua prompt dung canh duoc chon,
+   khong dung thoai/refs/anhcuoi/scroll/mot o prompt dang on. */
+function filmSceneChatState(sc){
+  if(!sc.filmErrorChat||typeof sc.filmErrorChat!=="object")
+    sc.filmErrorChat={originalPrompt:"",messages:[],draft:"",busy:false};
+  if(!Array.isArray(sc.filmErrorChat.messages))sc.filmErrorChat.messages=[];
+  return sc.filmErrorChat;
+}
+function filmSceneChatHtml(sc){
+  if(!isFilmMode())return "";
+  var st=filmSceneChatState(sc),label="Cảnh #"+sc.index;
+  var msgs=st.messages.map(function(m){
+    return '<div style="margin:6px 0;padding:7px 9px;border-radius:8px;background:'
+      +(m.role==="user"?"rgba(201,168,106,.14)":"rgba(90,160,120,.14)")
+      +'"><b>'+esc(m.role==="user"?"Lee báo lỗi":"AI báo cáo")+" · "+label+'</b><div style="white-space:pre-wrap">'
+      +esc(m.text)+"</div></div>"}).join("");
+  return '<div class="film-scene-chat" data-filmchat="'+sc.id+'" style="margin:10px 0;padding:10px;border:1px solid rgba(201,168,106,.45);border-radius:10px">'
+    +'<div class="plabel"><span>💬 Chat báo lỗi '+label+'</span>'
+    +(st.originalPrompt?'<button type="button" data-act="film-scene-chat-undo" data-id="'+sc.id+'">↩ Hoàn tác prompt gốc</button>':"")
+    +'</div><div class="film-scene-chat-log">'+msgs+'</div>'
+    +'<textarea class="txt film-scene-chat-input" data-id="'+sc.id+'" rows="2" placeholder="Nhập lỗi/thiếu/bổ sung/kiểm tra cho '+label+'…">'+esc(st.draft||"")+'</textarea>'
+    +'<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="btn small emerald" data-act="film-scene-chat-send" data-id="'+sc.id+'"'
+    +(st.busy?" disabled":"")+">"+(st.busy?"AI đang rà prompt…":"Gửi AI rà & sửa prompt "+label)+'</button></div>'
+    +'<p class="note" style="margin:6px 0 0">AI chỉ sửa prompt '+label+', giữ nguyên thoại, Avatar/Full, anhcuoi và mọi cảnh khác. Prompt gốc được lưu để hoàn tác; lee tự bấm Tạo lại video khi ưng.</p></div>';
+}
+function filmSceneChatParse(text){
+  var t=String(text||"").trim(),m=t.match(/\{[\s\S]*\}/);
+  if(!m)throw new Error("AI không trả JSON sửa prompt");
+  var o=JSON.parse(m[0]);
+  if(!o||!String(o.prompt||"").trim())throw new Error("AI không trả prompt mới");
+  o.prompt=String(o.prompt).replace(/\s*\n+\s*/g," ").trim();
+  o.report=String(o.report||"Đã rà prompt cảnh này.").trim();
+  return o;
+}
+async function filmSceneChatSend(sc){
+  var st=filmSceneChatState(sc);
+  var ta=document.querySelector('.film-scene-chat-input[data-id="'+sc.id+'"]');
+  var issue=String((ta&&ta.value)||st.draft||"").trim();
+  if(!issue){toast("Nhập lỗi của Cảnh #"+sc.index+" trước nhé.");return}
+  if(!requireKey())return;
+  var current=String(sc.goldenPrompt||sc.visualPrompt||sc.motionPrompt||"");
+  if(!st.originalPrompt)st.originalPrompt=current;
+  st.messages.push({role:"user",text:issue,at:Date.now()});st.draft="";st.busy=true;
+  saveSong();renderSong();
+  try{
+    var dialogue=filmDialogueSource(sc)||"[Không thoại]";
+    var refs=String(sc.goldenRefText||sc.characterRef||"");
+    var system="Bạn là đạo diễn/prompt engineer phim. Chỉ rà và sửa prompt của đúng một cảnh được chỉ định. Trả DUY NHẤT JSON {\"prompt\":\"...\",\"report\":\"...\"}. Prompt mới một đoạn, 0 xuống dòng. Giữ nguyên văn thoại, tên ảnh anhcuoi/Avatar/Full, địa lý, tay/đạo cụ và nhân vật; chỉ thêm/xóa/sửa đúng nguyên nhân lỗi người dùng báo. Report tiếng Việt nêu rõ nguyên nhân, đã thêm gì, đã xóa gì, đã sửa gì, cần kiểm tra gì khi tạo lại.";
+    var user="CẢNH CẦN SỬA: Cảnh #"+sc.index+"\nLỖI LEE BÁO: "+issue
+      +"\nTHOẠI NGUYÊN VĂN (không được đổi): "+dialogue
+      +"\nTHAM CHIẾU (không được đổi): "+refs
+      +"\nPROMPT HIỆN TẠI CỦA CẢNH #"+sc.index+": "+current;
+    var out=filmSceneChatParse(await chatOnce(system,user,{timeoutMs:240000}));
+    var quoted=dialogue.match(/"([^"]+)"/g)||[];
+    quoted.forEach(function(q){if(out.prompt.indexOf(q)<0)throw new Error("AI làm mất thoại nguyên văn "+q+" — không áp dụng")});
+    var anh=(refs+" "+current).match(/anhcuoi_[A-Za-z0-9_]+\.jpe?g/i);
+    if(anh&&out.prompt.indexOf(anh[0])<0)throw new Error("AI làm mất "+anh[0]+" — không áp dụng");
+    if(sc.goldenPrompt)sc.goldenPrompt=out.prompt;
+    sc.visualPrompt=out.prompt;sc.motionPrompt=out.prompt;
+    st.messages.push({role:"ai",text:out.report+"\nĐã áp prompt mới cho Cảnh #"+sc.index+". Lee kiểm tra rồi tự bấm Tạo lại video.",at:Date.now()});
+    toast("AI đã sửa prompt Cảnh #"+sc.index+" — xem báo cáo trong ô chat cảnh này.");
+  }catch(e){
+    st.messages.push({role:"ai",text:"Không áp dụng sửa đổi: "+(e&&e.message||e)+". Prompt hiện tại giữ nguyên, prompt gốc vẫn còn để hoàn tác.",at:Date.now()});
+    toast("Chat Cảnh #"+sc.index+" lỗi: "+(e&&e.message||e));
+  }finally{st.busy=false;saveSong();renderSong()}
+}
+function filmSceneChatUndo(sc){
+  var st=filmSceneChatState(sc);if(!st.originalPrompt)return;
+  if(sc.goldenPrompt)sc.goldenPrompt=st.originalPrompt;
+  sc.visualPrompt=st.originalPrompt;sc.motionPrompt=st.originalPrompt;
+  st.messages.push({role:"ai",text:"Đã hoàn tác prompt gốc của Cảnh #"+sc.index+". Thoại, tham chiếu và anhcuoi không thay đổi.",at:Date.now()});
+  saveSong();renderSong();toast("Đã hoàn tác prompt gốc Cảnh #"+sc.index+".");
+}
+
 function songSceneCard(sc,idx){
   var dur=songSceneDur(sc);
   var media;
@@ -21305,6 +21381,7 @@ function songSceneCard(sc,idx){
     +(sc.videoError?'<p class="qerr">'+esc(sc.videoError)+"</p>":"")
     +videoLogHtml(sc,"data-songlog")
     +filmManualAssignHtml(sc)
+    +filmSceneChatHtml(sc)
     +'<div class="sactions">'
     +'<button type="button" class="btn small amber" data-act="song-gen-one" data-id="'+sc.id+'" '
     +(sc.videoStatus==="generating"||genBusy()?"disabled":"")+">"
@@ -22147,6 +22224,9 @@ function bindSongPane(){
   });
   document.querySelectorAll("#pane-song .song-motion").forEach(function(ta){
     ta.addEventListener("input",function(){var s=songScene(ta.dataset.id);if(s){s.motionPrompt=ta.value;saveSong()}});
+  });
+  document.querySelectorAll("#pane-song .film-scene-chat-input").forEach(function(ta){
+    ta.addEventListener("input",function(){var s=songScene(ta.dataset.id);if(s){filmSceneChatState(s).draft=ta.value;saveSong()}});
   });
   document.querySelectorAll("#pane-song .song-film-prompt").forEach(function(ta){
     ta.addEventListener("input",function(){var s=songScene(ta.dataset.id);if(s){
@@ -46141,6 +46221,8 @@ document.addEventListener("click",function(e){
       if(rr2.ok){saveSong();renderSong();toast("Đã gỡ "+rr2.name+" khỏi đúng cảnh #"+rsc.index+".");}
       break}
     case "film-dialogue-test":{var dsc=songScene(id);if(dsc){var sum=filmDialoguePayloadSummary(dsc,song,song.clipDuration);dsc.note="🎙 Prompt thoại gửi API: "+sum.prompt+" | Payload: "+JSON.stringify(sum.payload);pushVideoLog(dsc,"[test thoại] "+dsc.note,"data-songlog");saveSong();renderSong();if(requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(dsc)}}break}
+    case "film-scene-chat-send":{var csc=songScene(id);if(csc)filmSceneChatSend(csc);break}
+    case "film-scene-chat-undo":{var usc=songScene(id);if(usc)filmSceneChatUndo(usc);break}
     case "song-gen-one":{var ssc=songScene(id);if(ssc&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(ssc)}break}
     case "song-gen-short":{var sscS=songScene(id);if(sscS&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(sscS,true)}break}
     case "song-gen-anchor":{var sscA=songScene(id);if(sscA&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(sscA,false,null,true)}break}
