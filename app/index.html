@@ -8347,7 +8347,8 @@ async function createFullBodyImage(proj,ch0,lyricsText,log,opts){
           +"Nạp thêm ảnh toàn thân vào ô ① để khóa đúng tỉ lệ/dáng người.");
     }
   }
-  if(opts.customPrompt)log("Trang phục: theo đúng prompt Full lee viết, tool không tự thiết kế/chèn trang phục thể loại khác.");
+  if(opts.customPrompt){outfit=userNote||"";aiOutfit=false;outfitSource=userNote?"manual":"";
+    log("Trang phục: theo đúng prompt Full lee viết, tool không tự thiết kế/chèn trang phục thể loại khác.");}
   else if(opts.fixedOutfit)log("Trang phục: giữ nguyên bộ trang phục chuẩn chung của các mẫu tóc Full (chỉ đổi tóc): "+outfit);
   else if(userNote)log("Trang phục: dùng ghi chú tay của lee (khóa cứng): "+userNote);
   else if(mode==="keep"){
@@ -9917,7 +9918,7 @@ function charFullImage(c,hairVariant){
     var img=hairVariantImage(c,hairVariant);
     if(img)return img;
   }
-  return c.fullYoung||c.fullOld||c.fullBody||c.front||c.left||c.right||c.avatarYoung||c.avatarOld||c.faceAvatar||"";
+  return c.fullYoung||c.fullOld||c.fullBody||c.front||c.left||c.right||""; /* v2.8.6: Full khong lay Avatar lam thay */
 }
 function charGenderOf(c){
   if(!c)return null;
@@ -10027,18 +10028,33 @@ function normalizeFilmAgeChar(c){
   if(String(c.name||"").trim()==="Bùi Tịch"&&c.ageYoung===20)c.ageYoung=28; /* mặc định kết giao 28, sửa từ v1.2.6 */
   c.ageOld=Math.max(1,Math.min(120,Math.round(Number(c.ageOld))||d[1]));
   c.refYoung=c.refYoung||"";c.refOld=c.refOld||"";
-  /* v1.2.8: 1 ô tham chiếu tối đa 5 ảnh (refPool) + Full trẻ/già.
-     Migration không mất dữ liệu: ô ①/② cũ vào pool, ô ③/④ cũ thành Full trẻ/già. */
-  c.refPool=(Array.isArray(c.refPool)?c.refPool:[]).filter(Boolean).slice(0,5);
-  [c.front,c.faceAvatar].forEach(function(u){
-    if(u&&c.refPool.indexOf(u)<0&&c.refPool.length<5)c.refPool.push(u);});
+  /* v2.8.6 lee: cach ly o Avatar/Full tuyet doi. Avatar chi o
+     avatarYoung/avatarOld/faceAvatar; Full chi o fullYoung/fullOld/
+     refYoung/refOld/fullBody. Avatar khong bao gio thang len Full qua
+     refPool/front/faceAvatar. Sua trang thai o nhiem cu (Full==Avatar)
+     khi nap: xoa o Full gia, giu nguyen Avatar, de Tao all tao Full that. */
   c.avatarYoung=c.avatarYoung||c.faceAvatar||"";
-  c.fullYoung=c.fullYoung||c.refYoung||c.fullBody||c.front||c.left||c.right||c.image||c.imageUrl||c.dataUrl||c.url||"";
+  c.avatarOld=c.avatarOld||"";
+  var _avY=c.avatarYoung,_avO=c.avatarOld;
+  if(c.fullYoung&&(_avY&&c.fullYoung===_avY||c.faceAvatar&&c.fullYoung===c.faceAvatar))c.fullYoung="";
+  if(c.refYoung&&(_avY&&c.refYoung===_avY||c.faceAvatar&&c.refYoung===c.faceAvatar))c.refYoung="";
+  if(c.fullBody&&(_avY&&c.fullBody===_avY||c.faceAvatar&&c.fullBody===c.faceAvatar))c.fullBody="";
+  if(c.fullOld&&_avO&&c.fullOld===_avO)c.fullOld="";
+  if(c.refOld&&_avO&&c.refOld===_avO)c.refOld="";
+  if(c.front&&(_avY&&c.front===_avY||c.faceAvatar&&c.front===c.faceAvatar))c.front="";
+  c.fullYoung=c.fullYoung||c.refYoung||c.fullBody||"";
   c.fullOld=c.fullOld||c.refOld||"";
-  if(!c.faceAvatar&&c.avatarYoung)c.faceAvatar=c.avatarYoung;
+  if(c.fullYoung&&_avY&&c.fullYoung===_avY)c.fullYoung="";
+  if(c.fullOld&&_avO&&c.fullOld===_avO)c.fullOld="";
   c.refYoung=c.fullYoung;c.refOld=c.fullOld;
-  if(!c.front&&c.refPool[0])c.front=c.refPool[0];
-  if(!c.faceAvatar&&c.refPool[1])c.faceAvatar=c.refPool[1];
+  c.faceAvatar=_avY||c.faceAvatar||"";
+  if(!c.front&&c.fullYoung)c.front=c.fullYoung;
+  /* refPool chi giu anh goc phu that su, khong chua Avatar/Full. */
+  var _slotUrls=[_avY,_avO,c.fullYoung,c.fullOld].filter(Boolean);
+  c.refPool=(Array.isArray(c.refPool)?c.refPool:[]).filter(Boolean)
+    .filter(function(u){return _slotUrls.indexOf(u)<0}).slice(0,5);
+  if(c.front&&_slotUrls.indexOf(c.front)<0&&c.refPool.indexOf(c.front)<0&&c.refPool.length<5)
+    c.refPool.push(c.front);
   c.showRefs=!!c.showRefs;
   c.avatarYoung=c.avatarYoung||"";c.avatarOld=c.avatarOld||"";
   c.faction=filmFactionOf(c);c.part=filmPartOf(c);
@@ -10814,8 +10830,10 @@ function filmCharCardHtml(ch){
     +'</div>';
 }
 function filmSyncPool(ch){
+  /* v2.8.6: pool la anh goc phu, khong dong bo nguoc vao o Avatar/Full. */
   normalizeFilmAgeChar(ch);
-  ch.front=ch.refPool[0]||"";ch.faceAvatar=ch.refPool[1]||"";
+  ch.front=ch.fullYoung||ch.front||"";
+  ch.faceAvatar=ch.avatarYoung||ch.faceAvatar||"";
 }
 function filmAddRefs(ch,urls){
   normalizeFilmAgeChar(ch);
@@ -21527,14 +21545,18 @@ async function filmCreateAllRun(){
         }
         if(filmCreateAll.stop)break;
         ch=songChar(ids[i]);if(!ch){charOk=false;break}
-        var hasFull=!!(v==="old"?ch.fullOld:ch.fullYoung);
+        normalizeFilmAgeChar(ch);
+        var _avUrl=v==="old"?ch.avatarOld:ch.avatarYoung;
+        var _fullUrl=v==="old"?ch.fullOld:ch.fullYoung;
+        var hasFull=!!_fullUrl&&_fullUrl!==_avUrl;
         if(recreate||!hasFull){
-          filmCreateAll.progress="🖼 "+(i+1)+"/"+ids.length+" · "+ch.name+" — Avatar "+vLabel+" OK, đang tạo Full "+vLabel+" từ avatar tham chiếu…";
+          filmCreateAll.progress="🖼 "+(i+1)+"/"+ids.length+" · "+ch.name+" — Avatar "+vLabel+" đã gán đúng ô Avatar, đang tạo Full "+vLabel+" (Avatar chỉ làm tham chiếu mặt) rồi gán đúng ô Full…";
           renderSong();
           var okFull=await genFilmFull(ids[i],v,{signal:signal});
           if(filmCreateAll.stop)break;
           ch=songChar(ids[i]);
-          if(!okFull||!ch||!(v==="old"?ch.fullOld:ch.fullYoung)){
+          if(!okFull||!ch||!(v==="old"?ch.fullOld:ch.fullYoung)
+            ||(v==="old"?ch.fullOld:ch.fullYoung)===(v==="old"?ch.avatarOld:ch.avatarYoung)){
             charOk=false;failed.push(ch?ch.name:ids[i]);break;}
         }
       }
@@ -25126,21 +25148,23 @@ function filmRefComposite(pool){
   });
 }
 function filmAssignAvatar(ch,variant,url){
-  /* Avatar xong (tạo hoặc tải lên) tự gán làm tham chiếu mặt cho Tạo Full:
-     faceAvatar + đưa lên đầu ô tham chiếu (giữ tối đa 5, không mất ảnh khác). */
+  /* v2.8.6 lee: Avatar tao/tai len chi vao dung o Avatar
+     (avatarYoung/avatarOld + faceAvatar tre), tuyet doi khong vao
+     front/fullYoung/fullOld/refYoung/refOld/fullBody/refPool. */
   normalizeFilmAgeChar(ch);
-  if(variant==="old")ch.avatarOld=url;else ch.avatarYoung=url;
-  ch.faceAvatar=url;
-  ch.refPool=[url].concat(ch.refPool.filter(function(u){return u!==url})).slice(0,5);
-  filmSyncPool(ch);ch.faceAvatar=url;
+  if(variant==="old")ch.avatarOld=url;
+  else{ch.avatarYoung=url;ch.faceAvatar=url;}
+  ch.refPool=(ch.refPool||[]).filter(function(u){return u!==url});
   return ch;
 }
 function filmAssignFull(ch,variant,url){
   /* Full 3 góc xong (tạo hoặc tải lên) tự gán vào ảnh tham chiếu nhân vật
      bên Tab 3 tạo phim, đúng ô trẻ/già theo tuổi. */
   normalizeFilmAgeChar(ch);cleanFilmCharacterIsolation(ch);
+  /* v2.8.6: Full chi vao dung o Full, khong dung o Avatar. */
   if(variant==="old"){ch.fullOld=url;ch.refOld=url}
   else{ch.fullYoung=url;ch.refYoung=url;}
+  ch.refPool=(ch.refPool||[]).filter(function(u){return u!==url});
   return ch;
 }
 async function genFilmAvatar(charId,variant,opts){
@@ -25243,11 +25267,26 @@ async function genFilmFull(charId,variant,opts){
       fixedOutfit:(variant==="old"&&ch.outfitNote&&ch.outfitNote.trim())?ch.outfitNote.trim():undefined,
       fixedOutfitSource:"ai",
       beautyMark:null,beautyMarkOff:true,signal:opts.signal||null});
+    if(made.url&&made.url===avatarImg){
+      /* v2.8.6: Full tra ve dung URL Avatar = loi, thu lai 1 lan khoa
+         ba goc manh hon, khong bao gio gan Avatar vao o Full. */
+      logLine("⚠ Full trả về trùng ảnh Avatar — tạo lại Full ba góc lần 2, không gán Avatar vào ô Full.");
+      made=await createFullBodyImage(song,ch,songLyricsText(),logLine,{
+        customPrompt:"STRICT THREE-VIEW FULL-BODY CHARACTER SHEET, three full-body figures side by side head to feet, front/left/right, NEVER a portrait, NEVER an avatar, NEVER a close-up. "+String(ch.fullPrompt||"").trim()
+          +" GLOBAL STYLE LOCK (applies to all characters): "+filmStyleLockOf()
+          +" STRICT THREE-VIEW FULL-BODY CHARACTER SHEET repeated at the end: three full-body figures, head to feet.",
+        referenceImage:composite,referenceLabel:"Avatar tham chiếu mặt của "+ch.name,
+        filmCharacter:true,keepWrittenAge:true,ageVariant:variant,age:age,
+        filmHairText:filmPersonalityLockText(ch),
+        beautyMark:null,beautyMarkOff:true,signal:opts.signal||null});
+      if(made.url&&made.url===avatarImg)
+        throw new Error("Full tạo ra trùng ảnh Avatar sau 2 lần — chưa gán vào ô Full, bấm Tạo Full lại nhé.");
+    }
     var target=songChar(charId);if(!target)throw new Error("Nhân vật đã bị xóa trong lúc tạo Full.");
     normalizeFilmAgeChar(target);cleanFilmCharacterIsolation(target);
     filmAssignFull(target,variant,made.url);
-    if(made.outfit&&variant==="young"){target.outfitNote=made.outfit;
-      target.outfitNoteSource=made.outfitSource||"ai"}
+    /* v2.8.6: ghi chu trang phuc lay tu prompt/ca tinh lee viet,
+       tool khong ghi de bang trang phuc AI tu thiet ke. */
     target.showRefs=false; /* tạo xong ẩn ảnh gốc, chỉ hiện Full */
     saveSongProjects();renderSong();
     toast("Đã tạo Full "+(variant==="old"?"già":"trẻ")+" · "+filmAgeDisplay(target,variant)
@@ -28574,8 +28613,8 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
         var capCh=(song.characters||[]).filter(function(c){return c.name===capNames[ci]})[0];
         if(capCh){var cropped=await filmCropSupportingCapture(capCh.avatarYoung);
           if(cropped&&cropped!==capCh.avatarYoung){
-            capCh.avatarYoung=cropped;capCh.faceAvatar=cropped;capCh.front=cropped;
-            capCh.refPool=[cropped].concat((capCh.refPool||[]).slice(1)).slice(0,5);}}
+            capCh.avatarYoung=cropped;capCh.faceAvatar=cropped; /* v2.8.6: anh kho chi o Avatar, khong vao front/Full/refPool */
+            capCh.refPool=(capCh.refPool||[]).filter(function(u){return u!==cropped});}}
       }
       if(capNames.length){logLine("[kho nhân vật phụ] Đã tự chụp "+capNames.join(", ")
         +" vào Kho nhân vật phụ "+filmCurrentPart(song)+" từ khung cảnh #"+sc.index
@@ -37201,8 +37240,9 @@ function filmAutoFillSupporting(proj){
 function filmAllMissingAvatarFull(proj){
   proj=proj||song;
   return ((proj&&proj.characters)||[]).filter(function(c){
-    return c&&c.name&&!filmIsNonCharacterName(c.name)
-      &&(!(c.avatarYoung||c.faceAvatar)||!c.fullYoung)});
+    if(!c||!c.name||filmIsNonCharacterName(c.name))return false;
+    normalizeFilmAgeChar(c);
+    return !c.avatarYoung||!c.fullYoung||c.fullYoung===c.avatarYoung;});
 }
 function filmSupportingMissingAvatar(proj){
   return (typeof filmAllMissingAvatarFull==="function")
@@ -37246,7 +37286,8 @@ async function filmSupportingAvatarsRun(){
     for(var i=0;i<ids.length;i++){
       if(st.stop)break;
       var ch=songChar(ids[i]);if(!ch)continue;
-      if((ch.avatarYoung||ch.faceAvatar)&&ch.fullYoung)continue;
+      normalizeFilmAgeChar(ch);
+      if(ch.avatarYoung&&ch.fullYoung&&ch.fullYoung!==ch.avatarYoung)continue;
       filmSupportingAutoFill(ch,song);
       st.progress="🎨 "+(i+1)+"/"+ids.length+" · "+ch.name+" ("+(ch.gender==="female"?"Nữ":"Nam")+", "+ch.ageYoung+" tuổi) — đang tạo Avatar + Full…";
       renderSong();
@@ -37254,7 +37295,7 @@ async function filmSupportingAvatarsRun(){
       if(!(ch.avatarYoung||ch.faceAvatar))
         ok=await genFilmAvatar(ids[i],"young",{signal:st.ctrl?st.ctrl.signal:null});
       ch=songChar(ids[i]);
-      if(ok&&ch&&!st.stop&&!ch.fullYoung)
+      if(ok&&ch&&!st.stop&&(!ch.fullYoung||ch.fullYoung===ch.avatarYoung))
         ok=await genFilmFull(ids[i],"young",{signal:st.ctrl?st.ctrl.signal:null});
       ch=songChar(ids[i]);
       if(ok&&ch&&(ch.avatarYoung||ch.faceAvatar)&&ch.fullYoung){done++;
@@ -37351,8 +37392,8 @@ function filmCaptureSupportingFromScene(sc,proj){
     var names=[ch.name].concat(ch.aliases||[]);
     var here=present[ch.name]||names.some(function(n){return n&&hay.indexOf(n)>=0});
     if(!here)return;
-    ch.avatarYoung=frame;ch.faceAvatar=frame;ch.front=frame;
-    ch.refPool=[frame].concat((ch.refPool||[]).filter(function(u){return u!==frame})).slice(0,5);
+    ch.avatarYoung=frame;ch.faceAvatar=frame; /* v2.8.6: anh kho chi o Avatar */
+    ch.refPool=(ch.refPool||[]).filter(function(u){return u!==frame});
     ch.capturedFromScene=sc.index||0;
     ch.capturedAt=Date.now();out.push(ch.name);
   });

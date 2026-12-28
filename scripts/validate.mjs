@@ -975,6 +975,82 @@ else ok("index.html co nut Kiem tra nang cap");
         fail("v2.8.5 normalize reload khong khoi phuc khoa tu backup");
       sandbox.document=_doc;sandbox.localStorage=_oldLs;
       ok("v2.8.5 dan text thuan Gan+render tao anh: 11 nhan vat, o khoa 2D khong trang, backup khoi phuc khi trong");
+
+    // v2.8.6 lee: Tao all gan Avatar vao luon o Full (Anh Kim Full tre
+    // trung Avatar). Cach ly o tuyet doi + sua trang thai o nhiem cu.
+    {
+      sandbox.localStorage={getItem:()=>null,setItem(){},removeItem(){}};
+      sandbox.song={id:"film-v286",projectKind:"film",songTitle:"Năm Anh Em Bầu Tiên",
+        selectedStyle:"Hoạt hình 2D dân gian cel quốc phong",
+        filmStyleLock:"Hoạt hình 2D dân gian cel quốc phong: 2D cel animation, no photorealism",
+        characters:[{id:"kim",name:"Anh Kim",gender:"male",ageYoung:10,ageOld:60,
+          personality:"Kỷ luật; trang phục Áo dệt thô trắng ngà viền vàng kim, chuông đồng",
+          outfitNote:"Áo dệt thô trắng ngà viền vàng kim",
+          avatarPrompt:"Close-up portrait of Anh Kim, 10-year-old boy, ivory tunic gold trim, folk 2D cel animation.",
+          fullPrompt:"Full-body character sheet of Anh Kim in three views side by side, full body head to feet, ivory tunic gold trim, folk 2D cel animation."}],
+        scenes:[]};
+      sandbox.songProjects=[sandbox.song];sandbox.activeFilmProjectId="film-v286";
+      sandbox.activeTab="filmchar";
+      sandbox.requireKey=()=>true;sandbox.toast=()=>{};
+      sandbox.renderSong=()=>{};sandbox.saveSongProjects=()=>true;
+      sandbox.ensureImageDisplayable=async url=>({url});
+      const _calls=[];
+      sandbox.genImage=async (prompt,size,opts)=>{
+        _calls.push({prompt,size,ref:opts&&opts.referenceImage});
+        return size==="1:1"?"data:image/jpeg;base64,AVATAR_KIM"
+          :"data:image/jpeg;base64,FULL_KIM_THREE_VIEW";};
+      const _kim=sandbox.song.characters[0];
+      await sandbox.filmCreateAllRun();
+      if(_kim.avatarYoung!=="data:image/jpeg;base64,AVATAR_KIM"||_kim.faceAvatar!==_kim.avatarYoung)
+        fail("v2.8.6 Avatar khong vao dung o Avatar: "+JSON.stringify({a:_kim.avatarYoung,f:_kim.faceAvatar}));
+      if(_kim.fullYoung!=="data:image/jpeg;base64,FULL_KIM_THREE_VIEW"||_kim.refYoung!==_kim.fullYoung)
+        fail("v2.8.6 Full khong vao dung o Full: "+JSON.stringify({full:_kim.fullYoung,ref:_kim.refYoung,front:_kim.front,pool:_kim.refPool}));
+      if(_kim.fullYoung===_kim.avatarYoung)
+        fail("v2.8.6 Full trung Avatar sau Tao all");
+      if((_kim.refPool||[]).includes(_kim.avatarYoung)||(_kim.refPool||[]).includes(_kim.fullYoung))
+        fail("v2.8.6 refPool chua Avatar/Full: "+JSON.stringify(_kim.refPool));
+      if(_calls.length!==2||_calls[0].size!=="1:1"||_calls[1].size!=="4:3"
+        ||_calls[1].ref!==_kim.avatarYoung)
+        fail("v2.8.6 thu tu Tao all sai Avatar->Full: "+JSON.stringify(_calls.map(c=>c.size)));
+      if(/slate-blue|designCinematicOutfit/.test(_kim.outfitNote)
+        ||_kim.outfitNote!=="Áo dệt thô trắng ngà viền vàng kim")
+        fail("v2.8.6 outfitNote bi tool ghi de: "+_kim.outfitNote);
+      // trang thai o nhiem cu cua lee: Full==Avatar phai tu sua khi nap
+      const _polluted={id:"kim2",name:"Anh Kim",ageYoung:10,
+        avatarYoung:"data:image/jpeg;base64,AVATAR_KIM",
+        faceAvatar:"data:image/jpeg;base64,AVATAR_KIM",
+        front:"data:image/jpeg;base64,AVATAR_KIM",
+        fullYoung:"data:image/jpeg;base64,AVATAR_KIM",
+        refYoung:"data:image/jpeg;base64,AVATAR_KIM",
+        refPool:["data:image/jpeg;base64,AVATAR_KIM"]};
+      sandbox.normalizeFilmAgeChar(_polluted);
+      if(_polluted.avatarYoung!=="data:image/jpeg;base64,AVATAR_KIM")
+        fail("v2.8.6 sua o nhiem lam mat Avatar");
+      if(_polluted.fullYoung||_polluted.refYoung||_polluted.front
+        ||(_polluted.refPool||[]).length)
+        fail("v2.8.6 o nhiem Full==Avatar chua duoc xoa: "+JSON.stringify(_polluted));
+      // upload cach ly: Avatar chi o Avatar, Full chi o Full
+      const _up={id:"up1",name:"Anh Moc",ageYoung:9,refPool:[]};
+      sandbox.filmAssignAvatar(_up,"young","data:image/jpeg;base64,UP_AVATAR");
+      if(_up.avatarYoung!=="data:image/jpeg;base64,UP_AVATAR"||_up.fullYoung||_up.refYoung||_up.front)
+        fail("v2.8.6 upload Avatar lan sang Full: "+JSON.stringify(_up));
+      sandbox.filmAssignFull(_up,"young","data:image/jpeg;base64,UP_FULL");
+      if(_up.fullYoung!=="data:image/jpeg;base64,UP_FULL"
+        ||_up.avatarYoung!=="data:image/jpeg;base64,UP_AVATAR")
+        fail("v2.8.6 upload Full lan sang Avatar: "+JSON.stringify(_up));
+      // co phong van chay: Avatar/Full rieng, prompt giu live-action cua lee
+      const _cp={id:"bt2",name:"Bùi Tịch",gender:"male",ageYoung:28,
+        personality:"điềm tĩnh",avatarPrompt:"Close-up photographic portrait, live-action photorealistic real actor.",
+        fullPrompt:"Photographic studio portrait three full-body views, live-action photorealistic real actor."};
+      sandbox.song.characters=[_cp];sandbox.filmCreateAll.recreate=false;
+      sandbox.genImage=async (prompt,size)=>size==="1:1"
+        ?"data:image/jpeg;base64,AVATAR_BT":"data:image/jpeg;base64,FULL_BT";
+      await sandbox.filmCreateAllRun();
+      if(_cp.avatarYoung!=="data:image/jpeg;base64,AVATAR_BT"
+        ||_cp.fullYoung!=="data:image/jpeg;base64,FULL_BT")
+        fail("v2.8.6 co phong Avatar/Full hong: "+JSON.stringify({a:_cp.avatarYoung,f:_cp.fullYoung}));
+      ok("v2.8.6 cach ly o Avatar/Full: Tao all Avatar dung o -> Full dung o, sua o nhiem cu, upload dung noi, outfit khong ghi de");
+    }
     }
 
     // v2.1.2 phim khong mau toc MV, MV giu nguyen
