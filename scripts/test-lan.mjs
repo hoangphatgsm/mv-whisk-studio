@@ -246,7 +246,7 @@ has("Dang nang cap thi cho health 30 giay khong don chen", server,
 has("Crash truoc listen ghi log + MessageBox", server,
   "LOI khoi dong server (dang nghe=");
 has("MessageBox loi khoi dong tieng Viet", server,
-  "MV Whisk Studio không mở được");
+  "Tool Tạo Video Master không mở được");
 has("LAN state enabled bind loi tu tat LAN", server,
   "$script:LanState.enabled = $false\n      $script:LanState.lastBindError = $script:LanBindError");
 has("Status autoDisabled cho UI canh bao + grant/retry", server,
