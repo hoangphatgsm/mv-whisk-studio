@@ -1,3 +1,6 @@
+## v2.6.0
+- Sửa nhảy trang khi bấm tạo video cảnh 5 xuống cảnh 8/9: thẻ cảnh phim có neo data-songscene, giữ đúng vị trí thẻ đang thao tác qua render và media tải xong; khung media dự trữ tỉ lệ. Chỉ hiển thị/cuộn.
+
 ## v2.5.9 — Cố định vị trí trang khi thao tác
 
 - Lee báo mỗi lần bấm tạo video/thao tác tool load lại video/hình ảnh làm trang nhảy linh tinh, phải lăn chuột tìm lại chỗ đang tạo. Nay render lại giữ cố định vị trí cuộn và neo thẻ cảnh đang xem, media tải phía sau không kéo trang đi.

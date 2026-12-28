@@ -1113,7 +1113,7 @@ else ok("index.html co nut Kiem tra nang cap");
     ok("v2.3.4 editor nhe: thumbnail lazy/virtualize 63 clip, video phu khong preload, debounce luu");
     // v2.3.5 freeze deep fix: chi nhan vat trong canh, cap ref, cache audit
     for (const needle of ["sc.goldenPrompt,sc.actionVi","named.slice(0,4)",
-        "filmRefPayloadPlan","__filmAuditCache","content-visibility:auto;contain-intrinsic-size:auto 640px",
+        "filmRefPayloadPlan","__filmAuditCache","content-visibility:auto;contain-intrinsic-size:auto 1400px",
         "__refCompressCache","khong JSON.stringify dong bo"])
       if(!html.includes(needle))fail("v2.3.5 chong do trang thieu "+needle);
     ok("v2.3.5/v2.5.0 chong do: chi nhan vat trong canh, ref theo plan khong cap/bo qua, cache audit, luoi canh lazy");
@@ -1512,6 +1512,12 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!baRows[1].includes("Bà Chu")||!baRows[1].includes("Ba_Chu_Avatar.jpg"))
       fail("v2.5.8 Excel canh gan Ba Chu thieu ten/ref");
     if(JSON.stringify(baOther)!==baBeforeOther)fail("v2.5.8 canh khac bi sua");
+  // v2.6.0: the canh phim co neo data-songscene, renderSong giu the dang thao tac
+  if(!html.includes('data-songscene="\'+sc.id+\'"><div class="shead"')
+    ||!html.includes('var _anchor=captureScrollAnchor()')
+    ||!html.includes('restoreScrollAnchor(_anchor)'))
+    fail("v2.6.0 thieu neo the canh phim / giu vi tri renderSong");
+  else ok("v2.6.0 neo the canh phim: bam tao canh 5 giu nguyen vi tri qua render+media");
     ok("v2.5.8 chon Ba Chu (khong id) bam Gan: select theo data-id canh, payload Ba_Chu Avatar/Full sau anhcuoi, Excel dung canh, canh khac nguyen");
 
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
