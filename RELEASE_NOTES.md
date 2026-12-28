@@ -1,3 +1,6 @@
+## v2.8.7
+- Thêm mục Kịch bản & thông tin tập phim ở đầu LÀM PHIM Tab 2 làm nơi bắt đầu từ ảnh tham chiếu: tên tập phim, thời lượng và kịch bản tập nhập tại Tab 2, dùng chung dữ liệu đồng bộ Tab 3, rồi tạo Avatar + Full nhất quán ngay bên dưới. Mọi chức năng đang ổn giữ nguyên: parser, khóa phong cách, cách ly Avatar/Full, Tạo all, Audit & Patch.
+
 ## v2.8.6
 - Cách ly tuyệt đối ô Avatar và ô Full khi tạo/tải lên nhân vật phim (lee báo Tạo all cập nhật Avatar vào luôn ô Full, Anh Kim Full trẻ trùng Avatar). Avatar tạo/tải lên chỉ vào ô Avatar, Full tạo/tải lên chỉ vào ô Full; Avatar không còn đi qua refPool/front để thăng lên Full. Trạng thái cũ đã nhiễm Full trùng Avatar tự được sửa khi nạp: giữ Avatar, xóa ô Full giả để Tạo all tạo Full ba góc thật. Tạo all chạy đúng thứ tự từng nhân vật: tạo Avatar, gán đúng ô Avatar, tạo Full dùng Avatar chỉ làm tham chiếu mặt, gán đúng ô Full, rồi mới qua nhân vật tiếp theo; Full trả về trùng URL Avatar bị coi là lỗi, tạo lại một lần với khóa ba góc mạnh hơn, không bao giờ gán Avatar vào ô Full. Ghi chú trang phục lấy từ prompt/cá tính lee viết, tool không còn tự thiết kế/ghi đè trang phục khi đã có prompt Full của lee.
 

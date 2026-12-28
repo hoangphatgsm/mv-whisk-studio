@@ -21598,6 +21598,16 @@ function renderFilmChar(){
     +'Mọi ảnh đều có <b>↻ Tạo lại</b> nếu chưa ưng, <b>⬇ Tải về</b> JPG/PNG thật và <b>⬆ Tải lên từ PC</b> thay thế (tự gán theo luồng Avatar → Full → Tab 3); ảnh cũ giữ nguyên tới khi ảnh mới thành công. '
     +'🎙 <b>Người dẫn chuyện chỉ là giọng đọc</b> ở đoạn giới thiệu: không xuất hiện khuôn mặt, không thẻ nhân vật nhất quán, không Avatar/Full, không ô tham chiếu — tool chỉ giữ khóa giọng xuyên suốt không lệch giọng. '
     +'Tool làm nhiều thể loại: không khóa cứng phong cách/tuổi/trang phục — prompt tổng, khóa phong cách chung và phong cách phim lee chọn là nguồn sự thật duy nhất.</div>'
+    +'<div class="card" style="margin:0 0 14px"><div class="stephead"><span class="num">1</span><div>'
+    +'<h2>Kịch bản &amp; thông tin tập phim</h2>'
+    +'<p class="sub">Nơi bắt đầu của mọi tập phim: nhập thông tin tập và kịch bản tại đây, rồi tạo <b>ảnh tham chiếu nhân vật</b> bên dưới. Tên tập, thời lượng và kịch bản dùng chung một nguồn dữ liệu với Tab 3 — sửa ở đâu cũng đồng bộ, không nhập lại.</p></div></div>'
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:2;min-width:260px"><label class="flabel" for="filmEpTitle">Tên tập phim *</label>'
+    +'<input class="txt" id="filmEpTitle" value="'+esc(song.songTitle||"")+'" placeholder="Ví dụ: Năm Anh Em Bầu Tiên — Tập 1" style="width:100%"></div>'
+    +'<div style="flex:1;min-width:140px"><label class="flabel" for="filmEpDuration">Thời lượng tập</label>'
+    +'<input class="txt" id="filmEpDuration" value="'+esc(song.duration||"")+'" placeholder="07:30" style="width:100%"></div></div>'
+    +'<label class="flabel" for="filmEpScript" style="display:block;margin-top:10px">Kịch bản tập phim</label>'
+    +'<textarea class="txt" id="filmEpScript" rows="5" style="width:100%;resize:vertical" placeholder="Dán kịch bản tập phim: mỗi đoạn một phân cảnh (bối cảnh, hành động, thoại/lời bình)...">'+esc(song.lyrics||"")+'</textarea>'
+    +'<span class="note">Bước tiếp theo ngay bên dưới: ảnh tham chiếu Avatar + Full nhất quán cho từng nhân vật, tự đồng bộ sang Tab 3 tạo phim.</span></div>'
     +'<div class="card"><div class="stephead"><span class="num">2</span><div>'
     +'<h2>Nhân vật nhất quán — Avatar + Full 3 góc trẻ/già</h2>'
     +'<p class="sub">Dự án phim: <b>'+esc(song.songTitle||"chưa đặt tên tập phim")+'</b> · '+song.characters.length+' nhân vật · '
@@ -21635,6 +21645,12 @@ function renderFilmChar(){
 }
 function bindFilmCharPane(){
   var root="#pane-filmchar";
+  var fet=document.querySelector(root+" #filmEpTitle");
+  if(fet)fet.addEventListener("input",function(){song.songTitle=fet.value;saveSong()});
+  var fed=document.querySelector(root+" #filmEpDuration");
+  if(fed)fed.addEventListener("input",function(){song.duration=fed.value;saveSong()});
+  var fes=document.querySelector(root+" #filmEpScript");
+  if(fes)fes.addEventListener("input",function(){song.lyrics=fes.value;saveSong()});
   var cao=document.querySelector(root+" #filmCreateAllOld");
   if(cao)cao.addEventListener("change",function(){filmCreateAll.includeOld=cao.checked});
   var car=document.querySelector(root+" #filmCreateAllRecreate");
