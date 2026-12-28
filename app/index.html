@@ -8533,15 +8533,58 @@ function filmPropKeyframeCount(sc){
   var n=filmScenePropNames(sc).length;
   return n>=2?3:(n===1?2:0);
 }
+/* v2.8.21 lee: anh dao cu trung anhcuoi thi bo qua, lap lai vo ich.
+   Chi bo khi trung ro: cung du lieu anh, hoac van tay cam nhan 16x16
+   gan nhu giong het khung cuoi (dao cu da thay ro trong anhcuoi).
+   Khac goc/trang thai/bi che thi van gui. */
+function framePerceptualHash(canvas){
+  try{
+    var c=document.createElement("canvas");c.width=16;c.height=16;
+    var ctx=c.getContext("2d");ctx.drawImage(canvas,0,0,16,16);
+    var d=ctx.getImageData(0,0,16,16).data,gray=[],sum=0;
+    for(var i=0;i<d.length;i+=4){var g=d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114;gray.push(g);sum+=g}
+    var avg=sum/gray.length,bits="";
+    gray.forEach(function(g){bits+=g>=avg?"1":"0"});
+    return bits;
+  }catch(e){return ""}
+}
+function perceptualHashDistance(a,b){
+  a=String(a||"");b=String(b||"");
+  if(!a||!b||a.length!==b.length)return 999;
+  var n=0;for(var i=0;i<a.length;i++)if(a[i]!==b[i])n++;
+  return n;
+}
+function imageRefDuplicate(refImage,refHash,lastImage,lastHash){
+  if(refImage&&lastImage&&refImage===lastImage)return{duplicate:true,reason:"trùng hệt dữ liệu ảnh khung cuối anhcuoi"};
+  var dist=perceptualHashDistance(refHash,lastHash);
+  if(dist<=12)return{duplicate:true,reason:"gần như trùng khung cuối anhcuoi (vân tay ảnh lệch "+dist+"/256, đạo cụ đã thấy rõ trong khung cuối)"};
+  return{duplicate:false,distance:dist};
+}
+function filmDedupePropFrames(frames,lastImage,lastHash){
+  var kept=[],skipped=[];
+  (frames||[]).forEach(function(f){
+    if(!f)return;
+    var img=f.url||f.image||"";
+    var dup=imageRefDuplicate(img,f.perceptualHash||f.hash,lastImage,lastHash);
+    if(dup.duplicate){skipped.push({fileName:f.fileName||"",captureAt:f.captureAt,reason:dup.reason});return}
+    var dupKept=kept.some(function(k){
+      return imageRefDuplicate(img,f.perceptualHash||f.hash,k.url||k.image,k.perceptualHash||k.hash).duplicate;});
+    if(dupKept){skipped.push({fileName:f.fileName||"",captureAt:f.captureAt,reason:"trùng ảnh đạo cụ đã giữ trước đó"});return}
+    kept.push(f);
+  });
+  return{kept:kept,skipped:skipped};
+}
 function filmPropFrames(prev){
   if(!prev||!Array.isArray(prev.propFrames))return[];
   if(prev.videoUrl&&prev.propFrameSourceVideoUrl
     &&prev.propFrameSourceVideoUrl!==prev.videoUrl)return[];
   if(!filmScenePropNames(prev).length)return[];
-  return prev.propFrames.filter(function(f){return f&&(f.url||f.image)})
-    .slice(0,3).map(function(f,i){
+  var deduped=filmDedupePropFrames(prev.propFrames.filter(function(f){return f&&(f.url||f.image)}),
+    prev.lastFrame||"",(prev.lastFrameMeta&&prev.lastFrameMeta.perceptualHash)||"");
+  return deduped.kept.slice(0,3).map(function(f,i){
       return{url:f.url||f.image,fileName:propFrameRefName(prev.index,i),
-        captureAt:f.captureAt,width:f.width,height:f.height,bytes:f.bytes};});
+        captureAt:f.captureAt,width:f.width,height:f.height,bytes:f.bytes,
+        perceptualHash:f.perceptualHash||f.hash||""};});
 }
 function goldenLastFrameName(sc,prevIndex){
   var m=String((sc&&sc.goldenRefText)||"").match(/anhcuoi_STT\d+(?:_Canh\d+)?\.jpe?g|anhcuoi_C\d+\.jpe?g/i);
@@ -9633,7 +9676,7 @@ async function captureFramesFromSource(videoUrl,logFn,opts){
     var lum=frameCanvasLuminance(c); /* ném lỗi nếu canvas taint do CORS */
     var url=c.toDataURL("image/jpeg",quality);
     return{url:url,width:c.width,height:c.height,bytes:dataUrlApproxBytes(url),
-      luminance:lum.avg,luminanceMax:lum.max};
+      luminance:lum.avg,luminanceMax:lum.max,perceptualHash:framePerceptualHash(c)};
   }
   function presentedFrame(){
     return new Promise(function(resolve){
@@ -9775,7 +9818,8 @@ async function captureFramesFromSource(videoUrl,logFn,opts){
       lastFrameMeta:{width:last.width,height:last.height,bytes:last.bytes,
         source:"clip-last-frame",duration:Math.round(actualDur*100)/100,
         captureAt:Math.round(last.captureAt*100)/100,attempts:attempts,
-        luminance:Math.round(last.luminance*10)/10,route:route}};
+        luminance:Math.round(last.luminance*10)/10,route:route,
+        perceptualHash:last.perceptualHash||""}};
   }
   try{
     return await Promise.race([main(),watchdog]);
@@ -9878,9 +9922,16 @@ async function attachClipFrames(item,saveFn,logFn,opts){
     item.lastFrameSourceVideoUrl=item.videoUrl;
     item.lastFrameReadyAt=Date.now();
     item.propNames=propNames;
-    item.propFrames=(frames.propFrames||[]).slice(0,3).map(function(f,i){
+    var dedupedProps=filmDedupePropFrames(frames.propFrames||[],frames.lastFrame,
+      (frames.lastFrameMeta&&frames.lastFrameMeta.perceptualHash)||"");
+    if(dedupedProps.skipped.length&&logFn)logFn("["+refNow()+"] Bỏ qua "
+      +dedupedProps.skipped.length+" ảnh đạo cụ của "+label+" vì trùng khung cuối anhcuoi: "
+      +dedupedProps.skipped.map(function(x){return (x.captureAt!=null?x.captureAt+"s ":"")+x.reason}).join("; ")
+      +" — chỉ gửi ảnh đạo cụ khác góc/trạng thái hoặc đạo cụ bị che trong khung cuối.");
+    item.propFrames=dedupedProps.kept.slice(0,3).map(function(f,i){
       return{url:f.url,fileName:propFrameRefName(item.index,i),
-        captureAt:f.captureAt,width:f.width,height:f.height,bytes:f.bytes};});
+        captureAt:f.captureAt,width:f.width,height:f.height,bytes:f.bytes,
+        perceptualHash:f.perceptualHash||""};});
     item.propFrameSourceVideoUrl=item.propFrames.length?item.videoUrl:"";
     if(item.propFrames.length&&logFn)logFn("["+refNow()+"] Đã chụp "
       +item.propFrames.length+" ảnh đạo cụ chốt của "+label+" ("
@@ -16569,9 +16620,18 @@ function filmRefPayloadPlan(sc,proj,prev,opts){
           +" khung cuối cảnh trước, không phải khung đầu"});
     });
   }
+  var skippedCustomRefs=[];
   filmCustomRefs(sc).forEach(function(r){
     if(!r.image)blockers.push("cảnh "+sc.index+" ảnh tham chiếu tùy chỉnh "+r.fileName
       +" chưa có ảnh trong tool — tải lại từ PC ở cuối mục gán nhân vật");
+    if(continuation&&prev&&r.image){
+      var dupCustom=imageRefDuplicate(r.image,r.perceptualHash||r.hash,
+        prev.lastFrame||"",(prev.lastFrameMeta&&prev.lastFrameMeta.perceptualHash)||"");
+      if(dupCustom.duplicate){
+        skippedCustomRefs.push({fileName:r.fileName,label:r.label||r.fileName,reason:dupCustom.reason});
+        return;
+      }
+    }
     refs.push({name:r.label||r.fileName,fileName:r.fileName,kind:"custom-reference",
       image:r.image||"",role:filmCustomRefRole(r)});
   });
@@ -16606,13 +16666,16 @@ function filmRefPayloadPlan(sc,proj,prev,opts){
     roles:refs.map(function(r){return r.role}),
     images:refs.map(function(r){return r.image}),
     continuation:continuation,hardCut:!continuation,environmentOnly:false,
-    customRefCount:filmCustomRefs(sc).length,
+    customRefCount:refs.filter(function(r){return r.kind==="custom-reference"}).length,
+    skippedCustomRefs:skippedCustomRefs,
     lastFrameName:continuation?names[0]:"",
     log:"Cảnh #"+sc.index+(continuation?" nối tiếp":" cắt cứng")+": payload "
       +refs.length+" ảnh đúng thứ tự — "
       +(refs.length?refs.map(function(r,i){return "IMAGE "+(i+1)+" = "+r.fileName}).join(", ")
         :"0 ảnh")
-      +(continuation?".":"; KHÔNG gửi khung cuối (anhcuoi) cho cảnh cắt cứng.")};
+      +(continuation?".":"; KHÔNG gửi khung cuối (anhcuoi) cho cảnh cắt cứng.")
+      +(skippedCustomRefs.length?" Bỏ qua "+skippedCustomRefs.length+" ảnh đạo cụ tùy chỉnh trùng khung cuối anhcuoi ("
+        +skippedCustomRefs.map(function(x){return x.fileName+": "+x.reason}).join("; ")+"), lặp lại vô ích.":"")};
 }
 function filmVerifyRefPayload(plan,ref){
   if(!plan)return{ok:false,reason:"thiếu kế hoạch ảnh tham chiếu phim"};

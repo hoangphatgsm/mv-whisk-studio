@@ -1798,6 +1798,28 @@ else ok("index.html co nut Kiem tra nang cap");
     ok("v2.8.18 prompt phim tieng Viet, importer nhan cot moi + file cu, QC nhan Khóa không gian tieng Viet");
     if(!html.includes("Khóa ánh mắt đối thoại bắt buộc")||!html.includes("không nhìn vào máy quay, không nhìn chỗ khác"))fail("v2.8.20 thieu khoa anh mat doi thoai");
     ok("v2.8.20 khoa anh mat doi thoai: nguoi noi quay dung nguoi nghe, nhin thang mat nhau, khong nhin camera/cho khac");
+    const hash221="1".repeat(256),hashDiff221="0".repeat(128)+"1".repeat(128);
+    const dedupe221=sandbox.filmDedupePropFrames([
+      {url:"data:last",perceptualHash:hash221,captureAt:5},
+      {url:"data:near",perceptualHash:"1".repeat(250)+"0".repeat(6),captureAt:6},
+      {url:"data:diff",perceptualHash:hashDiff221,captureAt:2}],"data:last",hash221);
+    if(dedupe221.kept.length!==1||dedupe221.kept[0].url!=="data:diff"||dedupe221.skipped.length!==2)
+      fail("v2.8.21 dedupe anhdaocu sai: "+JSON.stringify(dedupe221));
+    const prev221={index:3,lastFrame:"data:last",lastFrameMeta:{perceptualHash:hash221},
+      handPropLock:"Tay phải cầm chuông đồng",actionVi:"Anh Kim cầm chuông đồng.",
+      propFrames:[{url:"data:last",perceptualHash:hash221},{url:"data:diff",perceptualHash:hashDiff221}]};
+    if(sandbox.filmPropFrames(prev221).length!==1)fail("v2.8.21 filmPropFrames phai bo anh trung anhcuoi");
+    const sc221={index:4,sceneType:"DIRECT",goldenPrompt:"Anh Kim gõ chuông.",goldenRefText:"IMAGE 1 = anhcuoi_C3.jpg",
+      spatialAnchor:"Giàn bầu",handPropLock:"Tay phải cầm chuông",preSceneAudit:"Kế thừa cảnh 3",
+      ageVariants:[{name:"Anh Kim",age:10}],customRefs:[
+        {id:"dup",label:"chuông trùng khung cuối",fileName:"chuong_trung.jpg",image:"data:last",perceptualHash:hash221},
+        {id:"diff",label:"5 quả bầu cảnh 1",fileName:"5_qua_bau.jpg",image:"data:gourd",perceptualHash:hashDiff221}]};
+    const proj221={projectKind:"film",characters:[{id:"k",name:"Anh Kim",ageYoung:10,avatarYoung:"data:av",fullYoung:"data:full"}]};
+    const plan221=sandbox.filmRefPayloadPlan(sc221,proj221,prev221);
+    if(plan221.names.includes("chuong_trung.jpg")||!plan221.names.includes("5_qua_bau.jpg")
+      ||plan221.skippedCustomRefs.length!==1||!plan221.log.includes("lặp lại vô ích"))
+      fail("v2.8.21 custom ref trung anhcuoi phai bo, khac phai gui: "+JSON.stringify(plan221.names));
+    ok("v2.8.21 anh dao cu trung/gan trung anhcuoi bi bo qua co log, anh khac goc/trang thai van gui");
     for(const needle of ["content-visibility:auto",'loading=\"lazy\" decoding=\"async\"',
         "range.spans.length<=30",'preload=\"none\"','preload=\"metadata\"',
         "edSaveTimer","sp.end-ed.time>2.5"])
