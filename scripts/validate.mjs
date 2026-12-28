@@ -1778,6 +1778,24 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!plan217.ok||plan217.refs.length||!plan217.hardCut)
       fail("v2.8.17 payload canh 11 sau chua phai 0 ref: "+JSON.stringify(plan217));
     ok("v2.8.17 canh 11 nhiem tu sua: xoa ageVariants/manual/characterRef, nhan cat doc lap, an anhcuoi/Avatar/Full, payload 0 ref");
+    // v2.8.18 lee: prompt phim tieng Viet, khong can tieng Anh; importer
+    // nhan Prompt Tieng Viet moi + Prompt Tieng Anh cu, QC nhan khoa VN.
+    const head218=sandbox.filmGoldenHeaders();
+    if(head218[12]!=="Prompt Tiếng Việt 1 dòng")fail("v2.8.18 header prompt phai tieng Viet: "+head218[12]);
+    const mapNew218=sandbox.filmGoldenColMap(head218);
+    const oldHead218=head218.slice();oldHead218[12]="Prompt Tiếng Anh Chuẩn Muse v3 (1 Dòng — Khóa Đủ Tay/Cửa/Đèn)";
+    const mapOld218=sandbox.filmGoldenColMap(oldHead218);
+    if(mapNew218[12]!==12||mapNew218[11]!==11)fail("v2.8.18 importer khong nhan Prompt Tieng Viet: "+JSON.stringify(mapNew218));
+    if(mapOld218[12]!==12||mapOld218[11]!==11)fail("v2.8.18 importer khong nhan Prompt Tieng Anh cu: "+JSON.stringify(mapOld218));
+    const sc218={index:4,spatialAnchor:"Giàn bầu giữa đồi, cổng nam duy nhất",handPropLock:"Tay phải cầm chuông",
+      preSceneAudit:"Kế thừa cảnh 3",lyricSegment:"",goldenPrompt:"Hoạt hình 2D dân gian cel quốc phong. Bắt đầu chính xác từ anhcuoi_C3.jpg (IMAGE 1, KHUNG ĐẦU TIÊN CHÍNH XÁC). Anh Kim gõ chuông đồng. Khóa không gian: giàn bầu giữa đồi, cổng nam duy nhất. Tuyệt đối không tự bịa thêm cửa, cửa sổ hay lối mở; không nhân vật hoặc đạo cụ nào được tự xuất hiện, hiện hình."};
+    const pre218=sandbox.filmMasterScenePreflight(sc218,{index:3,handPropLock:"Tay trống"},{proj:{characters:[]}});
+    if(pre218.repairs.some(r=>r.includes("thiếu một phần Khóa không gian")))
+      fail("v2.8.18 QC khong nhan khoa khong gian tieng Viet: "+JSON.stringify(pre218));
+    for(const needle of ["mọi prompt phim viết hoàn toàn bằng TIẾNG VIỆT","MỘT đoạn prompt phim TIẾNG VIỆT duy nhất","Prompt Tiếng Việt 1 dòng"])
+      if(!html.includes(needle))fail("v2.8.18 thieu chi thi prompt tieng Viet: "+needle);
+    if(html.includes("ONE paragraph English film prompt"))fail("v2.8.18 con chi thi prompt phim tieng Anh");
+    ok("v2.8.18 prompt phim tieng Viet, importer nhan cot moi + file cu, QC nhan Khóa không gian tieng Viet");
     for(const needle of ["content-visibility:auto",'loading=\"lazy\" decoding=\"async\"',
         "range.spans.length<=30",'preload=\"none\"','preload=\"metadata\"',
         "edSaveTimer","sp.end-ed.time>2.5"])
@@ -1930,8 +1948,8 @@ else ok("index.html co nut Kiem tra nang cap");
       fail("v2.5 master spatial/hand/audit chua du: "+JSON.stringify([mSc.spatialAnchor,mSc.handPropLock,mSc.preSceneAudit]));
     if(!mRepair.floorPlanRows||mRepair.floorPlanRows.length<5)
       fail("v2.5 floor plan chua dung tu spatialAnchor");
-    if(!/Spatial lock/.test(mSc.motionPrompt)||!/DO NOT invent any extra doors/.test(mSc.motionPrompt)
-      ||!/spawn, generate, or materialize/.test(mSc.motionPrompt))
+    if(!/Khóa không gian/.test(mSc.motionPrompt)||!/Tuyệt đối không tự bịa thêm cửa/.test(mSc.motionPrompt)
+      ||!/tự xuất hiện, hiện hình/.test(mSc.motionPrompt))
       fail("v2.5 prompt phim thieu Spatial/DO NOT/no-spawn: "+mSc.motionPrompt);
     // underivable spatial + modern dialogue -> blocked before loading
     const mBlock=sandbox.filmAnalysisPreflight([
@@ -1953,7 +1971,7 @@ else ok("index.html co nut Kiem tra nang cap");
       if(/ballad MV director|Music Video \(MV\) director|never illustrate the lyric|scenic chain|Hair Variant|lip-sync singing|handheld microphone/i.test(sys))
         fail("v2.5 system phan tich phim "+label+" con dau MV");
       if(!/spatialAnchor/.test(sys)||!/handPropLock/.test(sys)||!/preSceneAudit/.test(sys)
-        ||!/floorPlan/.test(sys)||!/DO NOT invent any extra doors/.test(sys))
+        ||!/floorPlan/.test(sys)||!/Tuyệt đối không tự bịa thêm cửa/.test(sys))
         fail("v2.5 system phan tich phim "+label+" thieu schema master");
     }
     const mvSys=sandbox.analyzeSystemPrompt("video",era250,"Nhạc Hoa",10,10,"medium","acting",[]);
@@ -1974,7 +1992,7 @@ else ok("index.html co nut Kiem tra nang cap");
       {...mSc,continuityType:"new-location"},mProj,null,{duration:10,characters:mProj.characters});
     if(sandbox.filmMvContaminationMarkers(filmPrompt250).length)
       fail("v2.5 prompt video phim con dau MV: "+sandbox.filmMvContaminationMarkers(filmPrompt250));
-    if(!/Spatial lock/.test(filmPrompt250)||!/DO NOT invent any extra doors/.test(filmPrompt250))
+    if(!/Khóa không gian/.test(filmPrompt250)||!/Tuyệt đối không tự bịa thêm cửa/.test(filmPrompt250))
       fail("v2.5 prompt video phim thieu khoa master");
     ok("v2.5.0 cach ly phim: system full/compact khong MV, merge giu master + bo truong MV, prompt video phim sach, MV nguyen ven");
     // ref payloads: hard cut vs continuing vs environment-only vs missing Full
@@ -2084,11 +2102,11 @@ else ok("index.html co nut Kiem tra nang cap");
       spatialAnchor:"Chính điện chỉ 1 cửa đôi hướng Nam",handPropLock:"Tay phải trống",preSceneAudit:"Teaser Intro 1",
       ageVariants:[{name:"Bùi Tịch",age:28}]};
     const prompt255=sandbox.filmGoldenPromptForVideo(scene255,mProj,{prevScene:prev255});
-    if(!prompt255.startsWith("AUDIO FIRST: an unseen narrator voiceover only")
-      ||prompt255.indexOf(line255)>420||!/mouth stays firmly closed/.test(prompt255.slice(0,500)))
+    if(!prompt255.startsWith("ÂM THANH ĐI TRƯỚC: chỉ có giọng người dẫn chuyện không lộ mặt")
+      ||prompt255.indexOf(line255)>420||!/miệng trên hình khép chặt/.test(prompt255.slice(0,500)))
       fail("v2.5.5 narrator khong len dau prompt: "+prompt255.slice(0,500));
-    if(!/ENTRANCE PROVENANCE/.test(prompt255)||!/pushes the closed door open from outside/.test(prompt255)
-      ||!/steps through the threshold/.test(prompt255)||!/never spawn/.test(prompt255))
+    if(!/KHÓA LỐI VÀO/.test(prompt255)||!/đẩy cửa mở từ bên ngoài/.test(prompt255)
+      ||!/bước qua ngưỡng/.test(prompt255)||!/tuyệt đối không tự xuất hiện/.test(prompt255))
       fail("v2.5.5 thieu nhip mo cua buoc vao: "+prompt255.slice(0,900));
     if(!prompt255.endsWith(golden255))fail("v2.5.5 phan Excel sau dau audio/entrance bi sua");
     if(!sandbox.filmHasSpeech(scene255,mProj))fail("v2.5.5 filmHasSpeech narrator false -> audio flags off");
