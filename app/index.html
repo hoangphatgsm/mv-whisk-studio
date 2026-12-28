@@ -7408,9 +7408,23 @@ async function chatOnce(system,user,opts){
   opts=opts||{};
   var timeoutMs=opts.timeoutMs||240000;
   var deadlineAt=opts.deadlineAt||0;
-  async function doChat(imageUrl){
+  /* v2.7.1: mang anh Audit & Patch buoc 2/3 (anhcuoi+Avatar/Full) thuong
+     la URL noi bo tren may lee, API chi nhan dia chi cong khai nen tra
+     HTTP 400 private fetch. Chuyen TUNG anh thanh data URL inline truoc
+     khi gui, giong buoc tao video, giu nguyen thu tu IMAGE 1..N. */
+  async function inlineImageUrls(urls){
+    var out=[];
+    for(var i=0;i<urls.length;i++){
+      var u=String(urls[i]||"");
+      out.push(/^data:/i.test(u)?u:await convertRefUrlToDataUrl(u,
+        {signal:opts.signal||null,deadlineAt:deadlineAt},opts.onLog||null));
+    }
+    return out;
+  }
+  async function doChat(imageUrl,inlineUrls){
     var msgs=[];if(system)msgs.push({role:"system",content:system});
-    var imageUrls=(opts.imageUrls&&opts.imageUrls.length)?opts.imageUrls:(imageUrl?[imageUrl]:[]);
+    var imageUrls=(inlineUrls&&inlineUrls.length)?inlineUrls
+      :((opts.imageUrls&&opts.imageUrls.length)?opts.imageUrls:(imageUrl?[imageUrl]:[]));
     if(imageUrls.length)msgs.push({role:"user",content:[{type:"text",text:user}].concat(
       imageUrls.map(function(u){return{type:"image_url",image_url:{url:u}}}))});
     else msgs.push({role:"user",content:user});
@@ -7434,21 +7448,31 @@ async function chatOnce(system,user,opts){
     }
     return String(c).trim();
   }
+  var sentUrls=(opts.imageUrls&&opts.imageUrls.length)?opts.imageUrls.slice()
+    :(opts.imageUrl?[opts.imageUrl]:[]);
   try{
-    return await doChat(opts.imageUrl||(opts.imageUrls&&opts.imageUrls[0])||"");
+    if(opts.imageUrls&&opts.imageUrls.length){
+      try{sentUrls=await inlineImageUrls(sentUrls);}
+      catch(convErr0){
+        if(convErr0&&(convErr0.code==="WF_CANCELLED"||convErr0.code==="TIMEOUT"))throw convErr0;
+        throw new Error("Không chuyển được ảnh khung cuối/Avatar/Full thành dữ liệu inline để gửi AI: "
+          +shortBody(scrubSecrets(convErr0.message||String(convErr0))));
+      }
+      return await doChat("",sentUrls);
+    }
+    return await doChat(opts.imageUrl||"");
   }catch(e){
-    if(!isPrivateRefUrlRejection(e)||!opts.imageUrl
-        ||/^data:/i.test(String(opts.imageUrl)))throw e;
-    var dataUrl;
+    if(!isPrivateRefUrlRejection(e)
+        ||!sentUrls.some(function(u){return !/^data:/i.test(String(u))}))throw e;
+    var dataUrls;
     try{
-      dataUrl=await convertRefUrlToDataUrl(opts.imageUrl,
-        {signal:opts.signal||null,deadlineAt:deadlineAt},opts.onLog||null);
+      dataUrls=await inlineImageUrls(sentUrls);
     }catch(convErr){
       if(convErr&&(convErr.code==="WF_CANCELLED"||convErr.code==="TIMEOUT"))throw convErr;
       throw privateRefHelpError(e,convErr);
     }
     try{
-      return await doChat(dataUrl);
+      return await doChat("",dataUrls);
     }catch(e2){
       if(isPrivateRefUrlRejection(e2))throw privateRefHelpError(e2,null);
       throw e2;
