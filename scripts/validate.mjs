@@ -1566,3 +1566,9 @@ ok("quet file nang/bi mat xong");
 
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
+
+// v2.7.0 Audit & Patch 4 buoc canh phim 2+
+for (const needle of ["auditPatchFilmScene","Bước 1/4: Gửi prompt Cảnh","Bước 2/4: Gửi ","Bước 3/4: Gửi prompt Cảnh","Bước 4/4: Tạo video Cảnh","KHÔNG xóa tên nhân vật tham chiếu","KHÔNG sửa thoại","auditPatchOriginalPrompt","imageUrls:refImages"])
+  if (!html.includes(needle)) fail("thieu Audit & Patch: "+needle);
+if (!html.includes("filmGen&&prevSc&&Number(sc.index)>1")) fail("Audit & Patch phai bo qua canh 1 va MV");
+else ok("Audit & Patch 4 buoc canh 2+, khoa thoai + ten tham chieu, luu goc hoan tac");

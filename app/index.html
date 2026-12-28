@@ -7410,8 +7410,9 @@ async function chatOnce(system,user,opts){
   var deadlineAt=opts.deadlineAt||0;
   async function doChat(imageUrl){
     var msgs=[];if(system)msgs.push({role:"system",content:system});
-    if(imageUrl)msgs.push({role:"user",content:[{type:"text",text:user},
-      {type:"image_url",image_url:{url:imageUrl}}]});
+    var imageUrls=(opts.imageUrls&&opts.imageUrls.length)?opts.imageUrls:(imageUrl?[imageUrl]:[]);
+    if(imageUrls.length)msgs.push({role:"user",content:[{type:"text",text:user}].concat(
+      imageUrls.map(function(u){return{type:"image_url",image_url:{url:u}}}))});
     else msgs.push({role:"user",content:user});
     var data=await apiJson("/chat/completions",{method:"POST",headers:authHeaders(),
       _signal:opts.signal||null,_deadlineAt:deadlineAt,
@@ -7434,7 +7435,7 @@ async function chatOnce(system,user,opts){
     return String(c).trim();
   }
   try{
-    return await doChat(opts.imageUrl||"");
+    return await doChat(opts.imageUrl||(opts.imageUrls&&opts.imageUrls[0])||"");
   }catch(e){
     if(!isPrivateRefUrlRejection(e)||!opts.imageUrl
         ||/^data:/i.test(String(opts.imageUrl)))throw e;
@@ -28254,6 +28255,49 @@ function songMainCharImage(){
   return c?(c.fullBody||c.front||c.faceAvatar):"";
 }
 var songReferenceFallbackDecision="";
+
+/* v2.7.0 lee Audit & Patch 4 buoc: canh 1 giu nguyen; canh 2+ mot lan bam
+   tu chay 1 prompt truoc -> 2 anhcuoi+Avatar/Full -> 3 AI va prompt ->
+   4 tao video. Thoai + ten nhan vat tham chieu khoa nguyen van, khong xoa. */
+async function auditPatchStep(sc,label,onPoll,logLine,fn){
+  var lastErr=null;
+  for(var attempt=1;attempt<=3;attempt++){
+    var msg=label+(attempt>1?" (gửi lại lần "+attempt+"/3)":"");
+    onPoll(msg);logLine("["+refNow()+"] [Audit & Patch] "+msg);
+    try{var out=await fn();logLine("["+refNow()+"] [Audit & Patch] ✓ "+label+" — AI đã xác nhận.");return out}
+    catch(e){lastErr=e;logLine("["+refNow()+"] [Audit & Patch] ⚠ "+label+" lỗi: "+(e&&e.message||e)+(attempt<3?" — tự gửi lại đúng bước này…":""));}
+  }
+  throw lastErr||new Error(label+" thất bại");
+}
+async function auditPatchFilmScene(sc,prevSc,ref,plan,onPoll,logLine){
+  var prevPrompt=String(prevSc.goldenPrompt||prevSc.visualPrompt||prevSc.motionPrompt||"");
+  var current=String(sc.goldenPrompt||sc.visualPrompt||sc.motionPrompt||"");
+  var dialogue=filmDialogueSource(sc)||"[Không thoại]";
+  var refNames=(plan&&plan.names)||ref.referenceNames||[];
+  var refImages=(ref.referenceImages&&ref.referenceImages.length)?ref.referenceImages:((plan&&plan.images)||[]).filter(Boolean);
+  var anhName=refNames.filter(function(n){return /^anhcuoi_/i.test(n)})[0]||("anhcuoi_C"+prevSc.index+".jpg");
+  var system="Bạn là đạo diễn kiểm tra nối cảnh điện ảnh. Ghi nhớ dữ liệu được gửi theo từng bước và xác nhận ngắn gọn khi được yêu cầu. Khi vá prompt: KHÔNG sửa thoại, giữ nguyên văn mọi câu thoại trong ngoặc kép; KHÔNG xóa tên nhân vật tham chiếu và tên file ảnh tham chiếu nào; chỉ xóa phần dư thừa/mâu thuẫn với cảnh trước và khung cuối thật, thiếu thì bổ sung, bám đúng anhcuoi. Prompt vá một đoạn liền mạch, 0 xuống dòng.";
+  await auditPatchStep(sc,"Bước 1/4: Gửi prompt Cảnh #"+prevSc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
+    return chatOnce(system,"Bạn hãy xem hết kịch bản/prompt Cảnh #"+prevSc.index+" sau đây và ghi nhớ để nối cảnh. Chỉ trả lời xác nhận ngắn gọn là đã đọc và ghi nhớ.\nPROMPT CẢNH #"+prevSc.index+": "+prevPrompt,{timeoutMs:240000});});
+  await auditPatchStep(sc,"Bước 2/4: Gửi "+anhName+" + Avatar/Full nhân vật Cảnh #"+sc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
+    if(!refImages.length)throw new Error("chưa có ảnh "+anhName+"/Avatar/Full để AI soi khung cuối thật");
+    return chatOnce(system,"Bạn hãy xem và ghi nhớ các ảnh gửi kèm đúng thứ tự: "+refNames.map(function(n,i){return "IMAGE "+(i+1)+" = "+n}).join("; ")+". "+anhName+" là khung cuối thật của Cảnh #"+prevSc.index+" và là khung đầu Cảnh #"+sc.index+"; Avatar/Full chỉ khóa danh tính nhân vật Cảnh #"+sc.index+". Hãy khóa trạng thái vật lý trong "+anhName+": vị trí, hướng nhìn, tay trái/phải, đạo cụ, địa lý, ánh sáng, góc máy. Chỉ trả lời xác nhận ngắn gọn là đã xem và ghi nhớ.",{timeoutMs:240000,imageUrls:refImages});});
+  var out=await auditPatchStep(sc,"Bước 3/4: Gửi prompt Cảnh #"+sc.index+" để AI sửa bám Cảnh #"+prevSc.index+" và "+anhName+"…",onPoll,logLine,async function(){
+    var user="Bạn hãy sửa lại prompt Cảnh #"+sc.index+" cho bám sát đúng chuẩn với prompt Cảnh #"+prevSc.index+" và "+anhName+" để nối tiếp hoàn hảo nhất. Dư thừa/mâu thuẫn với khung cuối thật thì xóa, thiếu thì thêm. KHÔNG sửa thoại. KHÔNG xóa tên nhân vật tham chiếu: "+refNames.join(", ")+".\nTHOẠI NGUYÊN VĂN (không được đổi): "+dialogue+"\nPROMPT CẢNH #"+prevSc.index+" (đã gửi bước 1): "+prevPrompt+"\nPROMPT SẴN CẢNH #"+sc.index+" CẦN VÁ: "+current+"\nTrả DUY NHẤT JSON {\"prompt\":\"prompt đã vá một đoạn 0 xuống dòng\",\"report\":\"đã xóa gì, đã thêm gì, đã sửa gì\"}.";
+    var parsed=filmSceneChatParse(await chatOnce(system,user,{timeoutMs:240000,imageUrls:refImages}));
+    var quoted=dialogue.match(/"([^"]+)"/g)||[];
+    quoted.forEach(function(q){if(parsed.prompt.indexOf(q)<0)throw new Error("AI làm mất thoại nguyên văn "+q)});
+    refNames.forEach(function(n){if(parsed.prompt.indexOf(n)<0)throw new Error("AI làm mất tên tham chiếu "+n)});
+    return parsed;});
+  var st=filmSceneChatState(sc);
+  if(!st.originalPrompt)st.originalPrompt=current;
+  sc.auditPatchOriginalPrompt=current;
+  if(sc.goldenPrompt)sc.goldenPrompt=out.prompt;
+  sc.visualPrompt=out.prompt;sc.motionPrompt=out.prompt;
+  st.messages.push({role:"ai",text:"Audit & Patch Cảnh #"+sc.index+": "+out.report+"\nĐã thay prompt sẵn bằng prompt đã vá bám Cảnh #"+prevSc.index+" và "+anhName+". Prompt gốc đã lưu, bấm Hoàn tác prompt gốc nếu cần quay lại. Thoại và tên nhân vật tham chiếu giữ nguyên.",at:Date.now()});
+  saveSong();renderSong();
+  return out;
+}
 async function genSongScene(sc,shortRetry,owner,anchor){
   var filmGen=song.projectKind==="film"||isFilmMode();
   if(filmGen){cleanFilmSceneIsolation(sc);
@@ -28397,7 +28441,14 @@ async function genSongScene(sc,shortRetry,owner,anchor){
       sc.referenceNames=filmRefPlan.names.slice();
       sc.referenceSourceLabel=filmRefPlan.log;sc.referenceSentLabel=filmRefPlan.log;
     }
-    onPoll(ref.image?("Ảnh tham chiếu đã sẵn sàng, đang tạo cảnh #"+sc.index+"…")
+    if(filmGen&&prevSc&&Number(sc.index)>1){
+      await auditPatchFilmScene(sc,prevSc,ref,filmRefPlan,onPoll,logLine);
+      simpleDlg=sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont,prevIndex:prevSc.index,prevScene:prevSc,referenceNames:filmRefPlan?filmRefPlan.names:[]}):(filmSpeech?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"");
+      dlgPlan=simpleDlg?filmDialogueRefPlan(sc,song):null;
+      onPoll("Bước 4/4: Tạo video Cảnh #"+sc.index+" bằng prompt đã vá + "+(filmRefPlan.lastFrameName||"anhcuoi")+" + Avatar/Full…");
+      logLine("["+refNow()+"] [Audit & Patch] Bước 4/4: Tạo video Cảnh #"+sc.index+" bằng prompt đã vá kèm ảnh tham chiếu đúng tên/thứ tự.");
+    }
+    if(!(filmGen&&prevSc&&Number(sc.index)>1))onPoll(ref.image?("Ảnh tham chiếu đã sẵn sàng, đang tạo cảnh #"+sc.index+"…")
       :(anchor?"Tạo lại bám khung cuối cảnh trước…"
       :(shortRetry?"Thử lại prompt rút gọn 8s, vẫn giữ ảnh tham chiếu…":"Đang tạo task video…")));
     setLiveCurrent(ref.image?("Ảnh tham chiếu đã sẵn sàng · cảnh #"+sc.index):("cảnh #"+sc.index));
