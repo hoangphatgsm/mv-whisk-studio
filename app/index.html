@@ -8456,6 +8456,51 @@ function lastFrameRefName(prevIndex){
 /* v2.4.2 lee khung cuoi loi lai: Excel v6 dat ten anhcuoi_STT50_Canh47.jpg
    con tool dat anhcuoi_C50 va prompt nguyen van khong gan ten anh nao.
    Tuong thich ca hai: giu ten Excel neu co, alias anhcuoi_C{STT truoc}. */
+/* v2.8.0 lee anh dao cu chot theo moc thoi gian: chi khi canh truoc that
+   co dao cu moi chup 2-3 anh anhdaocu_C{truoc}, anhdaocu1_C{truoc}...
+   gui sau anhcuoi IMAGE 1, truoc Avatar/Full o buoc 2 va buoc 4. */
+function propFrameRefName(prevIndex,i){
+  var n=parseInt(prevIndex,10);
+  return "anhdaocu"+(i>0?i:"")+"_C"+(isFinite(n)&&n>0?n:"prev")+".jpg";
+}
+function filmScenePropNames(sc){
+  if(!sc)return[];
+  var hay=[sc.handPropLock,sc.actionVi,sc.goldenPrompt,sc.visualPrompt,
+    sc.motionPrompt,sc.continuity,sc.preSceneAudit].join(" ");
+  hay=hay.replace(/không (?:có |cầm |dùng )?đạo cụ[^.;|]*/gi," ")
+    .replace(/no (?:prop|props|lantern|weapon)[^.;|]*/gi," ");
+  var defs=[["đèn lồng",/đèn lồng|lantern/i],["đèn",/\bđèn\b/i],
+    ["kiếm",/kiếm|sword/i],["đao",/\bđao\b|sabre/i],["dao",/dao găm|\bdao\b|dagger|knife/i],
+    ["khăn",/khăn|handkerchief/i],["sợi vải",/sợi vải|mảnh vải|cloth strip/i],
+    ["đồng xu",/đồng xu|coin/i],["chén trà",/chén|tách trà|tea ?cup/i],
+    ["thư/giấy",/lá thư|bức thư|tờ giấy|letter|paper sheet/i],
+    ["sổ/hồ sơ",/cuốn sổ|sổ sách|hồ sơ|ledger|dossier/i],
+    ["hộp",/chiếc hộp|hộp gỗ|\bbox\b/i],["chìa khóa",/chìa khóa|\bkey\b/i],
+    ["quạt",/chiếc quạt|quạt giấy|\bfan\b/i],["ô/dù",/chiếc ô|chiếc dù|umbrella/i],
+    ["túi/giỏ",/túi thuốc|giỏ thuốc|túi vải|giỏ tre|medicine (?:bag|basket)/i],
+    ["bình rượu",/bình rượu|bầu rượu|wine (?:flask|jar)/i],
+    ["gậy",/cây gậy|gậy gỗ|\bstaff\b/i],["cung/tên",/cung tên|mũi tên|bow and arrow/i],
+    ["ngọc bội",/ngọc bội|jade pendant/i],["hồ lô",/hồ lô|gourd/i],
+    ["nến",/ngọn nến|chân nến|candle/i],["dây thừng",/dây thừng|sợi dây|\brope\b/i],
+    ["đơn thuốc",/đơn thuốc|prescription/i],["lọ thuốc",/lọ thuốc|chai thuốc|medicine bottle/i]];
+  var out=[];
+  defs.forEach(function(d){if(d[1].test(hay)&&out.indexOf(d[0])<0)out.push(d[0])});
+  return out;
+}
+function filmPropKeyframeCount(sc){
+  var n=filmScenePropNames(sc).length;
+  return n>=2?3:(n===1?2:0);
+}
+function filmPropFrames(prev){
+  if(!prev||!Array.isArray(prev.propFrames))return[];
+  if(prev.videoUrl&&prev.propFrameSourceVideoUrl
+    &&prev.propFrameSourceVideoUrl!==prev.videoUrl)return[];
+  if(!filmScenePropNames(prev).length)return[];
+  return prev.propFrames.filter(function(f){return f&&(f.url||f.image)})
+    .slice(0,3).map(function(f,i){
+      return{url:f.url||f.image,fileName:propFrameRefName(prev.index,i),
+        captureAt:f.captureAt,width:f.width,height:f.height,bytes:f.bytes};});
+}
 function goldenLastFrameName(sc,prevIndex){
   var m=String((sc&&sc.goldenRefText)||"").match(/anhcuoi_STT\d+(?:_Canh\d+)?\.jpe?g|anhcuoi_C\d+\.jpe?g/i);
   return m?m[0]:lastFrameRefName(prevIndex);
@@ -8547,6 +8592,9 @@ function namedReferenceMappingSentence(names,curIndex){
     +" with identical composition, camera framing, positions, wardrobe, props, geography and lighting, then continue without a cut or scene change";
   if(chars.length)out+="; "+chars.map(function(nm,i){
     var person=nm.replace(/\.(jpe?g|png)$/i,"").replace(/_(Avatar|Full)$/,"").replace(/_/g," ");
+    if(/^anhdaocu/i.test(nm))return "IMAGE "+(i+2)+" = "+nm
+      +" is a prop keyframe captured from the previous scene at a different moment; use it only to recognize the exact shape, material, color, size and hand/prop state of the previous scene prop, together with "+startName
+      +" (the previous scene last frame) for the closest possible continuity; it is never the first frame or scene composition";
     var kind=/_Full\./.test(nm)?"full-body costume and hairstyle reference"
       :/_Avatar\./.test(nm)?"close-up face identity reference":"character reference";
     return "IMAGE "+(i+2)+" = "+nm+" is the "+kind+" for "+person
@@ -9625,6 +9673,24 @@ async function captureFramesFromSource(videoUrl,logFn,opts){
       if(logFn)logFn("Chưa chụp được khung đầu ("+(e.message||e)
         +") — vẫn tiếp tục canh khung cuối.");
     }
+    var propFrames=[];
+    var propCount=Math.max(0,Math.min(3,Number(opts.propKeyframeCount)||0));
+    if(propCount){
+      var fractions=propCount>=3?[0.25,0.5,0.75]:[0.3,0.65];
+      for(var pi=0;pi<fractions.length;pi++){
+        var pt=Math.max(0.05,Math.min(actualDur-0.1,actualDur*fractions[pi]));
+        try{
+          await seekTo(pt);
+          var pshot=grab(960,0.8);pshot.captureAt=Math.round(pt*100)/100;
+          if(!(pshot.luminance<8&&pshot.luminanceMax<28))propFrames.push(pshot);
+        }catch(e){
+          if(e&&/taint|security|cors/i.test(e.message||String(e)))
+            throw new Error("Canvas bị chặn CORS khi đọc khung đạo cụ.");
+          if(logFn)logFn("Chưa chụp được ảnh đạo cụ tại "+pt.toFixed(2)+"s ("
+            +(e.message||e)+") — vẫn tiếp tục canh khung cuối.");
+        }
+      }
+    }
     var marks=frameMarkCandidates(actualDur);
     var attempts=0,last=null,blackFallback=null,lastSeekErr=null;
     for(var i=0;i<marks.length;i++){
@@ -9657,6 +9723,7 @@ async function captureFramesFromSource(videoUrl,logFn,opts){
     if(!last)throw lastSeekErr||new Error("Không seek/chụp được khung cuối ở mọi mốc đã thử.");
     return{
       firstFrame:first?first.url:"",lastFrame:last.url,
+      propFrames:propFrames,
       firstFrameMeta:first?{width:first.width,height:first.height,bytes:first.bytes,source:"clip"}:null,
       lastFrameMeta:{width:last.width,height:last.height,bytes:last.bytes,
         source:"clip-last-frame",duration:Math.round(actualDur*100)/100,
@@ -9750,9 +9817,11 @@ async function attachClipFrames(item,saveFn,logFn,opts){
     item.frameProgress=text;item.videoPoll=text;
   };
   try{
+    var propNames=opts.capturePropKeyframes?filmScenePropNames(item):[];
     var frames=await captureClipFrames(item.videoUrl,logFn,{
       label:label,
       expectedDuration:opts.expectedDuration||item.clipDuration||0,
+      propKeyframeCount:propNames.length?(propNames.length>=2?3:2):0,
       onProgress:onProgress});
     item.firstFrame=frames.firstFrame;
     item.lastFrame=frames.lastFrame;
@@ -9761,6 +9830,16 @@ async function attachClipFrames(item,saveFn,logFn,opts){
     item.frameError="";item.frameProgress="";
     item.lastFrameSourceVideoUrl=item.videoUrl;
     item.lastFrameReadyAt=Date.now();
+    item.propNames=propNames;
+    item.propFrames=(frames.propFrames||[]).slice(0,3).map(function(f,i){
+      return{url:f.url,fileName:propFrameRefName(item.index,i),
+        captureAt:f.captureAt,width:f.width,height:f.height,bytes:f.bytes};});
+    item.propFrameSourceVideoUrl=item.propFrames.length?item.videoUrl:"";
+    if(item.propFrames.length&&logFn)logFn("["+refNow()+"] Đã chụp "
+      +item.propFrames.length+" ảnh đạo cụ chốt của "+label+" ("
+      +propNames.join(", ")+"): "
+      +item.propFrames.map(function(f){return f.fileName+" @"+f.captureAt+"s"}).join(", ")
+      +" — gửi kèm khung cuối cảnh trước ở bước 2 và bước 4 để AI nhận biết thật sát hình dạng/trạng thái đạo cụ.");
     if(frames.lastFrameMeta&&frames.lastFrameMeta.duration>0)
       item.clipDuration=Math.round(frames.lastFrameMeta.duration*10)/10;
     if(logFn)logFn("["+refNow()+"] Đã chụp khung cuối thật của "+label
@@ -11742,6 +11821,7 @@ async function prepareReferenceForScene(opts){
            60-120s theo thời lượng thật + đường dự phòng blob; cổng chỉ mở
            khi khung cuối đã chụp xong và gắn thumbnail tham chiếu. */
         ok=await attachClipFrames(prev,opts.saveFn,logFn,{
+          capturePropKeyframes:!!opts.filmStartFrame,
           label:prevLabel,
           expectedDuration:prev.clipDuration||0,
           onProgress:function(text){
@@ -16503,6 +16583,15 @@ function filmRefPayloadPlan(sc,proj,prev,opts){
     refs.push({name:"Khung cuối cảnh #"+prev.index,fileName:lfName,kind:"last-frame",
       image:lfImage,pending:!lfImage,
       role:lfName+" khung đầu nối tiếp nguyên văn = khung cuối cảnh #"+prev.index});
+    filmPropFrames(prev).forEach(function(f){
+      refs.push({name:"Ảnh đạo cụ cảnh #"+prev.index,fileName:f.fileName,
+        kind:"prop-keyframe",image:f.url,
+        role:f.fileName+" ảnh đạo cụ chốt của cảnh #"+prev.index
+          +" (chụp tại "+(f.captureAt!=null?f.captureAt+"s":"mốc trong clip")
+          +", đạo cụ: "+filmScenePropNames(prev).join(", ")
+          +") — chỉ để nhận biết thật sát hình dạng/chất liệu/màu/kích thước/trạng thái tay-đạo cụ của cảnh trước cùng "+lfName
+          +" khung cuối cảnh trước, không phải khung đầu"});
+    });
   }
   var entries=filmSceneRefEntries(sc,proj);
   if(!entries.length&&!/không nhân vật|không ảnh tham chiếu|insert|chi tiết|đạo cụ/i
@@ -17330,6 +17419,7 @@ function clearSceneVideoFields(sc){
   sc.videoTextOnly=false;sc.note="";sc.videoNote="";sc.videoPoll="";
   sc.firstFrame="";sc.lastFrame="";sc.firstFrameMeta=null;sc.lastFrameMeta=null;
   sc.lastFrameSourceVideoUrl="";sc.lastFrameReadyAt=0;sc.frameError="";
+  sc.propFrames=[];sc.propNames=[];sc.propFrameSourceVideoUrl="";
   sc.referenceBlocked=false;sc.referenceError="";sc.clipDuration=0;
   sc.reuploaded=false;sc.reuploadName="";sc.reuploadExt="";sc.videoSource="";
   sc.referenceSentLabel="";sc.referenceSentThumb="";sc.referenceSentField="";
@@ -28324,14 +28414,18 @@ async function auditPatchFilmScene(sc,prevSc,ref,plan,onPoll,logLine){
   var refNames=(plan&&plan.names)||ref.referenceNames||[];
   var refImages=(ref.referenceImages&&ref.referenceImages.length)?ref.referenceImages:((plan&&plan.images)||[]).filter(Boolean);
   var anhName=refNames.filter(function(n){return /^anhcuoi_/i.test(n)})[0]||("anhcuoi_C"+prevSc.index+".jpg");
-  var system="Bạn là đạo diễn kiểm tra nối cảnh điện ảnh. Ghi nhớ dữ liệu được gửi theo từng bước và xác nhận ngắn gọn khi được yêu cầu. Khi vá prompt: KHÔNG sửa thoại, giữ nguyên văn mọi câu thoại trong ngoặc kép; KHÔNG xóa tên nhân vật tham chiếu và tên file ảnh tham chiếu nào; chỉ xóa phần dư thừa/mâu thuẫn với cảnh trước và khung cuối thật, thiếu thì bổ sung, bám đúng anhcuoi. Prompt vá một đoạn liền mạch, 0 xuống dòng.";
+  var propNames=refNames.filter(function(n){return /^anhdaocu/i.test(n)});
+  var propNote=propNames.length?(" Ảnh đạo cụ cảnh trước "+propNames.join(", ")
+    +" cùng "+anhName+" khung cuối cảnh trước giúp nhận biết thật sát hình dạng, chất liệu, màu, kích thước và trạng thái tay/đạo cụ của Cảnh #"+prevSc.index
+    +" để tạo video tiếp theo chuẩn chỉ, bám sát nhất có thể; ảnh đạo cụ không phải khung đầu."):"";
+  var system="Bạn là đạo diễn kiểm tra nối cảnh điện ảnh. Ảnh đạo cụ anhdaocu của cảnh trước (nếu có) cùng khung cuối anhcuoi giúp nhận biết thật sát đạo cụ để nối cảnh chuẩn chỉ. Ghi nhớ dữ liệu được gửi theo từng bước và xác nhận ngắn gọn khi được yêu cầu. Khi vá prompt: KHÔNG sửa thoại, giữ nguyên văn mọi câu thoại trong ngoặc kép; KHÔNG xóa tên nhân vật tham chiếu và tên file ảnh tham chiếu nào; chỉ xóa phần dư thừa/mâu thuẫn với cảnh trước và khung cuối thật, thiếu thì bổ sung, bám đúng anhcuoi. Prompt vá một đoạn liền mạch, 0 xuống dòng.";
   await auditPatchStep(sc,"Bước 1/4: Gửi prompt Cảnh #"+prevSc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
     return chatOnce(system,"Bạn hãy xem hết kịch bản/prompt Cảnh #"+prevSc.index+" sau đây và ghi nhớ để nối cảnh. Chỉ trả lời xác nhận ngắn gọn là đã đọc và ghi nhớ.\nPROMPT CẢNH #"+prevSc.index+": "+prevPrompt,{timeoutMs:240000});});
-  await auditPatchStep(sc,"Bước 2/4: Gửi "+anhName+" + Avatar/Full nhân vật Cảnh #"+sc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
+  await auditPatchStep(sc,"Bước 2/4: Gửi "+anhName+(propNames.length?" + "+propNames.join(", "):"")+" + Avatar/Full nhân vật Cảnh #"+sc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
     if(!refImages.length)throw new Error("chưa có ảnh "+anhName+"/Avatar/Full để AI soi khung cuối thật");
-    return chatOnce(system,"Bạn hãy xem và ghi nhớ các ảnh gửi kèm đúng thứ tự: "+refNames.map(function(n,i){return "IMAGE "+(i+1)+" = "+n}).join("; ")+". "+anhName+" là khung cuối thật của Cảnh #"+prevSc.index+" và là khung đầu Cảnh #"+sc.index+"; Avatar/Full chỉ khóa danh tính nhân vật Cảnh #"+sc.index+". Hãy khóa trạng thái vật lý trong "+anhName+": vị trí, hướng nhìn, tay trái/phải, đạo cụ, địa lý, ánh sáng, góc máy. Chỉ trả lời xác nhận ngắn gọn là đã xem và ghi nhớ.",{timeoutMs:240000,imageUrls:refImages});});
+    return chatOnce(system,"Bạn hãy xem và ghi nhớ các ảnh gửi kèm đúng thứ tự: "+refNames.map(function(n,i){return "IMAGE "+(i+1)+" = "+n}).join("; ")+". "+anhName+" là khung cuối thật của Cảnh #"+prevSc.index+" và là khung đầu Cảnh #"+sc.index+";"+propNote+" Avatar/Full chỉ khóa danh tính nhân vật Cảnh #"+sc.index+". Hãy khóa trạng thái vật lý trong "+anhName+" và ảnh đạo cụ (nếu có): vị trí, hướng nhìn, tay trái/phải, hình dạng/trạng thái đạo cụ, địa lý, ánh sáng, góc máy. Chỉ trả lời xác nhận ngắn gọn là đã xem và ghi nhớ.",{timeoutMs:240000,imageUrls:refImages});});
   var out=await auditPatchStep(sc,"Bước 3/4: Gửi prompt Cảnh #"+sc.index+" để AI sửa bám Cảnh #"+prevSc.index+" và "+anhName+"…",onPoll,logLine,async function(){
-    var user="Bạn hãy sửa lại prompt Cảnh #"+sc.index+" cho bám sát đúng chuẩn với prompt Cảnh #"+prevSc.index+" và "+anhName+" để nối tiếp hoàn hảo nhất. Dư thừa/mâu thuẫn với khung cuối thật thì xóa, thiếu thì thêm. KHÔNG sửa thoại. KHÔNG xóa tên nhân vật tham chiếu: "+refNames.join(", ")+".\nTHOẠI NGUYÊN VĂN (không được đổi): "+dialogue+"\nPROMPT CẢNH #"+prevSc.index+" (đã gửi bước 1): "+prevPrompt+"\nPROMPT SẴN CẢNH #"+sc.index+" CẦN VÁ: "+current+"\nTrả DUY NHẤT JSON {\"prompt\":\"prompt đã vá một đoạn 0 xuống dòng\",\"report\":\"đã xóa gì, đã thêm gì, đã sửa gì\"}.";
+    var user="Bạn hãy sửa lại prompt Cảnh #"+sc.index+" cho bám sát đúng chuẩn với prompt Cảnh #"+prevSc.index+", "+anhName+(propNames.length?" và ảnh đạo cụ "+propNames.join(", "):"")+" để nối tiếp hoàn hảo nhất."+propNote+" Dư thừa/mâu thuẫn với khung cuối thật thì xóa, thiếu thì thêm. KHÔNG sửa thoại. KHÔNG xóa tên nhân vật tham chiếu: "+refNames.join(", ")+".\nTHOẠI NGUYÊN VĂN (không được đổi): "+dialogue+"\nPROMPT CẢNH #"+prevSc.index+" (đã gửi bước 1): "+prevPrompt+"\nPROMPT SẴN CẢNH #"+sc.index+" CẦN VÁ: "+current+"\nTrả DUY NHẤT JSON {\"prompt\":\"prompt đã vá một đoạn 0 xuống dòng\",\"report\":\"đã xóa gì, đã thêm gì, đã sửa gì\"}.";
     var parsed=filmSceneChatParse(await chatOnce(system,user,{timeoutMs:240000,imageUrls:refImages}));
     var quoted=dialogue.match(/"([^"]+)"/g)||[];
     quoted.forEach(function(q){if(parsed.prompt.indexOf(q)<0)throw new Error("AI làm mất thoại nguyên văn "+q)});
@@ -28409,6 +28503,16 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
   var prevSc=songPrevScene(sc);
   var filmSpeech=filmGen&&filmHasSpeech(sc,song);
   var filmRefPlan=null;
+  if(filmGen&&prevSc&&prevSc.videoUrl&&Number(sc.index)>1
+    &&(manualAnchor||goldenContinuingRef(sc)||isContinuation(sc))
+    &&filmScenePropNames(prevSc).length&&!filmPropFrames(prevSc).length){
+    onPoll("Đang chụp ảnh đạo cụ chốt của Cảnh #"+prevSc.index+" kèm khung cuối…");
+    logLine("["+refNow()+"] Cảnh #"+prevSc.index+" có đạo cụ ("
+      +filmScenePropNames(prevSc).join(", ")+") nhưng chưa có ảnh anhdaocu — tool chụp 2-3 ảnh chốt theo mốc thời gian kèm khung cuối trước bước 2.");
+    await attachClipFrames(prevSc,saveSong,logLine,{capturePropKeyframes:true,
+      label:"cảnh #"+prevSc.index,
+      onProgress:function(text){onPoll(text);setLiveCurrent(text)}});
+  }
   if(filmGen){
     filmRefPlan=filmRefPayloadPlan(sc,song,prevSc,{allowPendingLastFrame:true,forceContinuation:manualAnchor});
     if(!api.sendReferenceImage&&filmRefPlan.refs.length)
@@ -28515,8 +28619,8 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
       await auditPatchFilmScene(sc,prevSc,ref,filmRefPlan,onPoll,logLine);
       simpleDlg=sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont,prevIndex:prevSc.index,prevScene:prevSc,referenceNames:filmRefPlan?filmRefPlan.names:[]}):(filmSpeech?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"");
       dlgPlan=simpleDlg?filmDialogueRefPlan(sc,song):null;
-      onPoll("Bước 4/4: Tạo video Cảnh #"+sc.index+" bằng prompt đã vá + "+(filmRefPlan.lastFrameName||"anhcuoi")+" + Avatar/Full…");
-      logLine("["+refNow()+"] [Audit & Patch] Bước 4/4: Tạo video Cảnh #"+sc.index+" bằng prompt đã vá kèm ảnh tham chiếu đúng tên/thứ tự.");
+      onPoll("Bước 4/4: Tạo video Cảnh #"+sc.index+" bằng prompt đã vá + "+filmRefPlan.names.join(", ")+"…");
+      logLine("["+refNow()+"] [Audit & Patch] Bước 4/4: Tạo video Cảnh #"+sc.index+" bằng prompt đã vá kèm "+filmRefPlan.names.join(", ")+" đúng thứ tự anhcuoi IMAGE 1, anhdaocu (nếu có), Avatar/Full.");
     }
     if(!(filmGen&&prevSc&&Number(sc.index)>1&&!manual))onPoll(ref.image?("Ảnh tham chiếu đã sẵn sàng, đang tạo cảnh #"+sc.index+"…")
       :(anchor?"Tạo lại bám khung cuối cảnh trước…"
@@ -28563,6 +28667,7 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
     if(ref.image)sc.referenceSentField=api.imageFieldConfirmed||api.imageField||"image_url";
     sc.firstFrame="";sc.lastFrame="";sc.frameError="";
     sc.firstFrameMeta=null;sc.lastFrameMeta=null;sc.lastFrameSourceVideoUrl="";
+    sc.propFrames=[];sc.propNames=[];sc.propFrameSourceVideoUrl="";
     saveSong();renderSong();
     /* Trích khung cuối ngay và CHỜ xong: cảnh nối tiếp sau chỉ được POST khi khung
        cuối này đã trích + kiểm tra + chuẩn bị payload qua cổng prepareReferenceForScene.
@@ -28572,6 +28677,7 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
     logLine("["+refNow()+"] Cảnh #"+sc.index+" đã xong poll — bắt đầu trích khung cuối; "
       +"hàng đợi chưa chuyển sang cảnh tiếp theo.");
     var framesOk3=await attachClipFrames(sc,saveSong,logLine,{
+      capturePropKeyframes:filmGen,
       onProgress:function(text){onPoll(text);setLiveCurrent(text)}});
     if(framesOk3){
       if(cont&&prevSc&&sc.firstFrame)logLine("[kiểm chứng nối tiếp] Cảnh #"+sc.index
@@ -28836,7 +28942,8 @@ async function applyReuploadedVideo(sc,file,opts){
     +(meta.width?" · "+meta.width+"×"+meta.height:"")+".","data-songlog");
   saveSong();renderSong();
   var framesOk=await attachClipFrames(sc,saveSong,function(line){
-    pushVideoLog(sc,line,"data-songlog")});
+    pushVideoLog(sc,line,"data-songlog")},
+    {capturePropKeyframes:song.projectKind==="film"||isFilmMode()});
   var savedPath=null;
   if(!opts.skipFolderSave&&song.folderName){
     savedPath=await saveToSongFolder("clips",file,

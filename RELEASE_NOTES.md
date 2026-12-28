@@ -1,3 +1,6 @@
+## v2.8.0
+- Thêm ảnh đạo cụ chốt anhdaocu_C{cảnh trước}, anhdaocu1_C{cảnh trước} (tối đa 3) chỉ khi cảnh trước thật có đạo cụ: tạo xong video tool chụp 2-3 ảnh theo mốc thời gian kèm khung cuối. Bước 2 và bước 4 gửi anhcuoi IMAGE 1, anhdaocu, rồi Avatar/Full, note rõ ảnh đạo cụ + khung cuối giúp AI nhận biết thật sát hình dạng/trạng thái đạo cụ. Cảnh 1, thoại, tên tham chiếu, thủ công, cố định trang và thẻ cảnh gọn giữ nguyên.
+
 ## v2.6.4
 - Đưa khung chat báo lỗi từng cảnh phim nằm đúng dưới ô Prompt video phim — sửa được, trước khối Prompt gửi API. Chỉ đổi vị trí hiển thị; logic chat, hoàn tác prompt gốc, thoại, anhcuoi/Avatar/Full, payload và neo cố định trang giữ nguyên.
 

@@ -1350,6 +1350,22 @@ else ok("index.html co nut Kiem tra nang cap");
         "FILM ISOLATION","MASTER SCHEMA PREFLIGHT","REF PAYLOAD GUARANTEE"])
       if(!html.includes(needle))fail("v2.5 thieu "+needle);
     ok("v2.5.0 ref payload: cat cung Avatar+Full khong anhcuoi, noi tiep anhcuoi_C5 truoc Avatar/Full, intro 0 anh, thieu Full/khung cuoi chan ro");
+    // v2.8.0 anh dao cu: chi khi canh truoc that co dao cu, sau anhcuoi truoc Avatar/Full
+    const propPrev={index:5,lastFrame:"data:image/jpeg;base64,LAST5",videoUrl:"clip5",
+      handPropLock:"Tay phải cầm đèn lồng, tay trái gần kiếm",
+      propFrameSourceVideoUrl:"clip5",
+      propFrames:[{url:"data:image/jpeg;base64,P1",captureAt:2.5},{url:"data:image/jpeg;base64,P2",captureAt:5},{url:"data:image/jpeg;base64,P3",captureAt:7.5},{url:"data:image/jpeg;base64,P4",captureAt:9}]};
+    const propPlan=sandbox.filmRefPayloadPlan(
+      {index:6,continuityType:"continuous",ageVariants:[{name:"Bùi Tịch",age:28}]},mProj,propPrev);
+    if(!propPlan.ok||propPlan.names.join(",")!=="anhcuoi_C5.jpg,anhdaocu_C5.jpg,anhdaocu1_C5.jpg,anhdaocu2_C5.jpg,Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg")
+      fail("v2.8 anhdaocu payload sai: "+JSON.stringify(propPlan.names));
+    if(sandbox.filmPropKeyframeCount(propPrev)!==3)fail("v2.8 nhieu dao cu phai chup 3 anh chot");
+    if(sandbox.filmPropKeyframeCount({handPropLock:"Tay phải cầm đèn lồng"})!==2)fail("v2.8 mot dao cu phai chup 2 anh chot");
+    if(sandbox.filmScenePropNames({handPropLock:"Hai tay trống, không đạo cụ"}).length)fail("v2.8 khong dao cu van nhan dao cu");
+    const propMap=sandbox.namedReferenceMappingSentence(propPlan.names,6);
+    if(!propMap.includes("anhdaocu_C5.jpg is a prop keyframe")||!propMap.includes("never the first frame"))
+      fail("v2.8 mapping anhdaocu thieu note: "+propMap);
+    ok("v2.8.0 anhdaocu_C5/1/2 sau anhcuoi truoc Avatar/Full, khong dao cu khong gui");
 
     // v2.5.3 lee: Excel prompt ready, tool only uploads refs, adds nothing.
     // Verbatim incl. double spaces, 2K text and hair-lock text if Excel has them.
@@ -1575,6 +1591,11 @@ for (const needle of ["manualAnchor","forceContinuation:manualAnchor","film-manu
 ok("manual bam khung gui anhcuoi+Avatar/Full+prompt thu cong, bypass patch");
 for (const needle of [".scard.selected-scene","_selectedFilmSceneId","selected-scene"]) if(!html.includes(needle)) fail("thieu vien sang canh chon: "+needle);
 ok("vien sang nhe canh phim duoc chon khi click");
+
+// v2.8.0 anh dao cu anhdaocu chi khi canh truoc that co dao cu
+for (const needle of ["propFrameRefName","filmScenePropNames","filmPropFrames","anhdaocu","capturePropKeyframes","propKeyframeCount","Ảnh đạo cụ cảnh trước","không phải khung đầu"])
+  if (!html.includes(needle)) fail("thieu anh dao cu: "+needle);
+ok("anhdaocu 2-3 anh chot, buoc 2/4 sau anhcuoi truoc Avatar/Full, note nhan biet dao cu");
 
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
