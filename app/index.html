@@ -7516,10 +7516,20 @@ async function chatOnce(system,user,opts){
 /* v2.1.1 (lee): anh nhan vat tre bi kiem tra an toan chan khi tuoi <18 +
    mo ta co ao + anh doi chieu am. Chuan hoa prompt anh an toan: nguoi
    truong thanh 18+, co cao kin dao, bo cum negative-contrast. */
-function sanitizeImagePromptSafety(prompt){
+function sanitizeImagePromptSafety(prompt,opts){
   var t=String(prompt||"");
   t=t.replace(/NEGATIVE CONTRAST REFERENCES:[^.]*\./gi," ");
   t=t.replace(/negative[- ]contrast[^.]*\./gi," ");
+  if(opts&&opts.keepWrittenAge){
+    /* v2.8.4 lee: tool nhieu the loai, khong khoa cung. Prompt nhan vat phim
+       giu nguyen tuoi/gioi tinh lee viet (Anh Kim 10 tuoi la boy dan gian),
+       chi chuan hoa co ao kin dao, khong nang 18+/adult/live-action. */
+    t=t.replace(/moderate (?:open )?V[- ]neck(?:line)?/gi,"modest high collar");
+    t=t.replace(/open V[- ]neck(?:line)?/gi,"modest high collar");
+    t=t.replace(/V[- ]neck(?:line)?/gi,"modest high collar");
+    t=t.replace(/cổ V vừa phải|cổ V|hở nhẹ vòng 1|décolletage|cleavage/gi,"cổ cao kín đáo");
+    return t.replace(/\s+/g," ").trim();
+  }
   t=t.replace(/\b(1[0-7]|[1-9])\s*(?:tuổi|tuoi|years? old|yo)\b/gi,"18 tuổi");
   t=t.replace(/\b(teenage|teen|minor|underage|schoolgirl|schoolboy|young girl|young boy|little girl|little boy|child|kid)\b/gi,"young adult");
   t=t.replace(/\b(late[- ]teens|early teens)\b/gi,"young adult");
@@ -7536,11 +7546,8 @@ function isImageSafetyBlock(e){
   return /kiểm tra an toàn|safety (?:check|filter|block)|blocked by|content policy|Không có ảnh được tạo|text only/i.test(m);
 }
 function filmImageAge(ch,variant){
-  var age=Number(variant==="old"?(ch&&ch.ageOld):(ch&&ch.ageYoung))||25;
-  if(ch&&String(ch.name||"").trim()==="Chu Linh"&&age<18){ch.ageYoung=18;age=18;
-    ch.safetyAgeNote="Chu Linh nâng tuổi tạo ảnh lên 18+ (thiếu nữ trưởng thành) để tránh kiểm tra an toàn chặn ảnh.";}
-  if(age<18){if(ch)ch.safetyAgeNote="Tuổi tạo ảnh nâng lên 18+ người trưởng thành, trang phục kín đáo cổ cao, để tránh kiểm tra an toàn chặn ảnh.";age=18;}
-  return age;
+  /* v2.8.4: giu dung tuoi lee viet cho moi the loai, khong tu nang 18+. */
+  return Number(variant==="old"?(ch&&ch.ageOld):(ch&&ch.ageYoung))||25;
 }
 async function genImage(prompt,size,opts){
   opts=opts||{};
@@ -7559,7 +7566,7 @@ async function genImage(prompt,size,opts){
   var model=api.imageModel||"muse-image";
   /* Anh tinh v1.9.3: Chu the & trang phuc -> Tu the/Bieu cam -> Boi canh
      -> Goc may & Bo cuc -> Anh sang & Mau sac/Phong cach, mot doan. */
-  prompt=orderImagePrompt(sanitizeImagePromptSafety(prompt));
+  prompt=orderImagePrompt(sanitizeImagePromptSafety(prompt,{keepWrittenAge:!!opts.keepWrittenAge}));
   log("Prompt ảnh tĩnh theo công thức Chủ thể & trang phục → Tư thế/Biểu cảm → Bối cảnh → Góc máy & Bố cục → Ánh sáng & Màu sắc/Phong cách: một đoạn liền mạch, "+prompt.length+" ký tự.");
   var basePayload=stripImageFields({model:model,prompt:prompt,size:size,
     response_format:"url"});
@@ -8329,7 +8336,8 @@ async function createFullBodyImage(proj,ch0,lyricsText,log,opts){
           +"Nạp thêm ảnh toàn thân vào ô ① để khóa đúng tỉ lệ/dáng người.");
     }
   }
-  if(opts.fixedOutfit)log("Trang phục: giữ nguyên bộ trang phục chuẩn chung của các mẫu tóc Full (chỉ đổi tóc): "+outfit);
+  if(opts.customPrompt)log("Trang phục: theo đúng prompt Full lee viết, tool không tự thiết kế/chèn trang phục thể loại khác.");
+  else if(opts.fixedOutfit)log("Trang phục: giữ nguyên bộ trang phục chuẩn chung của các mẫu tóc Full (chỉ đổi tóc): "+outfit);
   else if(userNote)log("Trang phục: dùng ghi chú tay của lee (khóa cứng): "+userNote);
   else if(mode==="keep"){
     keepLock=true;outfitSource="keep";
@@ -8357,9 +8365,11 @@ async function createFullBodyImage(proj,ch0,lyricsText,log,opts){
   if(!reference)
     log("Chưa có ảnh tham chiếu (cả toàn thân lẫn avatar khuôn mặt) nên request tạo Full 3 góc không kèm ảnh khóa khuôn mặt/vóc dáng — nạp 2 ô tham chiếu đẹp để giữ đúng mặt/tuổi/tóc/dáng ở cả ba góc.");
   var ageSuffix=opts.ageVariant
-    ?" AGE VARIANT LOCK: this Full three-view sheet shows "+ch0.name+" at exactly "+opts.age+" years old ("
+    ?(opts.filmCharacter
+      ?" AGE LOCK: "+ch0.name+" is exactly "+opts.age+" years old, exactly as written in the master prompt; keep that written age and character design, do not age the character up or down. The attached Avatar reference is ONLY for face identity and style transfer; it must NOT turn this sheet into a portrait."
+      :" AGE VARIANT LOCK: this Full three-view sheet shows "+ch0.name+" at exactly "+opts.age+" years old ("
       +(opts.ageVariant==="old"?"OLD version 50-100: same identity and facial structure as the young reference, natural ageing only — silver/greying hair, fine wrinkles, mature skin texture, slightly slower dignified bearing, same signature costume colours":"YOUNG version 20-49: youthful skin, hair and bearing, same identity as every other age version")
-      +"). The attached reference sheet contains up to 5 reference images of the SAME person — copy that one identity, never merge different people.":"";
+      +"). The attached reference sheet contains up to 5 reference images of the SAME person — copy that one identity, never merge different people."):"";
   var prompt=opts.customPrompt?String(opts.customPrompt)
     :fullBodyPromptText(proj.selectedStyle,genderLabel,ch0.name,outfit,era,
     {hasReference:!!reference,outfitMode:mode,dualReference:dual,
@@ -8371,7 +8381,7 @@ async function createFullBodyImage(proj,ch0,lyricsText,log,opts){
     +(gender==="male"?"nam 180-183cm":"nữ 173-175cm")+", negative nhựa/uncanny/hoạt hình/CGI). API ảnh có thể trả thấp hơn 2K thật.");
   log("Prompt Full 3 góc ("+prompt.length+" ký tự): "+prompt);
   prompt+=ageSuffix+(opts.filmHairText?" "+opts.filmHairText:"");
-  var genOpts={referenceImage:reference,referenceLabel:refLabel,onLog:log,result:{},signal:opts.signal||null,nodeId:opts.nodeId||"",timeoutMs:opts.timeoutMs||360000,deadlineAt:opts.deadlineAt||0};
+  var genOpts={referenceImage:reference,referenceLabel:refLabel,onLog:log,result:{},signal:opts.signal||null,nodeId:opts.nodeId||"",timeoutMs:opts.timeoutMs||360000,deadlineAt:opts.deadlineAt||0,keepWrittenAge:!!opts.keepWrittenAge};
   var rawUrl=await genImage(prompt,"4:3",genOpts);
   var checked=await ensureImageDisplayable(rawUrl,{workflow:!!opts.signal,signal:opts.signal||null,deadlineAt:Date.now()+120000});
   return{url:checked.url,warn:checked.warn,outfit:outfit,outfitSource:outfitSource,
@@ -10241,7 +10251,7 @@ function filmDistinctIdentityText(ch){
     +"Unique face geometry for "+name+" ONLY: "+filmDistinctFaceOf(ch)+". "
     +"Own face shape, jaw, cheekbones, eye shape and spacing, brows, nose, lips, ears, hairline, hairstyle, build, posture and aura — never a generic handsome/beautiful template face. "
     +(others.length?("FORBIDDEN RESEMBLANCE: "+name+" must NOT look like, resemble or be mistaken for "
-      +others.join(", ")+" — not the same face, not a similar face, not siblings, not twins, not the same actor with a different costume or hairstyle. "):"")
+      +others.join(", ")+" — not the same face, not a similar face, not siblings, not twins, not the same character design with a different costume or hairstyle. "):"")
     +"If two characters in one frame could be mistaken for each other, the image is WRONG and must be regenerated with stronger facial differences.";
 }
 
@@ -10250,14 +10260,35 @@ function filmDistinctIdentityText(ch){
    riêng từng người (gieo sẵn từ prompt-nhan-vat-nhat-quan.md, sửa được).
    Tạo Avatar từ prompt -> tự gán tham chiếu mặt -> Tạo Full dùng avatar đó. */
 var FILM_STYLE_LOCK_DEFAULT="Live-action photorealistic Chinese historical wuxia cinema, real human actor, natural skin texture with visible pores, natural hair strands and fabric weave, photographic depth of field, cinematic soft key light, muted teal-and-amber color grade, ancient Chinese frontier town costume design, concept-art influence only in costume, set, color and composition. No 3D render, no CGI game character, no anime, no cartoon, no doll face, no plastic skin, no modern objects, no text, no logo, no watermark.";
+function filmStyleLockIs2D(text){
+  return /Hoạt hình 2D dân gian|2D cel animation|no photorealism/i.test(String(text||""));
+}
+function filmCanonicalStyleLock(style){
+  return isFilm2DStyle(style)?FILM_2D_STYLE_LOCK:FILM_STYLE_LOCK_DEFAULT;
+}
+function setFilmStyleExplicit(style){
+  /* Chi khi lee chu dong doi dropdown Phong cach phim moi reset khoa
+     ve khoa chuan cua phong cach do. Moi duong khac giu nguyen khoa lee dan. */
+  if(typeof song==="undefined"||!song||song.projectKind!=="film")return;
+  song.selectedStyle=isFilm2DStyle(style)?FILM_2D_STYLE_NAME:FILM_STYLE_NAME;
+  song.filmStyleLock=filmCanonicalStyleLock(song.selectedStyle);
+}
 function filmStyleLockOf(){
-  var want=(typeof song!=="undefined"&&song&&song.projectKind==="film"&&isFilm2DStyle(song.selectedStyle))?FILM_2D_STYLE_LOCK:FILM_STYLE_LOCK_DEFAULT;
+  /* v2.8.4 lee: tool nhieu the loai, khong khoa cung. Khoa lee dan/sua la
+     nguon su that duy nhat: khong bao gio tu nhay ve live-action mac dinh
+     khi render, doi tab, luu/tai lai hay xoa nhan vat. Chi khoa trong hoac
+     khoa chuan cua phong cach kia moi dong bo theo dropdown dang chon. */
   if(typeof song!=="undefined"&&song&&song.projectKind==="film"){
     var cur=String(song.filmStyleLock||"").trim();
-    if(!cur||cur===FILM_STYLE_LOCK_DEFAULT||cur===FILM_2D_STYLE_LOCK)song.filmStyleLock=want;
+    if(!cur)song.filmStyleLock=filmCanonicalStyleLock(song.selectedStyle);
+    else if((cur===FILM_STYLE_LOCK_DEFAULT&&isFilm2DStyle(song.selectedStyle))
+      ||(cur===FILM_2D_STYLE_LOCK&&isFilmStyle(song.selectedStyle)))
+      song.filmStyleLock=filmCanonicalStyleLock(song.selectedStyle);
+    else if(filmStyleLockIs2D(cur)&&!isFilm2DStyle(song.selectedStyle))
+      song.selectedStyle=FILM_2D_STYLE_NAME;
     return song.filmStyleLock;
   }
-  return want;
+  return filmCanonicalStyleLock(typeof song!=="undefined"&&song?song.selectedStyle:"");
 }
 
 /* Phong cách phim duy nhất hai lựa chọn. */
@@ -10299,20 +10330,17 @@ var FILM_PROMPT_SEED={
 function filmPromptTemplate(ch,kind){
   var name=String((ch&&ch.name)||"Nhân vật").trim()||"Nhân vật";
   var female=(ch&&ch.gender)==="female";
-  var who=female?"woman":"man",age=(ch&&ch.ageYoung)||25;
+  var age=(ch&&ch.ageYoung)||25;
+  var who=age<18?(female?"girl":"boy"):(female?"woman":"man");
   var per=String((ch&&ch.personality)||"").trim();
   var perTxt=per?(" Personality and style: "+per+"."):"";
   if(kind==="avatar")
-    return "Close-up photographic portrait of "+name+", "+age+"-year-old East Asian "+who
-      +", front-facing face and upper chest, looking slightly off camera, ancient Chinese gufeng cinematic costume with a moderate open V collar exposing the neck and upper chest"
-      +(female?", elegant neckline with a slight graceful hint of décolletage, tastefully alluring and refined, never vulgar or excessive":"")
-      +", no necklace unless the personality explicitly specifies a signature high choker with a tiny 2-3 cm coin-size pendant at the hollow of the throat (never hanging to the chest, never large); no waist pendants, gourds or coins in clusters."
-      +perTxt+" Natural skin texture with visible pores, cinematic soft light, shallow depth of field, plain warm grey studio background, live-action photorealistic real actor. No text, no logo, no modern objects, no 3D render, no anime, no plastic skin, no necklace unless scripted as a tiny choker pendant.";
-  return "Photographic studio portrait of the same East Asian "+who+" in three full-body views side by side: front view, left profile view, right profile view, identical face, hairstyle, body and outfit in all three views. "
-    +name+", "+age+" years old, ancient Chinese gufeng cinematic costume with a moderate open V collar exposing the neck and upper chest"
-    +(female?", elegant neckline with a slight graceful hint of décolletage, tastefully alluring and refined, never vulgar or excessive":"")
-    +", no necklace unless the personality explicitly specifies a signature high choker with a tiny 2-3 cm coin-size pendant at the hollow of the throat (never hanging to the chest, never large); no waist pendants, gourds or coins in clusters."
-    +perTxt+" Plain warm grey studio background, soft cinematic light, live-action photorealistic, real actor, natural skin and fabric texture. No text, no logo, no modern objects, no 3D render, no anime, no necklace unless scripted as a tiny choker pendant.";
+    return "Close-up portrait of "+name+", "+age+"-year-old "+who
+      +", face and upper chest, looking slightly off camera, exactly the character design, hairstyle, costume, colours and signature props described in the master prompt/personality, modest fully-covered costume."
+      +perTxt+" Plain background, exactly one character. No text, no logo, no watermark, no extra limbs, no duplicate character, no colour swap.";
+  return "THREE-VIEW FULL-BODY CHARACTER SHEET LOCK: the same "+name+" shown three times side by side, front view, left profile view, right profile view, full body visible head to feet in every view, identical face, hairstyle, body, outfit, colours and signature props in all three views; NOT a portrait, NOT an avatar, NOT a close-up. "
+    +name+", "+age+" years old, exactly the character design, hairstyle, costume, colours and signature props described in the master prompt/personality, modest fully-covered costume."
+    +perTxt+" Plain background, standing straight. No text, no logo, no watermark, no extra limbs, no duplicate characters beyond the three views, no colour swap. THREE-VIEW FULL-BODY CHARACTER SHEET LOCK repeated: front, left and right full-body views, head to feet, never a single portrait.";
 }
 /* v1.6.3 lee: nhân vật chỉ có prompt Full (vd Hồng Nương) thì tool chặn
    tạo Avatar. Từ nay prompt thiếu tự suy từ prompt còn lại + cá tính +
@@ -10322,17 +10350,14 @@ function deriveFilmPromptPair(ch,styleLock,force){
   if(!ch)return ch;
   var name=String(ch.name||"Nhân vật").trim()||"Nhân vật";
   var female=(ch.gender==="female")||(typeof detectGender==="function"&&detectGender(name)==="female");
-  var who=female?"woman":"man",age=ch.ageYoung||25;
+  var age=ch.ageYoung||25;
+  var who=age<18?(female?"girl":"boy"):(female?"woman":"man");
   var per=String(ch.personality||"").trim();
   var avatar=String(ch.avatarPrompt||"").trim(),full=String(ch.fullPrompt||"").trim();
   var hasSource=!!(avatar||full||per);
   if(!hasSource&&!force)return ch;
-  var wearer=(name==="Cố Hành Chu"||name==="Diệp Thanh Yến");
-  var neck=wearer
-    ?"Necklace: high antique choker snug at the base of the neck, TINY 2-3 cm coin-size pendant in the hollow of the throat, never hanging to the chest, never large, exactly one tiny pendant."
-    :"Necklace: NO necklace, NO pendant, bare neckline (only Cố Hành Chu and Diệp Thanh Yến wear a tiny choker in this series); no extra waist pendants, gourds or coins in clusters.";
   var hay=name+" "+per+" "+avatar+" "+full;
-  var mark=(/Bùi Tịch/i.test(name)||/chấm đỏ|mắt thứ ba|third[- ]eye|forehead mark|vermilion/i.test(hay))
+  var mark=(/chấm đỏ|mắt thứ ba|third[- ]eye|forehead mark|vermilion/i.test(hay))
     ?" Forehead mark: clearly visible small vermilion-red flame-shaped mark at the exact center of the forehead like a third eye, forehead never bare."
     :"";
   var distinct=" Distinct face for "+name+" ONLY (không giống bất kỳ nhân vật nào khác, kể cả na ná): "+filmDistinctFaceOf(ch)+".";
@@ -10340,78 +10365,35 @@ function deriveFilmPromptPair(ch,styleLock,force){
   var styleTxt=style?(" Style lock: "+style):"";
   var perTxt=per?(" Personality/style: "+per+"."):"";
   if(!avatar){
-    ch.avatarPrompt="Close-up photographic portrait of "+name+", "+age+"-year-old East Asian "+who
-      +", face and upper chest only, single person, looking slightly off camera. "
-      +(full?("Same face, hairstyle and costume identity as this Full description (ignore its three-view/full-body framing, keep only identity, hair and outfit): "+full+" ")
-            :"Ancient Chinese gufeng cinematic costume with a moderate open V collar. ")
-      +neck+mark+distinct+perTxt
-      +" Natural skin texture with visible pores, cinematic soft light, shallow depth of field, plain warm grey studio background, live-action photorealistic real actor. No text, no logo, no modern objects, no 3D render, no anime, no plastic skin."
+    ch.avatarPrompt="Close-up portrait of "+name+", "+age+"-year-old "+who
+      +", face and upper chest only, single character, looking slightly off camera. "
+      +(full?("Same face, hairstyle, costume, colours and signature props as this Full description (ignore its three-view/full-body framing, keep only identity, hair and outfit): "+full+" ")
+            :"Exactly the character design described in the master prompt/personality, modest fully-covered costume. ")
+      +mark+distinct+perTxt
+      +" Plain background. No text, no logo, no watermark, no extra limbs, no duplicate character, no colour swap."
       +styleTxt;
     ch.derivedAvatarPrompt=true;
   }
   if(!full){
     var av=String(ch.avatarPrompt||"").trim();
-    ch.fullPrompt="Photographic studio portrait of the same East Asian "+who
-      +" in three full-body views side by side: front view, left profile view, right profile view, identical face, hairstyle, body and outfit in all three views. "
+    ch.fullPrompt="THREE-VIEW FULL-BODY CHARACTER SHEET LOCK: the same "+name+" shown three times side by side, front view, left profile view, right profile view, full body visible head to feet in every view, identical face, hairstyle, body, outfit, colours and signature props in all three views; NOT a portrait, NOT an avatar, NOT a close-up. "
       +name+", "+age+" years old. "
-      +(av?("Same face, hairstyle and costume identity as this Avatar description: "+av+" ")
-          :"Ancient Chinese gufeng cinematic costume with a moderate open V collar. ")
-      +neck+mark+distinct+perTxt
-      +" Plain warm grey studio background, soft cinematic light, live-action photorealistic, real actor, natural skin and fabric texture. No text, no logo, no modern objects, no 3D render, no anime."
+      +(av?("Same face, hairstyle, costume, colours and signature props as this Avatar description: "+av+" ")
+          :"Exactly the character design described in the master prompt/personality, modest fully-covered costume. ")
+      +mark+distinct+perTxt
+      +" Plain background, standing straight. No text, no logo, no watermark, no extra limbs, no colour swap. THREE-VIEW FULL-BODY CHARACTER SHEET LOCK repeated: front, left and right full-body views, head to feet, never a single portrait."
       +styleTxt;
     ch.derivedFullPrompt=true;
   }
   return ch;
 }
 function ensureFilmPrompts(ch,opts){
-  /* v1.4.2 (lee): KHÔNG tự điền sẵn prompt nhân vật trống hoàn toàn.
-     v1.6.3: đã có Full/Avatar/cá tính thì prompt còn thiếu tự suy ra;
-     lúc bấm tạo ảnh (force) luôn suy được, không chặn/kẹt Tạo all. */
+  /* v2.8.4 lee: khong sua/khoa cung prompt lee viet theo ten nhan vat hay
+     the loai. Chi suy prompt con thieu tu prompt con lai + ca tinh + khoa
+     phong cach lee dan. */
   if(!ch)return ch;
   ch.avatarPrompt=String(ch.avatarPrompt||"");
   ch.fullPrompt=String(ch.fullPrompt||"");
-  /* v1.5.7 lee: chi Hanh Chu + Thanh Yen deo choker mat day sieu nho sat co;
-     nhan vat khac bo day chuyen khoi prompt/ca tinh da luu. */
-  var filmName=String(ch.name||"").trim();
-  var stripNeck=function(t){return String(t||"")
-    .replace(/,? ?(a |an )?(dark-green cloud-carved jade|inkstone-shaped jade|small red jade|herb-leaf jade|small wine-gourd) pendant \(?(ngọc bội|hồ lô)?\)? on an? (antique )?cord necklace[^,.]*/g,", no necklace")
-    .replace(/,? ?dây chuyền cổ đeo NGOÀI áo trong với [^,]+/g,", không đeo dây chuyền")
-    .replace(/,? ?dây chuyền ngọc bội nằm giữa ngực tôn cổ áo/g,"")
-    .replace(/,? ?ngọc bội [^,]*đeo cổ ngoài áo trong nằm giữa ngực nhìn rõ/g,", không đeo dây chuyền")
-    .replace(/,? ?dây chuyền cổ đeo [^,]+/g,", không đeo dây chuyền");};
-  var chokerFix=function(t){return String(t||"")
-    .replace(/resting clearly visible at the centre of the chest/g,"resting in the hollow of the throat, tiny 2-3 cm coin-size pendant, never hanging to the chest, never large")
-    .replace(/resting at the centre of the chest accentuating the neckline/g,"resting in the hollow of the throat, tiny 2-3 cm coin-size pendant, never hanging to the chest, never large")
-    .replace(/nằm giữa ngực nhìn rõ/g,"nằm ngay hõm cổ, mặt dây siêu nhỏ 2-3cm, không thòng xuống ngực")
-    .replace(/nằm giữa ngực tôn cổ áo/g,"nằm ngay hõm cổ, mặt dây siêu nhỏ 2-3cm, không thòng xuống ngực");};
-  if(filmName==="Cố Hành Chu"||filmName==="Diệp Thanh Yến"){
-    ch.avatarPrompt=chokerFix(ch.avatarPrompt);ch.fullPrompt=chokerFix(ch.fullPrompt);
-    if(ch.fullPromptYoung)ch.fullPromptYoung=chokerFix(ch.fullPromptYoung);
-    if(ch.personality)ch.personality=chokerFix(ch.personality);
-    if(ch.outfitNote)ch.outfitNote=chokerFix(ch.outfitNote);
-  }else if(filmName){
-    ch.avatarPrompt=stripNeck(ch.avatarPrompt);ch.fullPrompt=stripNeck(ch.fullPrompt);
-    if(ch.fullPromptYoung)ch.fullPromptYoung=stripNeck(ch.fullPromptYoung);
-    if(ch.personality)ch.personality=stripNeck(ch.personality);
-    if(ch.outfitNote)ch.outfitNote=stripNeck(ch.outfitNote);
-  }
-  if(filmName==="Cố Hành Chu"){
-    /* v1.5.5 lee: dao deo lung thay thuong, bo bau ruou hong, 1 mat day duy nhat */
-    var fix=function(t){return String(t||"")
-      .replace(/thương tháo hai khúc đầu lá liễu tua xanh( cầm tay)?/g,"đao đeo lưng vỏ đen tua xanh, rút đao qua vai")
-      .replace(/thương tháo hai khúc tua xanh/g,"đao đeo lưng vỏ đen tua xanh")
-      .replace(/,? ?bầu rượu bên hông/g,"")
-      .replace(/deep green spear tassel blurred in foreground/g,"dao sabre hilt over his shoulder blurred in foreground")
-      .replace(/wide leather belt with a wine gourd, holding a two-section detachable spear with willow-leaf blade and deep green tassel, dark wood shaft with brass joints/g,
-        "wide leather belt, a single-edged dao sabre worn on his back in a dark scabbard with a deep green tassel, hilt visible over his shoulder, hands free, no spear, no waist gourd")
-      .replace(/two-section detachable spear with willow-leaf blade and deep green tassel( held in hand)?/g,
-        "single-edged dao sabre worn on his back in a dark scabbard with a deep green tassel, drawn over the shoulder, no spear")
-      .replace(/,? ?wine gourd at the (waist|belt)/g,"");};
-    ch.avatarPrompt=fix(ch.avatarPrompt);ch.fullPrompt=fix(ch.fullPrompt);
-    if(ch.fullPromptYoung)ch.fullPromptYoung=fix(ch.fullPromptYoung);
-    if(ch.personality)ch.personality=fix(ch.personality);
-    if(ch.outfitNote)ch.outfitNote=fix(ch.outfitNote);
-  }
   deriveFilmPromptPair(ch,(typeof filmStyleLockOf==="function"?filmStyleLockOf():""),!!(opts&&opts.force));
   return ch;
 }
@@ -10591,7 +10573,8 @@ function parseMasterPrompt(text){
 var filmMasterPreview=null;
 function applyMasterPrompt(parsed){
   var added=0,updated=0;
-  if(parsed.styleLock)song.filmStyleLock=parsed.styleLock;
+  if(parsed.styleLock){song.filmStyleLock=parsed.styleLock;
+    if(filmStyleLockIs2D(parsed.styleLock))song.selectedStyle=FILM_2D_STYLE_NAME;}
   parsed.characters.forEach(function(pc){
     var ch=song.characters.filter(function(c){
       return String(c.name||"").trim().toLowerCase()===pc.name.toLowerCase()})[0];
@@ -10704,18 +10687,13 @@ function filmSignatureSceneRepair(sc,proj){
 }
 function filmPersonalityLockText(ch){
   var per=filmPersonalityOf(ch);
-  var g=hairGenderOf(ch)==="male"?"male":"female";
   return "CHARACTER PERSONALITY & STYLE LOCK (single consistent identity, never change): "
-    +ch.name+" — "+(per||"ancient Chinese gufeng cinematic character")
-    +". Derive exactly ONE ancient Chinese gufeng cinematic "+g+" hairstyle and costume fitting this personality "
-    +"(hair bun/ponytail position, hairpin/ornament, costume colours and signature props as described) and keep that "
-    +"identical hairstyle, front hairline, ornament and costume identity in every Full view and every scene; "
-    +"old-age version keeps the same hairstyle shape, ornament and costume identity, only hair greys and skin ages naturally. "
-    +"Signature antique accessories stay identical in every view and scene: ONLY Cố Hành Chu (tiny hồ lô) and Diệp Thanh Yến (tiny ngọc bội lá thuốc) wear a necklace — a high choker snug at the base of the neck, pendant only 2-3 cm like a small ancient coin in the hollow of the throat, never hanging to the chest, never large; every other character wears NO necklace; no extra waist pendants, gourds or coins in clusters, belt only minimal weapon/profession pouch. "
-    +filmNecklaceLockText(ch)+" "
+    +ch.name+" — "+(per||"character exactly as described in the master prompt")
+    +". Keep exactly the hairstyle, costume, colours and signature props described in the master prompt/personality, identical in every Full view and every scene; "
+    +"never invent a different genre, costume, accessory or hairstyle, and never swap colours, props or powers with any other character. "
     +(filmForeheadMarkLockText(ch)?filmForeheadMarkLockText(ch)+" ":"")
     +filmDistinctIdentityText(ch)+" "
-    +"No hairstyle variants, no randomization, no modern haircut or clothing.";
+    +"No hairstyle variants, no randomization.";
 }
 function filmHairLockText(ch){
   var h=filmHairOf(ch);
@@ -20931,11 +20909,6 @@ async function createSongFolder(forcePickRoot){
   var title=(song.songTitle||"").trim();
   if(!title&&!forcePickRoot){
     toast("Nhập tên bài hát trước rồi bấm Tạo thư mục nhé.");
-    var fss=$("filmStyleSelect");
-  if(fss)fss.addEventListener("change",function(){
-    song.selectedStyle=fss.value;
-    song.filmStyleLock=isFilm2DStyle(song.selectedStyle)?FILM_2D_STYLE_LOCK:FILM_STYLE_LOCK_DEFAULT;
-    saveSong();renderSong();});
   var t=$("songTitle");if(t)t.focus();
     return;
   }
@@ -21421,10 +21394,10 @@ function filmDeleteCharactersByIds(ids,delStyle,label){
       var before=sc.ageVariants.length;
       sc.ageVariants=sc.ageVariants.filter(function(av){return !ids[av.charId]});
       if(sc.ageVariants.length!==before)touched++;}});
-  if(delStyle)song.filmStyleLock=isFilm2DStyle(song.selectedStyle)?FILM_2D_STYLE_LOCK:FILM_STYLE_LOCK_DEFAULT;
+  /* v2.8.4: xoa nhan vat khong bao gio reset khoa phong cach lee dan. */
   saveSong();renderFilmChar();
   toast("🗑 "+label+" "+count+" nhân vật"+(touched?", gỡ tham chiếu khỏi "+touched+" cảnh":"")
-    +(delStyle?" — đã reset khóa phong cách.":"."));
+    +" — khóa phong cách chung giữ nguyên.");
   return count;
 }
 function filmDeleteAllCharacters(){
@@ -21435,9 +21408,7 @@ function filmDeleteAllCharacters(){
   $("askModal").onclick=function(e){if(e.target===this)closeOverlay("askModal")};
   $("askModal").innerHTML='<div class="modal" style="max-width:540px"><h3>Xóa nhanh nhân vật</h3>'
     +'<p class="note" style="margin:12px 0;font-size:13px">Hiện có <b>'+count+' ô nhân vật</b>, trong đó <b>'+empty.length+' ô trống</b> và <b>'+vault.length+' nhân vật trong kho phụ</b>. Chọn cách xóa, hành động không hoàn tác được.</p>'
-    +'<label class="note" style="display:flex;gap:8px;align-items:flex-start;margin:0 0 18px;font-size:13px;cursor:pointer">'
-    +'<input type="checkbox" id="filmDelAllStyle" style="margin-top:2px">'
-    +'<span>Khi xóa all, xóa luôn <b>khóa phong cách chung</b> (reset theo phong cách phim đang chọn).</span></label>'
+    +'<p class="note" style="margin:0 0 18px;font-size:13px">Khóa phong cách chung và phong cách phim đang chọn được <b>giữ nguyên</b>, không reset khi xóa nhân vật.</p>'
     +'<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">'
     +'<button type="button" class="btn" id="cfCancel">Huỷ</button>'
     +'<button type="button" class="btn amber" id="cfEmpty"'+(empty.length?"":" disabled")+'>Xóa '+empty.length+' ô trống</button>'
@@ -21449,7 +21420,7 @@ function filmDeleteAllCharacters(){
     filmDeleteCharactersByIds(ids,false,"Đã xóa ô nhân vật trống:");
   };
   $("cfOk").onclick=function(){
-    var delStyle=!!($("filmDelAllStyle")&&$("filmDelAllStyle").checked);
+    var delStyle=false;
     if(!window.confirm("Xác nhận xóa ALL "+count+" nhân vật và dọn kho nhân vật phụ sạch?\n\nThẻ, prompt, Avatar/Full và tham chiếu Tab 3 sẽ bị xóa, không hoàn tác được."))return;
     closeOverlay("askModal");
     var ids={};chars.forEach(function(c){ids[c.id]=1});
@@ -21564,15 +21535,19 @@ function renderFilmChar(){
     +'Nhân vật, cá tính và tuổi dùng chung một nguồn dữ liệu với Tab 3 — sửa ở đâu cũng đồng bộ, không nhập lại. '
     +'Mọi ảnh đều có <b>↻ Tạo lại</b> nếu chưa ưng, <b>⬇ Tải về</b> JPG/PNG thật và <b>⬆ Tải lên từ PC</b> thay thế (tự gán theo luồng Avatar → Full → Tab 3); ảnh cũ giữ nguyên tới khi ảnh mới thành công. '
     +'🎙 <b>Người dẫn chuyện chỉ là giọng đọc</b> ở đoạn giới thiệu: không xuất hiện khuôn mặt, không thẻ nhân vật nhất quán, không Avatar/Full, không ô tham chiếu — tool chỉ giữ khóa giọng xuyên suốt không lệch giọng. '
-    +'Cổ áo mở chữ V, chỉ Hành Chu/Thanh Yến đeo choker mặt dây siêu nhỏ 2-3cm sát hõm cổ, nữ hở nhẹ vòng 1 thanh lịch, màu trang phục phân biệt từng người.</div>'
+    +'Tool làm nhiều thể loại: không khóa cứng phong cách/tuổi/trang phục — prompt tổng, khóa phong cách chung và phong cách phim lee chọn là nguồn sự thật duy nhất.</div>'
     +'<div class="card"><div class="stephead"><span class="num">2</span><div>'
     +'<h2>Nhân vật nhất quán — Avatar + Full 3 góc trẻ/già</h2>'
     +'<p class="sub">Dự án phim: <b>'+esc(song.songTitle||"chưa đặt tên tập phim")+'</b> · '+song.characters.length+' nhân vật · '
-    +'Nam viền vàng, nữ viền hồng. Kịch bản Tab 3 ghi <b>Tên (NN tuổi)</b> sẽ gắn đúng Full trẻ (20–49) / già (50–100).</p></div>'
+    +'Nam viền vàng, nữ viền hồng. Tuổi giữ đúng lee viết trong prompt tổng, tool không tự nâng tuổi.</p></div>'
     +'<button type="button" class="btn amber" data-act="song-add-char" style="margin-left:auto">'+ICON.plus+'Thêm nhân vật</button>'
     +'<button type="button" class="btn rose-soft" data-act="song-film-del-all-chars" style="margin-left:8px" title="Dọn sạch nhân vật cũ trước khi nhập prompt mới">🗑 Xóa nhanh nhân vật</button>'
     +'<button type="button" class="btn emerald" data-act="nav" data-nav="film" style="margin-left:8px">🎬 Sang Tab 3 tạo phim →</button></div>'
     +filmCreateAllToolbarHtml()
+    +'<div class="card" style="margin:0 0 12px;padding:12px"><label class="flabel" for="filmStyleSelectChar"><b>Phong cách phim</b></label>'
+    +'<select class="txt" id="filmStyleSelectChar" aria-label="Phong cách phim" style="width:100%;max-width:460px;margin-top:4px">'
+    +[FILM_STYLE_NAME,FILM_2D_STYLE_NAME].map(function(st){return '<option value="'+esc(st)+'"'+(song.selectedStyle===st?' selected':'')+'>'+esc(st)+'</option>'}).join("")
+    +'</select><span class="note" style="display:block;margin-top:6px">Đổi phong cách ở đây đồng bộ Tab 3 và đặt lại khóa phong cách chung theo phong cách đó. Dán/sửa khóa phong cách chung bên dưới thì tool giữ nguyên, không tự nhảy về mặc định.</span></div>'
     +'<div class="card" style="margin:0 0 12px;padding:12px"><b>📋 Prompt tổng nhân vật</b> '
     +'<span class="note">Dán toàn bộ file prompt (mọi thể loại phim) hoặc tải file .txt/.md lên, bấm <b>Gán</b> — tool tự đọc, tự đặt tên, tự gán prompt Avatar/Full/cá tính/giới tính/tuổi cho từng nhân vật. Không tự điền sẵn prompt.</span>'
     +'<textarea class="txt" id="filmMasterPrompt" rows="5" style="width:100%;margin-top:6px;resize:vertical" placeholder="Dán prompt tổng vào đây (khóa phong cách chung + mục từng nhân vật: Avatar mặt cận, Ảnh Full ba góc, cá tính...) hoặc tải file .txt/.md" aria-label="Ô nhập prompt tổng nhân vật"></textarea>'
@@ -21604,9 +21579,16 @@ function bindFilmCharPane(){
   if(car)car.addEventListener("change",function(){filmCreateAll.recreate=car.checked});
   var fp=document.querySelector(root+" #filmPartInput");
   if(fp)fp.addEventListener("change",function(){song.filmPart=fp.value.trim()||"Phần 1";saveSong();renderFilmChar();toast("Kho nhân vật phụ đang ở "+song.filmPart+" — nhân vật phụ mới tự vào kho này.");});
+  var fsc=document.querySelector(root+" #filmStyleSelectChar");
+  if(fsc)fsc.addEventListener("change",function(){
+    setFilmStyleExplicit(fsc.value);saveSong();renderFilmChar();
+    toast("Phong cách phim: "+song.selectedStyle+" — đã đồng bộ Tab 3, khóa phong cách chung đặt theo phong cách này.");});
   var sl=document.querySelector(root+" #filmStyleLock");
-  if(sl){sl.addEventListener("input",function(){song.filmStyleLock=sl.value;saveSong()});
-    sl.addEventListener("change",function(){toast("Đã khóa phong cách chung cho ALL nhân vật — áp khi tạo Avatar/Full.")});}
+  if(sl){sl.addEventListener("input",function(){song.filmStyleLock=sl.value;
+      if(filmStyleLockIs2D(sl.value)){song.selectedStyle=FILM_2D_STYLE_NAME;
+        var dd=document.querySelector(root+" #filmStyleSelectChar");if(dd)dd.value=FILM_2D_STYLE_NAME;}
+      saveSong()});
+    sl.addEventListener("change",function(){toast("Đã khóa phong cách chung cho ALL nhân vật — giữ nguyên đúng chữ lee dán, áp khi tạo Avatar/Full.")});}
   document.querySelectorAll(root+" .song-film-avatar-prompt").forEach(function(ta){
     ta.addEventListener("input",function(){var c=songChar(ta.dataset.id);if(c){c.avatarPrompt=ta.value;saveSong()}});});
   document.querySelectorAll(root+" .song-film-full-prompt").forEach(function(ta){
@@ -22077,6 +22059,10 @@ function bindSongPane(){
   }
   var t=$("songTitle");
   if(t)t.addEventListener("input",function(){song.songTitle=t.value;saveSong();rerenderSongKeepFocus("#songTitle")});
+  var fss=$("filmStyleSelect");
+  if(fss)fss.addEventListener("change",function(){
+    setFilmStyleExplicit(fss.value);saveSong();renderSong();
+    toast("Phong cách phim: "+song.selectedStyle+" — đã đồng bộ Tab 2 nhân vật.");});
   var d=$("songDuration");
   if(d){d.addEventListener("input",function(){song.duration=d.value;saveSong()});
     d.addEventListener("change",function(){renderSong()})}
@@ -25149,21 +25135,21 @@ async function genFilmAvatar(charId,variant,opts){
         +") — do NOT copy, resemble or blend their faces; they are attached ONLY so you avoid making "
         +ch.name+" look like them. Generate a visibly different person.":"";
     var prompt=sanitizeImagePromptSafety(String(ch.avatarPrompt||"").trim()+
-      " Distinct identity: do not resemble any other roster character; unique adult face geometry, hairstyle, build and aura; modest high collar, fully-covered costume.")
-      +" AGE LOCK: "+filmAgeDisplay(ch,variant)+", exactly "+age+" years old"
-      +(variant==="old"?" (OLD version: same identity and facial structure as the young avatar reference, natural ageing only, silver/greying hair, fine wrinkles)":" (YOUNG version: youthful skin and bearing)")+". "
+      " Distinct identity: do not resemble any other roster character; unique face geometry, hairstyle, build and aura; modest fully-covered costume.",{keepWrittenAge:true})
+      +" AGE LOCK: "+filmAgeDisplay(ch,variant)+", exactly "+age+" years old, exactly as written in the master prompt; keep that written age and character design, do not age the character up or down"
+      +(variant==="old"?" (OLD version: same identity and facial structure as the young avatar reference, natural ageing only)":"")+". "
       +filmPersonalityLockText(ch)+" "+contrastText+" "
       +"GLOBAL STYLE LOCK (applies to all characters): "+filmStyleLockOf();
     var allRefs=(refImg?[refImg]:[]).concat(contrastRefs.map(function(r){return r.url}));
     var rawUrl;
     try{
-      rawUrl=await genImage(prompt,"1:1",{signal:opts.signal||null,referenceImage:refImg||undefined,
+      rawUrl=await genImage(prompt,"1:1",{signal:opts.signal||null,referenceImage:refImg||undefined,keepWrittenAge:true,
         referenceLabel:refImg?"Avatar trẻ của "+ch.name:undefined,timeoutMs:360000});
     }catch(eSafe){
       if(!isImageSafetyBlock(eSafe)||(opts.signal&&opts.signal.aborted))throw eSafe;
       var safePrompt=sanitizeImagePromptSafety(prompt
-        +" Adult 18+ years old, modest high collar, fully-covered layered period robe, no necklace, dignified cinematic portrait.");
-      rawUrl=await genImage(safePrompt,"1:1",{signal:opts.signal||null,timeoutMs:360000});
+        +" Modest fully-covered costume, dignified character portrait, exactly the written age and style lock above.",{keepWrittenAge:true});
+      rawUrl=await genImage(safePrompt,"1:1",{signal:opts.signal||null,keepWrittenAge:true,timeoutMs:360000});
     }
     var checked=await ensureImageDisplayable(rawUrl,{signal:opts.signal||null,deadlineAt:Date.now()+120000});
     var target=songChar(charId);if(!target)throw new Error("Nhân vật đã bị xóa trong lúc tạo Avatar.");
@@ -25205,11 +25191,14 @@ async function genFilmFull(charId,variant,opts){
     var composite=avatarImg;
     logLine("Tạo Full "+(variant==="old"?"già":"trẻ")+" · "+filmAgeDisplay(ch,variant)
       +" từ prompt Full ba góc + khóa phong cách chung, dùng Avatar vừa tạo làm tham chiếu mặt (cùng một người).");
+    var threeViewLock="THREE-VIEW FULL-BODY CHARACTER SHEET LOCK: the same "+ch.name+" shown three times side by side, front view, left profile view, right profile view, full body visible head to feet in every view, identical face, hairstyle, body, outfit, colours and signature props in all three views; NOT a portrait, NOT an avatar, NOT a close-up, NOT a single character. The attached Avatar reference is ONLY for face identity and style transfer.";
     var made=await createFullBodyImage(song,ch,songLyricsText(),logLine,{
-      customPrompt:String(ch.fullPrompt||"").trim()
-        +" GLOBAL STYLE LOCK (applies to all characters): "+filmStyleLockOf(),
+      customPrompt:threeViewLock+" "+String(ch.fullPrompt||"").trim()
+        +" GLOBAL STYLE LOCK (applies to all characters): "+filmStyleLockOf()
+        +" "+threeViewLock,
       referenceImage:composite,
       referenceLabel:"Avatar tham chiếu mặt của "+ch.name,
+      filmCharacter:true,keepWrittenAge:true,
       ageVariant:variant,age:age,filmHairText:filmPersonalityLockText(ch),
       fixedOutfit:(variant==="old"&&ch.outfitNote&&ch.outfitNote.trim())?ch.outfitNote.trim():undefined,
       fixedOutfitSource:"ai",
@@ -46063,7 +46052,7 @@ document.addEventListener("click",function(e){
       toast("Đang nghe thử từ "+fmtMmSs(shortMvOf(song).startSec)
         +(shortMvOf(song).startLyric?" · “"+shortMvOf(song).startLyric+"”":"")+".");
       break}
-    case "song-style":song.selectedStyle=el.dataset.s;if(song.projectKind==="film"&&(isFilmStyle(song.selectedStyle)||isFilm2DStyle(song.selectedStyle)))song.filmStyleLock=isFilm2DStyle(song.selectedStyle)?FILM_2D_STYLE_LOCK:FILM_STYLE_LOCK_DEFAULT;saveSong();renderSong();break;
+    case "song-style":if(song.projectKind==="film"&&(isFilmStyle(el.dataset.s)||isFilm2DStyle(el.dataset.s)))setFilmStyleExplicit(el.dataset.s);else song.selectedStyle=el.dataset.s;saveSong();renderSong();break;
     case "song-performance":setPerformanceMode(song,el.dataset.mode,songTotalSec(),saveSong,renderSong);break;
     case "song-del-style":{
       var ss=el.dataset.s;

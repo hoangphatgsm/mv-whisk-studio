@@ -1,3 +1,6 @@
+## v2.8.4
+- Gỡ khóa cứng thể loại khỏi tạo nhân vật phim (lee chốt: tool làm nhiều thể loại, không khóa cứng được). Prompt tổng, khóa phong cách chung lee dán và phong cách phim lee chọn là nguồn sự thật duy nhất: khóa không còn tự nhảy về live-action khi render/đổi tab/lưu tải lại/xóa all nhân vật; Tab 2 Tạo nhân vật có dropdown Phong cách phim đồng bộ Tab 3; gán prompt tổng có khóa Hoạt hình 2D dân gian cel quốc phong tự chọn đúng phong cách 2D. Tạo Avatar/Full không còn chèn adult/18+/live-action/cinematic/dây chuyền/Bùi Tịch; tuổi giữ đúng lee viết (Anh Kim 10 tuổi), Full khóa cứng ba góc toàn thân đầu-tới-chân, Avatar chỉ tham chiếu mặt/phong cách. Dự án cổ phong giữ nguyên nhờ prompt/khóa của chính dự án mang chữ live-action; delta prompt cổ phong chỉ là gỡ phần tool tự chèn.
+
 ## v2.8.3
 - Đổi tên hiển thị MV Whisk Studio thành Tool Tạo Video Master trong UI/logo/title/manifest. Giữ nguyên đường dẫn dữ liệu, repo, tên gói cài đặt và updater để nâng cấp/dự án cũ không mất. Mọi chức năng đang ổn giữ nguyên.
 

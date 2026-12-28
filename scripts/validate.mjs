@@ -228,7 +228,7 @@ else ok("index.html co nut Kiem tra nang cap");
       fail("cau chong dung hinh phai truoc Negative: "+vid);
     if(!vid.includes('"Đại nhân, con gái tôi mất tích ba hôm rồi!"'))
       fail("video motion mat nguyen van thoai");
-    for(const needle of ["orderImagePrompt(sanitizeImagePromptSafety(prompt))","STEP 15 — PROMPT ORDER FORMULA",
+    for(const needle of ["orderImagePrompt(sanitizeImagePromptSafety(prompt,{keepWrittenAge:!!opts.keepWrittenAge}))","STEP 15 — PROMPT ORDER FORMULA",
         "STILL IMAGE","orderVideoPrompt(prompt,{motion:true})"])
       if(!html.includes(needle)) fail("thieu "+needle);
     ok("v1.9.3 cong thuc anh tinh + video dong, camera truoc anh sang, chong dung hinh");
@@ -851,8 +851,8 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!/18 tuổi/.test(safe)||!/cổ cao kín đáo|modest high collar/i.test(safe))
       fail("v2.1.1 prompt phai 18+ co cao kin dao: "+safe);
     const chu={name:"Chu Linh",ageYoung:17};
-    if(sandbox.filmImageAge(chu,"young")!==18||chu.ageYoung!==18)
-      fail("v2.1.1 Chu Linh phai nang tuoi tao anh 18+");
+    if(sandbox.filmImageAge(chu,"young")!==17||chu.ageYoung!==17)
+      fail("v2.8.4 filmImageAge phai giu dung tuoi lee viet, khong nang 18+");
     if(!sandbox.isImageSafetyBlock(new Error("HTTP 502 Muse returned text only: Không có ảnh được tạo — yêu cầu đã bị chặn bởi kiểm tra an toàn")))
       fail("v2.1.1 phai nhan dien safety block de retry brief an toan");
     const rainProj={projectKind:"film",songTitle:"Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc",clipDuration:10,
@@ -873,7 +873,32 @@ else ok("index.html co nut Kiem tra nang cap");
     for(const needle of ["sanitizeImagePromptSafety","filmImageAge","isImageSafetyBlock",
         "J-cut mưa nền","rainSegments"])
       if(!html.includes(needle))fail("v2.1.1 thieu "+needle);
-    ok("v2.1.1 Chu Linh 18+ co cao kin, bo negative-contrast, retry safety; mua J-cut Hoi 1 noi xuyen clip duck thoai");
+    ok("v2.1.1 co cao kin, bo negative-contrast, retry safety; mua J-cut Hoi 1 noi xuyen clip duck thoai");
+    // v2.8.4 lee: tool nhieu the loai, go khoa cung. Khoa phong cach lee dan
+    // khong tu nhay live-action, tuoi viet giu nguyen, Full ba goc cung.
+    const keepAge=sandbox.sanitizeImagePromptSafety(
+      "Anh Kim, 10-year-old boy, folk cel animation, rosy cheeks.",{keepWrittenAge:true});
+    if(!/10-year-old boy/.test(keepAge)||/adult|18/.test(keepAge))
+      fail("v2.8.4 keepWrittenAge phai giu 10 tuoi boy, khong adult/18: "+keepAge);
+    sandbox.song={projectKind:"film",selectedStyle:"Cổ phong điện ảnh Trung Hoa",
+      filmStyleLock:"Hoạt hình 2D dân gian cel quốc phong: custom lock lee dan, 2D cel animation, no photorealism",
+      characters:[{id:"k1",name:"Anh Kim",ageYoung:10}],scenes:[]};
+    sandbox.songProjects=[sandbox.song];
+    const _renderFilmChar=sandbox.renderFilmChar,_toast=sandbox.toast;sandbox.renderFilmChar=()=>{};sandbox.toast=()=>{};
+    if(sandbox.filmStyleLockOf()!=="Hoạt hình 2D dân gian cel quốc phong: custom lock lee dan, 2D cel animation, no photorealism")
+      fail("v2.8.4 khoa lee dan bi tu doi khi render");
+    if(sandbox.song.selectedStyle!=="Hoạt hình 2D dân gian cel quốc phong")
+      fail("v2.8.4 khoa 2D phai tu chon phong cach 2D");
+    sandbox.filmDeleteCharactersByIds({k1:1},true,"test");
+    sandbox.renderFilmChar=_renderFilmChar;sandbox.toast=_toast;
+    if(sandbox.song.filmStyleLock.indexOf("custom lock lee dan")<0)
+      fail("v2.8.4 xoa all khong duoc reset khoa phong cach");
+    for(const needle of ["filmStyleSelectChar","THREE-VIEW FULL-BODY CHARACTER SHEET LOCK",
+        "keepWrittenAge:true","filmCharacter:true","setFilmStyleExplicit"])
+      if(!html.includes(needle))fail("v2.8.4 thieu "+needle);
+    if(html.includes("unique adult face")||!html.includes("opts.filmCharacter"))
+      fail("v2.8.4 con khoa adult trong tao nhan vat phim");
+    ok("v2.8.4 go khoa cung: khoa lee dan giu nguyen qua render/xoa all, tuoi viet giu nguyen, Full ba goc cung");
 
     // v2.1.2 phim khong mau toc MV, MV giu nguyen
     const filmHairProj={projectKind:"film",selectedStyle:"Cổ phong",performanceMode:"acting",
