@@ -649,6 +649,18 @@ else ok("index.html co nut Kiem tra nang cap");
         "Nhập storyboard chuẩn vàng","Xuất Excel chuẩn vàng","Phan_Canh_63_Prompts"])
       if(!html.includes(needle))fail("thieu "+needle);
     ok("v2.0.4 golden storyboard 63 canh import/preflight/exact prompt/voice/CSV+XLSX roundtrip/QC");
+    const v13Rows=gRows.map((r,i)=>i<3?r:r.map((c,j)=>{
+      if(j===1)return "Cảnh "+(i-2)+(i<6?" (Intro "+(i-2)+")":"");
+      if(j===2&&i<6)return "Cảnh 1–3 (Intro)";
+      if(j===12)return c.replace("Spatial lock [shrine facing south, one south gate, one south double door, solid east/west/north walls] DO NOT invent any extra doors, windows, or wall openings. DO NOT spontaneously spawn, generate, or materialize any lantern, weapon, bag, or extra prop in either hand.","Geography: shrine facing south, one south gate, one south double door, solid walls. No spawn, duplicate, teleport, extra doors/windows/props.");
+      return c;}));
+    const v13=sandbox.filmGoldenImportData({Phan_Canh_63_Prompts:v13Rows,Nhan_Vat_Ky_Thuat:gVoice},gProj);
+    if(!v13.preflight.ok||v13.preflight.passed!==63||v13.preflight.scenes.length!==63)
+      fail("v13 Canh1-63 Intro ngoac 630s phai 63/63: "+v13.preflight.blockers.join("; "));
+    if(v13.preflight.repairs.some(r=>/Spatial\/DO NOT/.test(r)))fail("v13 Geography/No spawn khong duoc bao thieu Spatial");
+    if(v13.preflight.scenes[0].goldenPrompt!==v13Rows[3][12])fail("v13 prompt nguyen van");
+    ok("v2.6.2 import v13 Canh1-63 Intro ngoac 630s dat 63/63, Geography/No spawn hop le");
+
     // v2.2.0 golden analysis workflow + Excel export identical 3-sheet
     const gFiles=sandbox.filmGoldenWorkbookFiles({...gProj,scenes:gRes.preflight.scenes,characters:gRes.preflight.characters});
     for(const part of ["xl/styles.xml","xl/drawings/drawing1.xml","xl/charts/chart1.xml","xl/charts/chart2.xml",

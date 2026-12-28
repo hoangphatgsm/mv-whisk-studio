@@ -1,3 +1,6 @@
+## v2.6.2
+- Import Excel v13 Cảnh 1–63 (Intro 1–3 trong ngoặc, tổng 630s) đạt preflight 63/63: nhận diện intro trong mã cảnh/cụm, không cộng thêm 3 cảnh giới thiệu thành lưới 66/660s; khóa Geography/No spawn extra doors và spatialAnchor cột G được công nhận tương đương Spatial lock. Prompt nguyên văn, thoại, anhcuoi/Avatar/Full và neo cuộn giữ nguyên.
+
 ## v2.6.1
 - Gộp Visual/Motion prompt trùng nhau bên phim thành một ô Prompt video phim duy nhất; MV giữ nguyên. Prompt gửi API, thoại, anhcuoi/Avatar/Full và neo cuộn trang giữ nguyên.
 
