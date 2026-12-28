@@ -153,6 +153,8 @@ input.txt,textarea.txt,select.txt{background:#fafafa;border:1px solid #d4d4d8;bo
 body.dark input.txt,body.dark textarea.txt,body.dark select.txt{background:#09090b;border-color:#3f3f46;color:#f4f4f5}
 input.txt:focus,textarea.txt:focus,select.txt:focus{border-color:var(--amber);box-shadow:0 0 0 2px rgba(251,191,36,.4)}
 textarea.txt{resize:vertical;line-height:1.6}
+#filmStyleLock{background:#fafafa;color:#18181b}
+body.dark #filmStyleLock{background:#09090b;color:#f4f4f5}
 label.flabel{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.05em;opacity:.6;display:block;margin:0 0 6px}
 .note{font-size:11.5px;line-height:1.6;opacity:.7}
 .notice{border-radius:12px;padding:12px 14px;font-size:12.5px;line-height:1.65;margin-top:14px}
@@ -3714,7 +3716,7 @@ var LS={settings:"bws_settings_v1",api:"bws_api_v1",key:"bws_api_key",tab:"bws_t
   editorDirPath:"mvs_editor_dir_path",
   projects:"mvs_projects_v1",activeProject:"mvs_active_project",video:"mvs_video_v1",
   songProjects:"mvs_song_projects_v1",activeSongProject:"mvs_active_song_project",activeFilmProject:"mvs_active_film_project",
-  songRootName:"mvs_song_root_name",
+  songRootName:"mvs_song_root_name",filmStyleLockBackup:"mvs_film_style_lock_backup_v1",
   clipDurMig:"mvs_clipdur_default8_v1",clipDurRestore:"mvs_clipdur_restore10_v1",side:"mvs_sidebar_v1",gpm:"mvs_gpm_v1",
   oldMv:"bws_mv_v2",oldSrt:"bws_srt_v1",autoFloat:"mvs_auto_float_v1",workflow:"mvs_workflow_v1",
   workflowTemplates:"mvs_workflow_templates_v1",
@@ -3946,7 +3948,7 @@ function startBigStorageHydration(){
       if(records[k]&&typeof records[k]==="object"&&"v" in records[k])
         fromIdb[k]=records[k].v;
     });
-    var idbKeys=Object.keys(fromIdb);
+    var idbKeys=Object.keys(fromIdb).filter(function(k){return !bigDirtyDuringHydrate[k]});
     /* Khóa chưa có trong IDB: di trú giá trị hiện tại (từ localStorage cũ
        hoặc mặc định khởi tạo) sang IDB trước khi dọn localStorage */
     /* Khóa lee vừa sửa trong lúc nạp: giữ bản mới, ghi đè lên IndexedDB */
@@ -3963,6 +3965,7 @@ function startBigStorageHydration(){
     bigPending={};
     if(idbKeys.length){
       idbKeys.forEach(function(k){
+        if(!(k in fromIdb))return; /* khoa lee vua sua luc nap: giu ban moi */
         bigCache[k]=fromIdb[k];
         try{bigBytes[k]=JSON.stringify(fromIdb[k]).length}catch(e){}
       });
@@ -4113,7 +4116,15 @@ function applyBigState(data){
     }
     if(Array.isArray(data[LS.songProjects])&&data[LS.songProjects].length
         &&typeof normalizeSongProject==="function"){
+      var _curLocks={};
+      (typeof songProjects!=="undefined"?songProjects:[]).forEach(function(pr){
+        if(pr&&pr.projectKind==="film"&&String(pr.filmStyleLock||"").trim())
+          _curLocks[pr.id]={lock:pr.filmStyleLock,style:pr.selectedStyle};});
       songProjects=data[LS.songProjects].map(normalizeSongProject);
+      songProjects.forEach(function(pr){
+        var keep=_curLocks[pr.id];
+        if(keep&&pr.projectKind==="film"&&!String(pr.filmStyleLock||"").trim()){
+          pr.filmStyleLock=keep.lock;if(keep.style)pr.selectedStyle=keep.style;}});
       if(data[LS.activeSongProject])activeSongProjectId=data[LS.activeSongProject];
       if(!songProjects.some(function(p){return p.id===activeSongProjectId}))
         activeSongProjectId=songProjects[0].id;
@@ -10266,12 +10277,30 @@ function filmStyleLockIs2D(text){
 function filmCanonicalStyleLock(style){
   return isFilm2DStyle(style)?FILM_2D_STYLE_LOCK:FILM_STYLE_LOCK_DEFAULT;
 }
+function filmStyleLockBackupRead(projectId){
+  try{var all=JSON.parse(localStorage.getItem(LS.filmStyleLockBackup)||"{}");
+    var rec=all&&projectId?all[projectId]:null;
+    return rec&&String(rec.lock||"").trim()?rec:null}catch(e){return null}
+}
+function filmStyleLockBackupWrite(){
+  /* v2.8.5: khoa phong cach lee gan/dan luu them khoa du phong nho theo
+     tung du an, de nap du lieu/reload/xoa nhan vat khong bao gio lam
+     trang o khoa. Chi ghi khi khoa khong trong. */
+  try{
+    if(typeof song==="undefined"||!song||song.projectKind!=="film"||!song.id)return;
+    var lock=String(song.filmStyleLock||"").trim();if(!lock)return;
+    var all={};try{all=JSON.parse(localStorage.getItem(LS.filmStyleLockBackup)||"{}")||{}}catch(e){}
+    all[song.id]={lock:song.filmStyleLock,style:song.selectedStyle||"",t:Date.now()};
+    localStorage.setItem(LS.filmStyleLockBackup,JSON.stringify(all));
+  }catch(e){}
+}
 function setFilmStyleExplicit(style){
   /* Chi khi lee chu dong doi dropdown Phong cach phim moi reset khoa
      ve khoa chuan cua phong cach do. Moi duong khac giu nguyen khoa lee dan. */
   if(typeof song==="undefined"||!song||song.projectKind!=="film")return;
   song.selectedStyle=isFilm2DStyle(style)?FILM_2D_STYLE_NAME:FILM_STYLE_NAME;
   song.filmStyleLock=filmCanonicalStyleLock(song.selectedStyle);
+  filmStyleLockBackupWrite();
 }
 function filmStyleLockOf(){
   /* v2.8.4 lee: tool nhieu the loai, khong khoa cung. Khoa lee dan/sua la
@@ -10280,12 +10309,18 @@ function filmStyleLockOf(){
      khoa chuan cua phong cach kia moi dong bo theo dropdown dang chon. */
   if(typeof song!=="undefined"&&song&&song.projectKind==="film"){
     var cur=String(song.filmStyleLock||"").trim();
-    if(!cur)song.filmStyleLock=filmCanonicalStyleLock(song.selectedStyle);
+    if(!cur){
+      var bak=filmStyleLockBackupRead(song.id);
+      if(bak){song.filmStyleLock=bak.lock;
+        if(bak.style)song.selectedStyle=bak.style;}
+      else song.filmStyleLock=filmCanonicalStyleLock(song.selectedStyle);
+    }
     else if((cur===FILM_STYLE_LOCK_DEFAULT&&isFilm2DStyle(song.selectedStyle))
       ||(cur===FILM_2D_STYLE_LOCK&&isFilmStyle(song.selectedStyle)))
       song.filmStyleLock=filmCanonicalStyleLock(song.selectedStyle);
     else if(filmStyleLockIs2D(cur)&&!isFilm2DStyle(song.selectedStyle))
       song.selectedStyle=FILM_2D_STYLE_NAME;
+    if(String(song.filmStyleLock||"").trim())filmStyleLockBackupWrite();
     return song.filmStyleLock;
   }
   return filmCanonicalStyleLock(typeof song!=="undefined"&&song?song.selectedStyle:"");
@@ -10436,6 +10471,7 @@ function parseMasterPrompt(text){
       var l=lines[i].trim();
       if(!l){if(buf.length)break;continue;}
       if(/^\d{1,2}[.)]\s+\S/.test(l)&&buf.length)break;
+      if(/^quy tắc\b/i.test(l)&&buf.length)break;
       buf.push(l);
     }
     return buf.join(" ").trim();
@@ -10492,11 +10528,11 @@ function parseMasterPrompt(text){
     var mode="";
     bodyLines.forEach(function(l){
       var t=l.trim();if(!t)return; /* blank line: giữ mode, prompt sau fence/blank vẫn thuộc nhãn */
-      var lab=t.match(/^(avatar[^\n:：]*|ảnh avatar[^\n:：]*|mặt cận[^\n:：]*)[:：]\s*(.*)$/i);
+      var lab=t.match(/^(avatar[^\n:：]{0,30}|ảnh avatar[^\n:：]{0,30}|mặt cận[^\n:：]{0,30})[:：]\s*(.*)$/i);
       if(lab){mode="avatar";if(lab[2])avatar=(avatar?avatar+" ":"")+lab[2];return;}
-      lab=t.match(/^(ảnh full[^\n:：]*|full[^\n:：]*|ba góc[^\n:：]*)[:：]\s*(.*)$/i);
+      lab=t.match(/^(ảnh full[^\n:：]{0,30}|full[^\n:：]{0,30}|ba góc[^\n:：]{0,30})[:：]\s*(.*)$/i);
       if(lab){mode="full";if(lab[2])full=(full?full+" ":"")+lab[2];return;}
-      lab=t.match(/^câu khóa[^\n:：]*[:：]\s*(.*)$/i);
+      lab=t.match(/^câu khóa[^\n:：]{0,40}[:：]\s*(.*)$/i);
       if(lab){mode="lock";if(lab[1])lock=(lock?lock+" ":"")+lab[1];return;}
       lab=t.match(/^(cá tính\s*\/\s*phong cách|cá tính|phong cách nhân vật|phong cách|personality(?:\s*\/\s*style)?|style)\s*[:：]\s*(.*)$/i);
       if(lab){mode="personality";if(lab[2])personality=(personality?personality+" ":"")+lab[2];return;}
@@ -10574,7 +10610,8 @@ var filmMasterPreview=null;
 function applyMasterPrompt(parsed){
   var added=0,updated=0;
   if(parsed.styleLock){song.filmStyleLock=parsed.styleLock;
-    if(filmStyleLockIs2D(parsed.styleLock))song.selectedStyle=FILM_2D_STYLE_NAME;}
+    if(filmStyleLockIs2D(parsed.styleLock))song.selectedStyle=FILM_2D_STYLE_NAME;
+    filmStyleLockBackupWrite();}
   parsed.characters.forEach(function(pc){
     var ch=song.characters.filter(function(c){
       return String(c.name||"").trim().toLowerCase()===pc.name.toLowerCase()})[0];
@@ -20559,7 +20596,10 @@ function normalizeSongProject(p){
   if(["none","low","medium","high"].indexOf(out.extrasLevel)<0)out.extrasLevel="medium";
   if(!out.continuityBible||typeof out.continuityBible!=="object")out.continuityBible=null;
   if(out.projectKind==="film"){out.scenicRegistry=[];out.shortAnalyzed=null;
-    out.performanceMode="acting";}
+    out.performanceMode="acting";
+    if(!String(out.filmStyleLock||"").trim()&&typeof filmStyleLockBackupRead==="function"){
+      var _bak=filmStyleLockBackupRead(out.id);
+      if(_bak){out.filmStyleLock=_bak.lock;if(_bak.style)out.selectedStyle=_bak.style;}}}
   out.scenes.forEach(function(s){if(out.projectKind==="film"){filmCleanSceneDialogueFields(s);cleanFilmSceneIsolation(s)}
     if(s.videoStatus==="generating")s.videoStatus="idle";
     if(!Array.isArray(s.videoLog))s.videoLog=[];s.videoTextOnly=!!s.videoTextOnly;
@@ -21557,7 +21597,7 @@ function renderFilmChar(){
     +'<button type="button" class="btn rose-soft" data-act="song-film-del-all-chars" title="Dọn sạch nhân vật cũ trước khi nhập prompt mới, tránh xung đột giảm chất lượng">🗑 Xóa nhanh nhân vật</button></div>'
     +(filmMasterPreview?filmMasterPreviewHtml():"")
     +'</div>'
-    +'<label class="note" style="display:block;margin:0 0 12px"><b>Prompt khóa phong cách chung</b> — nhập 1 lần duy nhất, áp dụng cho ALL nhân vật (Avatar + Full)'
+    +'<label class="note" style="display:block;margin:0 0 12px"><b>Prompt khóa phong cách chung</b> ('+filmStyleLockOf().length+' ký tự · '+esc(song.selectedStyle||"")+' — nhập 1 lần duy nhất, áp dụng cho ALL nhân vật (Avatar + Full)'
     +'<textarea class="txt" id="filmStyleLock" rows="3" style="width:100%;margin-top:4px;resize:vertical" aria-label="Prompt khóa phong cách chung cho mọi nhân vật phim">'
     +esc(filmStyleLockOf())+'</textarea></label>'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;align-items:center"><b>Lọc phe/phần:</b>'
@@ -21584,7 +21624,7 @@ function bindFilmCharPane(){
     setFilmStyleExplicit(fsc.value);saveSong();renderFilmChar();
     toast("Phong cách phim: "+song.selectedStyle+" — đã đồng bộ Tab 3, khóa phong cách chung đặt theo phong cách này.");});
   var sl=document.querySelector(root+" #filmStyleLock");
-  if(sl){sl.addEventListener("input",function(){song.filmStyleLock=sl.value;
+  if(sl){sl.addEventListener("input",function(){song.filmStyleLock=sl.value;filmStyleLockBackupWrite();
       if(filmStyleLockIs2D(sl.value)){song.selectedStyle=FILM_2D_STYLE_NAME;
         var dd=document.querySelector(root+" #filmStyleSelectChar");if(dd)dd.value=FILM_2D_STYLE_NAME;}
       saveSong()});
@@ -37088,21 +37128,28 @@ function filmEnsureSupportingDetailed(ch,sc,proj){
   if(cur.length>=400&&/DETAILED IDENTITY LOCK/.test(cur))return false;
   var prompt=filmSupportingIdentityPrompt(ch,sc,proj);
   ch.supportingPrompt=prompt;ch.identityPrompt=prompt;
-  ch.promptQuality="detailed-cinematic";
+  ch.promptQuality="detailed";
   var r=filmSupportingRoleOf(ch.name,"");
   if(!ch.gender)ch.gender=r.gender;
   if(!ch.ageYoung)ch.ageYoung=r.age;
-  ch.outfitNote=r.costume;
-  ch.personality="Nhân vật phụ "+ch.name+" ("+(ch.ageYoung||r.age)+" tuổi) của "
-    +filmCurrentPart(proj)+": "+r.role+"; "+r.aura
-    +"; trang phục tươm tất đàng hoàng ngang nhân vật chính: "+r.costume
-    +"; tóc: "+r.hair+"; đạo cụ: "+r.prop
-    +". Khuôn mặt riêng không giống dàn chính/phe đối lập, da thật, vi biểu cảm, thở và chớp mắt tự nhiên, không cứng kiểu AI. "
-    +"Giữ nguyên mặt/tóc/trang phục/phong thái ở mọi cảnh/tập sau trong "+filmCurrentPart(proj)+".";
-  ch.avatarPrompt="Close-up photographic portrait, main-cast quality. "+prompt
-    +" Head and upper chest, eyes looking slightly off camera toward the person addressed, catchlights in the eyes.";
-  ch.fullPrompt="Photographic studio portrait of the same person in three full-body views side by side: front view, left profile view, right profile view, identical face, hairstyle, body and outfit in all three views. "
-    +prompt+" Plain warm grey studio background, soft cinematic light.";
+  /* v2.8.5 lee nhieu the loai: chi dien cho trong, tuyet doi khong ghi de
+     prompt/ca tinh/trang phuc lee da gan (truoc day render Tab 2 ghi de
+     prompt 2D thanh photographic supporting template). */
+  if(!String(ch.outfitNote||"").trim())ch.outfitNote=r.costume;
+  if(!String(ch.personality||"").trim())
+    ch.personality="Nhân vật phụ "+ch.name+" ("+(ch.ageYoung||r.age)+" tuổi) của "
+      +filmCurrentPart(proj)+": "+r.role+"; "+r.aura
+      +"; trang phục: "+r.costume+"; tóc: "+r.hair+"; đạo cụ: "+r.prop
+      +". Khuôn mặt riêng không giống dàn chính/phe đối lập, biểu cảm tự nhiên. "
+      +"Giữ nguyên mặt/tóc/trang phục/phong thái ở mọi cảnh/tập sau trong "+filmCurrentPart(proj)+".";
+  var _styleLock=String((proj&&proj.filmStyleLock)||"").trim();
+  var _styleTxt=_styleLock?(" Style lock: "+_styleLock):"";
+  if(!String(ch.avatarPrompt||"").trim())
+    ch.avatarPrompt="Close-up portrait, main-cast quality. "+prompt
+      +" Head and upper chest, eyes looking slightly off camera toward the person addressed."+_styleTxt;
+  if(!String(ch.fullPrompt||"").trim())
+    ch.fullPrompt="Character sheet of the same character in three full-body views side by side: front view, left profile view, right profile view, identical face, hairstyle, body and outfit in all three views, full body visible head to feet. "
+      +prompt+" Plain background."+_styleTxt;
   return true;
 }
 
@@ -37127,16 +37174,17 @@ function filmSupportingAutoFill(ch,proj){
   if(!ch.faction){ch.faction=filmFactionOf(ch);changed=true}
   if(ch.faction==="Nhân vật phụ"&&!ch.supportingVault){ch.supportingVault=true;changed=true}
   if(!ch.part)ch.part=filmCurrentPart(proj);
-  var needPrompt=!String(ch.avatarPrompt||"").trim()||!String(ch.fullPrompt||"").trim()
-    ||String(ch.avatarPrompt||"").length<200||String(ch.fullPrompt||"").length<200;
+  var needPrompt=!String(ch.avatarPrompt||"").trim()||!String(ch.fullPrompt||"").trim();
   if(needPrompt){ch.supportingPrompt="";ch.identityPrompt="";
     filmEnsureSupportingDetailed(ch,null,proj);changed=true}
-  else if(filmEnsureSupportingDetailed(ch,null,proj))changed=true;
   if(anchor&&String(ch.avatarPrompt||"").indexOf(anchor.slice(0,40))<0){
     ch.avatarPrompt=String(ch.avatarPrompt||"")+" GOLDEN APPEARANCE ANCHOR (verbatim): "+anchor+".";
     ch.fullPrompt=String(ch.fullPrompt||"")+" GOLDEN APPEARANCE ANCHOR (verbatim): "+anchor+".";
     changed=true}
-  if(!String(ch.personality||"").trim()){ch.supportingPrompt="";filmEnsureSupportingDetailed(ch,null,proj);changed=true}
+  if(!String(ch.personality||"").trim()){
+    ch.personality="Nhân vật phụ "+ch.name+" ("+(ch.ageYoung||r.age)+" tuổi): "
+      +r.role+"; "+r.aura+"; trang phục: "+r.costume+"; tóc: "+r.hair
+      +"; đạo cụ: "+r.prop+".";changed=true}
   filmVoiceProfileOf(ch.name,ch,proj);
   return changed;
 }
@@ -46129,7 +46177,7 @@ document.addEventListener("click",function(e){
       renderSong();
       var mpKeep=$("filmMasterPrompt");if(mpKeep&&mp)mpKeep.value=mp.value;
       toast(filmMasterPreview.characters.length
-        ?"✅ Đã gán "+filmMasterPreview.characters.length+" nhân vật: tự đặt tên, giới tính, tuổi, khóa phong cách, prompt Avatar/Full. Xem báo cáo dưới ô prompt tổng nhé."
+        ?"✅ Đã gán "+filmMasterPreview.characters.length+" nhân vật: tự đặt tên, giới tính, tuổi, khóa phong cách ("+filmStyleLockOf().length+" ký tự), prompt Avatar/Full. Xem báo cáo dưới ô prompt tổng nhé."
         :"Chưa đọc được nhân vật nào từ prompt tổng — kiểm tra định dạng giúp mình nhé.");
       break}
     case "song-film-master-upload":{

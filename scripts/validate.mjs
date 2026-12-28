@@ -900,6 +900,83 @@ else ok("index.html co nut Kiem tra nang cap");
       fail("v2.8.4 con khoa adult trong tao nhan vat phim");
     ok("v2.8.4 go khoa cung: khoa lee dan giu nguyen qua render/xoa all, tuoi viet giu nguyen, Full ba goc cung");
 
+    // v2.8.5 lee dan prompt tong TEXT THUAN (mat ##/fence/dong trong) roi
+    // bam Gan + tao nhan vat: o Prompt khoa phong cach chung bi trang.
+    // Tai hien dung dinh dang dan do, mock render cycle tao anh, khoa
+    // khong bao gio duoc trang (backup theo du an + khoi phuc khi trong).
+    {
+      const _lsStore=new Map();
+      const _ls={getItem:k=>_lsStore.has(k)?_lsStore.get(k):null,
+        setItem:(k,v)=>_lsStore.set(k,String(v)),removeItem:k=>_lsStore.delete(k)};
+      const _panes={};
+      const _el=id=>_panes[id]||(_panes[id]={id,innerHTML:"",value:"",textContent:"",
+        style:{setProperty(){},removeProperty(){}},dataset:{},
+        classList:{add(){},remove(){},toggle(){},contains:()=>false},
+        addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[],
+        appendChild(){},setAttribute(){},getAttribute:()=>null,focus(){},click(){},
+        getBoundingClientRect:()=>({top:0,bottom:0,height:0,width:0,left:0,right:0}),
+        closest:()=>null});
+      const _doc=sandbox.document,_oldLs=sandbox.localStorage;
+      sandbox.document={addEventListener(){},querySelector:()=>null,
+        querySelectorAll:()=>[],getElementById:_el,createElement:()=>_el("x"+Math.random()),
+        body:_el("body"),documentElement:_el("html"),activeElement:null};
+      sandbox.localStorage=_ls;
+      const _names=["Anh Kim","Anh Moc","Anh Thuy","Anh Hoa","Anh Tho",
+        "Ong Lao Trong Bau","Co Linh Chi","Cho Vang","Ho Ly Tam Nuong",
+        "Quy Sai Hac Dien","Quan Tham Luc Huyen"];
+      const _plain=["Khóa phong cách chung",
+        "Hoạt hình 2D dân gian cel quốc phong: retro Chinese guofeng folk 2D cel animation, bold even black ink outlines, flat saturated colours, gouache on textured paper, flat lighting, rosy cheeks. No 3D CGI, no photorealism, no modern objects.",
+        "Quy tắc đội hình: cảnh cận chỉ 2-3 anh em một khung; thoại viết mới toàn bộ."]
+        .concat(_names.flatMap((n,i)=>[
+          (i+1)+". "+n+" — vai trò kiểm thử",
+          "Cá tính: hiền, giới tính Nam, 10 tuổi; màu sắc và năng lực kiểm thử; đạo cụ kiểm thử.",
+          "Avatar mặt cận:",
+          "Close-up portrait of "+n+", tall slim boy, rosy cheeks, retro Chinese guofeng folk 2D cel animation, bold black ink outlines, flat saturated colours. No photorealism, no modern objects.",
+          "Ảnh Full ba góc:",
+          "Full-body character sheet of the same "+n+" in three views side by side: front view, left profile view, right profile view, full body visible from head to feet, retro Chinese guofeng folk 2D cel animation. No photorealism.",
+          "Câu khóa verbatim:",
+          n+": ngoại hình kiểm thử; đạo cụ đặc trưng kiểm thử; không tráo mặt với nhân vật khác."
+        ])).join("\n");
+      sandbox.addEventListener=()=>{};sandbox.innerWidth=1400;sandbox.innerHeight=900;sandbox.scrollY=0;
+      sandbox.full3Busy={};sandbox.full3Err={};sandbox.full3Warn={};sandbox.full3Info={};
+      sandbox.filmAvatarBusy={};sandbox.filmCharFilter="all";
+      sandbox.song={id:"film-v285",projectKind:"film",songTitle:"Năm Anh Em Bầu Tiên",
+        selectedStyle:"Cổ phong điện ảnh Trung Hoa",filmStyleLock:"",characters:[],scenes:[]};
+      sandbox.songProjects=[sandbox.song];sandbox.activeFilmProjectId="film-v285";
+      sandbox.activeTab="filmchar";
+      const _parsed=sandbox.parseMasterPrompt(_plain);
+      if(_parsed.characters.length!==11)
+        fail("v2.8.5 text thuan phai ra 11 nhan vat, nhan "+_parsed.characters.length);
+      if(!/Hoạt hình 2D/.test(_parsed.styleLock)||/Quy tắc đội hình/.test(_parsed.styleLock))
+        fail("v2.8.5 khoa phong cach text thuan sai: "+_parsed.styleLock.slice(0,120));
+      sandbox.applyMasterPrompt(_parsed);sandbox.saveSongProjects();
+      const _lockBox=()=>{
+        sandbox.renderSong();
+        const m=_panes["pane-filmchar"].innerHTML
+          .match(/id="filmStyleLock"[^>]*>([\s\S]*?)<\/textarea>/);
+        return m?m[1]:"";};
+      if(!/Hoạt hình 2D/.test(_lockBox()))
+        fail("v2.8.5 o khoa trang/sai sau Gan text thuan");
+      // mock cycle tao nhan vat: render lien tuc nhu genFilmAvatar/Full
+      for(let i=0;i<3;i++)
+        if(!/Hoạt hình 2D/.test(_lockBox()))
+          fail("v2.8.5 o khoa trang o render cycle tao anh "+i);
+      const _kim=sandbox.song.characters.find(c=>c.name==="Anh Kim");
+      if(!_kim||!/Close-up portrait of Anh Kim/.test(_kim.avatarPrompt)
+        ||!/three views side by side/.test(_kim.fullPrompt))
+        fail("v2.8.5 prompt Anh Kim hong sau Gan text thuan: av="+(_kim&&_kim.avatarPrompt||"").slice(0,100)+" full="+(_kim&&_kim.fullPrompt||"").slice(0,100));
+      // gia lap khoa bi trang (nap du lieu/reload): backup phai khoi phuc
+      sandbox.song.filmStyleLock="";
+      if(!/Hoạt hình 2D/.test(_lockBox()))
+        fail("v2.8.5 khoa trong khong duoc khoi phuc tu backup");
+      const _norm=sandbox.normalizeSongProject({id:"film-v285",projectKind:"film",
+        selectedStyle:"",filmStyleLock:"",characters:[{id:"k1",name:"Anh Kim"}],scenes:[]});
+      if(!/Hoạt hình 2D/.test(_norm.filmStyleLock||""))
+        fail("v2.8.5 normalize reload khong khoi phuc khoa tu backup");
+      sandbox.document=_doc;sandbox.localStorage=_oldLs;
+      ok("v2.8.5 dan text thuan Gan+render tao anh: 11 nhan vat, o khoa 2D khong trang, backup khoi phuc khi trong");
+    }
+
     // v2.1.2 phim khong mau toc MV, MV giu nguyen
     const filmHairProj={projectKind:"film",selectedStyle:"Cổ phong",performanceMode:"acting",
       characters:[{id:"bt",name:"Bùi Tịch",gender:"male",personality:"tóc nửa búi trâm ngọc đen, điềm tĩnh",
