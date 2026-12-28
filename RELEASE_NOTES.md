@@ -1,3 +1,6 @@
+## v2.8.10
+- Sửa nhập storyboard chuẩn vàng báo không tìm thấy hàng tiêu đề khi Excel dùng tiêu đề biến thể như Prompt 1 dòng / Prompt Chuẩn Muse / Lời thoại (Viết mới) và có hàng tiêu đề/ghi chú phía trên header (lee nhập Master tập 1 Năm Anh Em Bầu Tiên). Bộ nhận diện cột mở rộng alias cho prompt/thoại/nội dung/SFX/không gian/tay-đạo cụ/góc máy/audit, tiêu đề chuẩn vàng gốc vẫn ưu tiên tuyệt đối, hàng title không bị nhận nhầm. Thoại tên có dấu và tham chiếu nhân vật giữ nguyên khi nhập. Mọi chức năng đang ổn giữ nguyên.
+
 ## v2.8.9
 - Sửa Tập phim mới còn kẹt tên phim cũ (lee báo): tập mới nay trống thật — tên tập phim để trống cho lee tự nhập, kịch bản trống, không còn tên/kịch bản/nhân vật mẫu Bùi Tịch hardcode, thư mục và phân cảnh trống, chỉ giữ mặc định độ dài/tỉ lệ/phong cách. Bấm Tập phim mới ở Tab 2 render lại đúng Tab 2 và focus thẳng ô tên tập phim, thông báo "Đã tạo tập phim mới trống — nhập tên tập phim". Tập cũ vẫn giữ nguyên trong danh sách dự án, MV Bài hát mới nguyên vẹn. Backup: backup-v2.8.8-before-v2.8.9.
 

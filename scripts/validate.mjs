@@ -1094,6 +1094,38 @@ else ok("index.html co nut Kiem tra nang cap");
         sandbox.toast=_toastOld;sandbox.document.getElementById=_getEl;
         ok("v2.8.9 Tap phim moi trong that + focus ten Tab2, tap cu giu nguyen, MV moi van trong");
       }
+      // v2.8.10 lee: nhap Excel Master_v5 bao khong tim thay hang tieu de
+      // (Prompt Chuan Muse 1 Dong / Loi thoai Viet moi, 2 hang title/note
+      // tren header). Alias rong hon, exact golden van uu tien.
+      {
+        const _vh=["STT","Mã Cảnh","Hồi/Cụm","Mốc thời gian","Giây","Loại cảnh",
+          "Hướng Nhà/Cửa/Lối Đi (Spatial Anchor)","Trạng Thái Tay & Đạo Cụ Đầu→Cuối",
+          "Góc máy an toàn khung cuối","Nhân vật & Ảnh tham chiếu",
+          "Nội dung/Diễn xuất","Lời thoại","Prompt 1 dòng","SFX & Score",
+          "Audit Liên Tục Từ Cảnh Trước","Trạng thái Render"];
+        const _vRows=[["PHÂN CẢNH PROMPTS - Master v5"],["Prompt mot doan, anhcuoi, Avatar/Full"],_vh,
+          [1,"T1_C01","Hook","00:00-00:10",10,"DIRECT","Đồi bầu, cổng nam","Không nhân vật","Wide",
+           "ENVIRONMENT ONLY, NO PERSON AT ALL","Đêm bão đỏ","Người dẫn chuyện: “Hạt giống thức giấc.”",
+           "2D cel prompt one line narration","Gió bão | Score: sáo trúc","Cảnh mở đầu","Chưa render"],
+          [2,"T1_C04","Thức tỉnh","00:30-00:40",10,"DIRECT","Cổng đồi phía nam","Tay phải cầm gậy","Medium",
+           "IMAGE 1 = anhcuoi_C3.jpg; IMAGE 2 = Ong_Lao_Trong_Bau_Avatar.jpg; IMAGE 3 = Ong_Lao_Trong_Bau_Full.jpg; IMAGE 4 = Cho_Vang_Avatar.jpg; IMAGE 5 = Cho_Vang_Full.jpg",
+           "Ông lão ra cổng","Ong Lao Trong Bau: “Chó Vàng, giữ lối cổng. Ta xem giàn bầu trước.”",
+           "2D cel prompt Cho Vang guarding gate","Chuông gỗ | Score: đàn bầu","Kế thừa cảnh 3","Chưa render"]];
+        const _vProj={projectKind:"film",characters:[
+          {id:"ol",name:"Ong Lao Trong Bau",ageYoung:68},{id:"cv",name:"Cho Vang",ageYoung:3}]};
+        const _vRes=sandbox.filmGoldenRowsToScenes(_vRows,_vProj);
+        if(_vRes.scenes.length!==2)
+          fail("v2.8.10 import header bien the phai ra 2 canh, nhan "+_vRes.scenes.length);
+        if(!JSON.stringify(_vRes.scenes).includes("Chó Vàng, giữ lối cổng"))
+          fail("v2.8.10 thoai ten co dau bi mat khi import");
+        const _vRefs=_vRes.scenes[1].ageVariants.map(a=>a.name).join(",");
+        if(!_vRefs.includes("Ong Lao Trong Bau")||!_vRefs.includes("Cho Vang"))
+          fail("v2.8.10 refs khong parse du: "+_vRefs);
+        const _gMap=sandbox.filmGoldenColMap(sandbox.filmGoldenHeaders());
+        for(let i=0;i<16;i++)if(_gMap[i]!==i)
+          fail("v2.8.10 exact golden header bi alias cuop cot "+i+" -> "+_gMap[i]);
+        ok("v2.8.10 import Excel header bien the (Prompt 1 dong) + thoai co dau + refs, exact golden uu tien");
+      }
       sandbox.document=_doc;sandbox.localStorage=_oldLs;
       ok("v2.8.5 dan text thuan Gan+render tao anh: 11 nhan vat, o khoa 2D khong trang, backup khoi phuc khi trong");
 

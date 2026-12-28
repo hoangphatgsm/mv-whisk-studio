@@ -26955,10 +26955,33 @@ function filmGoldenHeaders(){return ["STT","Mã Cảnh","Hồi / Cụm gốc","M
 function filmGoldenNormHeader(h){return String(h||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/[^a-z0-9]+/g," ").trim()}
 function filmGoldenColMap(header){
   var keys=["stt","ma canh","hoi cum","moc thoi gian","giay","loai canh","huong nha","trang thai tay","goc may","nhan vat","noi dung hinh anh","loi thoai","prompt tieng anh","am thanh","audit lien tuc","trang thai render"];
-  var map={};
-  (header||[]).forEach(function(h,i){var n=filmGoldenNormHeader(h);
-    keys.forEach(function(k,ki){if(map[ki]==null&&(n===k||n.indexOf(k)===0))map[ki]=i});
-    if(map[15]==null&&n==="trang thai")map[15]=i;});
+  var aliases=[
+    ["stt"],["ma canh","canh"],["hoi cum","hoi","cum"],["moc thoi gian","thoi gian"],["giay","thoi luong"],
+    ["loai canh","continuity mode","mode"],
+    ["huong nha","spatial anchor","khong gian","huong cua","loi di","dia ly"],
+    ["trang thai tay","hand prop","tay dao cu","dao cu dau","hand lock"],
+    ["goc may","camera","ong kinh"],
+    ["nhan vat","anh tham chieu","tham chieu"],
+    ["noi dung hinh anh","noi dung dien xuat","noi dung","dien xuat","hinh anh"],
+    ["loi thoai","thoai","dialogue"],
+    ["prompt tieng anh","prompt 1 dong","prompt mot dong","prompt video","prompt chuan","prompt"],
+    ["am thanh","sfx","score","nhac nen"],
+    ["audit lien tuc","audit","pre scene","kiem tra lien tuc"],
+    ["trang thai render","render","trang thai"]];
+  var norm=(header||[]).map(function(h){return filmGoldenNormHeader(h)});
+  var map={},used={};
+  /* Pass 1: exact golden headers win, so alias broadening never steals a
+     column from a chuẩn vàng workbook. Title/note rows cannot match both
+     dialogue+prompt columns and are skipped by the caller. */
+  norm.forEach(function(n,i){keys.forEach(function(k,ki){
+    if(map[ki]==null&&used[i]==null&&(n===k||n.indexOf(k)===0)){map[ki]=i;used[i]=ki}});});
+  /* Pass 2: variant headers from other Master versions (Prompt 1 dòng,
+     Prompt Chuẩn Muse, Nội dung/Diễn xuất, SFX & Score...). */
+  norm.forEach(function(n,i){if(used[i]!=null||!n)return;
+    aliases.forEach(function(list,ki){if(map[ki]!=null||used[i]!=null)return;
+      for(var j=0;j<list.length;j++){var a=list[j];
+        if(n===a||n.indexOf(a)===0||(" "+n+" ").indexOf(" "+a+" ")>=0){
+          map[ki]=i;used[i]=ki;break}}});});
   return map;
 }
 function filmGoldenParseCsv(text){
