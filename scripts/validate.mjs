@@ -1585,7 +1585,7 @@ for (const needle of ["auditPatchFilmScene","Bước 1/4: Gửi prompt Cảnh","
 if (!html.includes("filmGen&&prevSc&&Number(sc.index)>1")) fail("Audit & Patch phai bo qua canh 1 va MV");
 else ok("Audit & Patch 4 buoc canh 2+, khoa thoai + ten tham chieu, luu goc hoan tac");
 // v2.7.6 tidy film scene cards display only
-for (const needle of ["ATC-Khung cuối cảnh #","continuity-check","Kiểm tra nối tiếp</summary>","film-idref","manual-under-create","manual-under-anchor","background:#0b3d91!important","filmManualAssignHtml(sc)\n    +(isFilmMode()?filmScenePromptHtml(sc)+filmSceneChatHtml(sc):\"\")"])
+for (const needle of ["ATC-Khung cuối cảnh #","continuity-check","Kiểm tra nối tiếp</summary>","film-idref","film-scard","film:isFilmMode()"," - Face\":esc(r.name)","margin-top:2px","manual-under-create","manual-under-anchor","background:#0b3d91!important","filmManualAssignHtml(sc)\n    +(isFilmMode()?filmScenePromptHtml(sc)+filmSceneChatHtml(sc):\"\")"])
   if (!html.includes(needle)) fail("thieu tidy scene card: "+needle);
 if (html.includes("Ảnh tham chiếu nối tiếp — khung cuối cảnh #")) fail("label khung cuoi chua rut gon");
 ok("the canh phim gon: ATC label, toggle kiem tra, hover refs, prompt duoi gan nhan vat, manual xanh bien toi thang hang");

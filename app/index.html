@@ -103,7 +103,7 @@ body.dark .btn{background:#27272a;border-color:#3f3f46;color:#e4e4e7}
 .btn:hover{filter:brightness(1.07)}
 .btn.amber{background:var(--amber);color:#000;border-color:var(--amber);font-weight:600}
 .btn.manual-darkblue{background:#0b3d91!important;color:#fff!important;border-color:#082c68!important;font-weight:700}
-.film-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,max-content));justify-content:start}.film-actions .manual-under-create{grid-column:1}.film-actions .manual-under-anchor{grid-column:2}.film-idref .idtitle,.film-idref .idsent{display:none}.film-idref figure{position:relative}.film-idref figcaption{position:absolute;left:4px;right:4px;bottom:4px;background:rgba(0,0,0,.78);color:#fff;padding:3px 6px;border-radius:6px;opacity:0;transition:opacity .15s;pointer-events:none}.film-idref figure:hover figcaption{opacity:1}.continuity-check{font-size:11px;opacity:.85}.continuity-check summary{cursor:pointer;font-weight:600;padding:4px 0}
+.film-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,max-content));justify-content:start}.film-actions .manual-under-create{grid-column:1}.film-actions .manual-under-anchor{grid-column:2}.film-idref .idtitle,.film-idref .idsent{display:none}.film-idref figure{position:relative}.film-idref figcaption{position:absolute;left:4px;right:4px;bottom:4px;background:rgba(0,0,0,.78);color:#fff;padding:3px 6px;border-radius:6px;opacity:0;transition:opacity .15s;pointer-events:none}.film-idref figure:hover figcaption{opacity:1}.continuity-check{font-size:11px;opacity:.85}.continuity-check summary{cursor:pointer;font-weight:600;padding:4px 0}.film-scard{contain-intrinsic-size:auto 760px}.film-scard .sbody{flex:none;gap:6px;padding:10px}.film-scard .sactions{margin-top:2px}.film-scard .framepair{margin:0}.film-idref{padding:6px 8px;gap:4px}.film-idref .idthumbs{gap:6px}.film-idref figure{width:88px}.film-idref figure img{width:88px;height:66px}.film-idref .qwarn{font-size:10.5px}
 .btn.manual-darkblue:hover{background:#0d4db5}
 .btn.amber:hover{background:var(--amber2)}
 .btn.rose{background:var(--rose);color:#fff;border-color:var(--rose);font-weight:500}
@@ -11563,22 +11563,21 @@ function identityRefCardHtml(chars,scene,opts){
     ||(opts.project?hairAssignmentsForScene(opts.project,scene,chars||[]):null);
   var refs=identityCharRefs(chars||[],assignments,opts.project,scene);
   if(!refs.length&&!(scene&&scene.referenceSentLabel))return "";
-  var filmCard=!!(opts.project&&opts.project.projectKind==="film");
+  var filmCard=!!(opts.film||(opts.project&&opts.project.projectKind==="film"));
   var h='<div class="idref'+(filmCard?' film-idref':'')+'"><div class="idtitle">'+(filmCard?"Khóa khuôn mặt = Avatar + Full theo cá tính/phong cách nhân vật":"Khóa khuôn mặt = avatar mặt gốc + Full mẫu tóc đã chọn")+'</div>';
   if(refs.length){
     h+='<div class="idthumbs">'+refs.map(function(r){
       var figs="";
       if(r.faceAvatar)figs+="<figure title=\""+esc(r.name)+" - Face\"><img loading=\"lazy\" decoding=\"async\" src=\""+esc(r.faceAvatar)
         +"\" alt=\"Avatar khuôn mặt gốc của "+esc(r.name)
-        +"\"><figcaption>"+esc(r.name)+" · <b>FACE IDENTITY</b> avatar mặt gốc — ưu tiên sao chép khuôn mặt</figcaption></figure>";
+        +"\"><figcaption>"+(filmCard?esc(r.name)+" - Face":esc(r.name)+" · <b>FACE IDENTITY</b> avatar mặt gốc — ưu tiên sao chép khuôn mặt")+"</figcaption></figure>";
       if(r.image&&r.image!==r.faceAvatar)figs+="<figure title=\""+esc(r.name)+(filmCard?" - Full":" - Mẫu Tóc")+"\"><img loading=\"lazy\" decoding=\"async\" src=\""+esc(r.image)+"\" alt=\"Ảnh Full tham chiếu "
-        +esc(r.name)+"\"><figcaption>"+esc(r.name)+" · "
-        +(filmCard?(r.hasFull?"Full nhân vật · cá tính/phong cách, tóc và trang phục theo prompt nhân vật":"CHƯA có Full nhân vật — đang fallback Avatar/prompt cá tính")
-          :r.hasFull?"Mẫu tóc "+(r.hairVariant+1)+" · "+esc(r.hairLabel)
+        +esc(r.name)+"\"><figcaption>"+(filmCard?esc(r.name)+" - Full":esc(r.name)+" · "
+        +(r.hasFull?"Mẫu tóc "+(r.hairVariant+1)+" · "+esc(r.hairLabel)
           +(r.hairFrontVi?" · mái trước: "+esc(r.hairFrontVi):"")
           +" · crop từ đúng tấm Full mẫu tóc này khóa kiểu tóc (không gửi nguyên tấm)"
-          :"CHƯA có tấm Full mẫu tóc này — đang fallback ảnh khác + khóa tóc bằng prompt")
-        +(r.beautyMark?" · ✦ nốt ruồi duyên "+esc(beautyMarkVi(r.char))+" (cực nhỏ 1–2mm, chỉ thấy khi cận cảnh, khóa nguyên vị trí)":"")
+          :"CHƯA có tấm Full mẫu tóc này — đang fallback ảnh khác + khóa tóc bằng prompt"))
+        +(!filmCard&&r.beautyMark?" · ✦ nốt ruồi duyên "+esc(beautyMarkVi(r.char))+" (cực nhỏ 1–2mm, chỉ thấy khi cận cảnh, khóa nguyên vị trí)":"")
         +"</figcaption></figure>";
       if(figs)return figs;
       return '<div><div class="idmissing">Chưa có ảnh Full/avatar</div>'
@@ -21407,7 +21406,7 @@ function songSceneCard(sc,idx){
   else if(sc.videoStatus==="generating")
     media='<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px"><div class="spinner"></div><span class="note">Đang tạo video…</span></div>';
   else media='<div style="text-align:center;opacity:.55;padding:14px"><div style="font-size:28px">🎬</div><div class="note">Chưa có video cảnh — Tab 2 tạo thẳng video, không qua ảnh cảnh</div></div>';
-  return '<article class="scard'+(_selectedFilmSceneId===sc.id?' selected-scene':'')+'" data-songscene="'+sc.id+'"><div class="shead"><span>Cảnh #'+sc.index+" "
+  return '<article class="scard'+(isFilmMode()?' film-scard':'')+(_selectedFilmSceneId===sc.id?' selected-scene':'')+'" data-songscene="'+sc.id+'"><div class="shead"><span>Cảnh #'+sc.index+" "
     +continuityBadgeHtml(sc,idx>0?song.scenes[idx-1].index:null)
     +hairBadgeHtml(song,sc)
     +scenicOutfitBadgeHtml(song,sc)
@@ -21423,7 +21422,7 @@ function songSceneCard(sc,idx){
     +(idx>0?continuityFramesHtml(song.scenes[idx-1],sc,{tab:"song",curId:sc.id,prevId:song.scenes[idx-1].id,ratio:song.aspectRatio}):"")
     +identityRefCardHtml(sceneCharacters(song.characters,sc),sc,
       {continuation:idx>0&&isContinuation(sc),sendEnabled:api.sendReferenceImage,
-       project:song})
+       project:song,film:isFilmMode()})
     +'<div data-songstatus="'+sc.id+'">'+statusChip(sc)
     +(sc.videoStatus==="generating"&&sc.videoPoll?' <span class="note">'+esc(sc.videoPoll)+"</span>":"")+"</div>"
     +(sc.reuploaded&&sc.reuploadName?'<p class="note" style="margin:0">⬆ Video tải ngược từ file “'+esc(sc.reuploadName)+'” — đã gán cho cảnh này, dùng được khi chuyển Tab 3 / xuất / tải ZIP.</p>':"")
