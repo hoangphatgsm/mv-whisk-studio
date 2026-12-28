@@ -9954,6 +9954,7 @@ function charLeadLabel(c,animated){
 /* Nhân vật xuất hiện trong cảnh: khớp tên trong prompt/trạng thái cảnh;
    không khớp tên nào thì khóa TẤT CẢ nhân vật chính (thà thừa còn hơn trôi mặt). */
 function sceneCharacters(chars,sc){
+  if(sc&&typeof filmDeclaredEnvironmentOnlyScene==="function"&&filmDeclaredEnvironmentOnlyScene(sc))return [];
   if(sc&&typeof filmIntroEnvironmentOnly==="function"&&filmIntroEnvironmentOnly(sc))return [];
   chars=(chars||[]).filter(Boolean);
   if(!chars.length||!sc)return chars;
@@ -11509,6 +11510,7 @@ async function buildIdentityReference(opts){
    opts: {continuation, sendEnabled (video), scene} */
 function identityRefCardHtml(chars,scene,opts){
   opts=opts||{};
+  if(scene&&typeof filmDeclaredEnvironmentOnlyScene==="function"&&filmDeclaredEnvironmentOnlyScene(scene))return "";
   var scenicCardHtml=!!(opts.project
     &&performanceActiveMode(opts.project)==="scenic");
   var assignments=opts.hairAssignments
@@ -14719,6 +14721,8 @@ function seqColor(seqId){
   return SEQ_COLORS[h%SEQ_COLORS.length];
 }
 function continuityBadgeHtml(sc,prevIndex){
+  if(sc&&typeof filmDeclaredEnvironmentOnlyScene==="function"&&filmDeclaredEnvironmentOnlyScene(sc))
+    return '<span class="contbadge" style="background:#dbeafe">Cắt độc lập / Môi trường — không nối tiếp</span>';
   if(!sc||!sc.continuityType)return "";
   var label=(CONTINUITY_LABELS[sc.continuityType]||sc.continuityType)
     .replace("{n}",prevIndex!=null?prevIndex:Math.max(1,(sc.index||2)-1));
@@ -14801,6 +14805,7 @@ function apiPromptBlockHtml(label,text){
    context: {tab:"vid"|"song", curId, prevId} để hiện nút upload thủ công/bypass đúng card. */
 function continuityFramesHtml(prev,cur,context){
   if(!prev||!cur)return "";
+  if(typeof filmDeclaredEnvironmentOnlyScene==="function"&&filmDeclaredEnvironmentOnlyScene(cur))return "";
   var cont=cur.continuityType==="continuous"||cur.continuityType==="same-scene-new-angle";
   if(!cont&&!prev.lastFrame&&!cur.firstFrame)return "";
   context=context||{};
@@ -14985,6 +14990,7 @@ function isContinuation(sc){
    độc lập mới dùng chuyển cảnh. Dùng chung cho ghép Tab 2 + biên tập Tab 3. */
 function jointIsSeamless(prevScene,scene){
   if(!scene)return false;
+  if(typeof filmDeclaredEnvironmentOnlyScene==="function"&&filmDeclaredEnvironmentOnlyScene(scene))return false;
   /* Trong cùng Chuỗi Thắng Cảnh: khóa nối liền mạch kể cả continuityType
      bị hỏng/thiếu — chuyển cảnh chỉ giữa các chuỗi. */
   if(prevScene&&scene.scenicChainId&&prevScene.scenicChainId
@@ -16364,6 +16370,8 @@ function filmManualActionText(name){return " Nhân vật gán thủ công: "+nam
 function filmManualRefText(name){return "; "+name+" ("+characterRefFileName(name,"avatar")+"; "+characterRefFileName(name,"full")+")"}
 function filmManualAssignCharacter(sc,c){
   if(!sc||!c||!c.name||filmIsNarratorName(c.name))return{ok:false,reason:"không có nhân vật hợp lệ"};
+  if(typeof filmDeclaredEnvironmentOnlyScene==="function"&&filmDeclaredEnvironmentOnlyScene(sc)){
+    sc.sceneType="DIRECT";sc.goldenRefText="";sc.characterRef="";sc.continuityType="new-location";}
   var name=String(c.name).trim(),key=filmRefNormKey(name);
   var already=(sc.ageVariants||[]).some(function(av){return filmRefNormKey(av.name)===key})
     ||filmManualCharacters(sc).some(function(m){return filmRefNormKey(m.name)===key});
@@ -16511,6 +16519,7 @@ function filmSceneRefEntries(sc,proj){
 }
 function filmRefPayloadPlan(sc,proj,prev,opts){
   opts=opts||{};proj=proj||song;
+  if(typeof filmRepairEnvironmentOnlyScene==="function")filmRepairEnvironmentOnlyScene(sc);
   var envOnly=filmEnvironmentOnlyScene(sc)&&!filmManualCharacters(sc).length;
   var golden=!!(sc&&sc.goldenPrompt);
   var continuation=!!prev&&(opts.forceContinuation||(!envOnly&&(golden?goldenContinuingRef(sc):isContinuation(sc))));
@@ -16930,9 +16939,38 @@ function filmIntroEnvironmentOnly(sc){
    chan. Chi mien khi ghi ro trong cot tham chieu/loai canh/noi dung va
    that su khong co nhan vat gan tay/ageVariants; canh nhan vat thuong
    thieu tham chieu van bi chan nhu cu. */
+/* v2.8.17 lee: Excel khai ENVIRONMENT ONLY 0 ref nhung import/render suy
+   nhan vat tu chu nhac ten (Ong Lao/Cho Vang/Ho Ly trong noi dung/audit)
+   roi gan ageVariants + the Avatar/Full + nhan noi tiep. Khai bao ro
+   trong loai canh/cot tham chieu la nguon su that, thang moi suy dien. */
+function filmDeclaredEnvironmentOnlyScene(sc){
+  if(!sc)return false;
+  var hay=[sc.sceneType,sc.sceneKind,sc.goldenRefText,sc.characterRef].join(" ");
+  return /environment only|no person at all|no-person|no character reference|zero character references|0\s*(ảnh\s*)?tham chiếu nhân vật|0 character refs?|0 avatar\/full|narrator[-\s]only|chỉ người dẫn chuyện/i.test(hay);
+}
+function filmRepairEnvironmentOnlyScene(sc){
+  if(!sc||!filmDeclaredEnvironmentOnlyScene(sc))return false;
+  var changed=!!((sc.ageVariants&&sc.ageVariants.length)
+    ||(sc.manualCharacters&&sc.manualCharacters.length)
+    ||sc.characterRef||sc.continuityType==="continuous"
+    ||sc.continuityType==="same-scene-new-angle"||sc.goldenLastFrameName
+    ||(sc.referenceNames&&sc.referenceNames.length));
+  sc.ageVariants=[];sc.manualCharacters=[];sc.characterRef="";
+  sc.continuityType="new-location";sc.goldenLastFrameName="";
+  sc.referenceNames=[];sc.referenceBlocked=false;sc.referenceError="";
+  if(sc.referenceSentLabel&&/anhcuoi|Avatar|Full/i.test(sc.referenceSentLabel))
+    sc.referenceSentLabel="";
+  return changed;
+}
+function filmRepairEnvironmentOnlyScenes(proj){
+  var n=0;((proj&&proj.scenes)||[]).forEach(function(sc){
+    if(filmRepairEnvironmentOnlyScene(sc))n++});
+  return n;
+}
 function filmEnvironmentOnlyScene(sc){
   if(!sc)return false;
   if(filmIntroEnvironmentOnly(sc))return true;
+  if(filmDeclaredEnvironmentOnlyScene(sc))return true;
   if(typeof filmManualCharacters==="function"&&filmManualCharacters(sc).length)return false;
   var named=(sc.ageVariants||[]).filter(function(av){
     return av&&av.name&&!(typeof filmIsNarratorName==="function"&&filmIsNarratorName(av.name));});
@@ -20754,7 +20792,8 @@ function normalizeSongProject(p){
     if(!String(out.filmStyleLock||"").trim()&&typeof filmStyleLockBackupRead==="function"){
       var _bak=filmStyleLockBackupRead(out.id);
       if(_bak){out.filmStyleLock=_bak.lock;if(_bak.style)out.selectedStyle=_bak.style;}}}
-  out.scenes.forEach(function(s){if(out.projectKind==="film"){filmCleanSceneDialogueFields(s);cleanFilmSceneIsolation(s)}
+  out.scenes.forEach(function(s){if(out.projectKind==="film"){filmCleanSceneDialogueFields(s);cleanFilmSceneIsolation(s);
+      if(typeof filmRepairEnvironmentOnlyScene==="function")filmRepairEnvironmentOnlyScene(s)}
     if(s.videoStatus==="generating")s.videoStatus="idle";
     if(!Array.isArray(s.videoLog))s.videoLog=[];s.videoTextOnly=!!s.videoTextOnly;
     /* blob URL video tải ngược chỉ sống trong phiên: reload/mở JSON thì gỡ,
@@ -21970,6 +22009,8 @@ function bindFilmCharPane(){
   });
 }
 function renderSong(){
+  if(song&&song.projectKind==="film"&&typeof filmRepairEnvironmentOnlyScenes==="function"
+    &&filmRepairEnvironmentOnlyScenes(song))saveSong();
   if(typeof restoreCurrentReuploadedVideos==="function")restoreCurrentReuploadedVideos();
   var _anchor=captureScrollAnchor();
   if(typeof activeTab!=="undefined"&&activeTab==="filmchar"){renderFilmChar();return}
@@ -27415,6 +27456,8 @@ function filmGoldenRowsToScenes(rows,proj){
     var code=cell(r,1),rawSpeaker=(dlg.match(/^([^:：]{1,45})[:：]/)||[])[1]||"";
     var isIntro=scenes.length<3&&(/\bintro\s*[123]\b/i.test(code+" "+cell(r,2))||rawSpeaker.trim()==="Người dẫn chuyện");
     if(isIntro&&(/intro\s*1/i.test(code)||/no character reference|environment only|khong lo mat|không lộ mặt/i.test(refText+" "+prompt)))ageVariants=[];
+    if(/environment only|no person at all|no character reference|0\s*(ảnh\s*)?tham chiếu nhân vật|0 avatar\/full|narrator[-\s]only/i
+        .test(cell(r,5)+" "+refText))ageVariants=[];
     var audio=cell(r,13);
     var sfx=(audio.match(/SFX:\s*([^|]+)/i)||[])[1]||audio;
     var score=(audio.match(/Score:\s*(.+)$/i)||[])[1]||"";
@@ -37465,6 +37508,7 @@ function filmRenameGenericSupporting(proj){
 /* Nhan vat THAT SU trong canh: nhac trong thoai/phan cong/hanh dong,
    khong tinh ten liet ke trong khoa danh tinh/AGE LOCK. */
 function filmScenePresentNames(sc,proj){
+  if(typeof filmDeclaredEnvironmentOnlyScene==="function"&&filmDeclaredEnvironmentOnlyScene(sc))return [];
   if(typeof filmIntroEnvironmentOnly==="function"&&filmIntroEnvironmentOnly(sc))return [];
   var fields=[sc.lyricSegment,sc.dialogueSpeaker,sc.taskAssignment,
     sc.startState,sc.endState,sc.entrance,sc.location,sc.characterRef,

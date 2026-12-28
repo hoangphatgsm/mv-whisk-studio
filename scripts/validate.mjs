@@ -1742,6 +1742,42 @@ else ok("index.html co nut Kiem tra nang cap");
         "!(filmRefPlan&&filmRefPlan.environmentOnly)","HARD CUT môi trường/người dẫn chuyện: bỏ qua Audit & Patch"])
       if(!html.includes(needle))fail("v2.8.16 thieu cong Audit & Patch: "+needle);
     ok("v2.8.16 canh 11 HARD CUT env-only 0 ref bo qua Audit & Patch, canh 12 van doi anhcuoi_C11");
+    // v2.8.17 lee screenshot: du an da nhap canh 11 hien Noi tiep canh 10,
+    // ATC-Khung cuoi #10, the Ong Lao/Cho Vang/Ho Ly du Excel env 0 ref.
+    const polluted217={id:"sc11p",index:11,continuityType:"continuous",
+      sceneType:"ENVIRONMENT ONLY — NARRATOR — bóng quạt tím rừng đông",
+      goldenRefText:"ENVIRONMENT ONLY, NO PERSON AT ALL — 0 ảnh tham chiếu nhân vật, 0 Avatar/Full",
+      characterRef:"Ong Lao Trong Bau, Cho Vang, Ho Ly Tam Nuong",
+      actionVi:"Bóng quạt tím lướt sau tre; Ho Ly Tam Nuong chưa ra mặt.",
+      goldenLastFrameName:"anhcuoi_C10.jpg",referenceNames:["anhcuoi_C10.jpg"],
+      ageVariants:[{name:"Ong Lao Trong Bau",age:68},{name:"Cho Vang",age:3},{name:"Ho Ly Tam Nuong",age:30}],
+      manualCharacters:[{name:"Ho Ly Tam Nuong"}],
+      goldenPrompt:"ENVIRONMENT ONLY, NO PERSON AT ALL, zero character references."};
+    const proj217={projectKind:"film",characters:[
+      {id:"a",name:"Ong Lao Trong Bau",avatarYoung:"data:x",fullYoung:"data:y"},
+      {id:"b",name:"Cho Vang",avatarYoung:"data:x",fullYoung:"data:y"},
+      {id:"c",name:"Ho Ly Tam Nuong",avatarYoung:"data:x",fullYoung:"data:y"}],
+      scenes:[polluted217]};
+    if(!sandbox.filmDeclaredEnvironmentOnlyScene(polluted217))
+      fail("v2.8.17 canh 11 nhiem ageVariants khong nhan dien khai bao env");
+    if(sandbox.sceneCharacters(proj217.characters,polluted217).length)
+      fail("v2.8.17 sceneCharacters van suy nhan vat canh env");
+    if(!sandbox.continuityBadgeHtml(polluted217,10).includes("Cắt độc lập / Môi trường — không nối tiếp"))
+      fail("v2.8.17 nhan canh 11 phai cat doc lap moi truong");
+    if(sandbox.continuityFramesHtml({index:10,lastFrame:"data:x"},polluted217,{tab:"song",curId:"sc11p"}))
+      fail("v2.8.17 van hien ATC-Khung cuoi canh env");
+    if(sandbox.identityRefCardHtml(proj217.characters,polluted217,{film:true,project:proj217}))
+      fail("v2.8.17 van hien the Avatar/Full canh env");
+    if(!sandbox.filmRepairEnvironmentOnlyScenes(proj217))
+      fail("v2.8.17 tu chua du an da nhap khong chay");
+    if(polluted217.ageVariants.length||polluted217.manualCharacters.length
+      ||polluted217.characterRef||polluted217.continuityType!=="new-location"
+      ||polluted217.goldenLastFrameName||polluted217.referenceNames.length)
+      fail("v2.8.17 sau tu chua con gan nhan vat/noi tiep: "+JSON.stringify(polluted217));
+    const plan217=sandbox.filmRefPayloadPlan(polluted217,proj217,{index:10,lastFrame:""});
+    if(!plan217.ok||plan217.refs.length||!plan217.hardCut)
+      fail("v2.8.17 payload canh 11 sau chua phai 0 ref: "+JSON.stringify(plan217));
+    ok("v2.8.17 canh 11 nhiem tu sua: xoa ageVariants/manual/characterRef, nhan cat doc lap, an anhcuoi/Avatar/Full, payload 0 ref");
     for(const needle of ["content-visibility:auto",'loading=\"lazy\" decoding=\"async\"',
         "range.spans.length<=30",'preload=\"none\"','preload=\"metadata\"',
         "edSaveTimer","sp.end-ed.time>2.5"])
