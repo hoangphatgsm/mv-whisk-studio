@@ -2293,7 +2293,7 @@ ok("the canh phim gon: ATC label, toggle kiem tra, hover refs, prompt duoi gan n
 // v2.8.1 xoa Dao dien the loai, Phong cach phim chi 2 lua chon
 for (const bad of ["filmGenre","Đạo diễn thể loại","GENRE DIRECTOR","film-genre-select"])
   if (html.includes(bad)) fail("con dau vet Dao dien the loai: "+bad);
-for (const needle of ["Hoạt hình 2D dân gian cel quốc phong","Retro Chinese guofeng 2D cel animation","no 3D CGI, no photorealism, no semi-realistic donghua","var styles=film?[FILM_STYLE_NAME,FILM_2D_STYLE_NAME]","filmStyleModuleText()"])
+for (const needle of ["Hoạt hình 2D dân gian cel quốc phong","chuẩn phim điện ảnh 2K","không sặc sỡ, không màu neon, không màu mè","cấm đồ họa 3D, cấm hình người thật","var styles=film?[FILM_STYLE_NAME,FILM_2D_STYLE_NAME]","filmStyleModuleText()"])
   if (!html.includes(needle)) fail("thieu phong cach phim 2 lua chon: "+needle);
 ok("xoa Dao dien the loai, Phong cach phim chi Co phong + Hoat hinh 2D cel quoc phong");
 // v2.8.2 xoa nhanh nhan vat + dropdown phong cach phim + logo nhac gon

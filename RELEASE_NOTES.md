@@ -1,3 +1,6 @@
+## v2.8.19
+- Chuẩn hình ảnh phim 2D theo lee: chuẩn phim điện ảnh 2K, sắc nét rõ chi tiết, không mờ, không nhòe; bảng màu dịu nhẹ hoài cổ, trầm ấm phai nhẹ kiểu tranh dân gian xưa/gouache giấy cũ, giảm bão hòa, không sặc sỡ, không màu neon, không màu mè. Khóa phong cách Hoạt hình 2D dân gian cel quốc phong và chỉ thị phân tích phim cập nhật tiếng Việt; prompt Excel/Bible/script Năm Anh Em Bầu Tiên đồng bộ. Backup: backup-v2.8.18-before-v2.8.19.
+
 ## v2.8.18
 - Prompt phim chuyển hoàn toàn sang tiếng Việt theo lee (AI hiểu tiếng Việt, không cần tiếng Anh nữa): phân tích phim full/compact và schema bắt buộc visualPrompt/motionPrompt tiếng Việt một đoạn, chỉ tên file anhcuoi/Avatar/Full và nhãn IMAGE giữ không dấu, tên gọi trong thoại có dấu. Cột Excel chuẩn vàng đổi thành Prompt Tiếng Việt 1 dòng; importer vẫn nhận Prompt Tiếng Anh/Prompt 1 dòng của file cũ. Khóa không gian, cấm tự bịa cửa, khóa tay/đạo cụ không tự xuất hiện, khóa lối vào và âm thanh đi trước đều viết tiếng Việt; QC/preflight nhận diện khóa tiếng Việt và vẫn nhận khóa tiếng Anh cũ. MV giữ nguyên prompt tiếng Anh như cũ. Backup: backup-v2.8.17-before-v2.8.18.
 
