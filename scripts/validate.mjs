@@ -1564,6 +1564,11 @@ function walk(dir) {
 walk(root);
 ok("quet file nang/bi mat xong");
 
+// v2.7.2 pinned scroll anchor during 4-step generation
+for (const needle of ["pinScrollAnchorForScene(sc.id)","releasePinnedScrollAnchor()","_pinnedScrollAnchor=null","restoreScrollAnchor(_pinnedScrollAnchor)"])
+  if (!html.includes(needle)) fail("thieu pinned scroll anchor: "+needle);
+ok("pinned scroll anchor suot tao video, user scroll huy neo");
+
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 

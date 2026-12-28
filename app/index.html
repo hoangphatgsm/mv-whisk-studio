@@ -3983,7 +3983,26 @@ function startBigStorageHydration(){
    lần render + media tải xong đổi chiều cao; người dùng tự cuộn thì hủy neo.
    Chỉ hiển thị/cuộn — không đụng prompt/thoại/refs/dữ liệu. */
 var _scrollAnchorGuard=null;
+var _pinnedScrollAnchor=null;
+function pinScrollAnchorForScene(id){
+  try{
+    var card=document.querySelector('[data-songscene="'+id+'"]');
+    if(!card)return null;
+    _pinnedScrollAnchor={id:id,top:card.getBoundingClientRect().top,
+      sy:window.scrollY,until:Date.now()+1800000,pinned:true};
+    _scrollAnchorGuard=_pinnedScrollAnchor;
+    return _pinnedScrollAnchor;
+  }catch(e){return null}
+}
+function releasePinnedScrollAnchor(){
+  if(!_pinnedScrollAnchor)return;
+  var anchor=_pinnedScrollAnchor;_pinnedScrollAnchor=null;
+  anchor.pinned=false;anchor.until=Date.now()+15000;
+  restoreScrollAnchor(anchor);
+}
 function captureScrollAnchor(){
+  if(_pinnedScrollAnchor&&Date.now()<_pinnedScrollAnchor.until)
+    return _pinnedScrollAnchor;
   try{
     var ae=document.activeElement;
     var card=ae&&ae.closest?ae.closest("[data-songscene]"):null;
@@ -4013,7 +4032,7 @@ function restoreScrollAnchor(anchor){
   if(typeof requestAnimationFrame==="function")requestAnimationFrame(apply);
   [60,180,450,900,1600,2600,3800].forEach(function(ms){setTimeout(apply,ms)});
   try{
-    document.querySelectorAll("#pane-song img,#pane-song video").forEach(function(m){
+    document.querySelectorAll("[data-songscene] img,[data-songscene] video,#pane-song img,#pane-song video").forEach(function(m){
       m.addEventListener("load",apply,{once:true});
       m.addEventListener("loadedmetadata",apply,{once:true});
     });
@@ -4021,10 +4040,10 @@ function restoreScrollAnchor(anchor){
 }
 try{
   ["wheel","touchmove"].forEach(function(ev){
-    window.addEventListener(ev,function(){_scrollAnchorGuard=null},{passive:true})});
+    window.addEventListener(ev,function(){_scrollAnchorGuard=null;_pinnedScrollAnchor=null},{passive:true})});
   window.addEventListener("keydown",function(e){
     if(["PageDown","PageUp","ArrowDown","ArrowUp","Home","End"," "].indexOf(e.key)>=0)
-      _scrollAnchorGuard=null});
+      _scrollAnchorGuard=null;_pinnedScrollAnchor=null});
 }catch(e){}
 function safeUiRender(label,fn){
   /* v2.5.9: giữ cố định vị trí trang khi render lại (tạo video/thao tác):
@@ -28352,6 +28371,7 @@ async function genSongScene(sc,shortRetry,owner,anchor){
   if(!filmGen){sc.hairAssignments=Object.assign({},sc.hairAssignments||{},hairMapScene);
     sc.hairVariantUsed=Object.assign({},hairMapScene);}
   var wantDur=shortRetry?VIDEO_RETRY_DURATION:(Number(song.clipDuration)||VIDEO_DEFAULT_DURATION);
+  pinScrollAnchorForScene(sc.id);
   sc.videoStatus="generating";sc.videoError="";sc.videoTextOnly=false;sc.note="";
   sc.videoLog=[];
   sc.videoPoll=anchor?"Tạo lại bám khung cuối cảnh trước…"
@@ -28375,6 +28395,8 @@ async function genSongScene(sc,shortRetry,owner,anchor){
       :" — khóa 1 mẫu xuyên suốt."));
   function onPoll(text){
     sc.videoPoll=text;
+    if(_pinnedScrollAnchor&&_pinnedScrollAnchor.id===sc.id)
+      restoreScrollAnchor(_pinnedScrollAnchor);
     var el=document.querySelector('[data-songstatus="'+sc.id+'"]');
     if(el)el.innerHTML=statusChip(sc)+' <span class="note">'+esc(text)+"</span>";
   }
@@ -28586,6 +28608,7 @@ async function genSongScene(sc,shortRetry,owner,anchor){
     sc.videoPoll="";
     saveSong();renderSong();return false;
   }finally{
+    releasePinnedScrollAnchor();
     if(ownLock){releaseGen(owner);renderSong()}
   }
 }
