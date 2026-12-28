@@ -8524,7 +8524,11 @@ function filmScenePropNames(sc){
     ["gậy",/cây gậy|gậy gỗ|\bstaff\b/i],["cung/tên",/cung tên|mũi tên|bow and arrow/i],
     ["ngọc bội",/ngọc bội|jade pendant/i],["hồ lô",/hồ lô|gourd/i],
     ["nến",/ngọn nến|chân nến|candle/i],["dây thừng",/dây thừng|sợi dây|\brope\b/i],
-    ["đơn thuốc",/đơn thuốc|prescription/i],["lọ thuốc",/lọ thuốc|chai thuốc|medicine bottle/i]];
+    ["đơn thuốc",/đơn thuốc|prescription/i],["lọ thuốc",/lọ thuốc|chai thuốc|medicine bottle/i],
+    ["chuông đồng",/chuông đồng|chuông gỗ|bronze bell/i],["trống đất",/trống đất|earth drum/i],
+    ["quả bầu",/quả bầu|giàn bầu|gourd trellis/i],["bùa gỗ",/bùa gỗ|bùa giấy|wooden talisman/i],
+    ["giỏ hạt giống",/giỏ hạt giống|seed basket/i],["xích giấy",/xích giấy|paper chain/i],
+    ["bình gốm",/bình gốm|ceramic jar/i],["gậy sáo trúc",/gậy sáo trúc|bamboo staff-flute/i]];
   var out=[];
   defs.forEach(function(d){if(d[1].test(hay)&&out.indexOf(d[0])<0)out.push(d[0])});
   return out;

@@ -1,3 +1,6 @@
+## v2.8.22
+- Bổ sung nhận diện đạo cụ chuông đồng, trống đất, quả bầu, bùa gỗ, giỏ hạt giống, xích giấy, bình gốm, gậy sáo trúc cho ảnh anhdaocu và chống trùng khung cuối v2.8.21, tránh lọc oan ảnh đạo cụ của Năm Anh Em Bầu Tiên. Backup: backup-v2.8.21-before-v2.8.22.
+
 ## v2.8.21
 - Chống trùng ảnh đạo cụ với khung cuối anhcuoi theo lee: ảnh anhdaocu hoặc ảnh đạo cụ tùy chỉnh tải từ PC nếu trùng hệt/gần như trùng khung cuối (vân tay ảnh cảm nhận 16x16, đạo cụ đã thấy rõ trong anhcuoi) thì bỏ qua không chụp/gửi lại, có log lý do; chỉ gửi ảnh đạo cụ khác góc/trạng thái hoặc đạo cụ bị che/không rõ trong khung cuối. Ảnh đạo cụ trùng nhau cũng chỉ giữ một. Backup: backup-v2.8.20-before-v2.8.21.
 
