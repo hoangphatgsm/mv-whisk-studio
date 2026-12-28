@@ -102,6 +102,8 @@ body.dark .card{background:#18181b;border-color:#27272a}
 body.dark .btn{background:#27272a;border-color:#3f3f46;color:#e4e4e7}
 .btn:hover{filter:brightness(1.07)}
 .btn.amber{background:var(--amber);color:#000;border-color:var(--amber);font-weight:600}
+.btn.manual-darkblue{background:#0b3d91;color:#fff;border-color:#082c68;font-weight:700}
+.btn.manual-darkblue:hover{background:#0d4db5}
 .btn.amber:hover{background:var(--amber2)}
 .btn.rose{background:var(--rose);color:#fff;border-color:var(--rose);font-weight:500}
 .btn.rose-soft{background:rgba(244,63,94,.1);border-color:rgba(244,63,94,.35);color:#f43f5e}
@@ -21438,8 +21440,8 @@ function songSceneCard(sc,idx){
         +ICON.sync+"Tạo lại bám khung cuối</button>":"")
     +(sc.videoUrl&&(!sc.firstFrame||!sc.lastFrame)
       ?'<button type="button" class="btn small" data-act="song-extract-frames" data-id="'+sc.id+'">Trích khung đầu/cuối</button>':"")
-    +(isFilmMode()&&filmSimpleDialoguePrompt(sc,song)?'<button type="button" class="btn small" data-act="film-dialogue-test" data-id="'+sc.id+'" '+(sc.videoStatus==="generating"||genBusy()?"disabled":"")+' title="Xem prompt+payload thoại đơn giản và tạo test đúng cảnh này">🎙 Test thoại cảnh này</button>':"")
-    +(sc.videoUrl?'<button type="button" class="btn small" data-act="song-lightbox" data-id="'+sc.id+'">⛶ Xem lớn '+esc(song.aspectRatio)+"</button>":"")
+    +(isFilmMode()?'<button type="button" class="btn small manual-darkblue" data-act="song-gen-manual" data-id="'+sc.id+'" '+(sc.videoStatus==="generating"||genBusy()?"disabled":"")+' title="Gửi đúng prompt thủ công hiện tại, AI không sửa lại">Tạo lại thủ công</button>':"")
+    +(isFilmMode()&&isContinuation(sc)&&idx>0?'<button type="button" class="btn small manual-darkblue" data-act="song-gen-manual-anchor" data-id="'+sc.id+'" '+(sc.videoStatus==="generating"||genBusy()?"disabled":"")+' title="Gửi đúng prompt thủ công hiện tại bám khung cuối, AI không sửa lại">'+ICON.sync+'Tạo lại bám khung cuối thủ công</button>':"")
     +(sc.videoUrl?'<button type="button" class="btn small" data-act="song-download" data-id="'+sc.id+'">'+ICON.dl+"Tải clip</button>":"")
     +'<button type="button" class="btn small" data-act="song-reupload-one" data-id="'+sc.id+'" '
     +(sc.videoStatus==="generating"?"disabled":"")
@@ -28341,7 +28343,7 @@ async function auditPatchFilmScene(sc,prevSc,ref,plan,onPoll,logLine){
   saveSong();renderSong();
   return out;
 }
-async function genSongScene(sc,shortRetry,owner,anchor){
+async function genSongScene(sc,shortRetry,owner,anchor,manual){
   var filmGen=song.projectKind==="film"||isFilmMode();
   if(filmGen){cleanFilmSceneIsolation(sc);
     song.characters.forEach(cleanFilmCharacterIsolation);
@@ -28487,14 +28489,14 @@ async function genSongScene(sc,shortRetry,owner,anchor){
       sc.referenceNames=filmRefPlan.names.slice();
       sc.referenceSourceLabel=filmRefPlan.log;sc.referenceSentLabel=filmRefPlan.log;
     }
-    if(filmGen&&prevSc&&Number(sc.index)>1){
+    if(filmGen&&prevSc&&Number(sc.index)>1&&!manual){
       await auditPatchFilmScene(sc,prevSc,ref,filmRefPlan,onPoll,logLine);
       simpleDlg=sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont,prevIndex:prevSc.index,prevScene:prevSc,referenceNames:filmRefPlan?filmRefPlan.names:[]}):(filmSpeech?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"");
       dlgPlan=simpleDlg?filmDialogueRefPlan(sc,song):null;
       onPoll("Bước 4/4: Tạo video Cảnh #"+sc.index+" bằng prompt đã vá + "+(filmRefPlan.lastFrameName||"anhcuoi")+" + Avatar/Full…");
       logLine("["+refNow()+"] [Audit & Patch] Bước 4/4: Tạo video Cảnh #"+sc.index+" bằng prompt đã vá kèm ảnh tham chiếu đúng tên/thứ tự.");
     }
-    if(!(filmGen&&prevSc&&Number(sc.index)>1))onPoll(ref.image?("Ảnh tham chiếu đã sẵn sàng, đang tạo cảnh #"+sc.index+"…")
+    if(!(filmGen&&prevSc&&Number(sc.index)>1&&!manual))onPoll(ref.image?("Ảnh tham chiếu đã sẵn sàng, đang tạo cảnh #"+sc.index+"…")
       :(anchor?"Tạo lại bám khung cuối cảnh trước…"
       :(shortRetry?"Thử lại prompt rút gọn 8s, vẫn giữ ảnh tham chiếu…":"Đang tạo task video…")));
     setLiveCurrent(ref.image?("Ảnh tham chiếu đã sẵn sàng · cảnh #"+sc.index):("cảnh #"+sc.index));
@@ -28504,6 +28506,7 @@ async function genSongScene(sc,shortRetry,owner,anchor){
     if(simpleDlg)logLine("[prompt chuẩn vàng v2.5.3 · "+filmDialogueModeLabel(dlgPlan.mode)+"] Gửi nguyên văn prompt Excel ("+simpleDlg.length+" ký tự, hash "+goldenPromptHash(simpleDlg)+"), tool chỉ gắn ảnh tham chiếu"
       +(cont?" + khung đầu nối tiếp anhcuoi_C"+((prevSc&&prevSc.index)||"prev")+" IMAGE 1 nguyên văn kèm ảnh nhân vật có tên":"")
       +", "+dlgPlan.note+", không negative/seed/khóa dài. Prompt: "+simpleDlg);
+    if(manual)logLine("["+refNow()+"] [Thủ công] Gửi đúng prompt thủ công hiện tại Cảnh #"+sc.index+", bỏ qua Audit & Patch, AI không sửa lại prompt.");
     var res=await genVideo(simpleDlg||songTextFor(sc,wantDur,!!anchor,ref),
       wantDur,song.aspectRatio,onPoll,
       function(){return songStop},ref.image,
@@ -46324,6 +46327,8 @@ document.addEventListener("click",function(e){
     case "song-gen-one":{var ssc=songScene(id);if(ssc&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(ssc)}break}
     case "song-gen-short":{var sscS=songScene(id);if(sscS&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(sscS,true)}break}
     case "song-gen-anchor":{var sscA=songScene(id);if(sscA&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(sscA,false,null,true)}break}
+    case "song-gen-manual":{var sscM=songScene(id);if(sscM&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(sscM,false,null,false,true)}break}
+    case "song-gen-manual-anchor":{var sscMA=songScene(id);if(sscMA&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(sscMA,false,null,true,true)}break}
     case "song-extract-frames":{var sscF=songScene(id);if(sscF){toast("Đang trích khung đầu/cuối từ clip…");
       attachClipFrames(sscF,saveSong,function(line){pushVideoLog(sscF,line,"data-songlog")})
         .then(function(ok){renderSong();toast(ok?"Đã trích khung đầu + khung cuối của cảnh này."
