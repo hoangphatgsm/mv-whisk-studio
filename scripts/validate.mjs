@@ -1616,3 +1616,7 @@ for (const bad of ["filmGenre","Đạo diễn thể loại","GENRE DIRECTOR","fi
 for (const needle of ["Hoạt hình 2D dân gian cel quốc phong","Retro Chinese guofeng 2D cel animation","no 3D CGI, no photorealism, no semi-realistic donghua","var styles=film?[FILM_STYLE_NAME,FILM_2D_STYLE_NAME]","filmStyleModuleText()"])
   if (!html.includes(needle)) fail("thieu phong cach phim 2 lua chon: "+needle);
 ok("xoa Dao dien the loai, Phong cach phim chi Co phong + Hoat hinh 2D cel quoc phong");
+// v2.8.2 xoa nhanh nhan vat + dropdown phong cach phim + logo nhac gon
+for (const needle of ["filmCharIsEmpty","Xóa nhanh nhân vật","Xóa all + dọn kho sạch","filmStyleSelect","<select class=\"txt\" id=\"filmStyleSelect\"","M10 9.2v5.6L15 12z"])
+  if (!html.includes(needle)) fail("thieu v2.8.2: "+needle);
+ok("xoa nhanh o trong/all+dọn kho, dropdown 2 phong cach phim, logo nhac gon");

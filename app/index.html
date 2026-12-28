@@ -3118,7 +3118,7 @@ body.side-collapsed .side-version{display:none}
 <div id="appRoot">
 <aside class="sidebar" id="sideMenu" aria-label="Menu quản lý">
   <div class="side-brand">
-    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9.2v5.6L15 12z" fill="currentColor" stroke="none"/><path d="M17.5 3.8v4.2"/><circle cx="16.2" cy="8.6" r="1.3" fill="currentColor" stroke="none"/></svg></div>
     <div class="side-brandtext"><b>MV Whisk Studio</b><span>Thumbnail → MV → Biên tập</span></div>
     <button type="button" class="side-collapse" id="sideCollapseBtn" data-act="side-toggle" title="Thu gọn menu" aria-label="Thu gọn / mở rộng menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   </div>
@@ -11987,7 +11987,7 @@ var ICON={
   vid:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>',
   refresh:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 11-2.3-5.6M20 3v5h-5"/></svg>',
   person:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg>',
-  music:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+  music:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9.2v5.6L15 12z" fill="currentColor" stroke="none"/><path d="M17.5 3.8v4.2"/><circle cx="16.2" cy="8.6" r="1.3" fill="currentColor" stroke="none"/></svg>',
   spark:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/></svg>',
   table:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg>',
   key:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4.5"/><path d="M11.5 11.5L20 3m-4 2l3 3"/></svg>',
@@ -20931,7 +20931,12 @@ async function createSongFolder(forcePickRoot){
   var title=(song.songTitle||"").trim();
   if(!title&&!forcePickRoot){
     toast("Nhập tên bài hát trước rồi bấm Tạo thư mục nhé.");
-    var t=$("songTitle");if(t)t.focus();
+    var fss=$("filmStyleSelect");
+  if(fss)fss.addEventListener("change",function(){
+    song.selectedStyle=fss.value;
+    song.filmStyleLock=isFilm2DStyle(song.selectedStyle)?FILM_2D_STYLE_LOCK:FILM_STYLE_LOCK_DEFAULT;
+    saveSong();renderSong();});
+  var t=$("songTitle");if(t)t.focus();
     return;
   }
   var folderName=title?sanitizeWinFolderName(title):"";
@@ -21395,46 +21400,60 @@ function filmMasterPreviewHtml(){
     +(pv.characters.length&&!pv.applied?'<button type="button" class="btn emerald" data-act="song-film-master-confirm">✓ Xác nhận gán</button>':"")
     +'<button type="button" class="btn" data-act="song-film-master-cancel">'+(pv.applied?"Đóng báo cáo":"Hủy")+'</button></div></div>';
 }
+function filmCharIsEmpty(c){
+  if(!c)return true;
+  var text=[c.name,c.personality,c.avatarPrompt,c.fullPrompt,c.supportingPrompt,c.outfitNote,c.voiceProfile,c.roleDescriptor].some(function(x){return String(x||"").trim()});
+  var imgs=[c.front,c.faceAvatar,c.fullBody,c.refYoung,c.refOld,c.avatarYoung,c.avatarOld,c.fullYoung,c.fullOld].some(Boolean)
+    ||(c.refPool||[]).some(Boolean)||(c.fullVariants||[]).some(function(v){return v&&v.image});
+  return !text&&!imgs;
+}
+function filmDeleteCharactersByIds(ids,delStyle,label){
+  var count=Object.keys(ids).length;if(!count)return 0;
+  song.characters=(song.characters||[]).filter(function(c){return !ids[c.id]});
+  filmMasterPreview=null;
+  if(typeof filmAvatarBusy!=="undefined")filmAvatarBusy={};
+  Object.keys(ids).forEach(function(id){
+    if(typeof full3Err!=="undefined")delete full3Err[id];
+    if(typeof full3Warn!=="undefined")delete full3Warn[id];});
+  var touched=0;
+  (song.scenes||[]).forEach(function(sc){
+    if(sc.ageVariants&&sc.ageVariants.length){
+      var before=sc.ageVariants.length;
+      sc.ageVariants=sc.ageVariants.filter(function(av){return !ids[av.charId]});
+      if(sc.ageVariants.length!==before)touched++;}});
+  if(delStyle)song.filmStyleLock=isFilm2DStyle(song.selectedStyle)?FILM_2D_STYLE_LOCK:FILM_STYLE_LOCK_DEFAULT;
+  saveSong();renderFilmChar();
+  toast("🗑 "+label+" "+count+" nhân vật"+(touched?", gỡ tham chiếu khỏi "+touched+" cảnh":"")
+    +(delStyle?" — đã reset khóa phong cách.":"."));
+  return count;
+}
 function filmDeleteAllCharacters(){
   bindSongProject("film");
-  var count=(song.characters||[]).length;
-  if(!count){toast("Chưa có nhân vật nào để xóa — Tab 2 đang trống, lee dán prompt tổng rồi bấm Gán nhé.");return}
+  var chars=song.characters||[],count=chars.length;
+  var empty=chars.filter(filmCharIsEmpty),vault=filmVaultChars(song);
+  if(!count){toast("Chưa có nhân vật nào để xóa — Tab 2 đang trống.");return}
   $("askModal").onclick=function(e){if(e.target===this)closeOverlay("askModal")};
-  $("askModal").innerHTML='<div class="modal" style="max-width:500px"><h3>Xóa tất cả nhân vật?</h3>'
-    +'<p class="note" style="margin:12px 0;font-size:13px">Xóa <b>'+count+' nhân vật</b> khỏi Tab 2: thẻ nhân vật, prompt Avatar/Full, cá tính, ảnh Avatar/Full trẻ-già và tham chiếu đồng bộ bên Tab 3 đều bị dọn sạch để nhập prompt mới không xung đột. Hành động này không hoàn tác được.</p>'
+  $("askModal").innerHTML='<div class="modal" style="max-width:540px"><h3>Xóa nhanh nhân vật</h3>'
+    +'<p class="note" style="margin:12px 0;font-size:13px">Hiện có <b>'+count+' ô nhân vật</b>, trong đó <b>'+empty.length+' ô trống</b> và <b>'+vault.length+' nhân vật trong kho phụ</b>. Chọn cách xóa, hành động không hoàn tác được.</p>'
     +'<label class="note" style="display:flex;gap:8px;align-items:flex-start;margin:0 0 18px;font-size:13px;cursor:pointer">'
     +'<input type="checkbox" id="filmDelAllStyle" style="margin-top:2px">'
-    +'<span>Xóa luôn <b>khóa phong cách chung</b> (reset về mặc định cổ phong).<br>Không tích thì giữ nguyên khóa phong cách hiện tại.</span></label>'
+    +'<span>Khi xóa all, xóa luôn <b>khóa phong cách chung</b> (reset theo phong cách phim đang chọn).</span></label>'
     +'<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">'
     +'<button type="button" class="btn" id="cfCancel">Huỷ</button>'
-    +'<button type="button" class="btn rose" id="cfOk">Xóa '+count+' nhân vật</button></div></div>';
+    +'<button type="button" class="btn amber" id="cfEmpty"'+(empty.length?"":" disabled")+'>Xóa '+empty.length+' ô trống</button>'
+    +'<button type="button" class="btn rose" id="cfOk">Xóa all + dọn kho sạch</button></div></div>';
   openOverlay("askModal");
   $("cfCancel").onclick=function(){closeOverlay("askModal")};
+  $("cfEmpty").onclick=function(){
+    var ids={};empty.forEach(function(c){ids[c.id]=1});closeOverlay("askModal");
+    filmDeleteCharactersByIds(ids,false,"Đã xóa ô nhân vật trống:");
+  };
   $("cfOk").onclick=function(){
     var delStyle=!!($("filmDelAllStyle")&&$("filmDelAllStyle").checked);
+    if(!window.confirm("Xác nhận xóa ALL "+count+" nhân vật và dọn kho nhân vật phụ sạch?\n\nThẻ, prompt, Avatar/Full và tham chiếu Tab 3 sẽ bị xóa, không hoàn tác được."))return;
     closeOverlay("askModal");
-    var ids={};(song.characters||[]).forEach(function(c){ids[c.id]=1});
-    song.characters=[];
-    filmMasterPreview=null;
-    if(typeof filmAvatarBusy!=="undefined")filmAvatarBusy={};
-    Object.keys(ids).forEach(function(id){
-      if(typeof full3Err!=="undefined")delete full3Err[id];
-      if(typeof full3Warn!=="undefined")delete full3Warn[id];});
-    var touched=0;
-    (song.scenes||[]).forEach(function(sc){
-      if(sc.ageVariants&&sc.ageVariants.length){
-        var before=sc.ageVariants.length;
-        sc.ageVariants=sc.ageVariants.filter(function(av){return !ids[av.charId]});
-        if(sc.ageVariants.length!==before)touched++;}});
-    if(delStyle){
-      song.filmStyleLock="";
-      if(typeof FILM_STYLE_LOCK_DEFAULT!=="undefined")song.filmStyleLock=FILM_STYLE_LOCK_DEFAULT;
-    }
-    saveSong();renderFilmChar();
-    toast("🗑 Đã xóa "+count+" nhân vật (thẻ + prompt + Avatar/Full + tham chiếu Tab 3 đồng bộ"
-      +(touched?", gỡ tham chiếu khỏi "+touched+" cảnh":"")+") — "
-      +(delStyle?"đã reset khóa phong cách về mặc định cổ phong.":"giữ nguyên khóa phong cách.")
-      +" Giờ dán prompt tổng mới rồi bấm Gán nhé.");
+    var ids={};chars.forEach(function(c){ids[c.id]=1});
+    filmDeleteCharactersByIds(ids,delStyle,"Đã xóa all + dọn kho sạch:");
   };
 }
 
@@ -21551,7 +21570,7 @@ function renderFilmChar(){
     +'<p class="sub">Dự án phim: <b>'+esc(song.songTitle||"chưa đặt tên tập phim")+'</b> · '+song.characters.length+' nhân vật · '
     +'Nam viền vàng, nữ viền hồng. Kịch bản Tab 3 ghi <b>Tên (NN tuổi)</b> sẽ gắn đúng Full trẻ (20–49) / già (50–100).</p></div>'
     +'<button type="button" class="btn amber" data-act="song-add-char" style="margin-left:auto">'+ICON.plus+'Thêm nhân vật</button>'
-    +'<button type="button" class="btn rose-soft" data-act="song-film-del-all-chars" style="margin-left:8px" title="Dọn sạch nhân vật cũ trước khi nhập prompt mới">🗑 Xóa tất cả nhân vật</button>'
+    +'<button type="button" class="btn rose-soft" data-act="song-film-del-all-chars" style="margin-left:8px" title="Dọn sạch nhân vật cũ trước khi nhập prompt mới">🗑 Xóa nhanh nhân vật</button>'
     +'<button type="button" class="btn emerald" data-act="nav" data-nav="film" style="margin-left:8px">🎬 Sang Tab 3 tạo phim →</button></div>'
     +filmCreateAllToolbarHtml()
     +'<div class="card" style="margin:0 0 12px;padding:12px"><b>📋 Prompt tổng nhân vật</b> '
@@ -21560,7 +21579,7 @@ function renderFilmChar(){
     +'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">'
     +'<button type="button" class="btn amber" data-act="song-film-master-assign">📌 Gán</button>'
     +'<button type="button" class="btn" data-act="song-film-master-upload">⬆ Tải file prompt .txt/.md</button>'
-    +'<button type="button" class="btn rose-soft" data-act="song-film-del-all-chars" title="Dọn sạch nhân vật cũ trước khi nhập prompt mới, tránh xung đột giảm chất lượng">🗑 Xóa tất cả nhân vật</button></div>'
+    +'<button type="button" class="btn rose-soft" data-act="song-film-del-all-chars" title="Dọn sạch nhân vật cũ trước khi nhập prompt mới, tránh xung đột giảm chất lượng">🗑 Xóa nhanh nhân vật</button></div>'
     +(filmMasterPreview?filmMasterPreviewHtml():"")
     +'</div>'
     +'<label class="note" style="display:block;margin:0 0 12px"><b>Prompt khóa phong cách chung</b> — nhập 1 lần duy nhất, áp dụng cho ALL nhân vật (Avatar + Full)'
@@ -21727,13 +21746,18 @@ function renderSong(){
     /* phong cách */
     +'<div style="margin-top:16px" id="songStyles"><label class="flabel">'+(film?'Phong cách phim *':'Phong cách MV *')+' '
     +(song.selectedStyle?"":"<span style=\"color:#e11d48;text-transform:none;letter-spacing:0\">— bắt buộc chọn một phong cách</span>")+'</label>'
-    +'<div class="stylechips">'
-    +'<span class="stylechip'+(!song.selectedStyle?" on":"")+'"><button type="button" data-act="song-style" data-s="">— Chọn phong cách '+(film?'phim':'MV')+' —</button></span>'
-    +styles.map(function(s){
-      var custom=(song.customStyles||[]).indexOf(s)>=0;
-      return '<span class="stylechip'+(song.selectedStyle===s?" on":"")+'"><button type="button" data-act="song-style" data-s="'+esc(s)+'">'+esc(s)+"</button>"
-        +(custom?'<button type="button" class="del" data-act="song-del-style" data-s="'+esc(s)+'" title="Xóa phong cách tùy chọn">✕</button>':"")+"</span>";
-    }).join("")+"</div>"+styleKindBadgeHtml(song.selectedStyle)
+    +(film
+      ?'<select class="txt" id="filmStyleSelect" aria-label="Phong cách phim" style="width:100%;max-width:460px">'
+        +styles.map(function(s){return '<option value="'+esc(s)+'"'+(song.selectedStyle===s?" selected":"")+'>'+esc(s)+'</option>'}).join("")
+        +'</select>'
+      :'<div class="stylechips">'
+        +'<span class="stylechip'+(!song.selectedStyle?" on":"")+'"><button type="button" data-act="song-style" data-s="">— Chọn phong cách MV —</button></span>'
+        +styles.map(function(s){
+          var custom=(song.customStyles||[]).indexOf(s)>=0;
+          return '<span class="stylechip'+(song.selectedStyle===s?" on":"")+'"><button type="button" data-act="song-style" data-s="'+esc(s)+'">'+esc(s)+"</button>"
+            +(custom?'<button type="button" class="del" data-act="song-del-style" data-s="'+esc(s)+'" title="Xóa phong cách tùy chọn">✕</button>':"")+"</span>";
+        }).join("")+"</div>")
+    +styleKindBadgeHtml(song.selectedStyle)
     +(film&&isFilm2DStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">🎞 <b>'+FILM_2D_STYLE_NAME+'</b>: nét viền mực đen đậm, màu phẳng bão hòa, chất gouache/giấy, biểu cảm sân khấu phóng đại, đỏ son, xanh ngọc, vàng mù tạt, hồng nhạt, ánh sáng phẳng, limited animation, lia/zoom chậm — tuyệt đối không 3D CGI, không photorealism, không donghua bán hiện thực.</p>':"")
     +(film&&isFilmStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">🏮 <b>'+FILM_STYLE_NAME+'</b>: concept art cổ phong Trung Hoa chỉ lấy ở <b>trang phục, bối cảnh, màu sắc, bố cục</b> (Hán phục lớp lớp, đình đài mái cong, sương núi, đèn lồng, grade xanh ngọc-vàng mực tàu); nhân vật và cảnh quay là <b>người thật đóng phim điện ảnh</b>, da/tóc/vải tự nhiên, chiều sâu ảnh chụp — tuyệt đối không tranh concept art, không 3D/CGI/hoạt hình/búp bê.</p>':"")
     +(film?"":'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'

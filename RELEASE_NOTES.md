@@ -1,3 +1,6 @@
+## v2.8.2
+- Thêm nút Xóa nhanh nhân vật: chọn xóa ô nhân vật trống hoặc xóa all + dọn kho sạch, có xác nhận trước khi xóa all. Phong cách phim đổi thành dropdown xổ xuống gọn 2 lựa chọn. Icon âm nhạc/logo trang đổi dạng khung phát + nốt nhạc gọn đẹp. Mọi thứ đang ổn giữ nguyên.
+
 ## v2.8.1
 - Xóa hẳn Đạo diễn thể loại khỏi LÀM PHIM. Phong cách phim chỉ còn Cổ phong điện ảnh Trung Hoa và Hoạt hình 2D dân gian cel quốc phong (prompt quốc phong cel + negative no 3D CGI/photorealism/donghua bán hiện thực). Mọi thứ đang ổn giữ nguyên: thoại, tham chiếu, Audit & Patch, tạo thủ công, cố định trang, thẻ cảnh gọn.
 
