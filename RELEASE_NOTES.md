@@ -1,3 +1,6 @@
+## v2.8.14
+- Mở khóa âm thanh gốc bên Làm phim trong Biên Tập Video (lee báo video cảnh lỗi tải ngược từ PC vào biên tập mất lời thoại dù nghe trong cảnh vẫn có): lớp tiếng cảnh phim từ video tải ngược dùng blob URL khôi phục từ IndexedDB nay được preview và xuất nhận diện, thoại/SFX gốc phim nghe mặc định cả video AI lẫn tải ngược; vào thẳng editor sau reload tool tự khôi phục video tải ngược trước khi đẩy timeline. Lee tự mute thanh Video/lớp tiếng vẫn tắt đúng ý. MV giữ nguyên: âm thanh gốc clip MV vẫn tắt để bảo vệ bài hát, chỉ nhạc chính.
+
 ## v2.8.13
 - Thêm ảnh tham chiếu tùy chỉnh theo cảnh tải từ PC ở cuối mục gán nhân vật thủ công (đạo cụ/vật/bối cảnh không phải nhân vật, vd 5 quả bầu màu cố định cảnh 1 dùng lại cảnh 4): nhiều ảnh/cảnh, xem trước, sửa nhãn, dấu × xóa từng ảnh, lưu bền trong dự án qua reload/chuyển dự án/nâng cấp. Khi tạo video gửi đúng thứ tự anhcuoi IMAGE 1, anhdaocu, ảnh tham chiếu tùy chỉnh, Avatar/Full; ghi chú OBJECT/PROP/LOCATION khóa đúng màu/hình/số lượng/vị trí, không bịa vật mới, không phải khung đầu. Audit & Patch bước 2/4 và tạo thủ công đều gửi kèm. Excel xuất/nhập giữ nhãn + tên file metadata, ảnh giữ trong tool và tự gắn lại khi nhập vào dự án cũ.
 

@@ -36753,7 +36753,12 @@ function edItemUrl(item){
   var f=edFiles[item.id]||(item.libId?edFiles[item.libId]:null);
   if(f&&f.url)return f.url;
   if(item.dataUrl)return item.dataUrl;
-  if(item.videoUrl&&String(item.videoUrl).indexOf("blob:")!==0)return item.videoUrl;
+  /* v2.8.14 lee: tieng canh phim tu video tai nguoc PC la blob URL
+     tuoi trong phien (khoi phuc tu IndexedDB) — phai cho qua de
+     preview + xuat co loi thoai goc. Blob cu cua lop MV/lop chen
+     van bi loai nhu cu, am thanh goc MV van tat bao ve bai hat. */
+  if(item.videoUrl&&(String(item.videoUrl).indexOf("blob:")!==0
+    ||item.filmSceneAudio))return item.videoUrl;
   return "";
 }
 function edItemFile(item){
@@ -46129,6 +46134,20 @@ function switchTab(name){
       ||lastContentTab==="film"||lastContentTab==="filmchar")?"film":"mv";
     if(activeTab==="song"||activeTab==="thumb")edKind="mv";
     safeUiRender("dọn sạch + tự đẩy video vào Biên Tập Video",function(){
+      /* v2.8.14: phim co video tai nguoc da luu ma chua khoi phuc blob
+         (vao thang editor sau reload) thi khoi phuc truoc roi moi day,
+         de lop tieng thoai goc cua canh tai nguoc co mat ngay. */
+      var _srcFilm=edKind==="film"&&typeof song!=="undefined"?song:null;
+      if(_srcFilm&&_srcFilm.projectKind==="film"
+        &&typeof restoreReuploadedVideosForProject==="function"
+        &&(_srcFilm.scenes||[]).some(function(sc){
+          return sc&&sc.reuploaded&&sc.reuploadStored&&!sc.videoUrl})){
+        restoreReuploadedVideosForProject(_srcFilm).then(function(){
+          if(activeTab!=="editor")return;
+          edAutoPushCurrentProject("film");
+          if(typeof renderEditor==="function")renderEditor();
+        }).catch(function(){});
+      }
       var r=edAutoPushCurrentProject(edKind);
       setTimeout(function(){
         toast(r.clips

@@ -1676,6 +1676,23 @@ else ok("index.html co nut Kiem tra nang cap");
         'edTrackHidden("subs")','edTrackHidden("video")',"drawbox=x=0:y=0","Thanh timeline v2.3.2"])
       if(!html.includes(needle))fail("v2.3.2 thieu "+needle);
     ok("v2.3.2 mute/con mat tung thanh: Phu de/Video/Nhac/Lop/SFX, SFX mute/an/xoa, xuat loai thanh tat");
+    // v2.8.14 lee: tieng thoai goc phim (AI + tai nguoc PC blob) nghe o
+    // Bien Tap + xuat; MV blob cu van loai, am thanh goc MV van tat.
+    sandbox.edFiles={};
+    const filmBlob214={kind:"audio",name:"Tieng canh #4",volume:100,hidden:false,muted:false,filmSceneAudio:true,videoUrl:"blob:http://localhost/reupload-canh4"};
+    if(sandbox.edItemUrl(filmBlob214)!=="blob:http://localhost/reupload-canh4")
+      fail("v2.8.14 blob tieng canh phim tai nguoc bi loai khoi preview/xuat");
+    if(!sandbox.edLayerAudible(filmBlob214))fail("v2.8.14 tieng thoai phim phai nghe mac dinh");
+    filmBlob214.muted=true;
+    if(sandbox.edLayerAudible(filmBlob214))fail("v2.8.14 lee mute tay tieng phim phai tat");
+    filmBlob214.muted=false;ts232.video.muted=true;
+    if(sandbox.edLayerAudible(filmBlob214))fail("v2.8.14 mute thanh Video phai tat tieng canh phim");
+    ts232.video.muted=false;
+    const mvBlob214={kind:"video",name:"MV clip",volume:0,hidden:false,muted:false,videoUrl:"blob:http://localhost/mv-cu"};
+    if(sandbox.edItemUrl(mvBlob214)!=="")fail("v2.8.14 blob MV cu phai giu bi loai nhu cu");
+    for(const needle of ["item.filmSceneAudio","restoreReuploadedVideosForProject(_srcFilm)"])
+      if(!html.includes(needle))fail("v2.8.14 thieu "+needle);
+    ok("v2.8.14 thoai goc phim tai nguoc blob nghe o Bien Tap/xuat, mute tay van tat, MV giu nguyen");
     for(const needle of ["content-visibility:auto",'loading=\"lazy\" decoding=\"async\"',
         "range.spans.length<=30",'preload=\"none\"','preload=\"metadata\"',
         "edSaveTimer","sp.end-ed.time>2.5"])
