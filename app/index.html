@@ -4367,7 +4367,12 @@ var BUILTIN_STYLES=["Đời thật","Xã hội HongKong","Nhạc Hoa","Cổ tran
    trọn gói hiệu ứng). Preset con Du Ngoạn Orange-Teal tinh chỉnh theo
    video mẫu montage du lịch lee gửi qua link X. */
 var FILM_STYLE_NAME="Cổ phong điện ảnh Trung Hoa";
+var FILM_2D_STYLE_NAME="Hoạt hình 2D dân gian cel quốc phong";
+var FILM_2D_STYLE_PROMPT="Retro Chinese guofeng 2D cel animation, Liaozhai supernatural folk tale, bold black ink outlines, flat saturated colors, gouache and paper texture, theatrical stylized officials and scholars in traditional robes and winged hats, exaggerated tears and rosy cheeks, decorative painted palace interiors, vermillion red, teal, mustard yellow and pale pink palette, flat lighting, limited animation, slow pans and zooms, expressive close-ups, classic Chinese folk-tale cartoon aesthetic";
+var FILM_2D_STYLE_NEGATIVE="no 3D CGI, no photorealism, no semi-realistic donghua, no volumetric shading, no game cinematic, no realistic skin texture, no depth of field";
+var FILM_2D_STYLE_LOCK=FILM_2D_STYLE_PROMPT+". Negative: "+FILM_2D_STYLE_NEGATIVE+", no text, no logo, no watermark.";
 function isFilmStyle(style){return String(style||"").trim().toLowerCase()===FILM_STYLE_NAME.toLowerCase()}
+function isFilm2DStyle(style){return String(style||"").trim().toLowerCase()===FILM_2D_STYLE_NAME.toLowerCase()}
 var SMOOTH_STYLE_NAME="Điện Ảnh Mượt Chuyên Nghiệp";
 /* Preset con của Điện Ảnh Mượt theo video mẫu montage du lịch 41s lee gửi
    (link X): hệ 5 chuyển cảnh lặp lại + grade Travel Orange-Teal + nhịp
@@ -8382,6 +8387,7 @@ async function createFullBodyImage(proj,ch0,lyricsText,log,opts){
 }
 function shortStyleLock(style){
   var s=String(style||"").toLowerCase();
+  if(isFilm2DStyle(style))return FILM_2D_STYLE_PROMPT+"; negative: "+FILM_2D_STYLE_NEGATIVE+".";
   if(s.indexOf("anime")>=0)
     return "Consistent Japanese anime style, clean lineart, cel shading, fixed character design and outfit, no live-action, no 3D CGI.";
   if(isAnimatedStyle(style))
@@ -10245,208 +10251,26 @@ function filmDistinctIdentityText(ch){
    Tạo Avatar từ prompt -> tự gán tham chiếu mặt -> Tạo Full dùng avatar đó. */
 var FILM_STYLE_LOCK_DEFAULT="Live-action photorealistic Chinese historical wuxia cinema, real human actor, natural skin texture with visible pores, natural hair strands and fabric weave, photographic depth of field, cinematic soft key light, muted teal-and-amber color grade, ancient Chinese frontier town costume design, concept-art influence only in costume, set, color and composition. No 3D render, no CGI game character, no anime, no cartoon, no doll face, no plastic skin, no modern objects, no text, no logo, no watermark.";
 function filmStyleLockOf(){
+  var want=(typeof song!=="undefined"&&song&&song.projectKind==="film"&&isFilm2DStyle(song.selectedStyle))?FILM_2D_STYLE_LOCK:FILM_STYLE_LOCK_DEFAULT;
   if(typeof song!=="undefined"&&song&&song.projectKind==="film"){
-    if(!String(song.filmStyleLock||"").trim())song.filmStyleLock=FILM_STYLE_LOCK_DEFAULT;
+    var cur=String(song.filmStyleLock||"").trim();
+    if(!cur||cur===FILM_STYLE_LOCK_DEFAULT||cur===FILM_2D_STYLE_LOCK)song.filmStyleLock=want;
     return song.filmStyleLock;
   }
-  return FILM_STYLE_LOCK_DEFAULT;
+  return want;
 }
 
-/* ===== v1.5.0 GENRE DIRECTOR: đạo diễn chuyên gia mọi thể loại phim =====
-   Mở rộng không khóa 1 thể loại: preset đặt khóa phong cách, trang phục/
-   đạo cụ, ngôn ngữ camera, ánh sáng/màu, diễn xuất/thoại, negative và
-   hướng dẫn prompt nhân vật. Tự nhận diện từ kịch bản/file prompt tổng;
-   khóa phong cách từ file prompt lee Gán luôn thắng preset. */
-var FILM_GENRES=[
- {id:"gufeng",label:"🏮 Cổ phong võ hiệp / thám tử",
-  keywords:["cổ phong","võ hiệp","thám tử","giang hồ","kiếm khách","hán phục","ngọc bội","hồ lô","nha môn","bộ đầu","trâm ngọc","gufeng","wuxia","ancient chinese"],
-  styleLock:"Live-action photorealistic Chinese historical wuxia cinema, real human actor, natural skin texture with visible pores, natural hair strands and fabric weave, photographic depth of field, cinematic soft key light, muted teal-and-amber color grade, ancient Chinese frontier town costume design, concept-art influence only in costume, set, color and composition. No 3D render, no CGI game character, no anime, no cartoon, no doll face, no plastic skin, no modern objects, no text, no logo, no watermark.",
-  costume:"Layered gufeng robes, distinct colour per character, moderate open V collar, ONLY scripted signature characters wear a necklace: a high antique choker snug at the base of the neck with a TINY 2-3 cm coin-size pendant in the hollow of the throat, never hanging to the chest, never large; all other characters NO necklace; NO extra waist pendants/gourds/coins in clusters, belt only minimal weapon/profession pouch, period weapons and props with physical support.",
-  camera:"Cinematic wides for geography, slow dolly/orbit for deduction, short readable martial-arts exchanges, trace close-ups; never repeat neighbouring shot size+movement.",
-  lighting:"Muted teal-and-amber grade, lantern/practical light at night, mist and volumetric shafts used sparingly, photographic depth.",
-  acting:"Restrained gentlemanly acting, matched eyelines, micro-expressions, dialogue measured and period-true, no modern slang.",
-  negative:"No modern objects/clothing, no necklace on characters without a scripted signature choker, no large pendant, no pendant hanging to the chest, no multiple waist pendants/gourds/coins in clusters, no 3D/CGI/anime/doll, no text/logo, no face or age drift, no two characters resembling each other, no same-actor faces, no extra hands, no floating props.",
-  charGuide:"Avatar close-up + Full three views (front/left/right), one gufeng hairstyle locked, signature colour; DISTINCT IDENTITY: every character has unique face geometry, hairstyle, build and aura, nobody resembles anybody else, not even slightly; necklace ONLY for scripted signature characters as a tiny 2-3 cm choker pendant at the throat hollow, others no necklace, no waist pendant clusters."},
- {id:"modern",label:"🏙 Hiện đại đô thị",
-  keywords:["hiện đại","đô thị","thành phố","văn phòng","smartphone","điện thoại","xe hơi","cà phê","công ty","modern city","urban","office"],
-  styleLock:"Live-action photorealistic modern urban cinema, real human actors, natural skin and fabric texture, contemporary city locations, photographic depth of field, clean cinematic colour grade. No 3D render, no CGI game character, no anime, no cartoon, no plastic skin, no text, no logo, no watermark.",
-  costume:"Contemporary wardrobe true to job and income, consistent outfit identity per character, modern props (phone, keys, bag) handled with real hand contact.",
-  camera:"Handheld intimacy for street life, clean tracking/dolly for dialogue, city establishing wides, reflections in glass used deliberately.",
-  lighting:"Natural daylight and practical city light, neon only when motivated, neutral skin tones.",
-  acting:"Naturalistic contemporary acting, overlapping-life rhythm, modern Vietnamese dialogue, subtle reactions.",
-  negative:"No period costume, no fantasy elements unless scripted, no text/logo/watermark, no face drift, no extra hands, no floating props.",
-  charGuide:"Avatar close-up + Full three views in signature modern outfit, hairstyle locked, age variants by styling and natural ageing."},
- {id:"romance",label:"💗 Tình cảm",
-  keywords:["tình cảm","tình yêu","hẹn hò","chia tay","nụ hôn","thanh xuân","romance","love story"],
-  styleLock:"Live-action photorealistic romantic cinema, real human actors, soft luminous skin, warm pastel cinematic grade, shallow depth of field, gentle backlight. No 3D render, no CGI, no anime, no cartoon, no plastic skin, no text, no logo, no watermark.",
-  costume:"Soft colour palette per character, outfit changes only at scripted beats, meaningful small props (letter, umbrella, ring) with hand contact.",
-  camera:"Two-shots with matched eyelines, slow push-ins on emotional turns, over-shoulder intimacy, distance closing across scenes.",
-  lighting:"Golden hour, window light, warm practicals; rain only with justified umbrella/coat continuity.",
-  acting:"Restrained longing, hesitation, micro-expressions, dialogue subtext over declaration, reactions timed to partner.",
-  negative:"No melodramatic overacting, no literal lyric illustration, no text/logo, no face drift, no extra hands.",
-  charGuide:"Avatar close-up + Full three views, warm signature colour, hairstyle locked, couple colour harmony without matching outfits."},
- {id:"action",label:"💥 Hành động",
-  keywords:["hành động","rượt đuổi","đánh nhau","súng","nổ","action","chase","fight"],
-  styleLock:"Live-action photorealistic action cinema, real human actors and stunt performers, gritty photographic texture, high-contrast cinematic grade, sharp motion. No 3D render, no CGI game character, no anime, no cartoon, no plastic skin, no text, no logo, no watermark.",
-  costume:"Practical action wardrobe, damage/dirt continuity across continuing scenes, weapons handled safely and consistently.",
-  camera:"Readable geography first, then dynamic tracking, whip pans only on beats, impact frames clear, no shaky-cam hiding action.",
-  lighting:"Hard motivated light, contrast and dust/smoke for depth, night scenes still readable.",
-  acting:"Physical commitment, breath and fatigue, short functional dialogue under pressure.",
-  negative:"No intersecting bodies, no extra limbs, no impossible flips, no text/logo, no face drift, no vanishing weapons.",
-  charGuide:"Avatar close-up + Full three views in action outfit with signature gear, build and hairstyle locked."},
- {id:"horror",label:"👻 Kinh dị",
-  keywords:["kinh dị","ma ","hồn ma","ám","rùng rợn","horror","ghost","haunted"],
-  styleLock:"Live-action photorealistic horror cinema, real human actors, desaturated cold grade, deep shadows with readable faces, photographic texture. No 3D render, no CGI game character, no anime, no cartoon, no plastic skin, no text, no logo, no watermark.",
-  costume:"Muted wardrobe, one signature colour accent per character, practical light sources carried in hand.",
-  camera:"Slow push-ins, negative space, doorframe compositions, reveals staged in layers, never cheap jump-scare every scene.",
-  lighting:"Motivated low-key light, flicker only from real sources, darkness with depth not crushed black.",
-  acting:"Fear through breath, stillness and eyeline to off-screen threat, dialogue whispered and sparse.",
-  negative:"No gore for its own sake unless scripted, no cheap glowing effects, no text/logo, no face drift, no pop-in figures.",
-  charGuide:"Avatar close-up + Full three views, pale natural skin, hairstyle and signature prop locked."},
- {id:"scifi",label:"🚀 Khoa học viễn tưởng",
-  keywords:["khoa học viễn tưởng","vũ trụ","phi thuyền","robot","tương lai","sci-fi","spaceship","cyberpunk"],
-  styleLock:"Live-action photorealistic science-fiction cinema, real human actors, believable future production design, photographic texture, controlled neon and metal palette. No 3D game character look, no anime, no cartoon, no plastic skin, no text, no logo, no watermark.",
-  costume:"Functional future wardrobe with consistent insignia-free design, tech props with clear physical handling and state continuity.",
-  camera:"Clean geometric compositions, smooth gimbal/dolly, scale wides for technology, close-ups for human cost.",
-  lighting:"Motivated tech light, rim light on metal/glass, skin tones protected.",
-  acting:"Grounded human reactions to extraordinary tech, precise technical dialogue.",
-  negative:"No random hologram text, no logo, no face drift, no floating props without in-world reason, no extra hands.",
-  charGuide:"Avatar close-up + Full three views in future outfit, hairstyle and signature device locked."},
- {id:"anim3d",label:"🧸 Hoạt hình 3D",
-  keywords:["hoạt hình 3d","3d animation","pixar","hoạt hình"],
-  styleLock:"High-quality 3D animated film, stylised characters with consistent model sheets, soft global illumination, expressive faces, clean cinematic composition. No live-action actors, no photorealistic skin, no text, no logo, no watermark.",
-  costume:"Stylised outfit with bold silhouette and signature colour per character, consistent across views and scenes.",
-  camera:"Animation staging, squash-and-stretch only on beats, clear silhouettes, cinematic shot sizes.",
-  lighting:"Soft animated feature lighting, warm key and cool fill, readable expressions.",
-  acting:"Broad but sincere expressions, clear body language, family-friendly dialogue timing.",
-  negative:"No photorealistic humans, no model drift, no extra limbs, no text/logo, no watermark.",
-  charGuide:"Character model sheet: front/left/right full views, expression-friendly face, signature colour and prop locked."},
- {id:"anime",label:"🌸 Anime",
-  keywords:["anime","manga","hoạt hình nhật"],
-  styleLock:"High-quality anime film, consistent character design sheets, clean line art, cel shading with cinematic backgrounds, expressive eyes. No live-action actors, no 3D render look, no text, no logo, no watermark.",
-  costume:"Anime outfit with signature colour and accessory, consistent design in every view and scene.",
-  camera:"Anime staging, speed lines only on impact beats, held emotional frames, cinematic backgrounds.",
-  lighting:"Cel-shaded light with painted sky/atmosphere, consistent time-of-day palette.",
-  acting:"Expressive anime acting, reaction beats, dialogue with clear emotional turns.",
-  negative:"No photorealistic skin, no design drift, no extra limbs, no text/logo, no watermark.",
-  charGuide:"Anime design sheet front/left/right, hairstyle and signature accessory locked, age variants by design."},
- {id:"documentary",label:"🎥 Tài liệu",
-  keywords:["tài liệu","documentary","phóng sự","khám phá","lịch sử thật"],
-  styleLock:"Documentary cinema, real people and real places, observational photographic texture, natural light, honest colour. No staged glamour, no CGI creatures presented as real, no text, no logo, no watermark.",
-  costume:"Real clothing true to place and work, no costume changes without time passing.",
-  camera:"Observational handheld and tripod, map/evidence inserts with precision anchoring, respectful distance.",
-  lighting:"Available light first, gentle fill only when needed.",
-  acting:"Real behaviour, interview eyelines off-camera to interviewer, narration synced to evidence on screen.",
-  negative:"No fabricated evidence, no fake data, no text/logo burned in, no face drift for recurring presenters.",
-  charGuide:"Presenter reference front/left/right in real wardrobe, natural appearance locked."},
- {id:"tvc",label:"📺 Quảng cáo / TVC",
-  keywords:["quảng cáo","tvc","sản phẩm","thương hiệu","commercial","advertising"],
-  styleLock:"Premium commercial film, photorealistic product and human talent, clean studio/location light, crisp colour, hero product framing. No text, no logo, no watermark unless lee supplies brand assets.",
-  costume:"Wardrobe harmonised with product colour, talent styling consistent, product handled with exact hand contact and geometry.",
-  camera:"Hero product shots, macro detail, smooth dolly/orbit, clear before/after beats.",
-  lighting:"Clean commercial key light, controlled reflections on product surfaces.",
-  acting:"Confident natural talent performance, short benefit dialogue, genuine reaction.",
-  negative:"No invented price or claims, no distorted product geometry, no extra hands, no text/logo unless supplied.",
-  charGuide:"Talent avatar + Full three views in campaign wardrobe, product scale and colour locked."},
- {id:"mvfilm",label:"🎬 MV điện ảnh",
-  keywords:["mv điện ảnh","music video","ca sĩ","bài hát","lyric"],
-  styleLock:"Cinematic music video, photorealistic performers, expressive colour grade per song mood, photographic depth, performance and narrative intercut. No text, no logo, no watermark, no plastic skin.",
-  costume:"Signature performance outfit locked, narrative outfit changes only at scripted beats.",
-  camera:"Performance coverage plus narrative inserts, beat-aware movement, eyelines matched in story scenes.",
-  lighting:"Stage/practical light motivated by location, grade consistent across performance and story.",
-  acting:"Emotional subtext over literal lyric illustration, lip-sync only in performance beats.",
-  negative:"No literal word-by-word lyric illustration, no text/logo, no face drift, no extra hands.",
-  charGuide:"Performer avatar + Full three views, hairstyle and signature outfit locked."}
-];
-function filmGenrePreset(id){
-  return FILM_GENRES.filter(function(g){return g.id===id})[0]||FILM_GENRES[0];
-}
-function filmGenreOf(){
-  if(typeof song!=="undefined"&&song&&song.projectKind==="film"){
-    if(!song.filmGenre)song.filmGenre="gufeng";
-    return song.filmGenre;
-  }
-  return "gufeng";
-}
-function detectFilmGenre(text){
-  var t=" "+String(text||"").toLowerCase()+" ";
-  var best=null,bestScore=0;
-  FILM_GENRES.forEach(function(g){
-    var score=0;
-    g.keywords.forEach(function(k){if(t.indexOf(k.toLowerCase())>=0)score+=k.length>6?2:1});
-    if(score>bestScore){bestScore=score;best=g}
-  });
-  return bestScore>=2?best:null;
-}
-function filmGenreModuleText(){
-  var id=filmGenreOf();
-  if(id==="custom"){
-    var custom=String((song&&song.filmGenreCustom)||"").trim();
-    return "\\nGENRE DIRECTOR MODULE (custom genre): "+(custom||"lee-defined genre")
-      +". Derive style lock, costume/props, camera language, lighting/colour, acting/dialogue tone, negative locks and character guidance from this custom genre definition and apply them consistently to every scene; keep the 9-step protocol, age variants and continuity rules unchanged."
-      +" DISTINCT IDENTITY LOCK (all genres, lee chốt): no character may resemble another character, not even slightly — every character has unique face geometry (face shape, jaw, cheekbones, eye shape/spacing, brows, nose, lips, ears, hairline), own hairstyle, build, posture and aura; never the same actor face with different costume/hair; when generating a character, name the other roster characters as forbidden resemblances.";
-  }
-  var g=filmGenrePreset(id);
-  return "\\nGENRE DIRECTOR MODULE — "+g.label+" (apply ON TOP of the 9-step protocol; where genre and generic rules conflict, genre wins except age variants, continuity, physical prop contact and QC):"
-    +"\\n- STYLE LOCK: "+g.styleLock
-    +"\\n- COSTUME & PROPS: "+g.costume
-    +"\\n- CAMERA LANGUAGE: "+g.camera
-    +"\\n- LIGHTING & COLOUR: "+g.lighting
-    +"\\n- ACTING & DIALOGUE: "+g.acting
-    +"\\n- NEGATIVE LOCKS: "+g.negative
-    +"\n- CHARACTER PROMPT GUIDANCE: "+g.charGuide
-    +"\\n- DISTINCT IDENTITY LOCK (all genres, lee chốt): no character may resemble another character, not even slightly — every character has unique face geometry (face shape, jaw, cheekbones, eye shape/spacing, brows, nose, lips, ears, hairline), own hairstyle, build, posture and aura; never the same actor face with different costume/hair; when generating a character, name the other roster characters as forbidden resemblances (e.g. Bùi Tịch must NOT look like Hứa Nghiễn).";
-}
-function filmGenreBarHtml(){
-  var cur=filmGenreOf();
-  var opts=FILM_GENRES.map(function(g){
-    return '<option value="'+g.id+'"'+(cur===g.id?" selected":"")+'>'+esc(g.label)+'</option>'}).join("")
-    +'<option value="custom"'+(cur==="custom"?" selected":"")+'>✏️ Thể loại tùy chỉnh…</option>';
-  var g=cur==="custom"?null:filmGenrePreset(cur);
-  return '<div class="card" style="margin:0 0 12px;padding:12px"><b>🎭 Đạo diễn thể loại</b> '
-    +'<span class="note">Chọn thể loại phim — tool áp khóa phong cách, trang phục/đạo cụ, camera, ánh sáng/màu, diễn xuất/thoại và negative đúng thể loại vào tạo nhân vật + phân tích kịch bản. Bật tự nhận diện thì tool đọc kịch bản/file prompt và tự chuyển thể loại. Khóa phong cách từ file prompt lee Gán luôn thắng preset.</span>'
-    +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">'
-    +'<select class="txt film-genre-select" aria-label="Chọn thể loại phim" style="min-width:260px">'+opts+'</select>'
-    +'<label class="note"><input type="checkbox" class="film-genre-auto"'
-    +((typeof song==="undefined"||!song||song.filmGenreAuto!==false)?" checked":"")+'> Tự nhận diện từ kịch bản / file prompt</label>'
-    +(cur==="custom"?'<input class="txt film-genre-custom" style="flex:1;min-width:240px" placeholder="Mô tả thể loại tùy chỉnh: phong cách, trang phục, camera, ánh sáng, diễn xuất…" value="'+esc(String(song.filmGenreCustom||""))+'" aria-label="Thể loại tùy chỉnh">':"")
-    +'</div>'
-    +(g?'<p class="note" style="margin:8px 0 0">🎥 '+esc(g.camera)+' 💡 '+esc(g.lighting)+'</p>':"")
-    +'</div>';
-}
-function setFilmGenre(id,source){
-  if(!song||song.projectKind!=="film")return;
-  song.filmGenre=id;
-  if(id!=="custom"){
-    var g=filmGenrePreset(id);
-    var cur=String(song.filmStyleLock||"").trim();
-    var known=[FILM_STYLE_LOCK_DEFAULT].concat(FILM_GENRES.map(function(x){return x.styleLock}));
-    if(source!=="file"&&(!cur||known.indexOf(cur)>=0))song.filmStyleLock=g.styleLock;
-  }
-  saveSong();
-}
-function bindFilmGenreBar(root,rerender){
-  document.querySelectorAll(root+" .film-genre-select").forEach(function(sel){
-    sel.addEventListener("change",function(){
-      setFilmGenre(sel.value,"manual");
-      toast("Đã chuyển thể loại: "+(sel.value==="custom"?"Tùy chỉnh":filmGenrePreset(sel.value).label)
-        +" — khóa phong cách/camera/ánh sáng/negative áp cho nhân vật và phân tích kịch bản.");
-      rerender();
-    });});
-  document.querySelectorAll(root+" .film-genre-auto").forEach(function(cb){
-    cb.addEventListener("change",function(){song.filmGenreAuto=cb.checked;saveSong();
-      toast(cb.checked?"Đã bật tự nhận diện thể loại từ kịch bản/file prompt.":"Đã tắt tự nhận diện thể loại — giữ thể loại lee chọn.")});});
-  document.querySelectorAll(root+" .film-genre-custom").forEach(function(inp){
-    inp.addEventListener("input",function(){song.filmGenreCustom=inp.value;saveSong()});});
-}
-function filmGenreAutoDetect(text,sourceLabel){
-  if(!song||song.projectKind!=="film"||song.filmGenreAuto===false)return null;
-  var g=detectFilmGenre(text);
-  if(g&&g.id!==filmGenreOf()){
-    setFilmGenre(g.id,sourceLabel==="file"?"file":"auto");
-    return g;
-  }
-  return null;
+/* Phong cách phim duy nhất hai lựa chọn. */
+function filmStyleModuleText(){
+  var distinct=" DISTINCT IDENTITY LOCK: no character may resemble another character, not even slightly — unique face geometry, hairstyle, build, posture and aura; never the same actor/design with different costume.";
+  if(isFilm2DStyle(song&&song.selectedStyle))
+    return "\nFILM STYLE MODULE — "+FILM_2D_STYLE_NAME+": "+FILM_2D_STYLE_PROMPT
+      +".\n- NEGATIVE LOCKS: "+FILM_2D_STYLE_NEGATIVE+", no text, no logo, no watermark, no character design drift, no extra limbs, no floating props."
+      +"\n- CAMERA/ACTING: limited animation, expressive close-ups, slow pans and zooms, theatrical stylized expressions; continuity, dialogue, physical prop contact and QC unchanged."+distinct;
+  return "\nFILM STYLE MODULE — "+FILM_STYLE_NAME+": "+FILM_STYLE_LOCK_DEFAULT
+    +"\n- COSTUME & PROPS: layered gufeng robes, distinct colour per character, moderate open V collar, ONLY scripted signature characters wear a tiny 2-3 cm choker pendant at the throat hollow; all others NO necklace; no waist pendant clusters."
+    +"\n- CAMERA/LIGHTING/ACTING: cinematic geography wides, slow dolly/orbit for deduction, trace close-ups, muted teal-and-amber grade, restrained acting, matched eyelines, period-true dialogue."
+    +"\n- NEGATIVE LOCKS: no modern objects/clothing, no 3D/CGI/anime/doll, no text/logo, no face or age drift, no extra hands, no floating props."+distinct;
 }
 
 var FILM_PROMPT_SEED={
@@ -10767,9 +10591,6 @@ function parseMasterPrompt(text){
 var filmMasterPreview=null;
 function applyMasterPrompt(parsed){
   var added=0,updated=0;
-  var genreText=(parsed.styleLock||"")+" "+parsed.characters.map(function(c){
-    return c.personality+" "+c.avatarPrompt+" "+c.fullPrompt}).join(" ");
-  filmGenreAutoDetect(genreText,"file");
   if(parsed.styleLock)song.filmStyleLock=parsed.styleLock;
   parsed.characters.forEach(function(pc){
     var ch=song.characters.filter(function(c){
@@ -14260,6 +14081,9 @@ function styleEraBase(style){
   if(s.indexOf("lê")>=0)return{
     era:"100% authentic historical Vietnamese Le dynasty era: traditional Vietnamese Áo Giao Lĩnh / Áo Viên Lĩnh, ancient Thăng Long / Đông Kinh wooden architecture, tiled roofs, stone bridges, lanterns, horses or wooden boats.",
     neg:"STRICTLY FORBIDDEN: NO motorbikes, NO cars, NO modern bicycles, NO smartphones, NO modern buildings, NO modern clothing or accessories."};
+  if(s.indexOf("hoạt hình 2d dân gian cel quốc phong")>=0)return{
+    era:"100% "+FILM_2D_STYLE_PROMPT+".",
+    neg:"STRICTLY FORBIDDEN: "+FILM_2D_STYLE_NEGATIVE+", no modern objects or clothing unless scripted, no character design drift."};
   if(s.indexOf("cổ phong điện ảnh")>=0)return{
     era:"100% ancient Chinese gufeng cinematic film world, concept-art-inspired ONLY in costume design, set dressing, color palette and composition: layered Hanfu robes with embroidered trims, ancient Chinese wooden pavilions, pagodas, misty mountains, paper lanterns, bamboo groves, stone bridges, horses, wooden boats and carriages, ink-wash inspired teal-and-gold cinematic color grade, volumetric morning mist. The people and places are photographed real life, never painted or rendered.",
     neg:"STRICTLY FORBIDDEN: NO motorbikes, NO cars, NO modern phones, NO modern buildings, NO modern clothing, NO concept-art painting look, NO illustration, NO donghua/anime, NO 3D render/CGI/game character, NO doll or plastic skin."};
@@ -14300,6 +14124,7 @@ function styleEra(style){
 }
 function styleVisualLock(style){
   var s=String(style||"").toLowerCase();
+  if(isFilm2DStyle(style))return "Style lock: "+FILM_2D_STYLE_PROMPT+". Negative: "+FILM_2D_STYLE_NEGATIVE+".";
   if(s.indexOf("hoạt hình 3d")>=0||s.indexOf("3d")>=0)
     return "Style lock: high-quality 3D animated film render, stylized 3D characters with consistent design, proportions, hairstyle and outfit in every shot, soft cinematic 3D lighting (NO photorealistic live-action, NO 2D anime, NO flat illustration).";
   if(s.indexOf("anime")>=0)
@@ -20802,7 +20627,6 @@ function blankFilmProject(name){
   f.performanceMode="acting";
   f.aspectRatio="16:9";
   f.filmStyleLock=(typeof FILM_STYLE_LOCK_DEFAULT!=="undefined"?FILM_STYLE_LOCK_DEFAULT:"");
-  f.filmGenre="gufeng";f.filmGenreCustom="";f.filmGenreAuto=true;
   f.lyrics="[Dán kịch bản tập phim 10 phút vào đây — mỗi đoạn một phân cảnh: bối cảnh, hành động, thoại/lời bình. Ví dụ:]\n"
     +"CẢNH 1 — MIẾU HOANG NGOÀI TRẤN, ĐÊM MƯA. Bùi Tịch cầm đèn lồng lần theo dấu chân ướt trên nền đất, dừng lại trước vệt bùn còn mới. Bùi Tịch (khẽ): Dấu này không phải của người đi lạc... là của kẻ quay lại xóa dấu.\n"
     +"CẢNH 2 — HỒI ỨC, RỪNG SÂU NHIỀU NĂM TRƯỚC. Bùi Tịch (20 tuổi) đi lạc trong sương, lần đầu thấy những vệt sáng dấu vết người khác không thấy.";
@@ -21580,7 +21404,7 @@ function filmDeleteAllCharacters(){
     +'<p class="note" style="margin:12px 0;font-size:13px">Xóa <b>'+count+' nhân vật</b> khỏi Tab 2: thẻ nhân vật, prompt Avatar/Full, cá tính, ảnh Avatar/Full trẻ-già và tham chiếu đồng bộ bên Tab 3 đều bị dọn sạch để nhập prompt mới không xung đột. Hành động này không hoàn tác được.</p>'
     +'<label class="note" style="display:flex;gap:8px;align-items:flex-start;margin:0 0 18px;font-size:13px;cursor:pointer">'
     +'<input type="checkbox" id="filmDelAllStyle" style="margin-top:2px">'
-    +'<span>Xóa luôn <b>khóa phong cách chung + thể loại</b> (reset về mặc định cổ phong).<br>Không tích thì giữ nguyên khóa phong cách và thể loại hiện tại.</span></label>'
+    +'<span>Xóa luôn <b>khóa phong cách chung</b> (reset về mặc định cổ phong).<br>Không tích thì giữ nguyên khóa phong cách hiện tại.</span></label>'
     +'<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">'
     +'<button type="button" class="btn" id="cfCancel">Huỷ</button>'
     +'<button type="button" class="btn rose" id="cfOk">Xóa '+count+' nhân vật</button></div></div>';
@@ -21603,13 +21427,13 @@ function filmDeleteAllCharacters(){
         sc.ageVariants=sc.ageVariants.filter(function(av){return !ids[av.charId]});
         if(sc.ageVariants.length!==before)touched++;}});
     if(delStyle){
-      song.filmStyleLock="";song.filmGenre="gufeng";song.filmGenreCustom="";song.filmGenreAuto=true;
+      song.filmStyleLock="";
       if(typeof FILM_STYLE_LOCK_DEFAULT!=="undefined")song.filmStyleLock=FILM_STYLE_LOCK_DEFAULT;
     }
     saveSong();renderFilmChar();
     toast("🗑 Đã xóa "+count+" nhân vật (thẻ + prompt + Avatar/Full + tham chiếu Tab 3 đồng bộ"
       +(touched?", gỡ tham chiếu khỏi "+touched+" cảnh":"")+") — "
-      +(delStyle?"đã reset khóa phong cách/thể loại về mặc định cổ phong.":"giữ nguyên khóa phong cách và thể loại.")
+      +(delStyle?"đã reset khóa phong cách về mặc định cổ phong.":"giữ nguyên khóa phong cách.")
       +" Giờ dán prompt tổng mới rồi bấm Gán nhé.");
   };
 }
@@ -21729,7 +21553,7 @@ function renderFilmChar(){
     +'<button type="button" class="btn amber" data-act="song-add-char" style="margin-left:auto">'+ICON.plus+'Thêm nhân vật</button>'
     +'<button type="button" class="btn rose-soft" data-act="song-film-del-all-chars" style="margin-left:8px" title="Dọn sạch nhân vật cũ trước khi nhập prompt mới">🗑 Xóa tất cả nhân vật</button>'
     +'<button type="button" class="btn emerald" data-act="nav" data-nav="film" style="margin-left:8px">🎬 Sang Tab 3 tạo phim →</button></div>'
-    +filmGenreBarHtml()+filmCreateAllToolbarHtml()
+    +filmCreateAllToolbarHtml()
     +'<div class="card" style="margin:0 0 12px;padding:12px"><b>📋 Prompt tổng nhân vật</b> '
     +'<span class="note">Dán toàn bộ file prompt (mọi thể loại phim) hoặc tải file .txt/.md lên, bấm <b>Gán</b> — tool tự đọc, tự đặt tên, tự gán prompt Avatar/Full/cá tính/giới tính/tuổi cho từng nhân vật. Không tự điền sẵn prompt.</span>'
     +'<textarea class="txt" id="filmMasterPrompt" rows="5" style="width:100%;margin-top:6px;resize:vertical" placeholder="Dán prompt tổng vào đây (khóa phong cách chung + mục từng nhân vật: Avatar mặt cận, Ảnh Full ba góc, cá tính...) hoặc tải file .txt/.md" aria-label="Ô nhập prompt tổng nhân vật"></textarea>'
@@ -21755,7 +21579,6 @@ function renderFilmChar(){
 }
 function bindFilmCharPane(){
   var root="#pane-filmchar";
-  bindFilmGenreBar(root,renderFilmChar);
   var cao=document.querySelector(root+" #filmCreateAllOld");
   if(cao)cao.addEventListener("change",function(){filmCreateAll.includeOld=cao.checked});
   var car=document.querySelector(root+" #filmCreateAllRecreate");
@@ -21816,13 +21639,13 @@ function renderSong(){
     :(songStale?["đã đổi cấu hình/thể hiện sau khi phân tích — bấm Phân tích lại trước"]
     :(!st.missing.length?["đã đủ video mọi cảnh"]:[]));
   var film=isFilmMode();
-  var styles=(film?[FILM_STYLE_NAME]:[]).concat(BUILTIN_STYLES,[SMOOTH_STYLE_NAME,TRAVEL_STYLE_NAME],(song.customStyles||[]).filter(function(x){return !isSmoothStyle(x)&&!isFilmStyle(x)}));
+  if(film&&song.selectedStyle&&!isFilmStyle(song.selectedStyle)&&!isFilm2DStyle(song.selectedStyle))song.selectedStyle=FILM_STYLE_NAME;
+  var styles=film?[FILM_STYLE_NAME,FILM_2D_STYLE_NAME]:BUILTIN_STYLES.concat([SMOOTH_STYLE_NAME,TRAVEL_STYLE_NAME],(song.customStyles||[]).filter(function(x){return !isSmoothStyle(x)&&!isFilmStyle(x)}));
   var mp3Locked=film?false:!music3.file;
   var lockAttrs=mp3Locked?' class="song-lockzone locked" inert title="Nạp MP3 trước đã"':' class="song-lockzone"';
   var h="";
   /* Thanh MP3 nổi nhỏ trên cùng: bắt buộc nạp MP3 trước, chưa nạp thì khóa các khâu phía dưới */
   if(film)h+='<div class="notice info" style="margin:0 0 14px">🎬 <b>LÀM PHIM Tab 3 — Tạo phim từ kịch bản</b> (dùng chung máy nhân vật nhất quán + phân cảnh + prompt của Tab 2 Tạo MV, dự án phim lưu riêng, không đụng dự án MV). Phong cách mặc định <b>'+FILM_STYLE_NAME+'</b>: chất concept art cổ phong Trung Hoa ở trang phục/bối cảnh/màu sắc/bố cục, nhưng nhân vật là <b>người thật đóng phim điện ảnh</b> (da/tóc/vải tự nhiên) — không 3D/CGI/hoạt hình/búp bê. Tỉ lệ mặc định <b>16:9 điện ảnh</b>, tập chuẩn <b>10 phút</b> (lee chốt vì chi phí tạo video): nhập Thời lượng 10:00, chọn giây/cảnh ở bước 3 (10:00 ÷ 10s ≈ 60 cảnh; tập cuối đặc biệt lee tự tăng thời lượng nếu muốn).</div>';
-  if(film)h+=filmGenreBarHtml();
   else h+='<div class="song-mp3bar'+(music3.file?" loaded":"")+'" id="songMp3Bar" role="button" tabindex="0" '
     +'aria-label="Nạp file MP3 bài hát" title="Bấm hoặc kéo-thả file .mp3 vào đây">'
     +'<span style="font-size:16px">🎵</span>'
@@ -21911,10 +21734,11 @@ function renderSong(){
       return '<span class="stylechip'+(song.selectedStyle===s?" on":"")+'"><button type="button" data-act="song-style" data-s="'+esc(s)+'">'+esc(s)+"</button>"
         +(custom?'<button type="button" class="del" data-act="song-del-style" data-s="'+esc(s)+'" title="Xóa phong cách tùy chọn">✕</button>':"")+"</span>";
     }).join("")+"</div>"+styleKindBadgeHtml(song.selectedStyle)
+    +(film&&isFilm2DStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">🎞 <b>'+FILM_2D_STYLE_NAME+'</b>: nét viền mực đen đậm, màu phẳng bão hòa, chất gouache/giấy, biểu cảm sân khấu phóng đại, đỏ son, xanh ngọc, vàng mù tạt, hồng nhạt, ánh sáng phẳng, limited animation, lia/zoom chậm — tuyệt đối không 3D CGI, không photorealism, không donghua bán hiện thực.</p>':"")
     +(film&&isFilmStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">🏮 <b>'+FILM_STYLE_NAME+'</b>: concept art cổ phong Trung Hoa chỉ lấy ở <b>trang phục, bối cảnh, màu sắc, bố cục</b> (Hán phục lớp lớp, đình đài mái cong, sương núi, đèn lồng, grade xanh ngọc-vàng mực tàu); nhân vật và cảnh quay là <b>người thật đóng phim điện ảnh</b>, da/tóc/vải tự nhiên, chiều sâu ảnh chụp — tuyệt đối không tranh concept art, không 3D/CGI/hoạt hình/búp bê.</p>':"")
-    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+    +(film?"":'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
     +'<input class="txt" id="songNewStyle" placeholder="Nhập phong cách tùy chọn mới..." style="flex:1;min-width:200px;max-width:340px">'
-    +'<button type="button" class="btn" data-act="song-add-style">Lưu phong cách</button></div></div>'
+    +'<button type="button" class="btn" data-act="song-add-style">Lưu phong cách</button></div>')+'</div>'
     +(isTravelStyle(song.selectedStyle)
       ?'<p class="note" style="margin:10px 0 0">🧳 <b>'+TRAVEL_STYLE_NAME+'</b> (preset con của '+SMOOTH_STYLE_NAME+', theo video mẫu montage du lịch lee gửi): prompt đạo diễn quay thắng cảnh khóa một hướng máy tiến / pan phải / pull-back, đường dẫn thị giác + horizon/vanishing point gần tâm khung, grade Orange-Teal (bóng xanh ngọc sâu, nắng cam-vàng, trời xanh đậm, vignette 15–25%), nhịp mở nhanh 1–2s → giữa tracking dài → cuối giữ cảnh rộng 4–8s thở theo câu hát, kết fade hạ sáng. Đầu/cuối cảnh chuẩn bị đúng hình học cho hệ 5 chuyển cảnh lặp lại: Split Wipe dọc cạnh cứng từ phải, Radial Zoom Blur tỏa tia từ tâm, Page Curl lật trang từ góc dưới-phải, Rectangle Inset Expand, Diagonal Light-Leak vệt sáng cam-vàng chéo trên-phải (0,3–0,8s); cảnh nối tiếp vẫn liền mạch không hiệu ứng. Sang Tab 3 chọn đúng preset này rồi bấm <b>✨ Tool tự xử lý</b> để áp trọn gói.</p>'
       :isSmoothStyle(song.selectedStyle)
@@ -22227,7 +22051,6 @@ function bindSongPane(){
     ["song-step-1","song-step-2","song-step-3","song-step-4"].forEach(function(id){
       var el=document.getElementById(id);if(el)window._filmNavObs.observe(el)});
   }
-  bindFilmGenreBar("#pane-song",renderSong);
   var t=$("songTitle");
   if(t)t.addEventListener("input",function(){song.songTitle=t.value;saveSong();rerenderSongKeepFocus("#songTitle")});
   var d=$("songDuration");
@@ -28240,11 +28063,9 @@ async function doAnalyzeSong(totalSec,range){
     if(!grid.length)throw new Error(filmMode?"Lưới cảnh phim không hợp lệ — kiểm tra thời lượng tập phim.":"Khoảng MV ngắn không hợp lệ — kiểm tra điểm bắt đầu và tổng thời lượng bài hát.");
     var perfMode=filmMode?"acting":performanceModeOf(song);
     var usedScenic=!filmMode&&perfMode==="scenic"?scenicUsedRegistry(song):[];
-    if(filmMode){var detectedGenre=filmGenreAutoDetect(songLyricsText(),"script");
-      if(detectedGenre)toast("🎭 Tự nhận diện thể loại: "+detectedGenre.label+" — đã áp đạo diễn thể loại cho lần phân tích này.");}
     var system=analyzeSystemPrompt("video",era,song.selectedStyle,song.clipDuration,grid.length,song.extrasLevel,perfMode,usedScenic,{film:filmMode})
       +"\n"+(filmMode?FILM_ACTING_RULES:ACTING_RULES)
-      +(filmMode?filmDirectorProtocol(totalSec,song.clipDuration,grid.length)+filmGenreModuleText():"")
+      +(filmMode?filmDirectorProtocol(totalSec,song.clipDuration,grid.length)+filmStyleModuleText():"")
       +(!filmMode&&perfMode==="stage"?"\nSTAGE OVERRIDE TO ACTING RULES: lip-sync singing into the handheld microphone on the fixed stage IS required, audience seated below; the no-lip-sync and metaphor-only rules do not apply to the performance itself."
         :!filmMode&&perfMode==="scenic"?"\nSCENIC OVERRIDE TO ACTING RULES: scenes are grouped into 2-3 clip scenic location CHAINS; inside a chain location+action+outfit+hairstyle+vehicle+light stay identical, clip 2/3 continues seamlessly from the previous last frame with no transition, and only chain boundaries change location/action/outfit/hairstyle; OUTFIT IN REFERENCE MUST BE REPLACED — never repeat the Full/avatar/full-body reference outfit or another chain outfit, wardrobeStart=wardrobeEnd=performanceOutfit identical inside the chain and different next chain."
         :"");
@@ -46218,7 +46039,7 @@ document.addEventListener("click",function(e){
       toast("Đang nghe thử từ "+fmtMmSs(shortMvOf(song).startSec)
         +(shortMvOf(song).startLyric?" · “"+shortMvOf(song).startLyric+"”":"")+".");
       break}
-    case "song-style":song.selectedStyle=el.dataset.s;saveSong();renderSong();break;
+    case "song-style":song.selectedStyle=el.dataset.s;if(song.projectKind==="film"&&(isFilmStyle(song.selectedStyle)||isFilm2DStyle(song.selectedStyle)))song.filmStyleLock=isFilm2DStyle(song.selectedStyle)?FILM_2D_STYLE_LOCK:FILM_STYLE_LOCK_DEFAULT;saveSong();renderSong();break;
     case "song-performance":setPerformanceMode(song,el.dataset.mode,songTotalSec(),saveSong,renderSong);break;
     case "song-del-style":{
       var ss=el.dataset.s;

@@ -1,3 +1,6 @@
+## v2.8.1
+- Xóa hẳn Đạo diễn thể loại khỏi LÀM PHIM. Phong cách phim chỉ còn Cổ phong điện ảnh Trung Hoa và Hoạt hình 2D dân gian cel quốc phong (prompt quốc phong cel + negative no 3D CGI/photorealism/donghua bán hiện thực). Mọi thứ đang ổn giữ nguyên: thoại, tham chiếu, Audit & Patch, tạo thủ công, cố định trang, thẻ cảnh gọn.
+
 ## v2.8.0
 - Thêm ảnh đạo cụ chốt anhdaocu_C{cảnh trước}, anhdaocu1_C{cảnh trước} (tối đa 3) chỉ khi cảnh trước thật có đạo cụ: tạo xong video tool chụp 2-3 ảnh theo mốc thời gian kèm khung cuối. Bước 2 và bước 4 gửi anhcuoi IMAGE 1, anhdaocu, rồi Avatar/Full, note rõ ảnh đạo cụ + khung cuối giúp AI nhận biết thật sát hình dạng/trạng thái đạo cụ. Cảnh 1, thoại, tên tham chiếu, thủ công, cố định trang và thẻ cảnh gọn giữ nguyên.
 
