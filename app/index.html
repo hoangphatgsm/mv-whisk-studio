@@ -102,7 +102,8 @@ body.dark .card{background:#18181b;border-color:#27272a}
 body.dark .btn{background:#27272a;border-color:#3f3f46;color:#e4e4e7}
 .btn:hover{filter:brightness(1.07)}
 .btn.amber{background:var(--amber);color:#000;border-color:var(--amber);font-weight:600}
-.btn.manual-darkblue{background:#0b3d91;color:#fff;border-color:#082c68;font-weight:700}
+.btn.manual-darkblue{background:#0b3d91!important;color:#fff!important;border-color:#082c68!important;font-weight:700}
+.film-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,max-content));justify-content:start}.film-actions .manual-under-create{grid-column:1}.film-actions .manual-under-anchor{grid-column:2}.film-idref .idtitle,.film-idref .idsent{display:none}.film-idref figure{position:relative}.film-idref figcaption{position:absolute;left:4px;right:4px;bottom:4px;background:rgba(0,0,0,.78);color:#fff;padding:3px 6px;border-radius:6px;opacity:0;transition:opacity .15s;pointer-events:none}.film-idref figure:hover figcaption{opacity:1}.continuity-check{font-size:11px;opacity:.85}.continuity-check summary{cursor:pointer;font-weight:600;padding:4px 0}
 .btn.manual-darkblue:hover{background:#0d4db5}
 .btn.amber:hover{background:var(--amber2)}
 .btn.rose{background:var(--rose);color:#fff;border-color:var(--rose);font-weight:500}
@@ -11563,14 +11564,14 @@ function identityRefCardHtml(chars,scene,opts){
   var refs=identityCharRefs(chars||[],assignments,opts.project,scene);
   if(!refs.length&&!(scene&&scene.referenceSentLabel))return "";
   var filmCard=!!(opts.project&&opts.project.projectKind==="film");
-  var h='<div class="idref"><div class="idtitle">'+(filmCard?"Khóa khuôn mặt = Avatar + Full theo cá tính/phong cách nhân vật":"Khóa khuôn mặt = avatar mặt gốc + Full mẫu tóc đã chọn")+'</div>';
+  var h='<div class="idref'+(filmCard?' film-idref':'')+'"><div class="idtitle">'+(filmCard?"Khóa khuôn mặt = Avatar + Full theo cá tính/phong cách nhân vật":"Khóa khuôn mặt = avatar mặt gốc + Full mẫu tóc đã chọn")+'</div>';
   if(refs.length){
     h+='<div class="idthumbs">'+refs.map(function(r){
       var figs="";
-      if(r.faceAvatar)figs+="<figure><img loading=\"lazy\" decoding=\"async\" src=\""+esc(r.faceAvatar)
+      if(r.faceAvatar)figs+="<figure title=\""+esc(r.name)+" - Face\"><img loading=\"lazy\" decoding=\"async\" src=\""+esc(r.faceAvatar)
         +"\" alt=\"Avatar khuôn mặt gốc của "+esc(r.name)
         +"\"><figcaption>"+esc(r.name)+" · <b>FACE IDENTITY</b> avatar mặt gốc — ưu tiên sao chép khuôn mặt</figcaption></figure>";
-      if(r.image&&r.image!==r.faceAvatar)figs+="<figure><img loading=\"lazy\" decoding=\"async\" src=\""+esc(r.image)+"\" alt=\"Ảnh Full tham chiếu "
+      if(r.image&&r.image!==r.faceAvatar)figs+="<figure title=\""+esc(r.name)+(filmCard?" - Full":" - Mẫu Tóc")+"\"><img loading=\"lazy\" decoding=\"async\" src=\""+esc(r.image)+"\" alt=\"Ảnh Full tham chiếu "
         +esc(r.name)+"\"><figcaption>"+esc(r.name)+" · "
         +(filmCard?(r.hasFull?"Full nhân vật · cá tính/phong cách, tóc và trang phục theo prompt nhân vật":"CHƯA có Full nhân vật — đang fallback Avatar/prompt cá tính")
           :r.hasFull?"Mẫu tóc "+(r.hairVariant+1)+" · "+esc(r.hairLabel)
@@ -14853,9 +14854,7 @@ function continuityFramesHtml(prev,cur,context){
       +"<figcaption>"+esc(label)+"</figcaption></figure>";
   }
   var meta=prev.lastFrameMeta||{};
-  var refLabel="Ảnh tham chiếu nối tiếp — khung cuối cảnh #"+(prev.index||"?")
-    +(meta.width&&meta.height?" · "+meta.width+"×"+meta.height+"px":"")
-    +(meta.bytes?" · ~"+Math.max(1,Math.round(meta.bytes/1024))+"KB":"");
+  var refLabel="ATC-Khung cuối cảnh #"+(prev.index||"?");
   var fpRatio=context.ratio||(context.tab==="song"?song.aspectRatio:currentVidRatio());
   var h='<div class="framepair" style="'+framePairStyle(fpRatio)+'">'
     +cell(prev.lastFrame,refLabel,
@@ -14864,7 +14863,7 @@ function continuityFramesHtml(prev,cur,context){
     +cell(cur.firstFrame,"Khung đầu cảnh #"+(cur.index||"?"),
       cur.videoUrl?"Chưa trích khung đầu — bấm “Trích khung đầu/cuối”":"Cảnh này chưa có video")
     +"</div>"
-    +'<p class="framecheck">Kiểm tra nối tiếp: vị trí/khoảng cách hai người · bối cảnh &amp; landmark trái/phải · '
+    +'<details class="continuity-check"><summary>Kiểm tra nối tiếp</summary><p class="framecheck">Kiểm tra nối tiếp: vị trí/khoảng cách hai người · bối cảnh &amp; landmark trái/phải · '
     +'trang phục từng lớp (có/không áo khoác) · đạo cụ (mở/đóng, tay cầm) · người phụ/phương tiện tiếp tục chuyển động phải khớp giữa hai khung.</p>';
   if(cur.referenceStageText&&(cur.videoStatus==="generating"||cur.referenceBlocked))
     h+='<p class="framecheck"><b>Trạng thái ảnh tham chiếu:</b> '+esc(cur.referenceStageText)+"</p>";
@@ -14883,6 +14882,7 @@ function continuityFramesHtml(prev,cur,context){
     }else{
       h+='<p class="qwarn">⚠ Đang tắt “Gửi ảnh tham chiếu khóa mặt + khung cuối” — cảnh nối tiếp này chỉ khóa bằng text, khuôn mặt dễ sai khỏi ảnh Full và trang phục/áo khoác có thể đổi. Bật lại ở panel ảnh tham chiếu phía trên để khóa bằng hình thật.</p>';
     }
+    h+="</details>";
     if(context.tab&&context.curId){
       var attrs=' data-tab="'+esc(context.tab)+'" data-id="'+esc(context.curId)+'" data-prev="'+esc(context.prevId||prev.id||"")+'"';
       if(cur.referenceBlocked&&cur.referenceError)
@@ -14906,7 +14906,7 @@ function continuityFramesHtml(prev,cur,context){
           +"</div>";
       }
     }
-  }
+  }else h+="</details>";
   return h;
 }
 /* Chuẩn hóa bible AI trả về; thiếu thì tự dựng từ roster + trang phục đã khóa */
@@ -21417,8 +21417,7 @@ function songSceneCard(sc,idx){
     +'<div class="sbody"><p class="lyric">'+esc(isFilmMode()?(filmDialogueSource(sc)||"[Không thoại]"):(sc.lyricSegment||"[Nhạc dạo]"))+"</p>"
     +sceneDetailsHtml("song-"+sc.id,sc,sc.visualPrompt,
       continuityStateHtml(sc)
-      +filmScenePromptHtml(sc)
-      +filmSceneChatHtml(sc)
+      +(isFilmMode()?"":filmScenePromptHtml(sc)+filmSceneChatHtml(sc))
       +apiPromptBlockHtml("Prompt gửi API video (xem trước)",
         songTextFor(sc,song.clipDuration,isContinuation(sc)&&idx>0)))
     +(idx>0?continuityFramesHtml(song.scenes[idx-1],sc,{tab:"song",curId:sc.id,prevId:song.scenes[idx-1].id,ratio:song.aspectRatio}):"")
@@ -21432,7 +21431,8 @@ function songSceneCard(sc,idx){
     +(sc.videoError?'<p class="qerr">'+esc(sc.videoError)+"</p>":"")
     +videoLogHtml(sc,"data-songlog")
     +filmManualAssignHtml(sc)
-    +'<div class="sactions">'
+    +(isFilmMode()?filmScenePromptHtml(sc)+filmSceneChatHtml(sc):"")
+    +'<div class="sactions'+(isFilmMode()?' film-actions':'')+'">'
     +'<button type="button" class="btn small amber" data-act="song-gen-one" data-id="'+sc.id+'" '
     +(sc.videoStatus==="generating"||genBusy()?"disabled":"")+">"
     +(sc.videoStatus==="generating"?'<span class="spinner sm"></span>Đang tạo…':ICON.vid+(sc.videoUrl?"Tạo lại video":"Tạo video "+song.clipDuration+"s"))+"</button>"
@@ -21442,10 +21442,10 @@ function songSceneCard(sc,idx){
         +(sc.videoStatus==="generating"||genBusy()?"disabled":"")
         +' title="Bắt buộc khung cuối thật của cảnh trước làm ảnh tham chiếu/khung đầu; thiếu khung thì dừng chờ upload thủ công">'
         +ICON.sync+"Tạo lại bám khung cuối</button>":"")
+    +(isFilmMode()?'<button type="button" class="btn small manual-darkblue manual-under-create" data-act="song-gen-manual" data-id="'+sc.id+'" '+(sc.videoStatus==="generating"||genBusy()?"disabled":"")+' title="Gửi đúng prompt thủ công hiện tại, AI không sửa lại">Tạo lại thủ công</button>':"")
+    +(isFilmMode()&&isContinuation(sc)&&idx>0?'<button type="button" class="btn small manual-darkblue manual-under-anchor" data-act="song-gen-manual-anchor" data-id="'+sc.id+'" '+(sc.videoStatus==="generating"||genBusy()?"disabled":"")+' title="Gửi đúng prompt thủ công hiện tại bám khung cuối, AI không sửa lại">'+ICON.sync+'Tạo lại bám khung cuối thủ công</button>':"")
     +(sc.videoUrl&&(!sc.firstFrame||!sc.lastFrame)
       ?'<button type="button" class="btn small" data-act="song-extract-frames" data-id="'+sc.id+'">Trích khung đầu/cuối</button>':"")
-    +(isFilmMode()?'<button type="button" class="btn small manual-darkblue" data-act="song-gen-manual" data-id="'+sc.id+'" '+(sc.videoStatus==="generating"||genBusy()?"disabled":"")+' title="Gửi đúng prompt thủ công hiện tại, AI không sửa lại">Tạo lại thủ công</button>':"")
-    +(isFilmMode()&&isContinuation(sc)&&idx>0?'<button type="button" class="btn small manual-darkblue" data-act="song-gen-manual-anchor" data-id="'+sc.id+'" '+(sc.videoStatus==="generating"||genBusy()?"disabled":"")+' title="Gửi đúng prompt thủ công hiện tại bám khung cuối, AI không sửa lại">'+ICON.sync+'Tạo lại bám khung cuối thủ công</button>':"")
     +(sc.videoUrl?'<button type="button" class="btn small" data-act="song-download" data-id="'+sc.id+'">'+ICON.dl+"Tải clip</button>":"")
     +'<button type="button" class="btn small" data-act="song-reupload-one" data-id="'+sc.id+'" '
     +(sc.videoStatus==="generating"?"disabled":"")
