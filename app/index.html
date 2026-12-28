@@ -21254,6 +21254,24 @@ function songTotalSec(){
     :mmssToSec(lastSrt.endTime)):0;
   return Math.max(music3.file?music3.duration:0,mmssToSec(song.duration),srtEnd);
 }
+function filmScenePromptHtml(sc){
+  /* v2.6.1 lee: phim chuan vang chi mot prompt duy nhat. Import Excel
+     truoc day gan cung prompt vao visualPrompt+motionPrompt nen card hien
+     hai o trung nhau. Chi gop hien thi khi hai o giong het/golden; du lieu
+     va prompt gui API giu nguyen byte-for-byte. MV giu nguyen hai o. */
+  var filmPrompt=sc.goldenPrompt||sc.visualPrompt||sc.motionPrompt||"";
+  if(isFilmMode()&&(sc.goldenPrompt||String(sc.visualPrompt||"")===String(sc.motionPrompt||""))){
+    return '<div><div class="plabel"><span>Prompt video phim — sửa được</span>'
+      +'<button type="button" data-act="copy-text" data-copy="'+esc(filmPrompt)+'">Copy</button></div>'
+      +'<textarea class="txt song-film-prompt" data-id="'+sc.id+'" rows="4">'+esc(filmPrompt)+"</textarea></div>";
+  }
+  return '<div><div class="plabel"><span>Visual prompt — sửa được</span>'
+    +'<button type="button" data-act="copy-text" data-copy="'+esc(sc.visualPrompt||"")+'">Copy</button></div>'
+    +'<textarea class="txt song-visual" data-id="'+sc.id+'" rows="3">'+esc(sc.visualPrompt||"")+"</textarea></div>"
+    +'<div><div class="plabel"><span>Motion prompt — sửa được</span>'
+    +'<button type="button" data-act="copy-text" data-copy="'+esc(sc.motionPrompt||"")+'">Copy</button></div>'
+    +'<textarea class="txt song-motion" data-id="'+sc.id+'" rows="3">'+esc(sc.motionPrompt||"")+"</textarea></div>";
+}
 function songSceneCard(sc,idx){
   var dur=songSceneDur(sc);
   var media;
@@ -21273,12 +21291,7 @@ function songSceneCard(sc,idx){
     +'<div class="sbody"><p class="lyric">'+esc(isFilmMode()?(filmDialogueSource(sc)||"[Không thoại]"):(sc.lyricSegment||"[Nhạc dạo]"))+"</p>"
     +sceneDetailsHtml("song-"+sc.id,sc,sc.visualPrompt,
       continuityStateHtml(sc)
-      +'<div><div class="plabel"><span>Visual prompt — sửa được</span>'
-      +'<button type="button" data-act="copy-text" data-copy="'+esc(sc.visualPrompt||"")+'">Copy</button></div>'
-      +'<textarea class="txt song-visual" data-id="'+sc.id+'" rows="3">'+esc(sc.visualPrompt||"")+"</textarea></div>"
-      +'<div><div class="plabel"><span>Motion prompt — sửa được</span>'
-      +'<button type="button" data-act="copy-text" data-copy="'+esc(sc.motionPrompt||"")+'">Copy</button></div>'
-      +'<textarea class="txt song-motion" data-id="'+sc.id+'" rows="3">'+esc(sc.motionPrompt||"")+"</textarea></div>"
+      +filmScenePromptHtml(sc)
       +apiPromptBlockHtml("Prompt gửi API video (xem trước)",
         songTextFor(sc,song.clipDuration,isContinuation(sc)&&idx>0)))
     +(idx>0?continuityFramesHtml(song.scenes[idx-1],sc,{tab:"song",curId:sc.id,prevId:song.scenes[idx-1].id,ratio:song.aspectRatio}):"")
@@ -22134,6 +22147,11 @@ function bindSongPane(){
   });
   document.querySelectorAll("#pane-song .song-motion").forEach(function(ta){
     ta.addEventListener("input",function(){var s=songScene(ta.dataset.id);if(s){s.motionPrompt=ta.value;saveSong()}});
+  });
+  document.querySelectorAll("#pane-song .song-film-prompt").forEach(function(ta){
+    ta.addEventListener("input",function(){var s=songScene(ta.dataset.id);if(s){
+      if(s.goldenPrompt)s.goldenPrompt=ta.value;
+      s.visualPrompt=ta.value;s.motionPrompt=ta.value;saveSong()}});
   });
   /* 2 ô tham chiếu Tab 2: mỗi ô riêng — bấm chọn / kéo-thả / dán Ctrl+V /
      xem lớn / đổi ảnh / xóa; lưu bền theo dự án. Ảnh giữ nét 1024px để

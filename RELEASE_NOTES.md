@@ -1,3 +1,6 @@
+## v2.6.1
+- Gộp Visual/Motion prompt trùng nhau bên phim thành một ô Prompt video phim duy nhất; MV giữ nguyên. Prompt gửi API, thoại, anhcuoi/Avatar/Full và neo cuộn trang giữ nguyên.
+
 ## v2.6.0
 - Sửa nhảy trang khi bấm tạo video cảnh 5 xuống cảnh 8/9: thẻ cảnh phim có neo data-songscene, giữ đúng vị trí thẻ đang thao tác qua render và media tải xong; khung media dự trữ tỉ lệ. Chỉ hiển thị/cuộn.
 
