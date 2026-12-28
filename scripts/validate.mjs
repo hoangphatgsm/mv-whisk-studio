@@ -1205,6 +1205,98 @@ else ok("index.html co nut Kiem tra nang cap");
             "Nhập vào dự án có ","filmPreserveCharacterImages(charsBeforeImport"])
           if(!html.includes(needle))fail("v2.8.11 thieu import guard "+needle);
         ok("v2.8.11 bo chon du an phim Tab2+Tab3, quay lai anh cu nguyen ven, import khong ghi de anh");
+
+      // v2.8.12 lee: tao video 30 phut, canh tai xuong roi tai nguoc len
+      // thi luu ben IndexedDB, reload/chuyen du an van con, chi xoa bang
+      // dau x goc video. Mock IndexedDB + reload normalize + switch + xoa.
+      {
+        const _idbData=new Map();let _idbFailPut=false;
+        sandbox.indexedDB={open(){
+          const req={result:null,error:null};
+          queueMicrotask(()=>{
+            req.result={objectStoreNames:{contains:()=>true},close(){},
+              transaction(){
+                const tx={error:null};
+                const store={
+                  put(v,k){if(_idbFailPut)throw new Error("QuotaExceededError");_idbData.set(k,v)},
+                  get(k){const r={result:null};queueMicrotask(()=>{r.result=_idbData.get(k)||null;if(r.onsuccess)r.onsuccess()});return r},
+                  delete(k){_idbData.delete(k)},
+                  openCursor(){const r={result:null};queueMicrotask(()=>{if(r.onsuccess)r.onsuccess()});return r}};
+                setTimeout(()=>{if(tx.oncomplete)tx.oncomplete()},0);
+                tx.objectStore=()=>store;return tx;}};
+            if(req.onsuccess)req.onsuccess();});
+          return req;}};
+        sandbox.URL={createObjectURL:b=>"blob:mock/"+(b&&b.name||"video"),
+          revokeObjectURL(){}};
+        sandbox.probeSceneVideo=async()=>({duration:10,width:1920,height:1080});
+        sandbox.attachClipFrames=async()=>true;
+        sandbox.pushVideoLog=()=>{};sandbox.saveSong=()=>true;
+        sandbox.renderSong=()=>{};sandbox.toast=()=>{};
+        const _proj212={id:"film-v2812",projectKind:"film",songTitle:"Bau Tien",
+          duration:"07:30",aspectRatio:"16:9",clipDuration:10,customStyles:[],
+          characters:[],srtEntries:[],scenes:[
+            {id:"sc212a",index:1,startTime:"00:00",endTime:"00:10",videoUrl:"",videoStatus:"idle",videoLog:[]},
+            {id:"sc212b",index:2,startTime:"00:10",endTime:"00:20",videoUrl:"",videoStatus:"idle",videoLog:[]},
+            {id:"sc212ai",index:3,startTime:"00:20",endTime:"00:30",
+             videoUrl:"https://example.test/ai.mp4",videoStatus:"completed",videoLog:[]}]};
+        sandbox.song=_proj212;sandbox.songProjects=[_proj212];
+        sandbox.activeFilmProjectId=_proj212.id;
+        const _f1={name:"001_canh1.mp4",type:"video/mp4",size:12345};
+        const _f2={name:"002_canh2.mp4",type:"video/mp4",size:23456};
+        const _r1=await sandbox.applyReuploadedVideo(_proj212.scenes[0],_f1,{skipFolderSave:true});
+        const _r2=await sandbox.applyReuploadedVideo(_proj212.scenes[1],_f2,{skipFolderSave:true});
+        if(!_r1.ok||!_r1.stored||!_r2.ok||!_r2.stored)
+          fail("v2.8.12 tai nguoc khong luu ben: "+JSON.stringify([_r1,_r2]));
+        if(_proj212.scenes[0].reuploadKey!=="mvs_reupload_video::film-v2812::sc212a"
+          ||!_idbData.has(_proj212.scenes[0].reuploadKey))
+          fail("v2.8.12 khoa IndexedDB sai projectId+sceneId");
+        // reload: JSON hoa (blob URL chet) + normalize + restore
+        const _reloaded=sandbox.normalizeSongProject(
+          JSON.parse(JSON.stringify(_proj212)));
+        if(_reloaded.scenes[0].videoUrl!==""||!_reloaded.scenes[0].reuploadStored
+          ||_reloaded.scenes[0].videoStatus!=="completed"
+          ||_reloaded.scenes[0].reuploadName!=="001_canh1.mp4")
+          fail("v2.8.12 reload normalize lam mat metadata video tai nguoc");
+        sandbox.song=_reloaded;
+        const _nRestored=await sandbox.restoreReuploadedVideosForProject(_reloaded);
+        if(_nRestored!==2||!_reloaded.scenes[0].videoUrl.startsWith("blob:mock/")
+          ||!_reloaded.scenes[1].videoUrl.startsWith("blob:mock/"))
+          fail("v2.8.12 reload khong khoi phuc video tai nguoc: "+_nRestored);
+        if(_reloaded.scenes[2].videoUrl!=="https://example.test/ai.mp4")
+          fail("v2.8.12 video AI bi dung khi khoi phuc");
+        // chuyen du an di roi quay lai
+        const _other212={id:"film-other212",projectKind:"film",scenes:[]};
+        sandbox.song=_other212;
+        _reloaded.scenes[0].videoUrl="";_reloaded.scenes[1].videoUrl="";
+        sandbox.song=_reloaded;
+        await sandbox.restoreReuploadedVideosForProject(_reloaded);
+        if(!_reloaded.scenes[0].videoUrl||!_reloaded.scenes[1].videoUrl)
+          fail("v2.8.12 chuyen du an quay lai mat video tai nguoc");
+        // dau x chi xoa dung canh do
+        await sandbox.deleteReuploadedVideoScene(_reloaded.scenes[0]);
+        if(_reloaded.scenes[0].videoUrl||_reloaded.scenes[0].reuploaded
+          ||_idbData.has("mvs_reupload_video::film-v2812::sc212a"))
+          fail("v2.8.12 dau x khong xoa blob/metadata canh 1");
+        if(!_reloaded.scenes[1].videoUrl
+          ||!_idbData.has("mvs_reupload_video::film-v2812::sc212b")
+          ||_reloaded.scenes[2].videoUrl!=="https://example.test/ai.mp4")
+          fail("v2.8.12 dau x xoa lan canh khac/video AI");
+        // quota: bao trung thuc, khong danh dau stored
+        _idbFailPut=true;
+        const _scQ={id:"sc212q",index:9,startTime:"01:20",endTime:"01:30",
+          videoUrl:"",videoStatus:"idle",videoLog:[]};
+        _reloaded.scenes.push(_scQ);
+        const _rQ=await sandbox.applyReuploadedVideo(_scQ,
+          {name:"009.mp4",type:"video/mp4",size:999},{skipFolderSave:true});
+        if(!_rQ.ok||_rQ.stored||_scQ.reuploadStored||!_rQ.storeError)
+          fail("v2.8.12 quota phai bao chua luu ben, khong danh dau stored");
+        _idbFailPut=false;
+        for(const needle of ['class="reupload-x"','data-act="song-delete-reupload"',
+            "mvs_reupload_video::","restoreReuploadedVideosForProject(song)",
+            "đã lưu bền trong tool, reload vẫn còn"])
+          if(!html.includes(needle))fail("v2.8.12 thieu "+needle);
+        ok("v2.8.12 video tai nguoc luu ben IndexedDB, reload/chuyen du an khoi phuc, dau x xoa dung 1 canh, quota bao trung thuc");
+      }
       }
       sandbox.document=_doc;sandbox.localStorage=_oldLs;
       ok("v2.8.5 dan text thuan Gan+render tao anh: 11 nhan vat, o khoa 2D khong trang, backup khoi phuc khi trong");

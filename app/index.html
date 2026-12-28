@@ -312,6 +312,7 @@ body.dark .scard .smedia{background:#09090b}
 .scard .smedia.r43{--ar:4 / 3;--ar-num:1.3333}
 .scard .smedia img{width:100%;height:100%;object-fit:cover;display:block}
 .scard .smedia video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.scard .smedia{position:relative}.scard .smedia .reupload-x{position:absolute;right:8px;top:8px;z-index:3;width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.78);color:#fff;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}.scard .smedia .reupload-x:hover{background:#be123c}
 .scard .smedia .vidtag{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.78);color:var(--amber2);
   font-size:9.5px;font-weight:600;padding:3px 8px;border-radius:7px;text-transform:uppercase;z-index:2;
   max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3626,6 +3627,8 @@ function zipSceneInfoLine(order,sc,extra){
     +(extra||"")+"\n";
 }
 async function downloadSongZip(){
+  if(typeof restoreReuploadedVideosForProject==="function")
+    await restoreReuploadedVideosForProject(song);
   var done=song.scenes.filter(function(s){return s.videoUrl});
   if(song.folderName&&done.length){
     var savedCount=0;
@@ -3731,8 +3734,9 @@ var LS={settings:"bws_settings_v1",api:"bws_api_v1",key:"bws_api_key",tab:"bws_t
    Ghi theo ưu tiên: phân cảnh/prompt/lời luôn được giữ; media lỗi quota
    thì nén khung hình/thumbnail (tối đa 1024px, JPEG 0,82) rồi thử lại,
    cuối cùng mới bỏ media nặng — tuyệt đối không mất phân cảnh vì media.
-   Blob video không bao giờ lưu vào bộ nhớ trình duyệt (chỉ URL/tên file/
-   thư mục; video tải ngược sống trong phiên + thư mục bài hát). */
+   Video tải ngược lưu bền dạng Blob trong IndexedDB theo projectId+sceneId
+   (khóa mvs_reupload_video::), reload/chuyển dự án tự khôi phục; chỉ xóa
+   khi lee bấm dấu × trên góc video hoặc thay thế rõ ràng. */
 var BIG_KEYS={};[LS.projects,LS.activeProject,LS.video,LS.songProjects,
   LS.activeSongProject,LS.editor,LS.editorProjects,LS.editorActiveProj,
   LS.oldMv,LS.oldSrt,"mvs_thumb_v1","mvs_thumb_kho_v1",LS.workflow,LS.workflowTemplates,LS.workflowProjects,LS.workflowPromptLib]
@@ -3854,13 +3858,23 @@ function bigIdbTx(mode,fn){
 function bigIdbPut(k,v){
   return bigIdbTx("readwrite",function(store){store.put({v:v,t:Date.now()},k)});
 }
+function bigIdbGet(k){
+  return bigIdbTx("readonly",function(store){
+    var box={__result:null};var req=store.get(k);
+    req.onsuccess=function(){box.__result=req.result||null};
+    return box;
+  });
+}
+function bigIdbDelete(k){
+  return bigIdbTx("readwrite",function(store){store.delete(k)});
+}
 function bigIdbGetAll(){
   return bigIdbTx("readonly",function(store){
     var box={__result:{}};
     var req=store.openCursor();
     req.onsuccess=function(){
       var cur=req.result;
-      if(cur){box.__result[cur.key]=cur.value;cur.continue()}
+      if(cur){if(String(cur.key).indexOf("mvs_reupload_video::")!==0)box.__result[cur.key]=cur.value;cur.continue()}
     };
     return box;
   });
@@ -17280,6 +17294,7 @@ function clearSceneVideoFields(sc){
   sc.propFrames=[];sc.propNames=[];sc.propFrameSourceVideoUrl="";
   sc.referenceBlocked=false;sc.referenceError="";sc.clipDuration=0;
   sc.reuploaded=false;sc.reuploadName="";sc.reuploadExt="";sc.videoSource="";
+  sc.reuploadStored=false;sc.reuploadKey="";sc.reuploadSize=0;
   sc.referenceSentLabel="";sc.referenceSentThumb="";sc.referenceSentField="";
   sc.identityWarning="";sc.identityLog="";
   delete sc.taskId;delete sc.videoTaskId;delete sc.task_id;delete sc.videoId;
@@ -20628,7 +20643,10 @@ function normalizeSongProject(p){
     if(s.videoUrl&&String(s.videoUrl).indexOf("blob:")===0)s.videoUrl="";
     if(s.lastFrameSourceVideoUrl&&String(s.lastFrameSourceVideoUrl).indexOf("blob:")===0)
       s.lastFrameSourceVideoUrl="";
-    if(!s.videoUrl&&s.videoStatus==="completed")s.videoStatus="idle";});
+    /* v2.8.12: video tai nguoc da luu ben IndexedDB thi reload van la
+       completed, restore se gan blob URL moi; khong tu xoa metadata. */
+    if(s.reuploaded&&s.reuploadStored)s.videoStatus="completed";
+    else if(!s.videoUrl&&s.videoStatus==="completed")s.videoStatus="idle";});
   var seenSongChar={};
   out.characters=out.characters.map(function(c){
     /* front = ô ① chính diện toàn thân (ảnh tham chiếu cũ tự nằm ở đây),
@@ -21312,8 +21330,8 @@ function songAnalyzeReasons(){
 function songStats(){
   return{
     total:song.scenes.length,
-    withVideo:song.scenes.filter(function(s){return s.videoUrl}).length,
-    missing:song.scenes.filter(function(s){return !s.videoUrl}),
+    withVideo:song.scenes.filter(function(s){return s.videoUrl||(s.reuploaded&&s.reuploadStored)}).length,
+    missing:song.scenes.filter(function(s){return !s.videoUrl&&!(s.reuploaded&&s.reuploadStored)}),
     errors:song.scenes.filter(function(s){return !s.videoUrl&&s.videoStatus==="error"}),
     timeline:song.scenes.reduce(function(a,s){return a+songSceneDur(s)},0)
   };
@@ -21456,6 +21474,7 @@ function songSceneCard(sc,idx){
   var media;
   if(sc.videoUrl)media='<span class="vidtag">Video cảnh · clip '+esc(sc.clipDuration||song.clipDuration)+'s'
     +(sc.reuploaded?" · ⬆ tải ngược":"")+'</span>'
+    +(sc.reuploaded?'<button type="button" class="reupload-x" data-act="song-delete-reupload" data-id="'+sc.id+'" title="Xóa video tải ngược đã lưu của cảnh này" aria-label="Xóa video tải ngược cảnh #'+sc.index+'">×</button>':"")
     +videoTagHtml(sc.videoUrl);
   else if(sc.videoStatus==="generating")
     media='<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px"><div class="spinner"></div><span class="note">Đang tạo video…</span></div>';
@@ -21479,7 +21498,7 @@ function songSceneCard(sc,idx){
        project:song,film:isFilmMode()})
     +'<div data-songstatus="'+sc.id+'">'+statusChip(sc)
     +(sc.videoStatus==="generating"&&sc.videoPoll?' <span class="note">'+esc(sc.videoPoll)+"</span>":"")+"</div>"
-    +(sc.reuploaded&&sc.reuploadName?'<p class="note" style="margin:0">⬆ Video tải ngược từ file “'+esc(sc.reuploadName)+'” — đã gán cho cảnh này, dùng được khi chuyển Tab 3 / xuất / tải ZIP.</p>':"")
+    +(sc.reuploaded&&sc.reuploadName?'<p class="note" style="margin:0">⬆ Video tải ngược từ file “'+esc(sc.reuploadName)+'” — '+(sc.reuploadStored?'đã lưu bền trong tool, reload/chuyển dự án vẫn còn; muốn xóa bấm dấu × ở góc video.':'đã gán cho cảnh này.')+' Dùng được khi chuyển Tab 3 / xuất / tải ZIP.</p>':"")
     +(sc.note?'<p class="note" style="margin:0">ℹ '+esc(sc.note)+"</p>":"")
     +(sc.videoError?'<p class="qerr">'+esc(sc.videoError)+"</p>":"")
     +videoLogHtml(sc,"data-songlog")
@@ -21832,6 +21851,7 @@ function bindFilmCharPane(){
   });
 }
 function renderSong(){
+  if(typeof restoreCurrentReuploadedVideos==="function")restoreCurrentReuploadedVideos();
   var _anchor=captureScrollAnchor();
   if(typeof activeTab!=="undefined"&&activeTab==="filmchar"){renderFilmChar();return}
   var songRange=effectiveShortRange(song,songTotalSec());
@@ -28763,7 +28783,10 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
        onReferenceFallbackDecision:function(choice){songReferenceFallbackDecision=choice},
        onLog:logLine});
     sc.videoUrl=res.url;sc.clipDuration=res.duration;
+    if(sc.reuploaded&&sc.reuploadStored&&typeof deletePersistedReuploadedVideo==="function")
+      deletePersistedReuploadedVideo(song,sc).catch(function(){});
     sc.reuploaded=false;sc.reuploadName="";sc.reuploadExt="";sc.videoSource="api";
+    sc.reuploadStored=false;sc.reuploadKey="";sc.reuploadSize=0;
     var sceneDur=songSceneDur(sc);
     sc.note=[res.note||"",
       res.duration<sceneDur-0.05?("Clip tạo "+res.duration+"s, cảnh dài "+sceneDur.toFixed(1)
@@ -28987,8 +29010,9 @@ function exportSongCsv(){
    bị xung đột/tắt chưa kịp lưu video. Video gán xong hiện preview, đánh dấu đã
    có video, trích khung đầu/cuối cho cảnh nối tiếp, dùng được khi chuyển Tab 3 /
    xuất / tải ZIP; có quyền thư mục bài hát thì lưu vào Video Phân Cảnh MV đúng
-   tên thứ tự. Blob URL chỉ sống trong phiên nên JSON dự án không chứa video:
-   mở lại dự án thì khôi phục từ thư mục bài hát (nếu có quyền) hoặc tải ngược. */
+   tên thứ tự. v2.8.12: file video lưu bền IndexedDB theo projectId+sceneId,
+   reload/chuyển dự án/nâng cấp tự khôi phục như video AI; JSON dự án giữ
+   metadata, chỉ xóa khi bấm dấu × trên góc video. */
 var songReuploadTargetId="";
 var songReuploadReport="";
 var songReuploadBusy=false;
@@ -29021,6 +29045,75 @@ function probeSceneVideo(url){
     v.src=url;
   });
 }
+/* v2.8.12 lee: tao video qua lau, canh tai xuong roi tai nguoc len thi
+   phai luu lai do luon nhu AI tai len binh thuong. Blob nam ben trong
+   IndexedDB (cung DB mvs-storage, khoa rieng projectId+sceneId, hydration
+   bo qua khoa nay de khong nap video nang vao RAM). Reload / chuyen du an /
+   nang cap tu khoi phuc; chi xoa khi bam dau x tren goc video. */
+var _reuploadRestoreInflight={};
+function reuploadVideoKey(proj,sc){
+  return "mvs_reupload_video::"+((proj&&proj.id)||"")+"::"+((sc&&sc.id)||"");
+}
+async function persistReuploadedVideo(proj,sc,file,source){
+  var key=reuploadVideoKey(proj,sc);
+  await bigIdbPut(key,{blob:file,name:file.name||"",ext:sceneVideoExt(file),
+    type:file.type||"",size:file.size||0,source:source||"reupload",
+    projectId:(proj&&proj.id)||"",sceneId:(sc&&sc.id)||"",updatedAt:Date.now()});
+  return key;
+}
+async function deletePersistedReuploadedVideo(proj,sc){
+  var key=(sc&&sc.reuploadKey)||reuploadVideoKey(proj,sc);
+  await bigIdbDelete(key);return key;
+}
+async function restoreReuploadedVideosForProject(proj){
+  if(typeof _reuploadRestoreInflight==="undefined"||!_reuploadRestoreInflight)
+    _reuploadRestoreInflight={};
+  if(!proj||!Array.isArray(proj.scenes))return 0;
+  var need=proj.scenes.filter(function(sc){
+    return sc&&sc.reuploaded&&sc.reuploadStored&&!sc.videoUrl});
+  var restored=0;
+  for(var i=0;i<need.length;i++){
+    var sc=need[i],key=sc.reuploadKey||reuploadVideoKey(proj,sc);
+    if(_reuploadRestoreInflight[key])continue;
+    _reuploadRestoreInflight[key]=1;
+    try{
+      var rec=await bigIdbGet(key);
+      var data=rec&&rec.v;
+      if(data&&data.blob){
+        sc.videoUrl=URL.createObjectURL(data.blob);
+        sc.videoStatus="completed";sc.videoError="";
+        sc.reuploadName=sc.reuploadName||data.name||"";
+        sc.reuploadExt=sc.reuploadExt||data.ext||"mp4";
+        sc.reuploadSize=sc.reuploadSize||data.size||0;
+        sc.videoSource=sc.videoSource||data.source||"reupload";
+        restored++;
+      }
+    }catch(e){/* giu metadata, lan render sau thu lai */}
+    delete _reuploadRestoreInflight[key];
+  }
+  return restored;
+}
+function restoreCurrentReuploadedVideos(){
+  if(typeof _reuploadRestoreInflight==="undefined"||!_reuploadRestoreInflight)
+    _reuploadRestoreInflight={};
+  if(typeof song==="undefined"||!song||!Array.isArray(song.scenes))return;
+  var need=song.scenes.some(function(sc){
+    return sc&&sc.reuploaded&&sc.reuploadStored&&!sc.videoUrl
+      &&!_reuploadRestoreInflight[sc.reuploadKey||reuploadVideoKey(song,sc)]});
+  if(!need)return;
+  var proj=song;
+  restoreReuploadedVideosForProject(proj).then(function(n){
+    if(n&&song===proj&&typeof renderSong==="function")renderSong();
+  }).catch(function(){});
+}
+async function deleteReuploadedVideoScene(sc){
+  if(!sc)return false;
+  try{await deletePersistedReuploadedVideo(song,sc)}catch(e){}
+  clearSceneVideoFields(sc);
+  saveSong();renderSong();
+  toast("Đã xóa video tải ngược đã lưu của cảnh #"+sc.index+". Cảnh khác và dự án khác giữ nguyên.");
+  return true;
+}
 async function applyReuploadedVideo(sc,file,opts){
   opts=opts||{};
   if(!sc||!file)return{ok:false,error:"thiếu cảnh/file"};
@@ -29040,6 +29133,16 @@ async function applyReuploadedVideo(sc,file,opts){
   sc.videoStatus="completed";sc.videoError="";sc.videoTextOnly=false;sc.videoPoll="";
   sc.reuploaded=true;sc.reuploadName=file.name;sc.reuploadExt=sceneVideoExt(file);
   sc.videoSource=opts.fromFolder?"folder-reupload":"reupload";
+  sc.reuploadSize=file.size||0;
+  var stored=false,storeError="";
+  try{
+    sc.reuploadKey=await persistReuploadedVideo(song,sc,file,sc.videoSource);
+    sc.reuploadStored=true;stored=true;
+  }catch(e){
+    sc.reuploadStored=false;sc.reuploadKey=reuploadVideoKey(song,sc);
+    storeError=String((e&&e.message)||e||"indexeddb");
+    toast("⚠ Chưa lưu bền được video tải ngược cảnh #"+sc.index+" vào IndexedDB ("+storeError+") — video vẫn dùng trong phiên này, reload có thể phải tải ngược lại. Dọn bộ nhớ rồi tải ngược lại để lưu bền.");
+  }
   if(meta.duration>0)sc.clipDuration=Math.round(meta.duration*10)/10;
   sc.firstFrame="";sc.lastFrame="";sc.firstFrameMeta=null;sc.lastFrameMeta=null;
   sc.lastFrameSourceVideoUrl="";sc.lastFrameReadyAt=0;sc.frameError="";
@@ -29058,7 +29161,7 @@ async function applyReuploadedVideo(sc,file,opts){
     else pushVideoLog(sc,"["+refNow()+"] ⚠ Chưa lưu được video tải ngược vào thư mục bài hát (chưa có quyền ghi) — video vẫn dùng trong phiên này.","data-songlog");
   }
   saveSong();renderSong();
-  return{ok:true,framesOk:framesOk,savedPath:savedPath,duration:meta.duration};
+  return{ok:true,framesOk:framesOk,savedPath:savedPath,duration:meta.duration,stored:stored,storeError:storeError};
 }
 async function reuploadOneVideo(sc,file){
   if(songReuploadBusy){toast("Đang tải ngược video khác — chờ xong đã nhé.");return}
@@ -29068,6 +29171,7 @@ async function reuploadOneVideo(sc,file){
     if(r.ok){
       songReuploadReport="⬆ Đã tải ngược “"+file.name+"” vào cảnh #"+sc.index
         +(r.framesOk?" · đã trích khung đầu/cuối cho cảnh nối tiếp":" · chưa trích được khung đầu/cuối (xem log trên card)")
+        +(r.stored?" · đã lưu bền trong tool, reload vẫn còn, xóa bằng dấu × trên góc video":" · ⚠ chưa lưu bền được")
         +(r.savedPath?" · đã lưu vào "+r.savedPath
           :(song.folderName?" · chưa ghi được vào thư mục bài hát (chưa có quyền ghi)":""))
         +". Video xong "+songStats().withVideo+"/"+songStats().total+" cảnh.";
@@ -29128,7 +29232,8 @@ function cleanSceneForProject(sc){
     return v;
   }));
   if(out.videoStatus==="generating")out.videoStatus=out.videoUrl?"completed":"idle";
-  if(!out.videoUrl&&out.videoStatus==="completed")out.videoStatus="idle";
+  if(out.reuploaded&&out.reuploadStored)out.videoStatus="completed";
+  else if(!out.videoUrl&&out.videoStatus==="completed")out.videoStatus="idle";
   return out;
 }
 function songProjectPayload(){
@@ -46609,8 +46714,15 @@ document.addEventListener("click",function(e){
             toast(song.folderName?"Chưa ghi thẳng được vào thư mục bài hát (chưa có quyền ghi hoặc lỗi tải clip) — đã tải file về máy, cất vào “"+SONG_SUBDIRS.clips+"” giúp mình nhé.":"Đã tải clip về máy (chưa tạo thư mục bài hát ở bước 1).");}
         });
       }break}
+    case "song-delete-reupload":{var sscX=songScene(id);
+      if(sscX)askBox("Xóa video tải ngược cảnh #"+sscX.index+"?",
+        "Video tải ngược đã lưu bền của cảnh này sẽ bị xóa khỏi tool. Cảnh khác và dự án khác giữ nguyên. File gốc trên máy của lee không bị đụng.",
+        "Xóa video",function(){deleteReuploadedVideoScene(sscX)});
+      break}
     case "song-clear-video":{var ssc3=songScene(id);
-      if(ssc3){clearSceneVideoFields(ssc3);saveSong();renderSong()}break}
+      if(ssc3){if(ssc3.reuploaded&&ssc3.reuploadStored)
+          deletePersistedReuploadedVideo(song,ssc3).catch(function(){});
+        clearSceneVideoFields(ssc3);saveSong();renderSong()}break}
     /* Tab 2: chuyển sang Tab 3 để biên tập + xuất */
     case "film-intro-toggle":{song.filmIntroEnabled=!!el.checked;
       if(song.filmIntroEnabled){var ir=filmEnsureEpisodeIntro(song,song.clipDuration);
@@ -46623,7 +46735,11 @@ document.addEventListener("click",function(e){
     case "film-golden-import":filmGoldenImportPick();break;
     case "film-golden-export-xlsx":filmGoldenExportXlsx();break;
     case "film-golden-export-csv":filmGoldenExportCsv();break;
-    case "song-goto-editor":switchTab("editor");window.scrollTo({top:0,behavior:"smooth"});break;
+    case "song-goto-editor":
+      (async function(){try{if(typeof restoreReuploadedVideosForProject==="function")
+        await restoreReuploadedVideosForProject(song)}catch(e){}
+        switchTab("editor");window.scrollTo({top:0,behavior:"smooth"})})();
+      break;
     /* ảnh tham chiếu nối tiếp thủ công */
     case "ref-upload-image":handleReferenceUploadImage(el.dataset.tab,id,el.dataset.prev);break;
     case "ref-upload-clip":handleReferenceUploadClip(el.dataset.tab,id,el.dataset.prev);break;
