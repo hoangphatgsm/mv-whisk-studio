@@ -1,3 +1,8 @@
+## v2.5.9 — Cố định vị trí trang khi thao tác
+
+- Lee báo mỗi lần bấm tạo video/thao tác tool load lại video/hình ảnh làm trang nhảy linh tinh, phải lăn chuột tìm lại chỗ đang tạo. Nay render lại giữ cố định vị trí cuộn và neo thẻ cảnh đang xem, media tải phía sau không kéo trang đi.
+- Chỉ chạm hiển thị/cuộn, không đụng prompt, thoại, khung cuối, Avatar/Full hay dữ liệu dự án. Kiểm chứng mock render action scroll unchanged; validate + update-compat PASS.
+
 ## v2.5.8 — Sửa chọn Bà Chu bấm Gán vẫn báo chọn nhân vật
 
 - Lee chọn Bà Chu rồi bấm Gán, tool vẫn nói chọn nhân vật trước. Nguyên nhân: thẻ cảnh phim không có dấu data-songscene (chỉ card MV có), nút Gán tìm ô chọn qua card đó nên không đọc được lựa chọn của lee.

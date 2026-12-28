@@ -3980,7 +3980,29 @@ function startBigStorageHydration(){
 /* Lỗi VẼ giao diện sau khi dữ liệu đã nạp không được báo thành lỗi nạp
    dữ liệu: dữ liệu của lee vẫn nguyên, chỉ phần hiển thị trục trặc. */
 function safeUiRender(label,fn){
-  try{return fn()}catch(e){
+  /* v2.5.9: giữ cố định vị trí trang khi render lại (tạo video/thao tác):
+     media tải lại phía sau không làm trang nhảy, thẻ cảnh đang xem neo nguyên.
+     Chỉ hiển thị/cuộn — không đụng prompt/thoại/refs/dữ liệu. */
+  var _sy=(typeof window!=="undefined"&&window.scrollY)||0,_anchor=null,_atop=0,_target=null;
+  try{
+    var cards=document.querySelectorAll("[data-songscene],[data-scene-card],[data-scene]");
+    for(var i=0;i<cards.length;i++){var r=cards[i].getBoundingClientRect();
+      if(r.bottom>80){_anchor=cards[i].getAttribute("data-songscene")||cards[i].getAttribute("data-scene-card")||cards[i].getAttribute("data-scene");_atop=r.top;break}}
+  }catch(_e){}
+  function _restore(){
+    try{
+      if(_anchor){
+        var el=document.querySelector('[data-songscene="'+_anchor+'"],[data-scene-card="'+_anchor+'"],[data-scene="'+_anchor+'"]');
+        if(el){if(_target===null)_target=window.scrollY+(el.getBoundingClientRect().top-_atop);
+          if(Math.abs(window.scrollY-_target)>1)window.scrollTo(0,_target);return}
+      }
+      if(Math.abs(window.scrollY-_sy)>1)window.scrollTo(0,_sy);
+    }catch(_e){}
+  }
+  try{var _out=fn();_restore();
+    if(typeof requestAnimationFrame==="function")requestAnimationFrame(_restore);
+    setTimeout(_restore,120);setTimeout(_restore,450);
+    return _out}catch(e){
     try{console.error("[ui-render]",label,e)}catch(_e){}
     /* Không nuốt im lặng: panel lỗi nguyên văn + nút tải lại (guard script
        riêng trước script chính định nghĩa __showUiFatal, bắt cả trường hợp
