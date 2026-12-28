@@ -1069,7 +1069,7 @@ else ok("index.html co nut Kiem tra nang cap");
           fail("v2.8.9 Tab2 sau tao moi con ket ten cu/thieu notice trong");
         if(_focused!=="filmEpTitle")
           fail("v2.8.9 focus sau tao moi phai o filmEpTitle, nhan "+_focused);
-        if(!/Đã tạo tập phim mới trống — nhập tên tập phim/.test(_toast289))
+        if(!/Đã tạo tập phim mới trống — tập cũ \+ ảnh tham chiếu giữ nguyên/.test(_toast289))
           fail("v2.8.9 toast tap moi sai: "+_toast289);
         if(sandbox.songHasData())
           fail("v2.8.9 tap trong khong duoc tinh la co du lieu (hoi luu oan)");
@@ -1125,6 +1125,86 @@ else ok("index.html co nut Kiem tra nang cap");
         for(let i=0;i<16;i++)if(_gMap[i]!==i)
           fail("v2.8.10 exact golden header bi alias cuop cot "+i+" -> "+_gMap[i]);
         ok("v2.8.10 import Excel header bien the (Prompt 1 dong) + thoai co dau + refs, exact golden uu tien");
+      }
+      // v2.8.11 lee: nang cap/tao tap moi tuong mat sach anh tham chieu cu.
+      // Du an cu van trong songProjects nhung khong co duong quay lai.
+      // Bo chon Du an phim Tab2+Tab3, canh bao du an trong, switch khoi
+      // phuc nguyen anh, import Excel khong ghi de anh theo ten.
+      {
+        const _mkChar=(id,name,tag)=>({id,name,gender:"male",ageYoung:10,ageOld:60,
+          avatarYoung:"data:image/jpeg;base64,"+tag+"_AV_Y",
+          avatarOld:"data:image/jpeg;base64,"+tag+"_AV_O",
+          fullYoung:"data:image/jpeg;base64,"+tag+"_FULL_Y",
+          fullOld:"data:image/jpeg;base64,"+tag+"_FULL_O",
+          faceAvatar:"data:image/jpeg;base64,"+tag+"_AV_Y",
+          front:"data:image/jpeg;base64,"+tag+"_FULL_Y",
+          refYoung:"data:image/jpeg;base64,"+tag+"_FULL_Y",
+          refOld:"data:image/jpeg;base64,"+tag+"_FULL_O",
+          fullBody:"data:image/jpeg;base64,"+tag+"_FULL_Y",
+          refPool:[],fullVariants:[{image:"data:image/jpeg;base64,"+tag+"_FV"}]});
+        const _old211={id:"film-v2811-old",projectKind:"film",
+          songTitle:"Năm Anh Em Bầu Tiên | Mùa 1 - Tập 1",lyrics:"Cảnh 1.",
+          duration:"07:30",aspectRatio:"16:9",clipDuration:10,exportRes:"1080",
+          selectedStyle:"Hoạt hình 2D dân gian cel quốc phong",
+          filmStyleLock:"Hoạt hình 2D dân gian cel quốc phong: khoa",
+          customStyles:[],folderName:"Nam Anh Em Bau Tien",
+          characters:[_mkChar("kim211","Anh Kim","KIM"),_mkChar("tho211","Anh Tho","THO")],
+          scenes:[{id:"sc211"}],srtEntries:[]};
+        // normalize/nang cap giu nguyen moi o anh
+        const _norm211=sandbox.normalizeSongProject(JSON.parse(JSON.stringify(_old211)));
+        if(sandbox.filmProjectRefCount(_norm211)!==sandbox.filmProjectRefCount(_old211)
+          ||_norm211.characters[0].avatarYoung!==_old211.characters[0].avatarYoung
+          ||_norm211.characters[0].fullYoung!==_old211.characters[0].fullYoung
+          ||_norm211.characters[1].avatarOld!==_old211.characters[1].avatarOld
+          ||_norm211.characters[1].fullOld!==_old211.characters[1].fullOld)
+          fail("v2.8.11 normalize lam mat anh tham chieu");
+        sandbox.song=_old211;sandbox.songProjects=[_old211];
+        sandbox.activeFilmProjectId=_old211.id;sandbox.activeTab="filmchar";
+        sandbox.music3={file:null,url:"",name:"",duration:0};
+        sandbox.scrollTo=()=>{};sandbox.toast=()=>{};
+        sandbox.doStartNewSong();
+        if(sandbox.song===_old211||sandbox.filmProjectRefCount(sandbox.song)!==0)
+          fail("v2.8.11 tap moi khong trong");
+        if(!sandbox.songProjects.includes(_old211)
+          ||sandbox.filmProjectRefCount(_old211)===0)
+          fail("v2.8.11 tao tap moi lam mat du an/anh cu");
+        const _tab2blank=_panes["pane-filmchar"].innerHTML;
+        for(const needle of ['id="filmProjectSelect"',"Dự án phim",
+            "Năm Anh Em Bầu Tiên | Mùa 1 - Tập 1","ảnh tham chiếu",
+            "ảnh cũ chưa mất, không cần tạo lại"])
+          if(!_tab2blank.includes(needle))
+            fail("v2.8.11 Tab2 du an trong thieu "+needle);
+        // quay lai du an cu bang selector logic
+        if(!sandbox.switchFilmProject(_old211.id)||sandbox.song!==_old211)
+          fail("v2.8.11 switch khong ve du an cu");
+        if(sandbox.song.characters[0].avatarYoung!=="data:image/jpeg;base64,KIM_AV_Y"
+          ||sandbox.song.characters[0].fullYoung!=="data:image/jpeg;base64,KIM_FULL_Y"
+          ||sandbox.song.scenes.length!==1)
+          fail("v2.8.11 switch lam mat anh/canh du an cu");
+        const _tab2back=_panes["pane-filmchar"].innerHTML;
+        if(!_tab2back.includes("đang mở"))
+          fail("v2.8.11 selector khong danh dau dang mo");
+        // Tab3 cung co selector
+        Object.assign(sandbox.song,{srtEntries:[],customStyles:[],scenes:[]});
+        sandbox.activeTab="film";sandbox.renderSong();
+        const _tab3sel=_panes["pane-song"].innerHTML;
+        if(!_tab3sel.includes('id="filmProjectSelectTab3"')
+          ||!_tab3sel.includes("Năm Anh Em Bầu Tiên | Mùa 1 - Tập 1"))
+          fail("v2.8.11 Tab3 thieu bo chon du an phim");
+        // preserve khi import: anh bi thieu khoi phuc, the bi roi dua lai
+        const _after211=sandbox.filmPreserveCharacterImages(
+          JSON.parse(JSON.stringify(_old211.characters)),
+          [{id:"kim211",name:"Anh Kim",avatarYoung:"",fullYoung:""}]);
+        const _kim211=_after211.find(c=>c.name==="Anh Kim");
+        const _tho211=_after211.find(c=>c.name==="Anh Tho");
+        if(!_kim211||_kim211.avatarYoung!=="data:image/jpeg;base64,KIM_AV_Y"
+          ||_kim211.fullYoung!=="data:image/jpeg;base64,KIM_FULL_Y"
+          ||!_tho211||_tho211.fullYoung!=="data:image/jpeg;base64,THO_FULL_Y")
+          fail("v2.8.11 preserve anh khi import hong");
+        for(const needle of ["Nhập Excel vào dự án nào?",
+            "Nhập vào dự án có ","filmPreserveCharacterImages(charsBeforeImport"])
+          if(!html.includes(needle))fail("v2.8.11 thieu import guard "+needle);
+        ok("v2.8.11 bo chon du an phim Tab2+Tab3, quay lai anh cu nguyen ven, import khong ghi de anh");
       }
       sandbox.document=_doc;sandbox.localStorage=_oldLs;
       ok("v2.8.5 dan text thuan Gan+render tao anh: 11 nhan vat, o khoa 2D khong trang, backup khoi phuc khi trong");

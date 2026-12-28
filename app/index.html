@@ -20725,6 +20725,98 @@ bindSongProject();
 function saveSongProjects(){var ok=lsSet(LS.songProjects,songProjects);
   lsSet(LS.activeSongProject,activeSongProjectId);lsSet(LS.activeFilmProject,activeFilmProjectId);return ok}
 function saveSong(){if(song)song.updatedAt=Date.now();return saveSongProjects()}
+
+/* v2.8.11 lee: dự án phim cũ + ảnh tham chiếu không bao giờ mất khi tạo
+   tập mới/nâng cấp/nhập Excel. Mọi dự án film nằm trong songProjects,
+   bộ chọn dưới đây là đường quay lại rõ ràng ở Tab 2 và Tab 3. */
+function filmCharImageFields(){return["avatarYoung","avatarOld","fullYoung","fullOld",
+  "faceAvatar","front","refYoung","refOld","fullBody","left","right"]}
+function filmCharImageUrls(c){
+  var urls=[];
+  filmCharImageFields().forEach(function(k){if(c&&c[k])urls.push(String(c[k]))});
+  ((c&&c.fullVariants)||[]).forEach(function(v){if(v&&v.image)urls.push(String(v.image))});
+  ((c&&c.refPool)||[]).forEach(function(u){if(u)urls.push(String(u))});
+  return urls.filter(function(u,i,a){return u&&a.indexOf(u)===i});
+}
+function filmProjectRefCount(proj){
+  var urls=[];
+  ((proj&&proj.characters)||[]).forEach(function(c){
+    filmCharImageUrls(c).forEach(function(u){if(urls.indexOf(u)<0)urls.push(u)});});
+  return urls.length;
+}
+function filmProjects(){return songProjects.filter(function(p){return p.projectKind==="film"})}
+function filmProjectLabel(proj){
+  var title=String((proj&&proj.songTitle)||"").trim()||"chưa đặt tên tập phim";
+  return title+" · "+(((proj&&proj.characters)||[]).length)+" nhân vật · "
+    +filmProjectRefCount(proj)+" ảnh tham chiếu · "
+    +(((proj&&proj.scenes)||[]).length)+" cảnh"
+    +(proj&&proj.id===activeFilmProjectId?" · đang mở":"");
+}
+function filmOtherProjectWithRefs(){
+  var others=filmProjects().filter(function(p){
+    return p.id!==activeFilmProjectId&&filmProjectRefCount(p)>0});
+  others.sort(function(a,b){return filmProjectRefCount(b)-filmProjectRefCount(a)});
+  return others[0]||null;
+}
+function filmProjectSelectorHtml(compact){
+  var list=filmProjects();
+  var warn="";
+  if(song&&filmProjectRefCount(song)===0){
+    var other=filmOtherProjectWithRefs();
+    if(other)warn='<div class="notice info" style="margin:8px 0 0">🖼 Dự án đang mở chưa có ảnh tham chiếu. '
+      +'Dự án <b>'+esc(String(other.songTitle||"").trim()||"chưa đặt tên tập phim")+'</b> vẫn giữ '
+      +'<b>'+filmProjectRefCount(other)+' ảnh tham chiếu</b> — chọn dự án đó ở ô <b>Dự án phim</b> '
+      +'ngay trên để quay lại, ảnh cũ chưa mất, không cần tạo lại.</div>';
+  }
+  return '<div style="margin:'+(compact?"0 0 12px":"0 0 14px")+'">'
+    +'<label class="flabel" for="filmProjectSelect'+(compact?"Tab3":"")+'">Dự án phim (chuyển dự án — ảnh tham chiếu giữ nguyên)</label>'
+    +'<select class="txt film-project-select" id="filmProjectSelect'+(compact?"Tab3":"")+'" '
+    +'aria-label="Chọn dự án phim" style="width:100%;max-width:760px">'
+    +list.map(function(pr){
+      return '<option value="'+esc(pr.id)+'"'+(pr.id===activeFilmProjectId?" selected":"")+'>'
+        +esc(filmProjectLabel(pr))+'</option>'}).join("")
+    +'</select>'+warn+'</div>';
+}
+function switchFilmProject(id){
+  var target=filmProjects().filter(function(p){return p.id===id})[0];
+  if(!target||id===activeFilmProjectId)return false;
+  saveSongProjects(); /* lưu dự án đang mở trước, không ghi đè dự án đích */
+  activeFilmProjectId=target.id;
+  bindSongProject("film");
+  songDirHandles=null;songError="";
+  songNotice="📂 Đang mở dự án phim: "+filmProjectLabel(song)
+    +". Nhân vật, Avatar/Full, phân cảnh và phong cách của dự án này giữ nguyên.";
+  saveSongProjects();
+  if(typeof activeTab!=="undefined"&&activeTab==="filmchar")renderFilmChar();
+  else renderSong();
+  renderHeader();
+  toast("Đã chuyển sang dự án: "+(String(song.songTitle||"").trim()||"chưa đặt tên tập phim")
+    +" · "+filmProjectRefCount(song)+" ảnh tham chiếu ✓");
+  return true;
+}
+function bindFilmProjectSelectors(root){
+  document.querySelectorAll((root||"")+" .film-project-select").forEach(function(sel){
+    sel.addEventListener("change",function(){switchFilmProject(sel.value)});});
+}
+/* Nhập Excel/nâng cấp không được làm mất ảnh: khôi phục mọi ô ảnh còn
+   thiếu theo tên nhân vật, nhân vật có ảnh bị rơi khỏi kết quả thì
+   đưa nguyên thẻ trở lại. */
+function filmPreserveCharacterImages(beforeChars,afterChars){
+  var after=Array.isArray(afterChars)?afterChars:[];
+  (beforeChars||[]).forEach(function(old){
+    if(!old||!filmCharImageUrls(old).length)return;
+    var key=filmRefNormKey(filmCanonicalCharacterName(old.name||"").base);
+    var hit=after.filter(function(c){
+      return filmRefNormKey(filmCanonicalCharacterName((c&&c.name)||"").base)===key})[0];
+    if(!hit){after.push(JSON.parse(JSON.stringify(old)));return}
+    filmCharImageFields().forEach(function(k){if(!hit[k]&&old[k])hit[k]=old[k]});
+    if((!hit.fullVariants||!hit.fullVariants.some(function(v){return v&&v.image}))
+       &&old.fullVariants)hit.fullVariants=JSON.parse(JSON.stringify(old.fullVariants));
+    if((!hit.refPool||!hit.refPool.length)&&old.refPool)
+      hit.refPool=old.refPool.slice();
+  });
+  return after;
+}
 /* MP3 Tab 2 chỉ giữ trong phiên, tách riêng với Tab 2 */
 var music3={file:null,url:"",name:"",duration:0};
 var songAnalyzing=false,songError="",songNotice="",songAnalyzeLabel="";
@@ -21092,8 +21184,7 @@ function songHasData(){
      ||song.musicName||song.folderName||music3.file)
     return true;
   return song.characters.some(function(c){
-    return c.front||c.faceAvatar||c.fullBody
-      ||(c.fullVariants||[]).some(function(v){return v&&v.image});
+    return filmCharImageUrls(c).length>0;
   });
 }
 function doStartNewSong(){
@@ -21108,7 +21199,7 @@ function doStartNewSong(){
   songDirHandles=null;
   songError="";
   songNotice=film
-    ?"✨ Đã tạo tập phim mới trống — nhập tên tập phim ở mục Kịch bản & thông tin tập phim, rồi tạo ảnh tham chiếu nhân vật bên dưới. Tập cũ vẫn giữ trong danh sách dự án."
+    ?"✨ Đã tạo tập phim mới trống — nhập tên tập phim ở mục Kịch bản & thông tin tập phim. Tập cũ và toàn bộ ảnh tham chiếu vẫn giữ nguyên: chọn lại ở ô Dự án phim ngay trên để quay lại, không cần tạo lại ảnh."
     :"✨ Đã dọn sạch Tab 2 — nạp MP3 ở thanh nổi trên cùng, nhập tên bài hát mới rồi bấm Tạo thư mục để bắt đầu.";
   songGenProgress={done:0,total:0};songStop=false;
   songReuploadReport="";
@@ -21124,7 +21215,7 @@ function doStartNewSong(){
   var t=film?($("filmEpTitle")||$("songTitle")):$("songTitle");
   if(t)t.focus();
   toast(film
-    ?"Đã tạo tập phim mới trống — nhập tên tập phim nhé ✓"
+    ?"Đã tạo tập phim mới trống — tập cũ + ảnh tham chiếu giữ nguyên, quay lại bằng ô Dự án phim ✓"
     :"Đã sẵn sàng cho bài hát mới — thư mục và file bài cũ trên máy giữ nguyên ✓");
 }
 async function startNewSong(){
@@ -21136,7 +21227,7 @@ async function startNewSong(){
   if(!songHasData()){doStartNewSong();return}
   var oldTitle=(song.songTitle||"").trim();
   var choice=await askChoiceBox(film?"Lưu tập phim hiện tại chưa?":"Lưu bài hiện tại chưa?",
-    (film?"Tập phim ":"Bài ")+(oldTitle?"“"+oldTitle+"”":"hiện tại")+" đang làm dở. Nếu chưa lưu, bấm Lưu dự án để chọn đường dẫn lưu file JSON — lưu xong tool tự mở "+(film?"tập phim":"bài hát")+" mới trống luôn, lúc cần làm tiếp thì bấm Mở lại dự án.\n\nBỏ qua = không lưu (hoặc đã lưu rồi), tạo "+(film?"tập phim":"bài hát")+" mới luôn. "+(film?"Tập cũ vẫn giữ trong danh sách dự án, file/thư mục trên máy không bị xóa.":"File/thư mục bài cũ trên máy không bị xóa."),
+    (film?"Tập phim ":"Bài ")+(oldTitle?"“"+oldTitle+"”":"hiện tại")+" đang làm dở. Nếu chưa lưu, bấm Lưu dự án để chọn đường dẫn lưu file JSON — lưu xong tool tự mở "+(film?"tập phim":"bài hát")+" mới trống luôn, lúc cần làm tiếp thì bấm Mở lại dự án.\n\nBỏ qua = không lưu (hoặc đã lưu rồi), tạo "+(film?"tập phim":"bài hát")+" mới luôn. "+(film?"Tập cũ và toàn bộ ảnh tham chiếu vẫn giữ nguyên trong tool — quay lại bất cứ lúc nào bằng ô Dự án phim ở Tab 2/Tab 3, không cần tạo lại ảnh. File/thư mục trên máy không bị xóa.":"File/thư mục bài cũ trên máy không bị xóa."),
     [{value:"save",label:"💾 Lưu dự án",className:"amber"},
      {value:"skip",label:"Bỏ qua",className:"blue"},
      {value:"cancel",label:"Hủy"}]);
@@ -21604,6 +21695,7 @@ function filmEpisodeInfoHtml(){
      chỉ còn dán prompt kịch bản. Dữ liệu dùng chung song project. */
   return '<div class="card" style="margin:0 0 14px"><div class="stephead"><span class="num">1</span><div>'
     +'<h2>Kịch bản &amp; thông tin tập phim</h2>'
+    +filmProjectSelectorHtml(false)
     +'<p class="sub">Nơi bắt đầu của mọi tập phim: nhập <b>tên tập phim</b>, tạo thư mục, chọn <b>phong cách phim</b> và độ dài/tỉ lệ tại đây, rồi tạo <b>ảnh tham chiếu nhân vật</b> ngay bên dưới. Kịch bản dán ở <b>Tab 3 mục 1</b>. Mọi thông tin dùng chung một nguồn dữ liệu với Tab 3 — sửa ở đâu cũng đồng bộ, không nhập lại.</p></div></div>'
     +'<div class="songtitle-row"><div class="grow"><label class="flabel" for="filmEpTitle">1. Tên tập phim *</label>'
     +'<input class="txt" id="filmEpTitle" value="'+esc(song.songTitle||"")+'" placeholder="Ví dụ: Năm Anh Em Bầu Tiên — Tập 1"></div>'
@@ -21680,6 +21772,7 @@ function renderFilmChar(){
 }
 function bindFilmCharPane(){
   var root="#pane-filmchar";
+  bindFilmProjectSelectors(root);
   var fet=document.querySelector(root+" #filmEpTitle");
   if(fet){fet.addEventListener("input",function(){song.songTitle=fet.value;saveSong()});
     fet.addEventListener("change",function(){renderFilmChar()});}
@@ -21813,6 +21906,7 @@ function renderSong(){
   /* ---- Bước 1 ---- */
   h+='<div class="card" id="song-step-1"><div class="stephead"><span class="num">1</span><div>'
     +(film?'<h2>Dán prompt kịch bản</h2><p class="sub">Dán <b>kịch bản/thoại</b> của tập tại đây — tool chia phân cảnh, khóa nhân vật nhất quán và viết prompt từng cảnh. Tên tập, thư mục, độ dài, tỉ lệ và phong cách phim nhập ở <b>LÀM PHIM Tab 2 — Kịch bản &amp; thông tin tập phim</b>; nhân vật tạo ở Tab 2 tự đồng bộ sang đây (Avatar + Full trẻ/già), không nhập lại.</p></div></div>'
+    +(film?filmProjectSelectorHtml(true):"")
       :'<h2>Nhạc &amp; thông tin bài hát</h2><p class="sub">Nạp MP3 ở <b>thanh nổi trên cùng</b> trước — chưa nạp MP3 thì các khâu phía dưới đang khóa. '
     +'Sau đó cần đủ: tên bài hát, phong cách MV, và lời bài hát hoặc file .srt để tool chọn trang phục và tạo nhân vật phù hợp nhất cho MV.</p></div></div>')
     /* tên bài + hàng nút gọn bằng chiều cao ô nhập tên */
@@ -22156,6 +22250,7 @@ function rerenderSongKeepFocus(selector){
   if(next){next.focus();try{next.setSelectionRange(start,end)}catch(e){}}
 }
 function bindSongPane(){
+  bindFilmProjectSelectors("#pane-song");
   bindReferenceControls("#pane-song",renderSong);
   /* v1.8.4: highlight mục đang xem trên thanh nhảy nhanh phim */
   if(typeof IntersectionObserver!=="undefined"&&document.querySelector("#filmQuickNav")){
@@ -27250,6 +27345,28 @@ function filmGoldenImportData(sheetsOrRows,proj){
 async function filmGoldenImportFile(file){
   if(!isFilmMode()){toast("Nhập storyboard chuẩn vàng chỉ dùng ở LÀM PHIM Tab 3.");return}
   try{
+    /* v2.8.11: đang mở dự án trống mà dự án khác có ảnh tham chiếu thì
+       hỏi rõ nhập vào đâu trước khi thay phân cảnh — tránh cảnh lee tưởng
+       mất sạch ảnh rồi tạo lại. */
+    if(filmProjectRefCount(song)===0){
+      var otherProj=filmOtherProjectWithRefs();
+      if(otherProj){
+        var pick=await askChoiceBox("Nhập Excel vào dự án nào?",
+          "Dự án đang mở (“"+(String(song.songTitle||"").trim()||"chưa đặt tên tập phim")
+          +"”) chưa có ảnh tham chiếu. Dự án “"
+          +(String(otherProj.songTitle||"").trim()||"chưa đặt tên tập phim")+"” đang giữ "
+          +filmProjectRefCount(otherProj)+" ảnh tham chiếu của "
+          +((otherProj.characters||[]).length)+" nhân vật.\n\n"
+          +"Nhập vào dự án có ảnh thì phân cảnh Excel gắn đúng nhân vật/Avatar/Full cũ. "
+          +"Nhập vào dự án trống hiện tại cũng không xóa ảnh của dự án kia — quay lại bằng ô Dự án phim.",
+          [{value:"other",label:"📂 Nhập vào dự án có "+filmProjectRefCount(otherProj)+" ảnh",className:"amber"},
+           {value:"current",label:"Nhập vào dự án trống hiện tại",className:"blue"},
+           {value:"cancel",label:"Hủy"}]);
+        if(pick==="cancel")return;
+        if(pick==="other")switchFilmProject(otherProj.id);
+      }
+    }
+    var charsBeforeImport=JSON.parse(JSON.stringify(song.characters||[]));
     var data;
     if(/\.xlsx$/i.test(file.name))data=await filmGoldenParseXlsx(await file.arrayBuffer());
     else data=filmGoldenParseCsv(await file.text());
@@ -27262,8 +27379,10 @@ async function filmGoldenImportFile(file){
     song.scenes=res.preflight.scenes;
     if(res.floorPlanRows&&res.floorPlanRows.length)song.goldenFloorPlanRows=res.floorPlanRows;
     song.scenes.forEach(cleanFilmSceneIsolation);
-    song.characters=(res.preflight.characters||song.characters);
+    song.characters=filmPreserveCharacterImages(charsBeforeImport,
+      res.preflight.characters||song.characters);
     song.characters.forEach(cleanFilmCharacterIsolation);
+    song.characters=filmPreserveCharacterImages(charsBeforeImport,song.characters);
     song.shortAnalyzed=null;song.scenicRegistry=[];song.performanceMode="acting";
     song.goldenStoryboard={file:file.name,scenes:song.scenes.length,voices:res.voices,at:new Date().toISOString()};
     saveSong();renderSong();
