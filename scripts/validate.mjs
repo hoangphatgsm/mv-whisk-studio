@@ -1024,6 +1024,76 @@ else ok("index.html co nut Kiem tra nang cap");
           'data-act="song-ratio"','id="songStyles"','id="songLyrics"'])
         if(!_mv1.includes(needle))fail("v2.8.8 MV Tab2 bi doi, thieu "+needle);
       ok("v2.8.8 MV Tab2 nguyen ven");
+      // v2.8.9 lee: bam Tap phim moi van ket ten phim cu (blankFilmProject
+      // hardcode Bui Tich). Tap moi phai trong that, focus o ten Tab 2,
+      // tap cu van trong danh sach; MV Bai hat moi van trong.
+      {
+        const _oldFilm={id:"film-v289-old",projectKind:"film",
+          songTitle:"Năm Anh Em Bầu Tiên — Tập 1",lyrics:"Cảnh 1: làng hạn.",
+          duration:"07:30",aspectRatio:"16:9",clipDuration:10,exportRes:"1080",
+          selectedStyle:"Hoạt hình 2D dân gian cel quốc phong",
+          filmStyleLock:"Hoạt hình 2D dân gian cel quốc phong: khoa cu",
+          customStyles:[],folderName:"Nam Anh Em Bau Tien",
+          folderRelPath:"Dự Án/Nam Anh Em Bau Tien",
+          characters:[{id:"kim289",name:"Anh Kim",gender:"male",ageYoung:10,ageOld:60,
+            front:"",faceAvatar:"data:image/jpeg;base64,KIM_AVATAR",
+            avatarYoung:"data:image/jpeg;base64,KIM_AVATAR",
+            fullYoung:"data:image/jpeg;base64,KIM_FULL",refPool:[],fullVariants:[]}],
+          scenes:[{id:"sc289"}],srtEntries:[]};
+        sandbox.song=_oldFilm;sandbox.songProjects=[_oldFilm];
+        sandbox.activeFilmProjectId=_oldFilm.id;sandbox.activeTab="filmchar";
+        sandbox.music3={file:null,url:"",name:"",duration:0};
+        sandbox.scrollTo=()=>{};
+        let _focused="",_toast289="";
+        const _getEl=sandbox.document.getElementById;
+        sandbox.document.getElementById=id=>{const e=_getEl(id);
+          e.focus=()=>{_focused=id};return e;};
+        const _toastOld=sandbox.toast;sandbox.toast=m=>{_toast289=m};
+        sandbox.doStartNewSong();
+        const _newFilm=sandbox.song;
+        if(_newFilm===_oldFilm||_newFilm.songTitle!==""||_newFilm.lyrics!==""
+          ||_newFilm.folderName!==""||_newFilm.scenes.length!==0
+          ||_newFilm.characters.length!==0)
+          fail("v2.8.9 tap phim moi khong trong: title="+JSON.stringify(_newFilm.songTitle)
+            +" lyrics="+JSON.stringify(_newFilm.lyrics)
+            +" chars="+_newFilm.characters.map(c=>c.name).join(","));
+        if(JSON.stringify(_newFilm).includes("Bùi Tịch"))
+          fail("v2.8.9 tap phim moi con text Bui Tich");
+        if(!sandbox.songProjects.includes(_oldFilm)
+          ||_oldFilm.songTitle!=="Năm Anh Em Bầu Tiên — Tập 1")
+          fail("v2.8.9 tap cu bi mat/doi ten trong danh sach du an");
+        const _tab2new=_panes["pane-filmchar"].innerHTML;
+        if(!_tab2new.includes('id="filmEpTitle" value=""')
+          ||_tab2new.includes('value="Năm Anh Em Bầu Tiên — Tập 1"')
+          ||!_tab2new.includes("Đã tạo tập phim mới trống"))
+          fail("v2.8.9 Tab2 sau tao moi con ket ten cu/thieu notice trong");
+        if(_focused!=="filmEpTitle")
+          fail("v2.8.9 focus sau tao moi phai o filmEpTitle, nhan "+_focused);
+        if(!/Đã tạo tập phim mới trống — nhập tên tập phim/.test(_toast289))
+          fail("v2.8.9 toast tap moi sai: "+_toast289);
+        if(sandbox.songHasData())
+          fail("v2.8.9 tap trong khong duoc tinh la co du lieu (hoi luu oan)");
+        const _reloaded=sandbox.normalizeSongProject(JSON.parse(JSON.stringify(_newFilm)));
+        if(_reloaded.songTitle!==""||_reloaded.characters.length!==0)
+          fail("v2.8.9 reload tap trong bi nap ten/the nhan vat mac dinh");
+        // MV Bai hat moi van trong nhu cu
+        const _oldMv={id:"mv-v289-old",projectKind:"mv",songTitle:"Bai Hat Cu",
+          lyrics:"loi cu",duration:"04:00",aspectRatio:"16:9",clipDuration:10,
+          exportRes:"1080",selectedStyle:"",customStyles:[],folderName:"Bai Hat Cu",
+          characters:[{id:"mv289c",name:"My My",front:"",faceAvatar:"",fullBody:"",
+            fullVariants:[{image:""},{image:""},{image:""}]}],
+          scenes:[],srtEntries:[]};
+        sandbox.songProjects.push(_oldMv);sandbox.song=_oldMv;
+        sandbox.activeSongProjectId=_oldMv.id;sandbox.activeTab="song";
+        _focused="";sandbox.doStartNewSong();
+        if(sandbox.song.projectKind!=="mv"||sandbox.song.songTitle!==""
+          ||sandbox.song.lyrics!==""||sandbox.song.folderName!=="")
+          fail("v2.8.9 MV bai hat moi khong trong");
+        if(_focused!=="songTitle")
+          fail("v2.8.9 MV focus phai o songTitle, nhan "+_focused);
+        sandbox.toast=_toastOld;sandbox.document.getElementById=_getEl;
+        ok("v2.8.9 Tap phim moi trong that + focus ten Tab2, tap cu giu nguyen, MV moi van trong");
+      }
       sandbox.document=_doc;sandbox.localStorage=_oldLs;
       ok("v2.8.5 dan text thuan Gan+render tao anh: 11 nhan vat, o khoa 2D khong trang, backup khoi phuc khi trong");
 

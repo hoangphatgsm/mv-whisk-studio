@@ -20599,7 +20599,9 @@ function normalizeSongProject(p){
   var out=Object.assign(b,p||{});
   out.autoMergeExplicit=!!out.autoMergeExplicit;
   if(!out.autoMergeExplicit)out.autoMerge=false; /* mặc định cũ true không tính là lee đã bật */
-  if(!Array.isArray(out.characters)||!out.characters.length)out.characters=b.characters;
+  if(!Array.isArray(out.characters))out.characters=b.characters;
+  else if(!out.characters.length&&out.projectKind!=="film")out.characters=b.characters;
+  /* phim trống giữ 0 nhân vật, không nạp thẻ MV "Nhân vật chính" */
   if(!Array.isArray(out.scenes))out.scenes=[];
   if(!Array.isArray(out.srtEntries))out.srtEntries=[];
   if(!Array.isArray(out.customStyles))out.customStyles=[];
@@ -20655,26 +20657,21 @@ function filmChar(name,gender,note){
     fullVariants:[{image:""},{image:""},{image:""}],selectedHairVariant:0,lockedHairVariant:null};
 }
 function blankFilmProject(name){
-  var f=blankSongProject(name||"Thám tử Bùi Tịch — Tập 1");
+  /* Tập phim mới = trống thật (lee 2026-12-28): không kẹt tên/kịch bản/
+     nhân vật của series cũ, lee tự nhập tên tập mới. Chỉ giữ mặc định
+     trung tính: độ dài, tỉ lệ, phong cách + khóa khớp phong cách đó. */
+  var f=blankSongProject(name||"Tập phim mới");
   f.projectKind="film";
-  f.songTitle="Thám tử Bùi Tịch — Tập 1: Đêm Đi Lạc";
+  f.songTitle="";
+  f.lyrics="";
+  f.folderName="";f.folderRelPath="";
+  f.scenes=[];f.srtEntries=[];
   f.duration="10:00";
   f.selectedStyle=FILM_STYLE_NAME;
   f.performanceMode="acting";
   f.aspectRatio="16:9";
   f.filmStyleLock=(typeof FILM_STYLE_LOCK_DEFAULT!=="undefined"?FILM_STYLE_LOCK_DEFAULT:"");
-  f.lyrics="[Dán kịch bản tập phim 10 phút vào đây — mỗi đoạn một phân cảnh: bối cảnh, hành động, thoại/lời bình. Ví dụ:]\n"
-    +"CẢNH 1 — MIẾU HOANG NGOÀI TRẤN, ĐÊM MƯA. Bùi Tịch cầm đèn lồng lần theo dấu chân ướt trên nền đất, dừng lại trước vệt bùn còn mới. Bùi Tịch (khẽ): Dấu này không phải của người đi lạc... là của kẻ quay lại xóa dấu.\n"
-    +"CẢNH 2 — HỒI ỨC, RỪNG SÂU NHIỀU NĂM TRƯỚC. Bùi Tịch (20 tuổi) đi lạc trong sương, lần đầu thấy những vệt sáng dấu vết người khác không thấy.";
-  f.characters=[
-    filmChar("Bùi Tịch","male","Áo cổ phong XANH THẪM thêu viền bạc, cổ áo mở chữ V vừa phải lộ cổ/ngực trên, không đeo dây chuyền, tóc nửa búi trâm ngọc đen, kiếm ngắn đeo hông, một thẻ nửa đồng xu nhỏ duy nhất, quân tử điềm tĩnh"),
-    filmChar("Cố Hành Chu","male","Áo kiếm khách CHÀM BẠC MÀU bụi bặm phong trần xắn tay (không trắng sạch), cổ áo mở chữ V vừa phải lộ cổ/ngực trên, dây choker cổ phong sát cổ, mặt hồ lô siêu nhỏ 2-3cm ngay hõm cổ, không thòng xuống ngực, tóc đuôi ngựa cao dây vải xanh, đao đeo lưng vỏ đen tua xanh, rút đao qua vai, hào sảng nhân đạo"),
-    filmChar("Diệp Thanh Yến","female","Áo thầy thuốc TRẮNG NGỌC / XANH NHẠT thanh nhã (không xanh thẫm giống Bùi Tịch), cổ áo mở chữ V thanh lịch hở nhẹ vòng 1 duyên dáng chuẩn phim cổ phong điện ảnh, gợi cảm tinh tế không phản cảm, không hở quá đà, dây choker cổ phong sát cổ, mặt ngọc bội lá thuốc nhỏ 2-3cm ngay hõm cổ, không thòng xuống ngực, tóc nửa búi trâm ngọc trắng, túi thuốc và hộp kim châm bên hông, giỏ hái thuốc đeo vai, điềm tĩnh dứt khoát"),
-    filmChar("Hứa Nghiễn","male","Áo XÁM XANH thư sinh viền mực đen, cổ áo mở chữ V vừa phải lộ cổ/ngực trên, không đeo dây chuyền, thước sắt/bút phán quan, hộp hồ sơ và nghiên mực, tỉ mỉ sắc lạnh"),
-    filmChar("Hồng Nương","female","Áo cổ phong đỏ rượu duyên dáng, cổ áo mở chữ V thanh lịch hở nhẹ vòng 1 duyên dáng chuẩn phim cổ phong điện ảnh, gợi cảm tinh tế không phản cảm, không hở quá đà, không đeo dây chuyền, trâm hoa đỏ, chùm chìa khóa quán trọ và bàn tính nhỏ bên eo, nhanh miệng lanh lợi"),
-    filmChar("Tiểu Thạch","male","Đệ tử mồ côi chạy việc giữ đạo cụ dấu vết; áo vải nâu cũ, nhỏ tuổi lanh lẹ"),
-    filmChar("Đường Minh Dạ","male","Kiếm khách đêm huyền bí cứu team khi Hành Chu vắng mặt; áo choàng đen viền bạc, mặt nạ đen nửa mặt viền bạc, kiếm ngắn lưỡi cong, mùi trầm lạnh, không lộ mặt thật")
-  ];
+  f.characters=[];
   return f;
 }
 function isFilmMode(){
@@ -21088,8 +21085,11 @@ async function createSongFolder(forcePickRoot){
    KHÔNG xóa bất cứ file/thư mục bài cũ trên máy; dữ liệu bài cũ vẫn giữ trong
    bộ nhớ trình duyệt (chỉ chuyển sang một bài trống mới). */
 function songHasData(){
+  /* phim: phong cách mặc định không tính là dữ liệu — tập trống bấm
+     Tập phim mới nữa không bị hỏi lưu oan. */
   if((song.songTitle||"").trim()||(song.lyrics||"").trim()||song.srtEntries.length
-     ||song.scenes.length||song.selectedStyle||song.musicName||song.folderName||music3.file)
+     ||song.scenes.length||(song.projectKind!=="film"&&song.selectedStyle)
+     ||song.musicName||song.folderName||music3.file)
     return true;
   return song.characters.some(function(c){
     return c.front||c.faceAvatar||c.fullBody
@@ -21097,7 +21097,8 @@ function songHasData(){
   });
 }
 function doStartNewSong(){
-  var fresh=isFilmMode()?blankFilmProject("Tập phim mới"):blankSongProject("Bài hát mới");
+  var film=isFilmMode();
+  var fresh=film?blankFilmProject("Tập phim mới"):blankSongProject("Bài hát mới");
   fresh.customStyles=(song.customStyles||[]).slice();
   songProjects.push(fresh);
   if(fresh.projectKind==="film")activeFilmProjectId=fresh.id;else activeSongProjectId=fresh.id;
@@ -21105,26 +21106,37 @@ function doStartNewSong(){
   if(music3.url)try{URL.revokeObjectURL(music3.url)}catch(e){}
   music3={file:null,url:"",name:"",duration:0};
   songDirHandles=null;
-  songError="";songNotice="✨ Đã dọn sạch Tab 2 — nạp MP3 ở thanh nổi trên cùng, nhập tên bài hát mới rồi bấm Tạo thư mục để bắt đầu.";
+  songError="";
+  songNotice=film
+    ?"✨ Đã tạo tập phim mới trống — nhập tên tập phim ở mục Kịch bản & thông tin tập phim, rồi tạo ảnh tham chiếu nhân vật bên dưới. Tập cũ vẫn giữ trong danh sách dự án."
+    :"✨ Đã dọn sạch Tab 2 — nạp MP3 ở thanh nổi trên cùng, nhập tên bài hát mới rồi bấm Tạo thư mục để bắt đầu.";
   songGenProgress={done:0,total:0};songStop=false;
   songReuploadReport="";
   full3Busy={};full3Err={};full3Warn={};full3Info={};full3RefThumb={};
   merge3State={running:false,step:"",pct:null,log:[],error:"",resultUrl:"",resultName:""};
   saveSongProjects();
-  renderSong();renderHeader();
+  /* render đúng pane đang đứng: Tab 2 filmchar render lại Tab 2,
+     Tab 3 film/MV render pane bài hát — không nhảy tab. */
+  if(typeof activeTab!=="undefined"&&activeTab==="filmchar")renderFilmChar();
+  else renderSong();
+  renderHeader();
   window.scrollTo({top:0,behavior:"smooth"});
-  var t=$("songTitle");if(t)t.focus();
-  toast("Đã sẵn sàng cho bài hát mới — thư mục và file bài cũ trên máy giữ nguyên ✓");
+  var t=film?($("filmEpTitle")||$("songTitle")):$("songTitle");
+  if(t)t.focus();
+  toast(film
+    ?"Đã tạo tập phim mới trống — nhập tên tập phim nhé ✓"
+    :"Đã sẵn sàng cho bài hát mới — thư mục và file bài cũ trên máy giữ nguyên ✓");
 }
 async function startNewSong(){
+  var film=isFilmMode();
   if(genBusy()||songGenAll||songAnalyzing){
-    toast("Đang có task tạo/phân tích chạy — chờ xong hoặc bấm DỪNG trước khi tạo bài hát mới nhé.");
+    toast("Đang có task tạo/phân tích chạy — chờ xong hoặc bấm DỪNG trước khi tạo "+(film?"tập phim":"bài hát")+" mới nhé.");
     return;
   }
   if(!songHasData()){doStartNewSong();return}
   var oldTitle=(song.songTitle||"").trim();
-  var choice=await askChoiceBox("Lưu bài hiện tại chưa?",
-    "Bài "+(oldTitle?"“"+oldTitle+"”":"hiện tại")+" đang làm dở. Nếu chưa lưu, bấm Lưu dự án để chọn đường dẫn lưu file JSON — lưu xong tool tự mở bài hát mới luôn, lúc cần làm tiếp thì bấm Mở lại dự án.\n\nBỏ qua = không lưu (hoặc đã lưu rồi), tạo bài hát mới luôn. File/thư mục bài cũ trên máy không bị xóa.",
+  var choice=await askChoiceBox(film?"Lưu tập phim hiện tại chưa?":"Lưu bài hiện tại chưa?",
+    (film?"Tập phim ":"Bài ")+(oldTitle?"“"+oldTitle+"”":"hiện tại")+" đang làm dở. Nếu chưa lưu, bấm Lưu dự án để chọn đường dẫn lưu file JSON — lưu xong tool tự mở "+(film?"tập phim":"bài hát")+" mới trống luôn, lúc cần làm tiếp thì bấm Mở lại dự án.\n\nBỏ qua = không lưu (hoặc đã lưu rồi), tạo "+(film?"tập phim":"bài hát")+" mới luôn. "+(film?"Tập cũ vẫn giữ trong danh sách dự án, file/thư mục trên máy không bị xóa.":"File/thư mục bài cũ trên máy không bị xóa."),
     [{value:"save",label:"💾 Lưu dự án",className:"amber"},
      {value:"skip",label:"Bỏ qua",className:"blue"},
      {value:"cancel",label:"Hủy"}]);
@@ -21132,7 +21144,7 @@ async function startNewSong(){
   if(choice==="skip"){doStartNewSong();return}
   var saved=await saveSongProjectFile();
   if(saved)doStartNewSong();
-  else toast("Chưa lưu dự án (đã hủy chọn đường dẫn) — vẫn giữ bài hiện tại, chưa tạo bài mới.");
+  else toast("Chưa lưu dự án (đã hủy chọn đường dẫn) — vẫn giữ "+(film?"tập phim":"bài")+" hiện tại, chưa tạo mới.");
 }
 function songChar(id){return song.characters.filter(function(c){return c.id===id})[0]}
 function songScene(id){return song.scenes.filter(function(s){return s.id===id})[0]}

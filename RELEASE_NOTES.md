@@ -1,3 +1,6 @@
+## v2.8.9
+- Sửa Tập phim mới còn kẹt tên phim cũ (lee báo): tập mới nay trống thật — tên tập phim để trống cho lee tự nhập, kịch bản trống, không còn tên/kịch bản/nhân vật mẫu Bùi Tịch hardcode, thư mục và phân cảnh trống, chỉ giữ mặc định độ dài/tỉ lệ/phong cách. Bấm Tập phim mới ở Tab 2 render lại đúng Tab 2 và focus thẳng ô tên tập phim, thông báo "Đã tạo tập phim mới trống — nhập tên tập phim". Tập cũ vẫn giữ nguyên trong danh sách dự án, MV Bài hát mới nguyên vẹn. Backup: backup-v2.8.8-before-v2.8.9.
+
 ## v2.8.8
 - Chuyển toàn bộ mục Kịch bản & thông tin tập phim từ LÀM PHIM Tab 3 sang Tab 2 Làm phim theo lee (nơi bắt đầu luôn là ảnh tham chiếu): tên tập phim, Tạo thư mục/Mở lại dự án/Lưu dự án/Tập phim mới, trạng thái thư mục, độ dài tập, tỉ lệ khung hình và phong cách phim nằm ở đầu Tab 2, ngay trên ảnh tham chiếu nhân vật. Tab 3 mục 1 đổi thành Dán prompt kịch bản, chỉ còn ô kịch bản/thoại, nhập SRT và checklist; checklist thiếu tên/phong cách bấm vào tự sang Tab 2 đúng ô. Dữ liệu dùng chung một nguồn, MV Tab 2 nguyên vẹn, parser/khóa phong cách/cách ly Avatar-Full/Tạo all/Audit & Patch giữ nguyên. Backup: backup-v2.8.7-before-v2.8.8.
 
