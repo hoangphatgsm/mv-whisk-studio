@@ -1718,6 +1718,30 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!plan215.ok||plan215.refs.length||!plan215.environmentOnly)
       fail("v2.8.15 payload canh 11 phai 0 ref environment only: "+JSON.stringify(plan215));
     ok("v2.8.15 QC mien canh ENVIRONMENT ONLY/narrator-only, canh thuong thieu nhan vat van chan, payload 0 ref");
+    // v2.8.16 lee: canh 11 env-only HARD CUT khong bi Audit & Patch doi
+    // anhcuoi_C10/Avatar/Full; canh 12 noi tiep van doi anhcuoi_C11.
+    const env216=Object.assign({},env215,{sceneType:"HARD CUT — ENVIRONMENT ONLY — NARRATOR",
+      goldenRefText:"HARD CUT, ENVIRONMENT ONLY, NO PERSON AT ALL — no anhcuoi_C10.jpg, 0 Avatar/Full"});
+    const plan216=sandbox.filmRefPayloadPlan(env216,proj215,{index:10,lastFrame:""});
+    if(!plan216.ok||plan216.refs.length||!plan216.environmentOnly||!plan216.hardCut||plan216.continuation)
+      fail("v2.8.16 canh 11 phai HARD CUT 0 ref khong chan: "+JSON.stringify(plan216));
+    if(sandbox.goldenContinuingRef(env216))
+      fail("v2.8.16 chu no anhcuoi_C10 bi hieu nham la noi tiep");
+    const cont216={id:"sc12b",index:12,startTime:110,endTime:120,sceneType:"DIRECT",
+      goldenRefText:"IMAGE 1 = anhcuoi_C11.jpg (EXACT FIRST FRAME); Anh_Kim_Avatar.jpg; Anh_Kim_Full.jpg",
+      actionVi:"Anh Kim thủ thế ở cổng nam.",handPropLock:"Tay phải cầm chuông",
+      spatialAnchor:"Cổng nam",preSceneAudit:"Kế thừa cảnh 11",lyricSegment:"",
+      ageVariants:[{name:"Anh Kim",age:10,variant:"young"}],
+      goldenPrompt:"Begin exactly from anhcuoi_C11.jpg (IMAGE 1, EXACT FIRST FRAME). Anh Kim guards the gate. Spatial lock: south gate."};
+    const proj216={projectKind:"film",clipDuration:10,scenes:[env216,cont216],
+      characters:[{id:"c1",name:"Anh Kim",ageYoung:10,avatarYoung:"data:image/jpeg;base64,a",fullYoung:"data:image/jpeg;base64,f"}]};
+    const plan12_216=sandbox.filmRefPayloadPlan(cont216,proj216,{index:11,lastFrame:""});
+    if(plan12_216.ok||!plan12_216.blockers.some(b=>b.includes("anhcuoi_C11")))
+      fail("v2.8.16 canh 12 thieu anhcuoi_C11 phai bi chan: "+JSON.stringify(plan12_216));
+    for(const needle of ["runAuditPatch=filmGen&&prevSc&&Number(sc.index)>1&&!manual&&cont",
+        "!(filmRefPlan&&filmRefPlan.environmentOnly)","HARD CUT môi trường/người dẫn chuyện: bỏ qua Audit & Patch"])
+      if(!html.includes(needle))fail("v2.8.16 thieu cong Audit & Patch: "+needle);
+    ok("v2.8.16 canh 11 HARD CUT env-only 0 ref bo qua Audit & Patch, canh 12 van doi anhcuoi_C11");
     for(const needle of ["content-visibility:auto",'loading=\"lazy\" decoding=\"async\"',
         "range.spans.length<=30",'preload=\"none\"','preload=\"metadata\"',
         "edSaveTimer","sp.end-ed.time>2.5"])
@@ -2205,7 +2229,7 @@ console.log("VALIDATE PASS");
 // v2.7.0 Audit & Patch 4 buoc canh phim 2+
 for (const needle of ["auditPatchFilmScene","Bước 1/4: Gửi prompt Cảnh","Bước 2/4: Gửi ","Bước 3/4: Gửi prompt Cảnh","Bước 4/4: Tạo video Cảnh","KHÔNG xóa tên nhân vật tham chiếu","KHÔNG sửa thoại","auditPatchOriginalPrompt","imageUrls:refImages","inlineImageUrls","sentUrls=await inlineImageUrls(sentUrls)"])
   if (!html.includes(needle)) fail("thieu Audit & Patch: "+needle);
-if (!html.includes("filmGen&&prevSc&&Number(sc.index)>1")) fail("Audit & Patch phai bo qua canh 1 va MV");
+if (!html.includes("runAuditPatch=filmGen&&prevSc&&Number(sc.index)>1")) fail("Audit & Patch phai bo qua canh 1 va MV");
 else ok("Audit & Patch 4 buoc canh 2+, khoa thoai + ten tham chieu, luu goc hoan tac");
 // v2.7.6 tidy film scene cards display only
 for (const needle of ["ATC-Khung cuối cảnh #","continuity-check","Kiểm tra nối tiếp</summary>","film-idref","film-scard","film:isFilmMode()"," - Face\":esc(r.name)","margin-top:2px","manual-under-create","manual-under-anchor","background:#0b3d91!important","filmManualAssignHtml(sc)\n    +(isFilmMode()?filmScenePromptHtml(sc)+filmSceneChatHtml(sc):\"\")"])

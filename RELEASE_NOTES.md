@@ -1,3 +1,6 @@
+## v2.8.16
+- Sửa cảnh ENVIRONMENT ONLY/narrator/insert không người bị Audit & Patch đòi anhcuoi/Avatar/Full (lee báo cảnh #11: chưa có ảnh anhcuoi_C10.jpg/Avatar/Full để AI soi khung cuối thật). Cảnh môi trường là HARD CUT độc lập: bỏ qua Audit & Patch soi khung cuối, tạo trực tiếp từ prompt nguyên văn với 0 ảnh nhân vật (ảnh tham chiếu tùy chỉnh lee tự tải lên nếu có vẫn gửi), không đòi anhcuoi cảnh trước, không đòi Avatar/Full. Chữ HARD CUT/no anhcuoi trong Excel được nhận diện đúng, không hiểu nhầm thành nối tiếp. Cảnh nối tiếp thật sau đó (cảnh #12) vẫn bắt buộc anhcuoi_C11 khi cảnh #11 đã có video; cảnh nối tiếp thường thiếu khung cuối vẫn bị chặn như cũ.
+
 ## v2.8.15
 - Sửa cổng QC chặn oan cảnh ENVIRONMENT ONLY/narrator-only/insert không người (lee báo cảnh #11 bóng quạt tím, thoại Người dẫn chuyện, Ho Ly chưa ra mặt bị báo chưa rõ nhân vật/tuổi). Cảnh ghi rõ ENVIRONMENT ONLY/NO PERSON/0 tham chiếu nhân vật và thật sự không có nhân vật gán tay được miễn nhân vật/tuổi/Avatar-Full, payload 0 ảnh tham chiếu; vẫn khóa prompt/không gian/thoại dẫn chuyện. Cảnh nhân vật thường thiếu nhân vật/tham chiếu vẫn bị chặn như cũ.
 

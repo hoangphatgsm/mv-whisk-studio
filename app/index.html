@@ -8549,11 +8549,16 @@ function goldenLastFrameName(sc,prevIndex){
 }
 function goldenExplicitHardCut(sc){
   if(!sc)return false;
-  var hay=[sc.camera,sc.transition,sc.continuity,sc.continuityType].join(" ");
+  var hay=[sc.camera,sc.transition,sc.continuity,sc.continuityType,
+    sc.sceneType,sc.sceneKind,sc.goldenRefText,sc.characterRef].join(" ");
   return /hard cut|cắt cứng|flashback|hồi tưởng|dream|giấc mơ|time[- ]skip|nhảy thời gian/i.test(hay);
 }
 function goldenContinuingRef(sc){
   if(!sc)return false;
+  /* v2.8.16: HARD CUT / ENVIRONMENT ONLY ghi ro thi khong noi tiep,
+     ke ca chu "no anhcuoi_C10" trong cot tham chieu. */
+  if(goldenExplicitHardCut(sc))return false;
+  if(typeof filmEnvironmentOnlyScene==="function"&&filmEnvironmentOnlyScene(sc))return false;
   var hay=[sc.goldenRefText,sc.characterRef,sc.preSceneAudit,sc.camera,sc.continuity,sc.transition].join(" ");
   if(/anhcuoi_(?:STT\d+|C\d+)|nối tiếp khung cuối|khung cuối cảnh trước|exact last frame|begin exactly from/i.test(hay))return true;
   /* v2.5.6 lee master v4: Excel khong ghi anhcuoi trong cot tham chieu
@@ -16526,8 +16531,8 @@ function filmRefPayloadPlan(sc,proj,prev,opts){
   }
   if(envOnly&&!opts.forceContinuation){
     return{ok:true,blockers:[],refs:[],names:[],roles:[],images:[],
-      continuation:false,hardCut:false,environmentOnly:true,lastFrameName:"",
-      log:"Cảnh #"+sc.index+" bối cảnh only: payload 0 ảnh tham chiếu (không nhân vật, không khung cuối, người dẫn chuyện voice-only)."};
+      continuation:false,hardCut:true,environmentOnly:true,lastFrameName:"",
+      log:"Cảnh #"+sc.index+" HARD CUT bối cảnh only: payload 0 ảnh tham chiếu (không anhcuoi, không Avatar/Full, người dẫn chuyện voice-only), tạo trực tiếp từ prompt nguyên văn, bỏ qua Audit & Patch khung cuối."};
   }
   if(continuation){
     var lfName=goldenLastFrameName(sc,prev.index);
@@ -27437,9 +27442,11 @@ function filmGoldenRowsToScenes(rows,proj){
           if(pm)out.push({id:(typeof uid==="function"?uid("cref"):"cref"+out.length),
             label:pm[1].trim(),fileName:pm[2].trim(),image:""});});
         return out;})(),
-      continuityType:(/anhcuoi_(?:STT\d+|C\d+)/i.test(refText)
-        ||(scenes.length>0&&!/hard cut|cắt cứng|flashback|hồi tưởng|dream|giấc mơ|time[- ]skip|nhảy thời gian/i.test(cell(r,8)+" "+cell(r,14))))
-        ?"continuous":"new-location",
+      continuityType:(/hard cut|cắt cứng|flashback|hồi tưởng|dream|giấc mơ|time[- ]skip|nhảy thời gian|environment only/i
+          .test(cell(r,5)+" "+refText+" "+cell(r,8)+" "+cell(r,14)))
+        ?"new-location"
+        :(/anhcuoi_(?:STT\d+|C\d+)/i.test(refText)||scenes.length>0)
+          ?"continuous":"new-location",
       goldenLastFrameName:(refText.match(/anhcuoi_STT\d+(?:_Canh\d+)?\.jpe?g|anhcuoi_C\d+\.jpe?g/i)||[])[0]
         ||(scenes.length>0?"anhcuoi_C"+scenes.length+".jpg":""),
       taskAssignment:cell(r,10).slice(0,160)
@@ -28881,14 +28888,24 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
       sc.referenceNames=filmRefPlan.names.slice();
       sc.referenceSourceLabel=filmRefPlan.log;sc.referenceSentLabel=filmRefPlan.log;
     }
-    if(filmGen&&prevSc&&Number(sc.index)>1&&!manual){
+    /* v2.8.16 lee: canh ENVIRONMENT ONLY/narrator/insert khong nguoi la
+       HARD CUT doc lap — khong anhcuoi canh truoc, khong Avatar/Full,
+       bo qua Audit & Patch soi khung cuoi, tao thang prompt nguyen van
+       (anh tham chieu tuy chinh lee tu tai len neu co van gui). Chi canh
+       noi tiep that (cont) moi chay Audit & Patch 4 buoc. */
+    var runAuditPatch=filmGen&&prevSc&&Number(sc.index)>1&&!manual&&cont
+      &&!(filmRefPlan&&filmRefPlan.environmentOnly);
+    if(filmGen&&filmRefPlan&&filmRefPlan.environmentOnly&&!manualAnchor)
+      logLine("["+refNow()+"] Cảnh #"+sc.index+" HARD CUT môi trường/người dẫn chuyện: bỏ qua Audit & Patch, không đòi anhcuoi_C"+((prevSc&&prevSc.index)||"prev")+"/Avatar/Full, tạo trực tiếp từ prompt nguyên văn"
+        +(filmRefPlan.refs.length?" kèm "+filmRefPlan.names.join(", "):" với 0 ảnh tham chiếu")+".");
+    if(runAuditPatch){
       await auditPatchFilmScene(sc,prevSc,ref,filmRefPlan,onPoll,logLine);
       simpleDlg=sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont,prevIndex:prevSc.index,prevScene:prevSc,referenceNames:filmRefPlan?filmRefPlan.names:[]}):(filmSpeech?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"");
       dlgPlan=simpleDlg?filmDialogueRefPlan(sc,song):null;
       onPoll("Bước 4/4: Tạo video Cảnh #"+sc.index+" bằng prompt đã vá + "+filmRefPlan.names.join(", ")+"…");
       logLine("["+refNow()+"] [Audit & Patch] Bước 4/4: Tạo video Cảnh #"+sc.index+" bằng prompt đã vá kèm "+filmRefPlan.names.join(", ")+" đúng thứ tự anhcuoi IMAGE 1, anhdaocu (nếu có), ảnh tham chiếu tùy chỉnh (nếu có), Avatar/Full.");
     }
-    if(!(filmGen&&prevSc&&Number(sc.index)>1&&!manual))onPoll(ref.image?("Ảnh tham chiếu đã sẵn sàng, đang tạo cảnh #"+sc.index+"…")
+    if(!runAuditPatch)onPoll(ref.image?("Ảnh tham chiếu đã sẵn sàng, đang tạo cảnh #"+sc.index+"…")
       :(anchor?"Tạo lại bám khung cuối cảnh trước…"
       :(shortRetry?"Thử lại prompt rút gọn 8s, vẫn giữ ảnh tham chiếu…":"Đang tạo task video…")));
     setLiveCurrent(ref.image?("Ảnh tham chiếu đã sẵn sàng · cảnh #"+sc.index):("cảnh #"+sc.index));
