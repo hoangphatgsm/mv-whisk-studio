@@ -1796,6 +1796,8 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("v2.8.18 thieu chi thi prompt tieng Viet: "+needle);
     if(html.includes("ONE paragraph English film prompt"))fail("v2.8.18 con chi thi prompt phim tieng Anh");
     ok("v2.8.18 prompt phim tieng Viet, importer nhan cot moi + file cu, QC nhan Khóa không gian tieng Viet");
+    if(!html.includes("Khóa ánh mắt đối thoại bắt buộc")||!html.includes("không nhìn vào máy quay, không nhìn chỗ khác"))fail("v2.8.20 thieu khoa anh mat doi thoai");
+    ok("v2.8.20 khoa anh mat doi thoai: nguoi noi quay dung nguoi nghe, nhin thang mat nhau, khong nhin camera/cho khac");
     for(const needle of ["content-visibility:auto",'loading=\"lazy\" decoding=\"async\"',
         "range.spans.length<=30",'preload=\"none\"','preload=\"metadata\"',
         "edSaveTimer","sp.end-ed.time>2.5"])

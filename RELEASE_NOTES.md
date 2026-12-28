@@ -1,3 +1,6 @@
+## v2.8.20
+- Khóa ánh mắt đối thoại phim theo lee: hai nhân vật đối thoại phải quay thân/đầu đúng hướng nhau, người nói nhìn thẳng mặt người nghe suốt câu thoại, người nghe nhìn lại đúng mặt người nói, ánh mắt khớp và phản ứng đúng nhịp, máy lệch trục thấy rõ cả hai mặt; tuyệt đối không nhìn máy quay/chỗ khác/khoảng không khi nói. Chỉ thị phân tích phim full/compact và Excel/script Năm Anh Em Bầu Tiên tập 1 đồng bộ đủ 40 cảnh thoại nhân vật. Backup: backup-v2.8.19-before-v2.8.20.
+
 ## v2.8.19
 - Chuẩn hình ảnh phim 2D theo lee: chuẩn phim điện ảnh 2K, sắc nét rõ chi tiết, không mờ, không nhòe; bảng màu dịu nhẹ hoài cổ, trầm ấm phai nhẹ kiểu tranh dân gian xưa/gouache giấy cũ, giảm bão hòa, không sặc sỡ, không màu neon, không màu mè. Khóa phong cách Hoạt hình 2D dân gian cel quốc phong và chỉ thị phân tích phim cập nhật tiếng Việt; prompt Excel/Bible/script Năm Anh Em Bầu Tiên đồng bộ. Backup: backup-v2.8.18-before-v2.8.19.
 
