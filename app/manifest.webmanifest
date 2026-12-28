@@ -1,6 +1,6 @@
 {
-  "name": "MV Whisk Studio",
-  "short_name": "MV Whisk",
+  "name": "Tool Tạo Video Master",
+  "short_name": "Video Master",
   "description": "Tạo thumbnail, MV và workflow trên iPhone cùng WiFi với PC",
   "lang": "vi",
   "start_url": "/",

@@ -12,7 +12,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/icons/icon-192.png">
-<title>MV Whisk Studio — Ảnh → Video → Ghép nhạc</title>
+<title>Tool Tạo Video Master — Ảnh → Video → Biên tập</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;600;800&family=Montserrat:wght@600;800&family=Oswald:wght@500;700&family=Anton&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,500;0,700;1,500&family=Nunito:wght@600;800&family=Quicksand:wght@500;700&family=Comfortaa:wght@500;700&family=Lexend:wght@500;800&family=Manrope:wght@600;800&family=Baloo+2:wght@600;800&family=Dancing+Script:wght@600;700&family=Great+Vibes&family=Pacifico&family=Lobster&family=Pattaya&family=Caveat:wght@600;700&family=Allura&family=Sriracha&family=Amatic+SC:wght@400;700&family=Patrick+Hand&family=Itim&family=Charm:wght@400;700&family=Charmonman:wght@400;700&family=Srisakdi:wght@400;700&family=MonteCarlo&family=Style+Script&family=WindSong:wght@400;500&family=Imperial+Script&family=Pinyon+Script&family=Mea+Culpa&family=Playwrite+VN:wght@100..400&family=Saira+Condensed:wght@500;600;700;800&family=Alfa+Slab+One&family=Cherry+Bomb+One&family=Coiny&family=Mali:wght@500;600;700&family=Waterfall&family=Barlow+Condensed:wght@500;600;700;800&family=Archivo:wght@500;700;900&family=Chakra+Petch:wght@500;600;700&family=Kanit:wght@500;600;700;800&family=Prompt:wght@500;600;700;800&family=Public+Sans:wght@500;700;800&family=Work+Sans:wght@500;700;800&family=Raleway:wght@500;700;800&family=Josefin+Sans:wght@500;600;700&family=Playfair+Display+SC:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=EB+Garamond:ital,wght@0,500;0,700;1,500&family=Bitter:ital,wght@0,500;0,700;0,800;1,500&family=Cormorant+SC:wght@500;600;700&family=Noto+Serif+Display:ital,wght@0,500;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <style>
@@ -3119,7 +3119,7 @@ body.side-collapsed .side-version{display:none}
 <aside class="sidebar" id="sideMenu" aria-label="Menu quản lý">
   <div class="side-brand">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9.2v5.6L15 12z" fill="currentColor" stroke="none"/><path d="M17.5 3.8v4.2"/><circle cx="16.2" cy="8.6" r="1.3" fill="currentColor" stroke="none"/></svg></div>
-    <div class="side-brandtext"><b>MV Whisk Studio</b><span>Thumbnail → MV → Biên tập</span></div>
+    <div class="side-brandtext"><b>Tool Tạo Video Master</b><span>Thumbnail → MV → Phim → Biên tập</span></div>
     <button type="button" class="side-collapse" id="sideCollapseBtn" data-act="side-toggle" title="Thu gọn menu" aria-label="Thu gọn / mở rộng menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   </div>
   <section class="side-navgroup" data-side-group="manage" aria-label="QUẢN LÝ">
@@ -3152,7 +3152,7 @@ body.side-collapsed .side-version{display:none}
   </section>
   <div class="side-foot">
     <button type="button" class="side-item" data-act="side-settings" title="Cài đặt hiển thị và vận hành"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span class="side-label">Cài đặt</span></button>
-    <button type="button" class="side-item" id="mvsLanBtn" title="Dùng MV Whisk Studio trên iPhone cùng WiFi với PC"><span aria-hidden="true" style="font-size:17px">📱</span><span class="side-label">iPhone cùng WiFi</span></button>
+    <button type="button" class="side-item" id="mvsLanBtn" title="Dùng Tool Tạo Video Master trên iPhone cùng WiFi với PC"><span aria-hidden="true" style="font-size:17px">📱</span><span class="side-label">iPhone cùng WiFi</span></button>
     <div class="side-version" id="mvsVersionBox">
       <div>Phiên bản <b id="mvsVersionText">v1.8.5</b></div>
       <button type="button" id="mvsUpdateBtn">⬆ Kiểm tra nâng cấp</button>
@@ -3290,7 +3290,7 @@ body.side-collapsed .side-version{display:none}
           var f=document.createElement("div");
           f.id="uiFallbackMsg";
           f.style.cssText="padding:28px;color:#e2e8f0;font:14px/1.6 system-ui,sans-serif";
-          f.textContent="MV Whisk Studio chưa vẽ được giao diện tab này — xem panel lỗi phía trên và bấm Tải lại trang. Dữ liệu của lee không mất.";
+          f.textContent="Tool Tạo Video Master chưa vẽ được giao diện tab này — xem panel lỗi phía trên và bấm Tải lại trang. Dữ liệu của lee không mất.";
           main.appendChild(f);
         }
       }
@@ -7215,7 +7215,7 @@ function friendlyNet(err,url){
   var msg=(err&&err.message)?err.message:String(err);
   if(/failed to fetch|networkerror|load failed/i.test(msg))
     return "Không gọi được tới "+url+(mvsIsLanClient()
-      ?". Trên iPhone, API đi qua PC cùng WiFi: kiểm tra PC còn mở MV Whisk Studio + API local 127.0.0.1:18610, iPhone còn cùng WiFi và chưa bị thu hồi ghép nối."
+      ?". Trên iPhone, API đi qua PC cùng WiFi: kiểm tra PC còn mở Tool Tạo Video Master + API local 127.0.0.1:18610, iPhone còn cùng WiFi và chưa bị thu hồi ghép nối."
       :". Kiểm tra: (1) server API đang chạy chưa, (2) mở tool trên cùng máy với server nếu dùng 127.0.0.1, (3) server đã bật CORS cho trình duyệt chưa.");
   return msg;
 }
@@ -12044,7 +12044,7 @@ function renderSideMenu(){
     cb.setAttribute("aria-expanded",String(!sideCollapsed))}
 }
 function renderHeader(){
-  var pt=$("pageTitle");if(pt)pt.textContent=PAGE_TITLES[activeTab]||"MV Whisk Studio";
+  var pt=$("pageTitle");if(pt)pt.textContent=PAGE_TITLES[activeTab]||"Tool Tạo Video Master";
   $("runningBadge").classList.toggle("hidden",!anyRunning());
   var useGpm=gpm.mode==="gpm";
   var v=useGpm?gpmStatusView():apiStatusView();
@@ -28900,7 +28900,7 @@ async function saveSongProjectFile(){
   if(window.showSaveFilePicker){
     try{
       var handle=await window.showSaveFilePicker({suggestedName:filename,
-        types:[{description:"Dự án MV Whisk Studio (JSON)",
+        types:[{description:"Dự án Tool Tạo Video Master (JSON)",
           accept:{"application/json":[".json"]}}]});
       var writable=await handle.createWritable();
       await writable.write(blob);await writable.close();
@@ -46801,7 +46801,7 @@ document.addEventListener("click",function(e){
 var WF_PORT_COLORS={text:"#22c55e",image:"#3b82f6",video:"#a855f7",audio:"#f59e0b"};
 var WF_PORT_LABELS={text:"Text",image:"Ảnh",video:"Video",audio:"Audio"};
 var WF_SCHEMA_VERSION=2,WF_NODE_TYPE_VERSION=1,
-  WF_APP_VERSION="MV Whisk Studio · Tab 4 Workflow 2.0",
+  WF_APP_VERSION="Tool Tạo Video Master · Tab 4 Workflow 2.0",
   WF_MAX_PARALLEL=3,WF_MAX_IMG_TEXT=2,WF_MAX_VIDEO=1;
 var WF_GENERATIVE={aiImage:1,aiVideo:1,aiChat:1,skillThumb:1,skillFull:1,
   skillScenes:1,skillDirector:1,imageEdit:1,faceDetailer:1,storyboard:1,
@@ -53010,7 +53010,7 @@ async function wfExecAiChat(node,onProgress){
     var sheet=await wfComposeRefSheet(allImgs,{outfitLabels:composite,signal:wfNodeSignal(node)});
     visionUrl=sheet.image;layout=sheet.layout;
   }
-  var system="You are the elite AI Director of MV Whisk Studio (Tab 4). "
+  var system="You are the elite AI Director of Tool Tạo Video Master (Tab 4). "
     +"FREE INPUTS: every port is OPTIONAL. Work with exactly what is "
     +"provided — a single image, text only, or any combination. NEVER "
     +"demand, assume or invent a missing second image/port; never refuse "
@@ -57912,8 +57912,8 @@ if(apiKey)setTimeout(function(){testConnection({auto:true})},350);
   function checkUpdate(){
     var btn=$("mvsUpdateBtn");
     if(!isInstalled()){
-      showMessage("Nâng cấp MV Whisk Studio",
-        "Bản HTML mở trực tiếp (file://) không tự nâng cấp được. Hãy cài MV-Whisk-Studio-Setup.exe rồi mở tool bằng shortcut MV Whisk Studio; từ đó nút này sẽ kiểm tra và cài bản mới qua GitHub Releases, giữ nguyên dự án và cài đặt.");
+      showMessage("Nâng cấp Tool Tạo Video Master",
+        "Bản HTML mở trực tiếp (file://) không tự nâng cấp được. Hãy cài MV-Whisk-Studio-Setup.exe rồi mở tool bằng shortcut hiện tại; từ đó nút này sẽ kiểm tra và cài bản mới qua GitHub Releases, giữ nguyên dự án và cài đặt.");
       return;
     }
     var busy=busyReason();
@@ -57924,7 +57924,7 @@ if(apiKey)setTimeout(function(){testConnection({auto:true})},350);
       currentVersion=String(info.current||currentVersion);
       var vt=$("mvsVersionText");if(vt)vt.textContent="v"+currentVersion;
       if(!info.updateAvailable){
-        showMessage("Đã là bản mới nhất","MV Whisk Studio v"+currentVersion+" đang là phiên bản mới nhất trên GitHub Releases.");
+        showMessage("Đã là bản mới nhất","Tool Tạo Video Master v"+currentVersion+" đang là phiên bản mới nhất trên GitHub Releases.");
         return;
       }
       var when=info.publishedAt?new Date(info.publishedAt).toLocaleString("vi-VN"):"";
@@ -57950,7 +57950,7 @@ if(apiKey)setTimeout(function(){testConnection({auto:true})},350);
       var wrap=modal("Đang nâng cấp lên v"+target,
         "<p>Tool đang tải gói cập nhật, kiểm tra SHA256, sao lưu bản cũ và khởi động lại server local. Trang này sẽ tự tải lại khi bản mới sẵn sàng.</p>"+
         "<p id=\"mvsUpdateWait\">Đã chờ 0 giây…</p>"+
-        "<p>Đừng đóng cửa sổ MV Whisk Studio trong lúc nâng cấp. Nếu nâng cấp lỗi, tool sẽ báo nguyên nhân ngay tại đây; nhật ký chi tiết ở file <b>update.log</b> trong thư mục cài đặt.</p>",
+        "<p>Đừng đóng cửa sổ Tool Tạo Video Master trong lúc nâng cấp. Nếu nâng cấp lỗi, tool sẽ báo nguyên nhân ngay tại đây; nhật ký chi tiết ở file <b>update.log</b> trong thư mục cài đặt.</p>",
         [{label:"Chờ nâng cấp…",primary:true,disabled:true}]);
       wrap.dataset.locked="1";
       var started=Date.now(),finished=false;
@@ -58005,7 +58005,7 @@ if(apiKey)setTimeout(function(){testConnection({auto:true})},350);
         }
         if(sec>180&&!finished){
           fail("Quá 3 phút chưa thấy bản mới và chưa nhận được trạng thái lỗi. "+
-            "Hãy mở lại shortcut MV Whisk Studio; nếu vẫn ở bản cũ, xem update.log trong thư mục cài đặt.");
+            "Hãy mở lại shortcut Tool Tạo Video Master; nếu vẫn ở bản cũ, xem update.log trong thư mục cài đặt.");
         }
       },2000);
     }).catch(function(e){
@@ -58110,7 +58110,7 @@ if(apiKey)setTimeout(function(){testConnection({auto:true})},350);
     var body='<h2>📱 iPhone cùng WiFi</h2>'
       +'<p>Mặc định tool chỉ nghe trên PC (<b>localhost</b>). Bật mục này mới mở địa chỉ mạng nhà '
       +'cho iPhone quét QR ghép nối. Thiết bị chưa ghép chỉ thấy trang nhập mã, không thấy dự án/API key. '
-      +'PC phải mở MV Whisk Studio + API local, iPhone cùng WiFi nhà (không dùng WiFi khách cách ly).</p>'
+      +'PC phải mở Tool Tạo Video Master + API local, iPhone cùng WiFi nhà (không dùng WiFi khách cách ly).</p>'
       +(message?'<div class="mvs-lan-note">'+esc(message)+'</div>':"")
       +'<div class="mvs-lan-actions" style="margin-top:6px">'
       +'<button type="button" class="mvs-lan-toggle'+(on?" on":"")+'" data-lan="toggle" aria-pressed="'+on+'">'
@@ -58214,7 +58214,7 @@ if(apiKey)setTimeout(function(){testConnection({auto:true})},350);
       if(tries>15){clearInterval(pollTimer);pollTimer=null;
         shell('<h2>📱 iPhone cùng WiFi</h2><div class="mvs-lan-error">'
           +'Server chưa lên lại sau 15 giây. Đóng tab tool, chờ khoảng 15 giây cho server cũ tắt hẳn, '
-          +'mở lại shortcut MV Whisk Studio rồi bấm Bật iPhone cùng WiFi lại. '
+          +'mở lại shortcut Tool Tạo Video Master rồi bấm Bật iPhone cùng WiFi lại. '
           +'Nhật ký ở server.log trong thư mục cài đặt.</div>'
           +'<div class="mvs-lan-actions">'
           +'<button type="button" data-lan="refresh">↻ Kiểm tra lại</button>'

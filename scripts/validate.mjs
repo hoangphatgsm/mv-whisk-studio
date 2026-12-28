@@ -1620,3 +1620,7 @@ ok("xoa Dao dien the loai, Phong cach phim chi Co phong + Hoat hinh 2D cel quoc 
 for (const needle of ["filmCharIsEmpty","Xóa nhanh nhân vật","Xóa all + dọn kho sạch","filmStyleSelect","<select class=\"txt\" id=\"filmStyleSelect\"","M10 9.2v5.6L15 12z"])
   if (!html.includes(needle)) fail("thieu v2.8.2: "+needle);
 ok("xoa nhanh o trong/all+dọn kho, dropdown 2 phong cach phim, logo nhac gon");
+// v2.8.3 doi ten UI Tool Tao Video Master, giu duong dan du lieu/updater
+for (const needle of ["<title>Tool Tạo Video Master","<b>Tool Tạo Video Master</b>","MV Whisk Studio/Dự Án"])
+  if (!html.includes(needle)) fail("thieu doi ten UI/giu duong dan: "+needle);
+ok("UI Tool Tao Video Master, duong dan du lieu cu giu nguyen");

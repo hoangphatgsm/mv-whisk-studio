@@ -1,3 +1,6 @@
+## v2.8.3
+- Đổi tên hiển thị MV Whisk Studio thành Tool Tạo Video Master trong UI/logo/title/manifest. Giữ nguyên đường dẫn dữ liệu, repo, tên gói cài đặt và updater để nâng cấp/dự án cũ không mất. Mọi chức năng đang ổn giữ nguyên.
+
 ## v2.8.2
 - Thêm nút Xóa nhanh nhân vật: chọn xóa ô nhân vật trống hoặc xóa all + dọn kho sạch, có xác nhận trước khi xóa all. Phong cách phim đổi thành dropdown xổ xuống gọn 2 lựa chọn. Icon âm nhạc/logo trang đổi dạng khung phát + nốt nhạc gọn đẹp. Mọi thứ đang ổn giữ nguyên.
 

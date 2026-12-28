@@ -50,7 +50,7 @@ function Show-StartupError([string]$message) {
       $message + "`r`n`r`nNhật ký: " + $script:ServerLogFile +
       "`r`nNếu tool vẫn không mở, tải MV-Whisk-Studio-Setup.exe bản mới nhất " +
       "từ GitHub Releases và cài đè; dự án/cài đặt được giữ nguyên.",
-      'MV Whisk Studio không mở được',
+      'Tool Tạo Video Master không mở được',
       [System.Windows.Forms.MessageBoxButtons]::OK,
       [System.Windows.Forms.MessageBoxIcon]::Error)
   } catch {}
@@ -200,7 +200,7 @@ function Test-UpdateInProgress {
   } catch { return $false }
 }
 
-try { $host.UI.RawUI.WindowTitle = 'MV Whisk Studio' } catch {}
+try { $host.UI.RawUI.WindowTitle = 'Tool Tạo Video Master' } catch {}
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $script:FfmpegVersion = ''
 
@@ -457,7 +457,7 @@ function Get-VirtualManifestBytes {
   # Goi update tuong thich nguoc khong chua manifest.webmanifest/icons (updater
   # cu chan), nen server tu phuc vu manifest + icon ao. Ban cai moi co file
   # that thi static van dung duoc; duong dan giu nguyen cho iPhone.
-  $json = '{"name":"MV Whisk Studio","short_name":"MV Whisk",' +
+  $json = '{"name":"Tool Tạo Video Master","short_name":"Video Master",' +
     '"description":"Tao thumbnail, MV va workflow tren iPhone cung WiFi voi PC",' +
     '"lang":"vi","start_url":"/","scope":"/","display":"standalone",' +
     '"background_color":"#0f0f12","theme_color":"#0f0f12","icons":[' +
@@ -966,7 +966,7 @@ function Send-PairPage($ctx, [int]$status) {
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MV Whisk">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<title>Ghép nối MV Whisk Studio</title>
+<title>Ghép nối Tool Tạo Video Master</title>
 <style>body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#0f0f12;color:#f4f4f5;
 padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
 .card{max-width:430px;margin:8vh auto;background:#1b1b21;border:1px solid #333;border-radius:20px;padding:24px}
@@ -981,7 +981,7 @@ border:0;border-radius:12px;background:#f97316;color:#fff;font-size:17px;font-we
 <label for="code">Mã ghép nối 6 số</label>
 <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
 <button id="go" type="button">Ghép nối</button><p id="msg" role="alert"></p>
-<p class="note">PC phải đang mở MV Whisk Studio và API local. Dự án trên iPhone lưu riêng,
+<p class="note">PC phải đang mở Tool Tạo Video Master và API local. Dự án trên iPhone lưu riêng,
 chưa tự đồng bộ với PC.</p></main>
 <script>
 var msg=document.getElementById('msg');
