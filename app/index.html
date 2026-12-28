@@ -16480,9 +16480,9 @@ function filmRefPayloadPlan(sc,proj,prev,opts){
   opts=opts||{};proj=proj||song;
   var envOnly=filmIntroEnvironmentOnly(sc)&&!filmManualCharacters(sc).length;
   var golden=!!(sc&&sc.goldenPrompt);
-  var continuation=!envOnly&&!!prev&&(golden?goldenContinuingRef(sc):isContinuation(sc));
+  var continuation=!!prev&&(opts.forceContinuation||(!envOnly&&(golden?goldenContinuingRef(sc):isContinuation(sc))));
   var refs=[],blockers=[];
-  if(envOnly){
+  if(envOnly&&!opts.forceContinuation){
     return{ok:true,blockers:[],refs:[],names:[],roles:[],images:[],
       continuation:false,hardCut:false,environmentOnly:true,lastFrameName:"",
       log:"Cảnh #"+sc.index+" bối cảnh only: payload 0 ảnh tham chiếu (không nhân vật, không khung cuối, người dẫn chuyện voice-only)."};
@@ -28345,7 +28345,8 @@ async function auditPatchFilmScene(sc,prevSc,ref,plan,onPoll,logLine){
 }
 async function genSongScene(sc,shortRetry,owner,anchor,manual){
   var filmGen=song.projectKind==="film"||isFilmMode();
-  if(filmGen){cleanFilmSceneIsolation(sc);
+  var manualAnchor=!!(filmGen&&manual&&anchor);
+  if(filmGen&&!manualAnchor){cleanFilmSceneIsolation(sc);
     song.characters.forEach(cleanFilmCharacterIsolation);
     var gateQc=filmPreVideoQC(song.scenes,song,song.clipDuration);
     var row=gateQc.rows[song.scenes.indexOf(sc)];
@@ -28406,7 +28407,7 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
   var filmSpeech=filmGen&&filmHasSpeech(sc,song);
   var filmRefPlan=null;
   if(filmGen){
-    filmRefPlan=filmRefPayloadPlan(sc,song,prevSc,{allowPendingLastFrame:true});
+    filmRefPlan=filmRefPayloadPlan(sc,song,prevSc,{allowPendingLastFrame:true,forceContinuation:manualAnchor});
     if(!api.sendReferenceImage&&filmRefPlan.refs.length)
       filmRefPlan.blockers.push("cài đặt Gửi ảnh tham chiếu đang TẮT — phim bắt buộc gửi Avatar/Full"
         +(cont?" + anhcuoi":"")+" đúng tên/thứ tự, bật lại trước khi tạo cảnh #"+sc.index);
@@ -28418,9 +28419,10 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
         +(cont?"/anhcuoi":"")+", tắt bỏ qua rồi tạo lại");
     filmRefPlan.ok=!filmRefPlan.blockers.length;
   }
-  var cont=filmGen?!!(filmRefPlan&&filmRefPlan.continuation)
-    :(isContinuation(sc)&&!!prevSc);
-  var simpleDlg=filmGen&&sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont,prevIndex:prevSc&&prevSc.index,prevScene:prevSc,referenceNames:filmRefPlan?filmRefPlan.names:[]}):((filmGen&&filmSpeech)?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):"");
+  var cont=manualAnchor?!!prevSc:(filmGen?!!(filmRefPlan&&filmRefPlan.continuation)
+    :(isContinuation(sc)&&!!prevSc));
+  var simpleDlg=manualAnchor?String(sc.visualPrompt||sc.motionPrompt||sc.goldenPrompt||"").replace(/\s*\n\s*/g," ").trim()
+    :(filmGen&&sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont,prevIndex:prevSc&&prevSc.index,prevScene:prevSc,referenceNames:filmRefPlan?filmRefPlan.names:[]}):((filmGen&&filmSpeech)?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):""));
   var dlgPlan=simpleDlg?filmDialogueRefPlan(sc,song):null;
   try{
     var songChars=sceneCharacters(song.characters,sc);
@@ -28428,7 +28430,7 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
        van phai vao danh sach tham chieu cua canh. */
     if(filmGen){
       logLine("["+refNow()+"] [kiểm chứng ảnh tham chiếu] "+filmRefPlan.log);
-      if(!filmRefPlan.ok){
+      if(!filmRefPlan.ok&&!manualAnchor){
         sc.videoStatus="idle";sc.videoPoll="";sc.videoError="";
         sc.referenceBlocked=true;sc.referenceError=filmRefPlan.blockers.join("; ");
         sc.note="🛡 Cổng ảnh tham chiếu chặn tạo cảnh #"+sc.index+": "
@@ -28452,16 +28454,30 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
        payload, AI tao canh khac. Nay canh noi tiep phim (thoai hay
        khong) deu qua cong: IMAGE 1 = khung cuoi nguyen van lam khung
        dau, IMAGE 2+ = avatar/kho nhan vat phu/Full. */
-    var ref=(filmGen&&!cont)?{image:filmRefPlan.images[0]||"",refs:filmRefPlan.refs,
-        layout:filmRefPlan.environmentOnly?"film-environment-only":"film-hard-cut",
-        referenceImages:filmRefPlan.images.slice(),
-        referenceRoles:filmRefPlan.roles.slice(),referenceNames:filmRefPlan.names.slice(),
-        namedReferenceMapping:filmRefPlan.names.length
-          ?"Reference images by name: "+filmRefPlan.roles.map(function(r,i){
+    var manualRefs=manualAnchor?filmRefPlan.refs.map(function(r,i){
+        return i===0?Object.assign({},r,{image:(prevSc&&prevSc.lastFrame)||r.image,
+          fileName:"anhcuoi_C"+prevSc.index+".jpg",
+          role:"anhcuoi_C"+prevSc.index+".jpg khung đầu nối tiếp nguyên văn = khung cuối cảnh #"+prevSc.index}):r;
+      }).filter(function(r){return r.image}):null;
+    if(manualAnchor&&(!manualRefs.length||!/^anhcuoi_/i.test(manualRefs[0].fileName))){
+      sc.videoStatus="idle";sc.videoPoll="";sc.videoError="";
+      sc.note="⏸ Chưa có anhcuoi_C"+(prevSc?prevSc.index:"?")+" (khung cuối cảnh trước) để gửi bám khung thủ công — trích/tải khung cuối cảnh trước rồi bấm lại.";
+      logLine("["+refNow()+"] [Thủ công bám khung] "+sc.note);
+      saveSong();renderSong();toast(sc.note);return "blocked-ref";
+    }
+    var ref=(manualAnchor||(filmGen&&!cont))?{image:manualAnchor?manualRefs[0].image:(filmRefPlan.images[0]||""),refs:manualAnchor?manualRefs:filmRefPlan.refs,
+        layout:manualAnchor?"film-manual-anchor":(filmRefPlan.environmentOnly?"film-environment-only":"film-hard-cut"),
+        referenceImages:manualAnchor?manualRefs.map(function(r){return r.image}):filmRefPlan.images.slice(),
+        referenceRoles:manualAnchor?manualRefs.map(function(r){return r.role}):filmRefPlan.roles.slice(),
+        referenceNames:manualAnchor?manualRefs.map(function(r){return r.fileName}):filmRefPlan.names.slice(),
+        namedReferenceMapping:(manualAnchor?manualRefs:filmRefPlan.refs).length
+          ?"Reference images by name: "+(manualAnchor?manualRefs.map(function(r){return r.role}):filmRefPlan.roles).map(function(r,i){
               return "IMAGE "+(i+1)+" = "+r}).join("; ")
-            +". None of these identity references is the first frame; this is a hard cut with NO last-frame image."
+            +(manualAnchor?". IMAGE 1 is the exact first frame; Avatar/Full are identity references only, never the first frame."
+              :". None of these identity references is the first frame; this is a hard cut with NO last-frame image.")
           :"",
-        source:filmRefPlan.log,prepared:null,textOnly:!filmRefPlan.images.length}
+        source:manualAnchor?("[Thủ công bám khung] Gửi tạo video như mặc định Cảnh 1: IMAGE 1 = anhcuoi_C"+prevSc.index+".jpg + Avatar/Full "+manualRefs.slice(1).map(function(r){return r.fileName}).join(", ")+" + prompt thủ công nguyên văn, bỏ qua Audit & Patch"):filmRefPlan.log,
+        prepared:null,textOnly:manualAnchor?!manualRefs.length:!filmRefPlan.images.length}
       :await prepareReferenceForScene({
       item:sc,prev:prevSc,continuation:cont,anchor:!!anchor,
       filmStartFrame:filmGen&&cont,filmRefPlan:filmGen?filmRefPlan:null,
@@ -28475,6 +28491,9 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
       saveSong();renderSong();
       return "blocked";
     }
+    if(manualAnchor){filmRefPlan.refs=manualRefs;filmRefPlan.names=ref.referenceNames.slice();
+      filmRefPlan.roles=ref.referenceRoles.slice();filmRefPlan.images=ref.referenceImages.slice();
+      filmRefPlan.lastFrameName=ref.referenceNames[0];filmRefPlan.log=ref.source;filmRefPlan.ok=true;}
     if(filmGen){
       var verifyRef=filmVerifyRefPayload(filmRefPlan,ref);
       logLine("["+refNow()+"] [payload ảnh cuối] "+filmRefPlan.log
@@ -28506,7 +28525,7 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
     if(simpleDlg)logLine("[prompt chuẩn vàng v2.5.3 · "+filmDialogueModeLabel(dlgPlan.mode)+"] Gửi nguyên văn prompt Excel ("+simpleDlg.length+" ký tự, hash "+goldenPromptHash(simpleDlg)+"), tool chỉ gắn ảnh tham chiếu"
       +(cont?" + khung đầu nối tiếp anhcuoi_C"+((prevSc&&prevSc.index)||"prev")+" IMAGE 1 nguyên văn kèm ảnh nhân vật có tên":"")
       +", "+dlgPlan.note+", không negative/seed/khóa dài. Prompt: "+simpleDlg);
-    if(manual)logLine("["+refNow()+"] [Thủ công] Gửi đúng prompt thủ công hiện tại Cảnh #"+sc.index+", bỏ qua Audit & Patch, AI không sửa lại prompt.");
+    if(manual)logLine("["+refNow()+"] [Thủ công"+(manualAnchor?" bám khung":"")+"] Gửi tạo video Cảnh #"+sc.index+" như mặc định Cảnh 1: prompt thủ công nguyên văn"+(manualAnchor?(" + IMAGE 1 anhcuoi_C"+prevSc.index+".jpg + Avatar/Full đúng tên/thứ tự"):"")+", bỏ qua Audit & Patch, AI không sửa lại prompt.");
     var res=await genVideo(simpleDlg||songTextFor(sc,wantDur,!!anchor,ref),
       wantDur,song.aspectRatio,onPoll,
       function(){return songStop},ref.image,
@@ -28517,7 +28536,7 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
        identityPrefix:(simpleDlg||filmGen)?"":(ref.image?identityShortLock(ref.refs||[],{
          layout:ref.layout,project:song,scene:sc,
          animated:!!(song.selectedStyle&&isAnimatedStyle(song.selectedStyle))}):""),
-       referenceSource:ref.source,preparedReference:(filmGen&&!cont)?null:ref.prepared,
+       referenceSource:ref.source,preparedReference:(manualAnchor||(filmGen&&!cont))?null:ref.prepared,
        referenceImages:ref.referenceImages&&ref.referenceImages.length
          ?ref.referenceImages:undefined,
        referenceRoles:ref.referenceRoles||undefined,

@@ -1569,6 +1569,11 @@ for (const needle of ["pinScrollAnchorForScene(sc.id)","releasePinnedScrollAncho
   if (!html.includes(needle)) fail("thieu pinned scroll anchor: "+needle);
 ok("pinned scroll anchor suot tao video, user scroll huy neo");
 
+// v2.7.4 manual anchor direct scene-1 path
+for (const needle of ["manualAnchor","forceContinuation:manualAnchor","film-manual-anchor","Gửi tạo video như mặc định Cảnh 1","anhcuoi_C"+'"'+"+prevSc.index"])
+  if (!html.includes(needle)) fail("thieu manual anchor direct: "+needle);
+ok("manual bam khung gui anhcuoi+Avatar/Full+prompt thu cong, bypass patch");
+
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 
