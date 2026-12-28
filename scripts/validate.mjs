@@ -2301,6 +2301,13 @@ for (const needle of ["propFrameRefName","filmScenePropNames","filmPropFrames","
   if (!html.includes(needle)) fail("thieu anh dao cu: "+needle);
 ok("anhdaocu 2-3 anh chot, buoc 2/4 sau anhcuoi truoc Avatar/Full, note nhan biet dao cu");
 
+// v2.8.23 Lam phim gon: an text giai thich, textarea 3-4 dong
+for (const needle of ["body.tab-film .sub,body.tab-filmchar .sub","max-height:96px","film-help","Chưa tạo thư mục tập phim","filmMasterPrompt","songLyrics","song-film-full-prompt"])
+  if (!html.includes(needle)) fail("thieu UI gon v2.8.23: "+needle);
+for (const bad of ["Nơi bắt đầu của mọi tập phim","Đổi phong cách tại đây đồng bộ Tab 3","Dự án phim (chuyển dự án — ảnh tham chiếu giữ nguyên)"])
+  if (html.includes(bad)) fail("con text giai thich dai: "+bad);
+ok("UI Lam phim gon: an sub/badge/help, textarea toi da 4 dong, controls giu nguyen");
+
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 

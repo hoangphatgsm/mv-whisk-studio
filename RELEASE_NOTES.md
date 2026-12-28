@@ -1,3 +1,6 @@
+## v2.8.23
+- Làm gọn giao diện Làm phim Tab 2/Tab 3 theo lee: ẩn các đoạn text giải thích dài, badge phong cách và ghi chú phụ; trạng thái thư mục rút ngắn còn đường dẫn + Chọn lại thư mục gốc; ô nhập/prompt/kịch bản tối đa 3-4 dòng, cuộn trong ô và kéo giãn được. Tiêu đề, nhãn, nút, lỗi/cảnh báo, số lượng, thoại và prompt giữ nguyên; MV giữ nguyên.
+
 ## v2.8.22
 - Bổ sung nhận diện đạo cụ chuông đồng, trống đất, quả bầu, bùa gỗ, giỏ hạt giống, xích giấy, bình gốm, gậy sáo trúc cho ảnh anhdaocu và chống trùng khung cuối v2.8.21, tránh lọc oan ảnh đạo cụ của Năm Anh Em Bầu Tiên. Backup: backup-v2.8.21-before-v2.8.22.
 

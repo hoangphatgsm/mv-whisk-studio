@@ -157,6 +157,11 @@ textarea.txt{resize:vertical;line-height:1.6}
 body.dark #filmStyleLock{background:#09090b;color:#f4f4f5}
 label.flabel{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.05em;opacity:.6;display:block;margin:0 0 6px}
 .note{font-size:11.5px;line-height:1.6;opacity:.7}
+/* v2.8.23 lee: Lam phim gon — an text giai thich dai, o nhap 3-4 dong */
+body.tab-film .sub,body.tab-filmchar .sub,body.tab-film .stylekindbadge,body.tab-filmchar .stylekindbadge,body.tab-film .film-help,body.tab-filmchar .film-help{display:none!important}
+body.tab-film textarea.txt,body.tab-filmchar textarea.txt{max-height:96px;overflow-y:auto;resize:vertical}
+body.tab-film input.txt,body.tab-film select.txt,body.tab-filmchar input.txt,body.tab-filmchar select.txt{padding:7px 10px}
+body.tab-film .card,body.tab-filmchar .card{margin-bottom:10px}
 .notice{border-radius:12px;padding:12px 14px;font-size:12.5px;line-height:1.65;margin-top:14px}
 .notice.err{background:rgba(244,63,94,.1);border:1px solid rgba(244,63,94,.45);color:#e11d48;white-space:pre-wrap;word-break:break-word}
 body.dark .notice.err{color:#fda4af}
@@ -10892,11 +10897,11 @@ function filmCharCardHtml(ch){
     +'<textarea class="txt song-film-avatar-prompt" data-id="'+ch.id+'" rows="4" style="width:100%;margin-top:3px;resize:vertical" aria-label="Prompt Avatar của '+esc(ch.name)+'">'
     +esc(ch.avatarPrompt)+'</textarea></label>'
     +'<label class="note" style="display:block;margin-top:7px">Prompt ảnh Full ba góc (dùng Avatar vừa tạo làm tham chiếu mặt)'
-    +'<textarea class="txt song-film-full-prompt" data-id="'+ch.id+'" rows="5" style="width:100%;margin-top:3px;resize:vertical" aria-label="Prompt Full ba góc của '+esc(ch.name)+'">'
+    +'<textarea class="txt song-film-full-prompt" data-id="'+ch.id+'" rows="4" style="width:100%;margin-top:3px;resize:vertical" aria-label="Prompt Full ba góc của '+esc(ch.name)+'">'
     +esc(ch.fullPrompt)+'</textarea></label>'
     +'<div class="filmages"><label>Trẻ <input class="txt song-age-young" type="number" min="1" max="49" data-id="'+ch.id+'" value="'+ch.ageYoung+'" aria-label="Tuổi lúc trẻ 20-49"> tuổi</label>'
     +'<label>Già <input class="txt song-age-old" type="number" min="50" max="100" data-id="'+ch.id+'" value="'+ch.ageOld+'" aria-label="Tuổi lúc già 50-100"> tuổi</label></div>'
-    +'<p class="note" style="margin:7px 0 0">Không cần ảnh tham chiếu ban đầu: bấm <b>Tạo Avatar</b> từ prompt mô tả trước, Avatar tự gán làm tham chiếu mặt để <b>Tạo Full</b>. Tải lên từ PC chỉ khi muốn thay ảnh kết quả.</p>'
+    +'<p class="note film-help" style="margin:7px 0 0">Không cần ảnh tham chiếu ban đầu: bấm <b>Tạo Avatar</b> từ prompt mô tả trước, Avatar tự gán làm tham chiếu mặt để <b>Tạo Full</b>. Tải lên từ PC chỉ khi muốn thay ảnh kết quả.</p>'
     +'<div class="filmfulls">'+avatarFig("young")+avatarFig("old")+'</div>'
     +'<div class="filmfulls">'+fullFig("young",ch.fullYoung,busyY)+fullFig("old",ch.fullOld,busyO)+'</div>'
     +'<input class="txt song-outfit" data-id="'+ch.id+'" value="'+esc(ch.outfitNote)+'" placeholder="Trang phục (trống = AI tự thiết kế)..." style="width:100%;margin-top:8px" aria-label="Ghi chú trang phục phim">'
@@ -16533,7 +16538,7 @@ function filmManualAssignHtml(sc){
     +chars.map(function(c){return '<option value="'+esc(c.id||c.name)+'" data-name="'+esc(c.name)+'">'+esc(c.name)+'</option>'}).join("")
     +'</select><button type="button" class="btn small" data-act="film-manual-assign" data-id="'+sc.id+'"'
     +(chars.length?"":" disabled")+' title="Chỉ thêm Avatar/Full và tên nhân vật vào đúng cảnh này + Excel; mọi cảnh khác giữ nguyên">＋ Gán vào cảnh #'+sc.index+'</button>'
-    +'<span class="note">Chỉ sửa đúng cảnh này, cảnh khác giữ nguyên.</span></div>'
+    +'<span class="note film-help">Chỉ sửa đúng cảnh này, cảnh khác giữ nguyên.</span></div>'
     +'<div style="margin-top:8px;border-top:1px dashed var(--border,#8884);padding-top:8px">'
     +'<div class="plabel"><span>🖼 Ảnh tham chiếu tùy chỉnh (đạo cụ / vật / bối cảnh — không phải nhân vật)</span></div>'
     +(filmCustomRefs(sc).length?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">'
@@ -16546,7 +16551,7 @@ function filmManualAssignHtml(sc){
           +'<span class="note" style="display:block;font-size:10px">'+esc(r.fileName)+'</span></span>'}).join("")
       +'</div>':"")
     +'<button type="button" class="btn small amber" data-act="film-custom-ref-upload" data-id="'+sc.id+'" title="Tải ảnh đạo cụ/vật/bối cảnh từ PC làm tham chiếu chuẩn cho đúng cảnh này (vd 5 quả bầu màu cố định ở cảnh 1 dùng lại cho cảnh 4)">⬆ Tải ảnh tham chiếu từ PC</button>'
-    +' <span class="note">Gửi sau anhcuoi/anhdaocu, trước Avatar/Full; AI tái tạo đúng màu/hình/số lượng, không bịa vật mới.</span>'
+    +' <span class="note film-help">Gửi sau anhcuoi/anhdaocu, trước Avatar/Full; AI tái tạo đúng màu/hình/số lượng, không bịa vật mới.</span>'
     +'</div></div>';
 }
 function filmSceneRefEntries(sc,proj){
@@ -21006,13 +21011,10 @@ function filmProjectSelectorHtml(compact){
   var warn="";
   if(song&&filmProjectRefCount(song)===0){
     var other=filmOtherProjectWithRefs();
-    if(other)warn='<div class="notice info" style="margin:8px 0 0">🖼 Dự án đang mở chưa có ảnh tham chiếu. '
-      +'Dự án <b>'+esc(String(other.songTitle||"").trim()||"chưa đặt tên tập phim")+'</b> vẫn giữ '
-      +'<b>'+filmProjectRefCount(other)+' ảnh tham chiếu</b> — chọn dự án đó ở ô <b>Dự án phim</b> '
-      +'ngay trên để quay lại, ảnh cũ chưa mất, không cần tạo lại.</div>';
+    if(other)warn='<div class="notice info" style="margin:8px 0 0">🖼 Dự án <b>'+esc(String(other.songTitle||"").trim()||"chưa đặt tên tập phim")+'</b> giữ <b>'+filmProjectRefCount(other)+' ảnh tham chiếu</b> — chọn ở ô Dự án phim để quay lại, ảnh cũ chưa mất, không cần tạo lại.</div>';
   }
   return '<div style="margin:'+(compact?"0 0 12px":"0 0 14px")+'">'
-    +'<label class="flabel" for="filmProjectSelect'+(compact?"Tab3":"")+'">Dự án phim (chuyển dự án — ảnh tham chiếu giữ nguyên)</label>'
+    +'<label class="flabel" for="filmProjectSelect'+(compact?"Tab3":"")+'">Dự án phim</label>'
     +'<select class="txt film-project-select" id="filmProjectSelect'+(compact?"Tab3":"")+'" '
     +'aria-label="Chọn dự án phim" style="width:100%;max-width:760px">'
     +list.map(function(pr){
@@ -21093,6 +21095,11 @@ function sanitizeWinFolderName(title){
 }
 function songFolderStatusHtml(){
   var _noun=isFilmMode()?"tập phim":"bài hát";
+  if(isFilmMode()){
+    var _repick=' <button type="button" class="repick-link" data-act="song-repick-root" '+(songFolderBusy?"disabled":"")+'>Chọn lại thư mục gốc</button>';
+    if(song.folderName)return '<p class="note" style="margin:6px 0 0">📁 <b>'+esc(song.folderRelPath||("Dự Án/"+song.folderName))+'</b>'+_repick+'</p>';
+    return '<p class="note" style="margin:6px 0 0">📁 Chưa tạo thư mục tập phim'+(songRootName?' · gốc: <b>'+esc(songRootName)+'</b>':"")+_repick+'</p>';
+  }
   if(song.folderName){
     return '<p class="note" style="margin:8px 0 0">📁 Thư mục '+_noun+': <b>'
       +esc(song.folderRelPath||("MV Whisk Studio/Dự Án/"+song.folderName))+'</b>'
@@ -21939,8 +21946,7 @@ function filmEpisodeInfoHtml(){
      chỉ còn dán prompt kịch bản. Dữ liệu dùng chung song project. */
   return '<div class="card" style="margin:0 0 14px"><div class="stephead"><span class="num">1</span><div>'
     +'<h2>Kịch bản &amp; thông tin tập phim</h2>'
-    +filmProjectSelectorHtml(false)
-    +'<p class="sub">Nơi bắt đầu của mọi tập phim: nhập <b>tên tập phim</b>, tạo thư mục, chọn <b>phong cách phim</b> và độ dài/tỉ lệ tại đây, rồi tạo <b>ảnh tham chiếu nhân vật</b> ngay bên dưới. Kịch bản dán ở <b>Tab 3 mục 1</b>. Mọi thông tin dùng chung một nguồn dữ liệu với Tab 3 — sửa ở đâu cũng đồng bộ, không nhập lại.</p></div></div>'
+    +filmProjectSelectorHtml(false)+'</div></div>'
     +'<div class="songtitle-row"><div class="grow"><label class="flabel" for="filmEpTitle">1. Tên tập phim *</label>'
     +'<input class="txt" id="filmEpTitle" value="'+esc(song.songTitle||"")+'" placeholder="Ví dụ: Năm Anh Em Bầu Tiên — Tập 1"></div>'
     +'<div class="songtitle-actions">'
@@ -21951,56 +21957,45 @@ function filmEpisodeInfoHtml(){
     +"</div></div>"
     +songFolderStatusHtml()
     +((songNotice&&!/Mẫu tóc|Comma hair|HAIR VARIANT/i.test(songNotice))?'<div class="notice info">'+esc(songNotice)+"</div>":"")
-    +'<div class="formgrid" style="margin-top:16px">'
+    +'<div class="formgrid" style="margin-top:8px">'
     +'<div><label class="flabel" for="filmEpDuration">Độ dài tập phim (mm:ss) — chuẩn 10:00</label>'
     +'<input class="txt mono" id="filmEpDuration" value="'+esc(song.duration||"")+'" placeholder="07:30"></div>'
     +'<div><label class="flabel">Tỉ lệ khung hình</label><span class="seg">'
     +[["16:9","Ngang 16:9"],["9:16","Dọc 9:16"],["1:1","Vuông 1:1"]].map(function(r){
       return '<button type="button" data-act="song-ratio" data-r="'+r[0]+'" class="'+(song.aspectRatio===r[0]?"on":"")+'">'+r[1]+"</button>"}).join("")
     +"</span></div></div>"
-    +'<div style="margin-top:16px" id="filmStyles"><label class="flabel" for="filmStyleSelectChar">Phong cách phim * '
+    +'<div style="margin-top:8px" id="filmStyles"><label class="flabel" for="filmStyleSelectChar">Phong cách phim * '
     +(song.selectedStyle?"":"<span style=\"color:#e11d48;text-transform:none;letter-spacing:0\">— bắt buộc chọn một phong cách</span>")+'</label>'
     +'<select class="txt" id="filmStyleSelectChar" aria-label="Phong cách phim" style="width:100%;max-width:460px">'
     +[FILM_STYLE_NAME,FILM_2D_STYLE_NAME].map(function(st){return '<option value="'+esc(st)+'"'+(song.selectedStyle===st?' selected':'')+'>'+esc(st)+'</option>'}).join("")
-    +'</select>'
-    +styleKindBadgeHtml(song.selectedStyle)
-    +(isFilm2DStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">🎞 <b>'+FILM_2D_STYLE_NAME+'</b>: nét viền mực đen đậm, chuẩn phim điện ảnh 2K sắc nét không mờ, màu phẳng dịu nhẹ giảm bão hòa, bảng màu trầm ấm phai nhẹ hoài cổ kiểu tranh dân gian xưa/gouache giấy cũ, không sặc sỡ, không neon, biểu cảm sân khấu, ánh sáng phẳng, chuyển động giới hạn, lia/zoom chậm — tuyệt đối không đồ họa 3D, không hình người thật, không hoạt hình bán hiện thực.</p>':"")
-    +(isFilmStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">🏮 <b>'+FILM_STYLE_NAME+'</b>: concept art cổ phong Trung Hoa chỉ lấy ở <b>trang phục, bối cảnh, màu sắc, bố cục</b> (Hán phục lớp lớp, đình đài mái cong, sương núi, đèn lồng, grade xanh ngọc-vàng mực tàu); nhân vật và cảnh quay là <b>người thật đóng phim điện ảnh</b>, da/tóc/vải tự nhiên, chiều sâu ảnh chụp — tuyệt đối không tranh concept art, không 3D/CGI/hoạt hình/búp bê.</p>':"")
-    +'<span class="note" style="display:block;margin-top:6px">Đổi phong cách tại đây đồng bộ Tab 3 và đặt lại khóa phong cách chung theo phong cách đó. Dán/sửa khóa phong cách chung bên dưới thì tool giữ nguyên, không tự nhảy về mặc định.</span></div>'
+    +'</select></div>'
     +'</div>';
 }
 function renderFilmChar(){
+  /* Người dẫn chuyện voice-only, không ô tham chiếu. */
   bindSongProject("film");
   try{var strippedNarrator=filmStripNarratorCharacter(song);
     var cleanedChars=filmCleanCharacterCards(song);
     if(strippedNarrator||cleanedChars.removed.length||cleanedChars.merged.length
       ||filmAutoFillSupporting(song).length)saveSong()}catch(e){}
-  var h='<div class="notice info" style="margin:0 0 14px">👤 <b>LÀM PHIM Tab 2 — Tạo nhân vật nhất quán</b>: '
-    +'tạo <b>Avatar</b> trước (tự gán làm tham chiếu mặt), rồi <b>Tạo Full 3 góc trẻ/già</b> (tự gán vào ảnh tham chiếu nhân vật bên <b>Tab 3 Tạo phim từ kịch bản</b> đúng ô tuổi). '
-    +'<b>Không cần ảnh tham chiếu ban đầu</b> — nhân vật tạo từ prompt mô tả: khóa phong cách chung nhập 1 lần áp mọi nhân vật, mỗi người có prompt Avatar + prompt Full riêng. '
-    +'Nhân vật, cá tính và tuổi dùng chung một nguồn dữ liệu với Tab 3 — sửa ở đâu cũng đồng bộ, không nhập lại. '
-    +'Mọi ảnh đều có <b>↻ Tạo lại</b> nếu chưa ưng, <b>⬇ Tải về</b> JPG/PNG thật và <b>⬆ Tải lên từ PC</b> thay thế (tự gán theo luồng Avatar → Full → Tab 3); ảnh cũ giữ nguyên tới khi ảnh mới thành công. '
-    +'🎙 <b>Người dẫn chuyện chỉ là giọng đọc</b> ở đoạn giới thiệu: không xuất hiện khuôn mặt, không thẻ nhân vật nhất quán, không Avatar/Full, không ô tham chiếu — tool chỉ giữ khóa giọng xuyên suốt không lệch giọng. '
-    +'Tool làm nhiều thể loại: không khóa cứng phong cách/tuổi/trang phục — prompt tổng, khóa phong cách chung và phong cách phim lee chọn là nguồn sự thật duy nhất.</div>'
+  var h=''
     +filmEpisodeInfoHtml()
     +'<div class="card"><div class="stephead"><span class="num">2</span><div>'
     +'<h2>Nhân vật nhất quán — Avatar + Full 3 góc trẻ/già</h2>'
-    +'<p class="sub">Dự án phim: <b>'+esc(song.songTitle||"chưa đặt tên tập phim")+'</b> · '+song.characters.length+' nhân vật · '
-    +'Nam viền vàng, nữ viền hồng. Tuổi giữ đúng lee viết trong prompt tổng, tool không tự nâng tuổi.</p></div>'
+    +'<p class="note" style="margin:2px 0 0">'+song.characters.length+' nhân vật</p></div>'
     +'<button type="button" class="btn amber" data-act="song-add-char" style="margin-left:auto">'+ICON.plus+'Thêm nhân vật</button>'
     +'<button type="button" class="btn rose-soft" data-act="song-film-del-all-chars" style="margin-left:8px" title="Dọn sạch nhân vật cũ trước khi nhập prompt mới">🗑 Xóa nhanh nhân vật</button>'
     +'<button type="button" class="btn emerald" data-act="nav" data-nav="film" style="margin-left:8px">🎬 Sang Tab 3 tạo phim →</button></div>'
     +filmCreateAllToolbarHtml()
-    +'<div class="card" style="margin:0 0 12px;padding:12px"><b>📋 Prompt tổng nhân vật</b> '
-    +'<span class="note">Dán toàn bộ file prompt (mọi thể loại phim) hoặc tải file .txt/.md lên, bấm <b>Gán</b> — tool tự đọc, tự đặt tên, tự gán prompt Avatar/Full/cá tính/giới tính/tuổi cho từng nhân vật. Không tự điền sẵn prompt.</span>'
-    +'<textarea class="txt" id="filmMasterPrompt" rows="5" style="width:100%;margin-top:6px;resize:vertical" placeholder="Dán prompt tổng vào đây (khóa phong cách chung + mục từng nhân vật: Avatar mặt cận, Ảnh Full ba góc, cá tính...) hoặc tải file .txt/.md" aria-label="Ô nhập prompt tổng nhân vật"></textarea>'
+    +'<div class="card" style="margin:0 0 12px;padding:12px"><b>📋 Prompt tổng nhân vật</b>'
+    +'<textarea class="txt" id="filmMasterPrompt" rows="4" style="width:100%;margin-top:6px;resize:vertical" placeholder="Dán prompt tổng vào đây (khóa phong cách chung + mục từng nhân vật: Avatar mặt cận, Ảnh Full ba góc, cá tính...) hoặc tải file .txt/.md" aria-label="Ô nhập prompt tổng nhân vật"></textarea>'
     +'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">'
     +'<button type="button" class="btn amber" data-act="song-film-master-assign">📌 Gán</button>'
     +'<button type="button" class="btn" data-act="song-film-master-upload">⬆ Tải file prompt .txt/.md</button>'
     +'<button type="button" class="btn rose-soft" data-act="song-film-del-all-chars" title="Dọn sạch nhân vật cũ trước khi nhập prompt mới, tránh xung đột giảm chất lượng">🗑 Xóa nhanh nhân vật</button></div>'
     +(filmMasterPreview?filmMasterPreviewHtml():"")
     +'</div>'
-    +'<label class="note" style="display:block;margin:0 0 12px"><b>Prompt khóa phong cách chung</b> ('+filmStyleLockOf().length+' ký tự · '+esc(song.selectedStyle||"")+' — nhập 1 lần duy nhất, áp dụng cho ALL nhân vật (Avatar + Full)'
+    +'<label class="note" style="display:block;margin:0 0 12px"><b>Prompt khóa phong cách chung</b> ('+filmStyleLockOf().length+' ký tự)'
     +'<textarea class="txt" id="filmStyleLock" rows="3" style="width:100%;margin-top:4px;resize:vertical" aria-label="Prompt khóa phong cách chung cho mọi nhân vật phim">'
     +esc(filmStyleLockOf())+'</textarea></label>'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;align-items:center"><b>Lọc phe/phần:</b>'
@@ -22211,7 +22206,7 @@ function renderSong(){
     +'<span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
     +srtBadgeHtml()
     +'<button type="button" class="btn small" data-act="song-import-srt">Nhập file .SRT / .txt (Chuẩn Time)</button></span></div>'
-    +'<textarea class="txt" id="songLyrics" rows="5" placeholder="'+(film?'Dán kịch bản tập phim: mỗi đoạn một phân cảnh (bối cảnh, hành động, thoại/lời bình)...':'Dán toàn bộ lời bài hát vào đây, hoặc nạp file .srt để khớp timeline từng cảnh...')+'">'+esc(song.lyrics)+"</textarea>"
+    +'<textarea class="txt" id="songLyrics" rows="4" placeholder="'+(film?'Dán kịch bản tập phim: mỗi đoạn một phân cảnh (bối cảnh, hành động, thoại/lời bình)...':'Dán toàn bộ lời bài hát vào đây, hoặc nạp file .srt để khớp timeline từng cảnh...')+'">'+esc(song.lyrics)+"</textarea>"
     +(film?"":srtAutoHtml())+"</div>"
     /* checklist */
     +'<div style="margin-top:16px"><label class="flabel">Checklist điều kiện bắt buộc (bấm mục còn thiếu để tới đúng ô)</label>'
