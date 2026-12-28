@@ -291,6 +291,7 @@ body.dark .stylekindbadge.live{color:#34d399} body.dark .stylekindbadge.anim{col
 @media(min-width:1300px){.scenegrid2{grid-template-columns:repeat(3,1fr)}}
 .scard{content-visibility:auto;contain-intrinsic-size:auto 1400px;border-radius:16px;border:1px solid rgba(0,0,0,.1);overflow:hidden;background:#fff;display:flex;flex-direction:column}
 body.dark .scard{background:#18181b;border-color:#27272a}
+.scard.selected-scene{border-color:#f5c86b;box-shadow:0 0 0 2px rgba(245,200,107,.85),0 0 22px rgba(245,200,107,.45)}
 .scard .shead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;
   border-bottom:1px solid rgba(127,127,127,.18);font-size:12px;font-weight:600;flex-wrap:wrap}
 .scard .shead .time{font-family:"JetBrains Mono",monospace;font-weight:500;opacity:.7}
@@ -21394,6 +21395,9 @@ function filmSceneChatUndo(sc){
   saveSong();renderSong();toast("Đã hoàn tác prompt gốc Cảnh #"+sc.index+".");
 }
 
+var _selectedFilmSceneId=null;
+document.addEventListener("click",function(e){var c=e.target&&e.target.closest?e.target.closest("#pane-song .scard[data-songscene]"):null;if(!c)return;_selectedFilmSceneId=c.getAttribute("data-songscene");document.querySelectorAll("#pane-song .scard[data-songscene]").forEach(function(x){x.classList.toggle("selected-scene",x===c)})},true);
+document.addEventListener("focusin",function(e){var c=e.target&&e.target.closest?e.target.closest("#pane-song .scard[data-songscene]"):null;if(!c)return;_selectedFilmSceneId=c.getAttribute("data-songscene");document.querySelectorAll("#pane-song .scard[data-songscene]").forEach(function(x){x.classList.toggle("selected-scene",x===c)})},true);
 function songSceneCard(sc,idx){
   var dur=songSceneDur(sc);
   var media;
@@ -21403,7 +21407,7 @@ function songSceneCard(sc,idx){
   else if(sc.videoStatus==="generating")
     media='<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px"><div class="spinner"></div><span class="note">Đang tạo video…</span></div>';
   else media='<div style="text-align:center;opacity:.55;padding:14px"><div style="font-size:28px">🎬</div><div class="note">Chưa có video cảnh — Tab 2 tạo thẳng video, không qua ảnh cảnh</div></div>';
-  return '<article class="scard" data-songscene="'+sc.id+'"><div class="shead"><span>Cảnh #'+sc.index+" "
+  return '<article class="scard'+(_selectedFilmSceneId===sc.id?' selected-scene':'')+'" data-songscene="'+sc.id+'"><div class="shead"><span>Cảnh #'+sc.index+" "
     +continuityBadgeHtml(sc,idx>0?song.scenes[idx-1].index:null)
     +hairBadgeHtml(song,sc)
     +scenicOutfitBadgeHtml(song,sc)

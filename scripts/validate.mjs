@@ -1573,6 +1573,8 @@ ok("pinned scroll anchor suot tao video, user scroll huy neo");
 for (const needle of ["manualAnchor","forceContinuation:manualAnchor","film-manual-anchor","Gửi tạo video như mặc định Cảnh 1","anhcuoi_C"+'"'+"+prevSc.index"])
   if (!html.includes(needle)) fail("thieu manual anchor direct: "+needle);
 ok("manual bam khung gui anhcuoi+Avatar/Full+prompt thu cong, bypass patch");
+for (const needle of [".scard.selected-scene","_selectedFilmSceneId","selected-scene"]) if(!html.includes(needle)) fail("thieu vien sang canh chon: "+needle);
+ok("vien sang nhe canh phim duoc chon khi click");
 
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
