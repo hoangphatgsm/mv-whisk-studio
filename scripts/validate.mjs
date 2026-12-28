@@ -1534,9 +1534,9 @@ else ok("index.html co nut Kiem tra nang cap");
 
   // v2.6.4 lee: khung chat bao loi nam dung duoi o Prompt video phim,
   // truoc Prompt gui API; chi mot lan render chat trong the canh.
-  const chatOrder = "filmScenePromptHtml(sc)\n      +filmSceneChatHtml(sc)\n      +apiPromptBlockHtml";
+  const chatOrder = /filmScenePromptHtml\(sc\)\r?\n\s+\+filmSceneChatHtml\(sc\)\r?\n\s+\+apiPromptBlockHtml/;
   const chatCalls = (html.match(/\+filmSceneChatHtml\(sc\)/g) || []).length;
-  if (!html.includes(chatOrder) || chatCalls !== 1)
+  if (!chatOrder.test(html) || chatCalls !== 1)
     fail(`v2.6.4 chat phai ngay duoi Prompt video phim va chi render 1 lan (calls=${chatCalls})`);
   else ok("v2.6.4 khung chat bao loi ngay duoi Prompt video phim, chi render 1 lan");
 
