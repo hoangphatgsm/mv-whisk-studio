@@ -16482,7 +16482,7 @@ function filmManualAssignHtml(sc){
     +'</div></div>';
 }
 function filmSceneRefEntries(sc,proj){
-  if(filmIntroEnvironmentOnly(sc)&&!filmManualCharacters(sc).length)return[];
+  if(filmEnvironmentOnlyScene(sc)&&!filmManualCharacters(sc).length)return[];
   var entries=[],seen={};
   (sc.ageVariants||[]).forEach(function(av){
     if(!av||!av.name||filmIsNarratorName(av.name))return;
@@ -16506,7 +16506,7 @@ function filmSceneRefEntries(sc,proj){
 }
 function filmRefPayloadPlan(sc,proj,prev,opts){
   opts=opts||{};proj=proj||song;
-  var envOnly=filmIntroEnvironmentOnly(sc)&&!filmManualCharacters(sc).length;
+  var envOnly=filmEnvironmentOnlyScene(sc)&&!filmManualCharacters(sc).length;
   var golden=!!(sc&&sc.goldenPrompt);
   var continuation=!!prev&&(opts.forceContinuation||(!envOnly&&(golden?goldenContinuingRef(sc):isContinuation(sc))));
   var refs=[],blockers=[];
@@ -16918,6 +16918,23 @@ function filmIntroEnvironmentOnly(sc){
   return !!(sc.isFilmIntro&&Number(sc.introOrder||0)===1)
     ||/no character reference|environment only|khong lo mat|không lộ mặt|boi canh tran|bối cảnh trấn/i.test(ref+" "+prompt)
       &&!!sc.isFilmIntro;
+}
+/* v2.8.15 lee: canh ENVIRONMENT ONLY / narrator-only / insert khong
+   nguoi (vd canh 11 bong quat tim, Ho Ly chua ra mat, thoai nguoi dan
+   chuyen) khong co nhan vat/tuoi/Avatar-Full de kiem — QC khong duoc
+   chan. Chi mien khi ghi ro trong cot tham chieu/loai canh/noi dung va
+   that su khong co nhan vat gan tay/ageVariants; canh nhan vat thuong
+   thieu tham chieu van bi chan nhu cu. */
+function filmEnvironmentOnlyScene(sc){
+  if(!sc)return false;
+  if(filmIntroEnvironmentOnly(sc))return true;
+  if(typeof filmManualCharacters==="function"&&filmManualCharacters(sc).length)return false;
+  var named=(sc.ageVariants||[]).filter(function(av){
+    return av&&av.name&&!(typeof filmIsNarratorName==="function"&&filmIsNarratorName(av.name));});
+  if(named.length)return false;
+  var hay=[sc.goldenRefText,sc.characterRef,sc.sceneType,sc.sceneKind,
+    sc.actionVi,sc.handPropLock].join(" ");
+  return /environment only|no person at all|no-person|no character reference|zero character references|0\s*(ảnh\s*)?tham chiếu nhân vật|0 character refs?|không nhân vật|không có người|không lộ người|narrator[-\s]only|chỉ người dẫn chuyện|insert[^\n]{0,40}không nhân vật/i.test(hay);
 }
 function filmNarratorLine(sc,proj){
   var parsed=null;try{parsed=filmParseDialogue(sc,proj||song)}catch(e){}
@@ -27896,7 +27913,7 @@ function filmAnalysisQC(scenes,totalSec,clipDur){
     if(!String(sc.geography||"").trim()&&!String(sc.location||"").trim()){
       sc.geography="Fixed geography: main landmark frame-left, entrance frame-right, deep background layered depth, camera on the action axis";
       repairs.push("cảnh "+sc.index+" thiếu bối cảnh/địa lý — tool tự bổ sung khung địa lý cố định")}
-    if(!sc.ageVariants||!sc.ageVariants.length){
+    if((!sc.ageVariants||!sc.ageVariants.length)&&!filmEnvironmentOnlyScene(sc)){
       var c0=(song.characters||[])[0];
       if(c0){normalizeFilmAgeChar(c0);
         sc.ageVariants=[{charId:c0.id,name:c0.name,age:c0.ageYoung||28,variant:"young"}];
@@ -28065,7 +28082,9 @@ function filmPreVideoQC(scenes,proj,clipDur){
       var gprompt=verbatimGoldenPrompt(sc.goldenPrompt);
       if(/[\r\n]/.test(gprompt))blockers.push("prompt chuẩn vàng còn xuống dòng");
       if(!(sc.ageVariants||[]).length&&!sc.isFilmIntro){
-        if(/insert|đặc tả|bối cảnh|ẩn mặt|không lộ mặt|mảnh hình ảnh|đám đông|nửa đồng xu|sợi vải|đèn lồng & dấu/i
+        if(filmEnvironmentOnlyScene(sc))
+          notes.push("cảnh ENVIRONMENT ONLY/narrator-only chuẩn vàng: 0 nhân vật, 0 Avatar/Full, chỉ khóa prompt/không gian/thoại dẫn chuyện");
+        else if(/insert|đặc tả|bối cảnh|ẩn mặt|không lộ mặt|mảnh hình ảnh|đám đông|nửa đồng xu|sợi vải|đèn lồng & dấu/i
           .test(String(sc.goldenRefText||"")+" "+String(sc.actionVi||"")))
           notes.push("cảnh đặc tả/bối cảnh chuẩn vàng, không cần ảnh nhân vật");
         else blockers.push("chưa rõ nhân vật/tuổi trong cảnh chuẩn vàng");}
@@ -28119,7 +28138,9 @@ function filmPreVideoQC(scenes,proj,clipDur){
     }
     /* 1 nhân vật + tuổi + ảnh tham chiếu */
     var avs=sc.ageVariants||[];
-    ok("nhân vật+tuổi",avs.length,"chưa rõ nhân vật/tuổi trong cảnh — phân tích lại hoặc gán nhân vật");
+    var envOnlyQc=filmEnvironmentOnlyScene(sc);
+    if(envOnlyQc)notes.push("cảnh ENVIRONMENT ONLY/narrator-only: miễn nhân vật/tuổi/Avatar-Full, vẫn khóa prompt/không gian/thoại");
+    ok("nhân vật+tuổi",avs.length||envOnlyQc,"chưa rõ nhân vật/tuổi trong cảnh — phân tích lại hoặc gán nhân vật");
     avs.forEach(function(av){
       var ch=(proj.characters||[]).filter(function(c){return c.id===av.charId||c.name===av.name})[0];
       var ref=ch?(av.variant==="old"?(ch.refOld||ch.fullOld||ch.avatarOld||ch.refYoung||ch.avatarYoung||ch.faceAvatar||ch.front||ch.fullBody)

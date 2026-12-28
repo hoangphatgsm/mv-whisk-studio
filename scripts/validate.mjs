@@ -1693,6 +1693,31 @@ else ok("index.html co nut Kiem tra nang cap");
     for(const needle of ["item.filmSceneAudio","restoreReuploadedVideosForProject(_srcFilm)"])
       if(!html.includes(needle))fail("v2.8.14 thieu "+needle);
     ok("v2.8.14 thoai goc phim tai nguoc blob nghe o Bien Tap/xuat, mute tay van tat, MV giu nguyen");
+    // v2.8.15 lee: canh 11 ENVIRONMENT ONLY narrator-only khong bi QC
+    // chan thieu nhan vat/tuoi; canh nhan vat thuong thieu van chan.
+    const env215={id:"sc11",index:11,startTime:100,endTime:110,
+      sceneType:"ENVIRONMENT ONLY — NARRATOR",goldenRefText:"ENVIRONMENT ONLY, NO PERSON AT ALL — 0 ảnh tham chiếu nhân vật",
+      actionVi:"Bóng quạt lụa tím lướt sau tre, không lộ người; Ho Ly Tam Nuong chưa ra mặt.",
+      handPropLock:"Không nhân vật rõ mặt",spatialAnchor:"Rừng tre phía đông, cổng nam chưa mở",
+      preSceneAudit:"Kế thừa cảnh 10",lyricSegment:"Người dẫn chuyện: “Kẻ giấu Ấn Mưa không chỉ có một mình.”",
+      dialogueSpeaker:"Người dẫn chuyện",ageVariants:[],
+      goldenPrompt:"ENVIRONMENT ONLY, NO PERSON AT ALL, zero character references. Narrator voice only saying ONLY once: \"Kẻ giấu Ấn Mưa không chỉ có một mình.\" Spatial lock: eastern bamboo forest. DO NOT invent doors or props; no character may spawn."};
+    const normal215={id:"sc12",index:12,startTime:110,endTime:120,
+      sceneType:"DIRECT",goldenRefText:"Anh Kim Avatar Full",actionVi:"Anh Kim bước vào sân cầm chuông.",
+      handPropLock:"Tay phải cầm chuông",spatialAnchor:"Sân trước giàn",preSceneAudit:"Kế thừa cảnh 11",
+      lyricSegment:"",ageVariants:[],goldenPrompt:"Anh Kim walks into the yard holding a bronze bell. Spatial lock: yard."};
+    const proj215={projectKind:"film",clipDuration:10,characters:[],scenes:[env215,normal215]};
+    sandbox.song=proj215;
+    if(!sandbox.filmEnvironmentOnlyScene(env215))fail("v2.8.15 canh 11 environment only khong nhan dien");
+    if(sandbox.filmEnvironmentOnlyScene(normal215))fail("v2.8.15 canh nhan vat thuong bi mien QC oan");
+    const qc215=sandbox.filmPreVideoQC([env215,normal215],proj215,10).rows;
+    if(!qc215[0].pass)fail("v2.8.15 QC van chan canh 11: "+JSON.stringify(qc215[0].blockers));
+    if(qc215[1].pass||!qc215[1].blockers.some(b=>b.includes("chưa rõ nhân vật/tuổi")))
+      fail("v2.8.15 canh thuong thieu nhan vat phai van bi chan: "+JSON.stringify(qc215[1]));
+    const plan215=sandbox.filmRefPayloadPlan(env215,proj215,{index:10,lastFrame:"data:image/jpeg;base64,x"});
+    if(!plan215.ok||plan215.refs.length||!plan215.environmentOnly)
+      fail("v2.8.15 payload canh 11 phai 0 ref environment only: "+JSON.stringify(plan215));
+    ok("v2.8.15 QC mien canh ENVIRONMENT ONLY/narrator-only, canh thuong thieu nhan vat van chan, payload 0 ref");
     for(const needle of ["content-visibility:auto",'loading=\"lazy\" decoding=\"async\"',
         "range.spans.length<=30",'preload=\"none\"','preload=\"metadata\"',
         "edSaveTimer","sp.end-ed.time>2.5"])

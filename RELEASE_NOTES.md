@@ -1,3 +1,6 @@
+## v2.8.15
+- Sửa cổng QC chặn oan cảnh ENVIRONMENT ONLY/narrator-only/insert không người (lee báo cảnh #11 bóng quạt tím, thoại Người dẫn chuyện, Ho Ly chưa ra mặt bị báo chưa rõ nhân vật/tuổi). Cảnh ghi rõ ENVIRONMENT ONLY/NO PERSON/0 tham chiếu nhân vật và thật sự không có nhân vật gán tay được miễn nhân vật/tuổi/Avatar-Full, payload 0 ảnh tham chiếu; vẫn khóa prompt/không gian/thoại dẫn chuyện. Cảnh nhân vật thường thiếu nhân vật/tham chiếu vẫn bị chặn như cũ.
+
 ## v2.8.14
 - Mở khóa âm thanh gốc bên Làm phim trong Biên Tập Video (lee báo video cảnh lỗi tải ngược từ PC vào biên tập mất lời thoại dù nghe trong cảnh vẫn có): lớp tiếng cảnh phim từ video tải ngược dùng blob URL khôi phục từ IndexedDB nay được preview và xuất nhận diện, thoại/SFX gốc phim nghe mặc định cả video AI lẫn tải ngược; vào thẳng editor sau reload tool tự khôi phục video tải ngược trước khi đẩy timeline. Lee tự mute thanh Video/lớp tiếng vẫn tắt đúng ý. MV giữ nguyên: âm thanh gốc clip MV vẫn tắt để bảo vệ bài hát, chỉ nhạc chính.
 
