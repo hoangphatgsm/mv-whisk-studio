@@ -1,3 +1,6 @@
+## v2.6.4
+- Đưa khung chat báo lỗi từng cảnh phim nằm đúng dưới ô Prompt video phim — sửa được, trước khối Prompt gửi API. Chỉ đổi vị trí hiển thị; logic chat, hoàn tác prompt gốc, thoại, anhcuoi/Avatar/Full, payload và neo cố định trang giữ nguyên.
+
 ## v2.6.2
 - Import Excel v13 Cảnh 1–63 (Intro 1–3 trong ngoặc, tổng 630s) đạt preflight 63/63: nhận diện intro trong mã cảnh/cụm, không cộng thêm 3 cảnh giới thiệu thành lưới 66/660s; khóa Geography/No spawn extra doors và spatialAnchor cột G được công nhận tương đương Spatial lock. Prompt nguyên văn, thoại, anhcuoi/Avatar/Full và neo cuộn giữ nguyên.
 

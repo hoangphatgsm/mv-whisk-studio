@@ -21368,6 +21368,7 @@ function songSceneCard(sc,idx){
     +sceneDetailsHtml("song-"+sc.id,sc,sc.visualPrompt,
       continuityStateHtml(sc)
       +filmScenePromptHtml(sc)
+      +filmSceneChatHtml(sc)
       +apiPromptBlockHtml("Prompt gửi API video (xem trước)",
         songTextFor(sc,song.clipDuration,isContinuation(sc)&&idx>0)))
     +(idx>0?continuityFramesHtml(song.scenes[idx-1],sc,{tab:"song",curId:sc.id,prevId:song.scenes[idx-1].id,ratio:song.aspectRatio}):"")
@@ -21381,7 +21382,6 @@ function songSceneCard(sc,idx){
     +(sc.videoError?'<p class="qerr">'+esc(sc.videoError)+"</p>":"")
     +videoLogHtml(sc,"data-songlog")
     +filmManualAssignHtml(sc)
-    +filmSceneChatHtml(sc)
     +'<div class="sactions">'
     +'<button type="button" class="btn small amber" data-act="song-gen-one" data-id="'+sc.id+'" '
     +(sc.videoStatus==="generating"||genBusy()?"disabled":"")+">"

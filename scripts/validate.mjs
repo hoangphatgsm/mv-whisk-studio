@@ -1532,6 +1532,14 @@ else ok("index.html co nut Kiem tra nang cap");
   else ok("v2.6.0 neo the canh phim: bam tao canh 5 giu nguyen vi tri qua render+media");
     ok("v2.5.8 chon Ba Chu (khong id) bam Gan: select theo data-id canh, payload Ba_Chu Avatar/Full sau anhcuoi, Excel dung canh, canh khac nguyen");
 
+  // v2.6.4 lee: khung chat bao loi nam dung duoi o Prompt video phim,
+  // truoc Prompt gui API; chi mot lan render chat trong the canh.
+  const chatOrder = "filmScenePromptHtml(sc)\n      +filmSceneChatHtml(sc)\n      +apiPromptBlockHtml";
+  const chatCalls = (html.match(/\+filmSceneChatHtml\(sc\)/g) || []).length;
+  if (!html.includes(chatOrder) || chatCalls !== 1)
+    fail(`v2.6.4 chat phai ngay duoi Prompt video phim va chi render 1 lan (calls=${chatCalls})`);
+  else ok("v2.6.4 khung chat bao loi ngay duoi Prompt video phim, chi render 1 lan");
+
   const missing = required.filter((n) => typeof sandbox[n] !== "function");
   if (missing.length) fail(`ham render khong o scope toan cuc (bi long nham?): ${missing.join(", ")}`);
   else ok(`ham render cap cao nhat du o scope toan cuc (${required.length} ham)`);
