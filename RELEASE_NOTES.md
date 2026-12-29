@@ -1,3 +1,6 @@
+## v2.8.32
+- Chỉ SFX thử công thức đơn giản của lee: giữ nguyên prompt và thoại trong ngoặc kép cho khẩu miệng cử động, cuối prompt chỉ thêm đúng một câu "Chỉ khẩu miệng, tắt hết vocal âm nhân vật nói, giữ nhạc nền và tiếng động môi trường." Bỏ khối Visual lip-sync only/Audio/Negative dài của v2.8.30-31. Audio API bật cho nhạc nền/tiếng động, speech/voice/dialogue/narration=false. Backup: backup-v2.8.31-before-v2.8.32.
+
 ## v2.8.30
 - Chỉ SFX theo câu lệnh lee cung cấp: bật lại audio AI cho SFX + nhạc nền (v2.8.29 tắt hết kể cả SFX), speech/voice/dialogue/narration/voiceover=false. Prompt gửi API gỡ chữ thoại trong ngoặc kép (tránh kích TTS), động từ shouts/yells/speaks/says đổi thành silently mouths, cuối prompt gắn khối Visual lip-sync only: silently mouths đúng nhịp âm tiết, Audio: NO spoken dialogue, NO voiceover, NO human speech audio, completely muted vocals, Keep ambient background sounds and sound effects (SFX) only kèm danh sách SFX cụ thể của cảnh (sfxCues/audioDirection/musicMood, lọc mệnh đề giọng), negative: no voice audio, no spoken words, no speech track, no narration, no vocal dubbing, muted dialogue. Công tắc trở lại nhãn Chỉ SFX, không thoại AI (ghép thoại chuẩn sau); ghép thoại + ghép SFX từng cảnh trong Biên Tập giữ làm dự phòng. Backup: backup-v2.8.29-before-v2.8.30.
 

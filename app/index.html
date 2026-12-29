@@ -9327,7 +9327,7 @@ async function genVideoOnce(prompt,duration,size,onStatus,shouldStop,imageUrl,at
       return await genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,Object.assign({},opts,{speech:false,audioFlags:true}));
     }catch(e){
       if(!isAudioFieldRejection(e))throw e;
-      if(logFn)logFn("⚠ API từ chối cờ Chỉ SFX — gửi lại MỘT lần không cờ, khối Visual lip-sync only trong prompt vẫn khóa không thoại, giữ SFX.");
+      if(logFn)logFn("⚠ API từ chối cờ Chỉ SFX — gửi lại MỘT lần không cờ, câu đơn giản Chỉ khẩu miệng trong prompt vẫn khóa vocal, giữ nhạc nền và tiếng động.");
       return genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,Object.assign({},opts,{speech:false,audioFlags:false,audioFlagsOff:true}));
     }
   }
@@ -16585,150 +16585,21 @@ function filmDialoguePriorityOn(proj){return filmDialogueMode(proj)!=="lock"}
    nghe mieng dong, khoa anh mat nhin nhau. */
 function filmSfxOnlyOn(proj){return !!(proj&&proj.projectKind==="film"&&proj.filmSfxOnly)}
 function filmSfxOnlyPrompt(prompt,sfxText){
-  /* v2.8.27 lee: co canh sach, co canh van noi. Duong lot con lai o
-     v2.8.26: doan "Loi dan di truoc: nguoi dan chuyen ... bang giong
-     ... chi co tieng noi", "<Ten> noi bang giong ... chi noi dung mot
-     lan: [nhip]", khoa anh mat doi thoai con chu thoai/nghe, dong tu
-     ra lenh/goi ten, dau AUDIO tool tu chen, cau am thanh gop nhac
-     giong/ducking, lip-sync khop loi. Prompt GUI API phai sach han
-     moi chi thi phat tieng nguoi, chi giu nhap mieng cam theo am tiet.
-     Prompt luu tru/Excel/phu de giu nguyen thoai de ghep sau. */
+  /* v2.8.32 lee thu cong thuc don gian: giu nguyen prompt + thoai
+     trong ngoac kep cho khau mieng cu dong, chi them dung 1 cau:
+     "Chi khau mieng, tat het vocal am nhan vat noi, giu nhac nen
+     va tieng dong moi truong." Bo khoi Visual lip-sync/Audio/
+     Negative dai cua v2.8.30-31. */
   var text=String(prompt||"").replace(/\s*\n\s*/g," ").trim();
-  /* Idempotent: go khoa dau/cuoi cua lan loc truoc de loc lai (retry/
-     dich rut gon) khong chong khoa va khong cong don am tiet. */
   var prevLip=text.match(/matching the pacing of:\s*"([^"]{1,600})"/i);
   text=text.replace(/^(?:ÂM THANH CHỈ SFX \+ NHẠC NỀN|KHÔNG TIẾNG AI)[^.]*\.[^.]*\.[^.]*\.\s*/,"")
     .replace(/\s*Nhắc lại khóa âm thanh cuối prompt:[^.]*\.\s*$/,"")
-    .replace(/\s*Visual lip-sync only:.*$/,"").trim();
-  var narratorOnly=/không miệng nào trên màn hình cử động|ENVIRONMENT ONLY, NO PERSON|chỉ có môi trường, tuyệt đối không có người/i.test(text)
-    &&/lời dẫn|người dẫn chuyện|narrator/i.test(text);
-  /* v2.8.31 lee: SFX ok nhung mieng khong cu dong. Giu cau thoai
-     trong ngoac kep CHI trong khoi Visual lip-sync only de AI nhap
-     dung khau hinh tung am tiet; van cam phat giong. Canh dan
-     chuyen khong dua thoai vao, moi mieng khep chat. */
-  var dialogueLines=[];
-  if(!narratorOnly){
-    if(prevLip)dialogueLines.push(prevLip[1].trim());
-    else{
-      var qre=/[\u201c"\u00ab]([^\u201d"\u00bb]{2,600})[\u201d"\u00bb]/g,qm;
-      while((qm=qre.exec(text))!==null){
-        var q=qm[1].trim();
-        if(q&&dialogueLines.indexOf(q)<0)dialogueLines.push(q);
-      }
-    }
-  }
-  /* v2.8.30: SFX cu the cua canh (cot SFX/audioDirection truyen vao,
-     hoac cau Am thanh trong prompt) de ghi ro Keep SFX only: ... —
-     khong ghi cu the thi AI tat luon am thanh. Loc bo menh de giong. */
-  var sceneSfx=String(sfxText||"").replace(/\s+/g," ").trim();
-  if(!sceneSfx){var sm=text.match(/(?:Âm thanh|SFX|Audio)\s*[:：]\s*([^.]{3,400})\./i);if(sm)sceneSfx=sm[1].trim();}
-  sceneSfx=sceneSfx.split(/;/).filter(function(part){
-      return !/giọng|thoại|tiếng nói|voice|ducking|người dẫn|dialogue|speech/i.test(part)}).join("; ")
-    .replace(/["“”«»]/g,"").trim();
-  if(!sceneSfx)sceneSfx="ambient background sounds of the location, footsteps, cloth rustling, wind and prop sounds synced to the action";
-  var totalSyl=0;
-  function sylOf(q){
-    var words=String(q||"").replace(/[^\p{L}\p{N}\s]/gu," ").trim().split(/\s+/).filter(Boolean);
-    return Math.max(1,words.length);
-  }
-  function timing(q){
-    var n=sylOf(q);totalSyl+=n;
-    var sec=Math.max(1,Math.min(9,Math.round(n/2.6*10)/10));
-    return narratorOnly
-      ?"[giữ nguyên nhịp "+n+" âm tiết trong khoảng "+sec+" giây, mọi miệng trên hình khép chặt không cử động môi, không phát ra bất kỳ âm thanh nào từ miệng]"
-      :"[nhép miệng câm "+n+" âm tiết trong khoảng "+sec+" giây, miệng mở đóng đúng nhịp từng âm tiết, không phát ra bất kỳ âm thanh nào từ miệng]";
-  }
-  /* 1) Go han moi doan trong ngoac kep -> mo ta nhip cam */
-  text=text.replace(/“([^”]{1,600})”/g,function(m,q){return timing(q)})
-    .replace(/"([^"]{1,600})"/g,function(m,q){return timing(q)})
-    .replace(/«([^»]{1,600})»/g,function(m,q){return timing(q)});
-  /* 2) Go dau AUDIO tool tu chen + khoi AUDIO FIRST con sot */
-  text=text.replace(/AUDIO FIRST\s*—\s*DIALOGUE:.*?VISUAL:/gi,"VISUAL:")
-    .replace(/ÂM THANH ĐI TRƯỚC:[^.]*\.\s*/gi,"")
-    .replace(/AUDIO FIRST[^.]*\.\s*/gi,"");
-  /* 3) Thoai khong ngoac kep sau nhan nguoi noi -> nhip cam theo am tiet */
-  text=text.replace(/(^|[.;]\s*)(?:Thoại|Lời thoại|Người dẫn chuyện|Narrator|Dialogue|Voiceover)\s*:\s*([^.;]{2,300})(?=[.;]|$)/gi,
-    function(m,pre,q){return pre+timing(q)})
-    .replace(/(?:hét|kêu|thì thầm|đáp|hỏi|nói|ra lệnh|gọi)\s*:\s*([^.;]{2,300})(?=[.;]|$)/gi,
-    function(m,q){return timing(q)});
-  /* 4) Go mo ta giong trong ngoac don */
-  text=text.replace(/\([^)]*(?:voice|giọng|vocal|baritone|alto|soprano|tenor)[^)]*\)/gi,"");
-  /* 5) Go cum mo ta giong nguoi noi/dan truoc dau hai cham nhip cam:
-     "<Ten> noi bang giong ..., chi noi dung mot lan:" / "Loi dan di
-     truoc: nguoi dan chuyen ... chi co tieng noi ... chi noi dung mot
-     lan:" / "speaks in a ... voice, saying ONLY once:" */
-  text=text.replace(/Lời dẫn đi trước\s*:[^:]{0,260}?(?:chỉ nói đúng một lần|nói đúng một lần)\s*:/gi,"")
-    .replace(/Lời dẫn đi trước\s*:[^.]{0,260}\./gi,"")
-    .replace(/\bnói bằng giọng[^:.;]{0,180}?(?:chỉ nói đúng một lần|nói đúng một lần)?\s*:/gi,"nhép miệng câm đúng nhịp:")
-    .replace(/\bnói rõ tiếng Việt\s*,\s*chỉ nói đúng một lần\s*:/gi,"nhép miệng câm đúng nhịp:")
-    .replace(/\bnói to rõ bằng tiếng Việt\s*:/gi,"nhép miệng câm đúng nhịp:")
-    .replace(/\bspeaks? (?:clearly and naturally )?in Vietnamese\s*,\s*saying ONLY once\s*:/gi,"mouths silently in exact rhythm:")
-    .replace(/\bspeaking in a[^:.;]{0,160}?(?:saying ONLY once)?\s*:/gi,"mouthing silently:")
-    .replace(/\bsaying ONLY once\s*:/gi,"mouthing silently:")
-    .replace(/\bnarrator voiceover only\b[^:.;]{0,160}:/gi,"")
-    .replace(/\bvoiceover\b/gi,"silent");
-  /* 6) Viet lai khoa anh mat/cau sau nhip: giu huong mat, bo chu thoai */
-  text=text.replace(/Khóa ánh mắt đối thoại/gi,"Khóa ánh mắt")
-    .replace(/trục đối thoại/gi,"trục đối diện")
-    .replace(/đối thoại/gi,"đối diện")
-    .replace(/trước khi nói/gi,"trước nhịp nhép miệng câm")
-    .replace(/suốt câu thoại/gi,"suốt nhịp nhép miệng câm")
-    .replace(/trong lúc thoại/gi,"trong lúc nhép miệng câm")
-    .replace(/không nói với khoảng không/gi,"không nhìn khoảng không")
-    .replace(/phản ứng đúng nhịp ngay khi nghe/gi,"phản ứng đúng nhịp ngay khi nhịp bắt đầu")
-    .replace(/mọi người nghe đều im lặng/gi,"mọi người đối diện đều giữ miệng đóng kín")
-    .replace(/Nói xong câu duy nhất này, người nói lập tức ngậm miệng, ngừng nói hoàn toàn và giữ im lặng suốt phần còn lại của cảnh/gi,
-      "Hết nhịp nhép miệng câm, nhân vật lập tức ngậm miệng và giữ miệng đóng kín suốt phần còn lại của cảnh")
-    .replace(/Nói xong lời dẫn dừng hẳn; mọi miệng trên hình khép chặt, không cử động môi/gi,
-      "Mọi miệng trên hình khép chặt, không cử động môi")
-    .replace(/lip-sync(?:ing)?[^.;]{0,120}/gi,"nhép miệng câm đúng nhịp âm tiết")
-    .replace(/khẩu hình khớp[^.;]{0,80}/gi,"nhép miệng câm đúng nhịp âm tiết")
-    .replace(/miệng khớp (?:lời|câu|tiếng)[^.;]{0,60}/gi,"miệng nhép câm đúng nhịp âm tiết");
-  /* 7) Dong tu phat tieng -> hanh dong cam (giu dap xuong/gap khoi) */
-  text=text.replace(/(^|[^\p{L}])(?:hét|kêu|thì thầm)(?=[^\p{L}]|$)/giu,"$1há miệng câm")
-    .replace(/(^|[^\p{L}])ra lệnh(?=[^\p{L}]|$)/giu,"$1ra hiệu")
-    .replace(/(^|[^\p{L}])gọi tên(?=[^\p{L}]|$)/giu,"$1hướng mắt về")
-    .replace(/(^|[^\p{L}])gọi(?=\s*[:;,]|\s+(?:lại|với|theo)(?=[^\p{L}]|$))/giu,"$1ra hiệu")
-    .replace(/(^|[^\p{L}])đáp(?=\s*[:;,]|\s+lại(?=[^\p{L}]|$))/giu,"$1nhép miệng câm")
-    .replace(/(^|[^\p{L}])hỏi(?=\s*[:;,]|\s+rằng(?=[^\p{L}]|$))/giu,"$1nhép miệng câm")
-    .replace(/cười nói/gi,"cười")
-    .replace(/khóc nói/gi,"khóc")
-    .replace(/đọc thoại|đọc thành tiếng|đọc lời thoại/gi,"nhép miệng câm")
-    .replace(/(^|[^\p{L}])nói(?=[^\p{L}]|$)/giu,"$1nhép miệng câm");
-  /* Dong tu tieng Anh kich am thanh -> silently mouths (lee v2.8.30) */
-  text=text.replace(/\b(?:shouts?|shouting|yells?|yelling|screams?|screaming|speaks?|speaking|says?|saying|talks?|talking)\b/gi,"silently mouths");
-  /* 8) Cau am thanh gop: giu SFX/nhac, bo menh de nhac giong/thoai */
-  text=text.split(/(?<=[.!?])\s+/).map(function(sent){
-    if(/^(?:Âm thanh|Audio|SFX|Score)\b/i.test(sent.trim())
-       &&/giọng|thoại|tiếng nói|voice|ducking|người dẫn/i.test(sent)){
-      var kept=sent.split(/;/).filter(function(part){
-        return !/giọng|thoại|tiếng nói|voice|ducking|người dẫn/i.test(part)});
-      return kept.length?kept.join(";").replace(/\.?\s*$/,"."):"";
-    }
-    return sent;
-  }).filter(Boolean).join(" ");
-  /* 9) Chot chan cuoi theo cau: cau nao con chi thi phat tieng nguoi
-     thi bo han, tru cau hinh anh/khoa khong gian/tay dao cu/anh mat
-     (da viet lai o tren) va cau nhip cam. */
-  text=text.split(/(?<=[.!?])\s+/).filter(function(sent){
-    if(/\[nhép miệng câm|\[giữ nguyên nhịp|Khóa ánh mắt|Khóa không gian|Khóa tay|Âm thanh và nhạc nền|KHÔNG TIẾNG AI/i.test(sent))return true;
-    if(/giọng|thoại|tiếng nói|lời dẫn|người dẫn chuyện|voiceover|voice lock|voice anchor|consistent vocal|music ducks|ducking|lip-sync|khẩu hình|narrator|speaks?\b|speaking\b|saying\b/i.test(sent))return false;
-    return true;
-  }).join(" ").replace(/\s{2,}/g," ").trim();
-  var lock="ÂM THANH CHỈ SFX + NHẠC NỀN: tuyệt đối không âm thanh nào phát ra từ miệng bất kỳ ai, không tiếng người dưới mọi hình thức; chỉ giữ tiếng động môi trường, hiệu ứng SFX và nhạc nền. "
-    +(narratorOnly
-      ?"Mọi miệng trên hình khép chặt, không cử động môi suốt cảnh"+(totalSyl?(", giữ nhịp lặng "+totalSyl+" âm tiết"):"")+"."
-      :"Nhân vật chỉ NHÉP MIỆNG CÂM"+(totalSyl?(" tổng cộng "+totalSyl+" âm tiết"):"")
-        +", miệng mở và đóng đúng nhịp từng âm tiết nhưng hoàn toàn không có tiếng, bắt đầu mấp máy đúng lúc và dừng hẳn đóng miệng ngay khi nhịp kết thúc. Người nhép miệng quay thân và đầu sang đúng người đối diện, mắt nhìn thẳng mặt người đối diện suốt nhịp; người đối diện nhìn lại, ánh mắt khớp nhau, miệng đóng kín, chỉ phản ứng bằng biểu cảm, không nhìn camera hay chỗ khác.");
-  /* v2.8.30 cau lenh lee: khoi tieng Anh cuoi prompt, khong ngoac kep
-     thoai (kich TTS), dong tu silently mouths, SFX cu the cua canh. */
-  var constraint=(narratorOnly
-    ?" Visual: no lip movement at all, every mouth on screen stays firmly closed. Audio: NO spoken dialogue, NO voiceover, NO human speech audio, completely muted vocals. Keep ambient background sounds and sound effects (SFX) only: "
-    :" Visual lip-sync only: the character silently mouths the words with accurate lip movement and expressive facial acting matching the pacing of: \""
-    +(dialogueLines.length?dialogueLines.join(" / "):"silent Vietnamese speech rhythm")
-    +"\" The speaker's mouth clearly opens and closes for every syllable, lips and jaw moving visibly in exact rhythm, starting and stopping with the line; the listener keeps mouth closed and looks back at the speaker, matched eyelines. Audio: NO spoken dialogue, NO voiceover, NO human speech audio, completely muted vocals. Keep ambient background sounds and sound effects (SFX) only: ")
-    +sceneSfx+". Negative audio exclude: no voice audio, no spoken words, no speech track, no narration, no vocal dubbing, muted dialogue.";
-  return lock+" "+text+constraint;
+    .replace(/\s*Visual lip-sync only:.*$/,"")
+    .replace(/\s*Chỉ khẩu miệng, tắt hết vocal âm nhân vật nói, giữ nhạc nền và tiếng động môi trường\./g,"")
+    .trim();
+  if(prevLip&&text.indexOf(prevLip[1].trim())<0)
+    text=(text+' "'+prevLip[1].trim()+'"').trim();
+  return text+" Chỉ khẩu miệng, tắt hết vocal âm nhân vật nói, giữ nhạc nền và tiếng động môi trường.";
 }
 function filmSpeakerReference(sc,proj){
   proj=proj||song;
@@ -29206,7 +29077,7 @@ async function auditPatchFilmScene(sc,prevSc,ref,plan,onPoll,logLine){
     +" cùng "+anhName+" khung cuối cảnh trước giúp nhận biết thật sát hình dạng, chất liệu, màu, kích thước và trạng thái tay/đạo cụ của Cảnh #"+prevSc.index
     +" để tạo video tiếp theo chuẩn chỉ, bám sát nhất có thể; ảnh đạo cụ không phải khung đầu."):"";
   var sfxOnlyAudit=typeof filmSfxOnlyOn==="function"&&filmSfxOnlyOn(song);
-  var system=(sfxOnlyAudit?"CHẾ ĐỘ CHỈ SFX đang bật: tuyệt đối không thêm chỉ thị phát giọng/đọc thoại/nói thành tiếng; khi gửi tạo video tool tự đưa câu thoại vào duy nhất khối Visual lip-sync only để nhép đúng khẩu hình, cấm phát giọng, chỉ giữ SFX và nhạc nền; prompt vá không được thêm đoạn Lời dẫn, khóa giọng, lip-sync khớp lời hay câu âm thanh nhắc giọng/thoại. ":"")+"Bạn là đạo diễn kiểm tra nối cảnh điện ảnh. Ảnh đạo cụ anhdaocu của cảnh trước (nếu có) cùng khung cuối anhcuoi giúp nhận biết thật sát đạo cụ để nối cảnh chuẩn chỉ. Ghi nhớ dữ liệu được gửi theo từng bước và xác nhận ngắn gọn khi được yêu cầu. Khi vá prompt: KHÔNG sửa thoại, giữ nguyên văn mọi câu thoại trong ngoặc kép; KHÔNG xóa tên nhân vật tham chiếu và tên file ảnh tham chiếu nào; chỉ xóa phần dư thừa/mâu thuẫn với cảnh trước và khung cuối thật, thiếu thì bổ sung, bám đúng anhcuoi. Prompt vá một đoạn liền mạch, 0 xuống dòng.";
+  var system=(sfxOnlyAudit?"CHẾ ĐỘ CHỈ SFX đang bật: tuyệt đối không thêm chỉ thị phát giọng/đọc thoại/nói thành tiếng; khi gửi tạo video tool giữ nguyên câu thoại cho khẩu miệng và chỉ thêm một câu: Chỉ khẩu miệng, tắt hết vocal âm nhân vật nói, giữ nhạc nền và tiếng động môi trường; prompt vá không được thêm khối lệnh âm thanh dài. ":"")+"Bạn là đạo diễn kiểm tra nối cảnh điện ảnh. Ảnh đạo cụ anhdaocu của cảnh trước (nếu có) cùng khung cuối anhcuoi giúp nhận biết thật sát đạo cụ để nối cảnh chuẩn chỉ. Ghi nhớ dữ liệu được gửi theo từng bước và xác nhận ngắn gọn khi được yêu cầu. Khi vá prompt: KHÔNG sửa thoại, giữ nguyên văn mọi câu thoại trong ngoặc kép; KHÔNG xóa tên nhân vật tham chiếu và tên file ảnh tham chiếu nào; chỉ xóa phần dư thừa/mâu thuẫn với cảnh trước và khung cuối thật, thiếu thì bổ sung, bám đúng anhcuoi. Prompt vá một đoạn liền mạch, 0 xuống dòng.";
   await auditPatchStep(sc,"Bước 1/4: Gửi prompt Cảnh #"+prevSc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
     return chatOnce(system,"Bạn hãy xem hết kịch bản/prompt Cảnh #"+prevSc.index+" sau đây và ghi nhớ để nối cảnh. Chỉ trả lời xác nhận ngắn gọn là đã đọc và ghi nhớ.\nPROMPT CẢNH #"+prevSc.index+": "+prevPrompt,{timeoutMs:240000});});
   await auditPatchStep(sc,"Bước 2/4: Gửi "+anhName+(propNames.length?" + "+propNames.join(", "):"")+" + Avatar/Full nhân vật Cảnh #"+sc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
@@ -29453,7 +29324,7 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
       var sceneSfxText=[sc.sfxCues,sc.audioDirection,sc.musicMood].filter(Boolean).join("; ");
       sendPrompt=filmSfxOnlyPrompt(sendPrompt,sceneSfxText);
       sendCore=filmSfxOnlyPrompt(sendCore,sceneSfxText);
-      logLine("["+refNow()+"] [Chỉ SFX] Cảnh #"+sc.index+": prompt gửi API khóa Chỉ SFX (enable_audio=true cho SFX/nhạc, speech/voice/dialogue/narration=false), khối Visual lip-sync only + danh sách SFX cụ thể của cảnh; câu thoại chỉ nằm trong khối Visual lip-sync only để nhép đúng khẩu hình, cấm phát giọng, miệng mở/đóng đúng nhịp, bắt đầu/dừng đúng lúc, người nghe miệng đóng, mắt nhìn nhau. Prompt lưu trữ/Excel/phụ đề giữ nguyên thoại để ghép thoại chuẩn sau. Hash prompt gửi "+goldenPromptHash(sendPrompt)+", "+sendPrompt.length+" ký tự, xem trước: "+sendPrompt.slice(0,240)+"…");
+      logLine("["+refNow()+"] [Chỉ SFX] Cảnh #"+sc.index+": prompt gửi API khóa Chỉ SFX (enable_audio=true cho SFX/nhạc, speech/voice/dialogue/narration=false), giữ nguyên thoại cho khẩu miệng, chỉ thêm một câu: Chỉ khẩu miệng, tắt hết vocal âm nhân vật nói, giữ nhạc nền và tiếng động môi trường. Prompt lưu trữ/Excel/phụ đề giữ nguyên thoại để ghép thoại chuẩn sau. Hash prompt gửi "+goldenPromptHash(sendPrompt)+", "+sendPrompt.length+" ký tự, xem trước: "+sendPrompt.slice(0,240)+"…");
     }
     if(manual)logLine("["+refNow()+"] [Thủ công"+(manualAnchor?" bám khung":"")+"] Gửi tạo video Cảnh #"+sc.index+" như mặc định Cảnh 1: prompt thủ công nguyên văn"+(manualAnchor?(" + IMAGE 1 anhcuoi_C"+prevSc.index+".jpg + Avatar/Full đúng tên/thứ tự"):"")+", bỏ qua Audit & Patch, AI không sửa lại prompt.");
     var res=await genVideo(sendPrompt,
