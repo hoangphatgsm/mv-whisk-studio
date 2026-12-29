@@ -429,17 +429,8 @@ else ok("index.html co nut Kiem tra nang cap");
       characters:proj2.characters,scenes:scenes63};
     sandbox.song=proj63;
     const html63=sandbox.filmPreVideoQcHtml();
+    if(html63!=="")fail("bang QC phai bo han v2.8.40");
     const epGroup={scenes:Array.from({length:63})};
-    if(!/ép prompt một đoạn[^<]*\(63 cảnh/.test(html63))fail("ghi chu ep mot doan phai gom nhom dem 63 canh");
-    const iBlocked=html63.indexOf("Cảnh bị chặn"),iGrouped=html63.indexOf("Tool đã tự sửa"),
-      iDetails=html63.indexOf("<details"),iChecklist=html63.indexOf("Checklist:");
-    if(!(iBlocked>0&&iBlocked<iGrouped&&iGrouped<iDetails&&iDetails<iChecklist))
-      fail("thu tu QC phai: chan truoc, gom nhom, chi tiet thu gon sau");
-    if(!/#31:/.test(html63.slice(iBlocked,iGrouped)))fail("canh bi chan #31 + ly do phai o dau bao cao");
-    const head63=html63.slice(0,iDetails);
-    if((head63.match(/ép prompt một đoạn/g)||[]).length!==1)
-      fail("phan dau bao cao chi duoc co 1 dong gom nhom ep mot doan");
-    if(head63.length>4000)fail("dau bao cao QC van qua dai: "+head63.length);
     for(const needle of ["filmQcGroupedNotes","Cảnh bị chặn (","Tool đã tự sửa",
         "Chi tiết checklist QC + ghi chú từng cảnh","đã tự bổ sung nhạc nền/mood"])
       if(!html.includes(needle))fail("thieu "+needle);
@@ -1582,7 +1573,7 @@ else ok("index.html co nut Kiem tra nang cap");
     const deepRefs=sandbox.identityCharRefs(deepPicked,null,{projectKind:"film",characters:deepChars},deepScene);
     if(!deepRefs[0].faceAvatar||!deepRefs[0].image)fail("v2.2.2 field alias image/avatar khong gan");
     for(const needle of ["composeNamedReferenceSheet","REFERENCE SHEET gộp","ĐÃ GẮN","BỎ QUA — thẻ nhân vật",
-        "waiting-character-reference","chỉ còn khung cuối"])
+        "vẫn tạo với khung cuối sẵn có"])
       if(!html.includes(needle))fail("v2.2.2 thieu "+needle);
     ok("v2.2.2 gan Avatar/Full sau khung cuoi, legacy sheet gop anh co ten, log gan/bo qua, QC chan thieu ref");
 
@@ -2404,12 +2395,16 @@ for (const needle of ["v2.8.36: trang đứng yên","_scrollRestoreToken","funct
 for (const bad of ["until:Date.now()+1800000","setTimeout(apply,ms)","[60,180,450,900,1600,2600,3800]"])
   if (html.includes(bad)) fail("con neo cuon dai han/timer keo trang: "+bad);
 ok("trang dung yen khi render/log/status, khong neo canh dai han, chi menu nhanh moi cuon");
-for (const needle of ["khẩu hình khớp thoại|nhìn thẳng người nghe","vung|gạt|bật lại|bay tới"])
-  if (!html.includes(needle)) fail("thieu QC prompt ngan v2.8.37: "+needle);
-ok("QC prompt ngan: thoai+nhin thang=khau hinh, vung/gat/bat=quy dao that, khong chan oan spawn");
+for (const needle of ["bỏ cổng QC luôn","bỏ cổng QC, tạo luôn với tham chiếu sẵn có","bỏ cổng QC Tạo all"])
+  if (!html.includes(needle)) fail("thieu bo cong QC v2.8.40: "+needle);
+if (html.includes("Cổng QC chặn")) fail("con cong QC chan tao canh");
+ok("bo han cong QC + bang QC, tao luon voi tham chieu san co");
 for (const needle of ["function filmSinglePrompt(sc)","Prompt video phim — sửa được","var filmPrompt=filmSinglePrompt(sc)"])
   if (!html.includes(needle)) fail("thieu prompt phim duy nhat v2.8.38: "+needle);
 ok("phim luon mot o Prompt video phim, visual/motion cu gop bo trung, xoa log khong render lai");
+for (const needle of ["film-project-delete","async function deleteFilmProject(id)","Xóa sạch dự án phim","mvs_reupload_video::\"+id+\"::","mvs_dub_audio::\"+id+\"::","mvs_sfx_audio::\"+id+\"::"])
+  if (!html.includes(needle)) fail("thieu xoa du an phim v2.8.40: "+needle);
+ok("dau x xoa Du an phim bat ky, confirm ten/so luong, don sach blob IndexedDB, chuyen du an con lai/trong");
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 

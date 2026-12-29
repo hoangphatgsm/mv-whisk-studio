@@ -11916,12 +11916,7 @@ async function prepareReferenceForScene(opts){
             :"BỎ QUA — thẻ nhân vật không có Avatar/Full dùng được (avatarYoung/fullYoung/refPool/front/faceAvatar đều trống)"));
         if(!attached)skippedRefs.push(r.baseName||r.name);
       });
-      if(identityRefs.length&&filmRefs.length<=1){
-        return blocked("waiting-character-reference",
-          "Cổng QC chặn "+curLabel+": nhân vật trong cảnh ("+skippedRefs.join(", ")
-          +") chưa gắn được Avatar/Full, chỉ còn khung cuối — tạo sẽ lệch mặt và tốn tiền. "
-          +"Sang Tab 2 kiểm tra Avatar/Full của nhân vật rồi tạo lại, hoặc bấm Tạo không ảnh tham chiếu nếu lee chủ động chấp nhận.");
-      }
+      if(identityRefs.length&&filmRefs.length<=1&&logFn)logFn("[tham chiếu] Thiếu Avatar/Full cho "+skippedRefs.join(", ")+" — vẫn tạo với khung cuối sẵn có (lee bỏ cổng QC).");
       var filmMapping=namedReferenceMappingSentence(filmNames,item&&item.index);
       var filmLabel="IMAGE 1 "+startRefName+" khung đầu nối tiếp nguyên văn (khung cuối "+prevLabel+")"
         +(filmNames.length>1?(" + ảnh nhân vật tên file không dấu "+filmNames.slice(1).join(", ")):"")
@@ -21169,12 +21164,13 @@ function filmProjectSelectorHtml(compact){
   }
   return '<div style="margin:'+(compact?"0 0 12px":"0 0 14px")+'">'
     +'<label class="flabel" for="filmProjectSelect'+(compact?"Tab3":"")+'">Dự án phim</label>'
+    +'<div style="display:flex;gap:6px;align-items:center;max-width:800px">'
     +'<select class="txt film-project-select" id="filmProjectSelect'+(compact?"Tab3":"")+'" '
-    +'aria-label="Chọn dự án phim" style="width:100%;max-width:760px">'
+    +'aria-label="Chọn dự án phim" style="flex:1;min-width:0">'
     +list.map(function(pr){
       return '<option value="'+esc(pr.id)+'"'+(pr.id===activeFilmProjectId?" selected":"")+'>'
         +esc(filmProjectLabel(pr))+'</option>'}).join("")
-    +'</select>'+warn+'</div>';
+    +'</select><button type="button" class="btn film-project-delete" title="Xóa dự án phim đang chọn" aria-label="Xóa dự án phim đang chọn" style="flex:0 0 auto;width:36px;height:36px;padding:0;font-size:18px;line-height:1">×</button></div>'+warn+'</div>';
 }
 function switchFilmProject(id){
   var target=filmProjects().filter(function(p){return p.id===id})[0];
@@ -21196,6 +21192,41 @@ function switchFilmProject(id){
 function bindFilmProjectSelectors(root){
   document.querySelectorAll((root||"")+" .film-project-select").forEach(function(sel){
     sel.addEventListener("change",function(){switchFilmProject(sel.value)});});
+  document.querySelectorAll((root||"")+" .film-project-delete").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var sel=btn.parentElement&&btn.parentElement.querySelector(".film-project-select");
+      deleteFilmProject(sel?sel.value:activeFilmProjectId);});});
+}
+/* v2.8.40 lee: dấu x xóa Dự án phim bất kỳ, xóa là dọn sạch. */
+async function deleteFilmProject(id){
+  var target=filmProjects().filter(function(p){return p.id===id})[0];
+  if(!target)return false;
+  var title=String(target.songTitle||"").trim()||"chưa đặt tên tập phim";
+  var msg="Xóa sạch dự án phim “"+title+"”?\n\n"
+    +((target.characters||[]).length)+" nhân vật · "+filmProjectRefCount(target)
+    +" ảnh tham chiếu · "+((target.scenes||[]).length)+" cảnh\n"
+    +"Video tải ngược, thoại/SFX ghép và ảnh bối cảnh của dự án này cũng bị xóa. Không khôi phục được.";
+  if(!confirm(msg))return false;
+  var wasActive=id===activeFilmProjectId;
+  songProjects=songProjects.filter(function(p){return p.id!==id});
+  try{
+    await bigIdbTx("readwrite",function(store){
+      var req=store.openCursor();
+      req.onsuccess=function(){var cur=req.result;if(!cur)return;
+        var k=String(cur.key);
+        if(k.indexOf("mvs_reupload_video::"+id+"::")===0
+          ||k.indexOf("mvs_dub_audio::"+id+"::")===0
+          ||k.indexOf("mvs_sfx_audio::"+id+"::")===0)cur.delete();
+        cur.continue();};
+    });
+  }catch(e){}
+  if(!filmProjects().length)songProjects.push(normalizeSongProject(blankFilmProject()));
+  if(wasActive){activeFilmProjectId=filmProjects()[0].id;bindSongProject("film");songDirHandles=null;songError="";}
+  saveSongProjects();
+  if(typeof activeTab!=="undefined"&&activeTab==="filmchar")renderFilmChar();else renderSong();
+  renderHeader();
+  toast("Đã xóa sạch dự án phim: "+title+" ✓");
+  return true;
 }
 /* Nhập Excel/nâng cấp không được làm mất ảnh: khôi phục mọi ô ảnh còn
    thiếu theo tên nhân vật, nhân vật có ảnh bị rơi khỏi kết quả thì
@@ -28708,7 +28739,7 @@ function filmQcGroupedNotes(qc){
   })});
   return order.map(function(k){return groups[k]});
 }
-function filmPreVideoQcHtml(){
+function filmPreVideoQcHtml(){return ""; /* v2.8.40 lee: bỏ cổng QC luôn */
   if(!isFilmMode()||!song.scenes.length)return "";
   var qc=filmPreVideoQC(song.scenes,song,song.clipDuration);
   var blocked=qc.rows.filter(function(r){return !r.pass});
@@ -29008,15 +29039,7 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
   var manualAnchor=!!(filmGen&&manual&&anchor);
   if(filmGen&&!manualAnchor){cleanFilmSceneIsolation(sc);
     song.characters.forEach(cleanFilmCharacterIsolation);
-    var gateQc=filmPreVideoQC(song.scenes,song,song.clipDuration);
-    var row=gateQc.rows[song.scenes.indexOf(sc)];
-    if(row&&!row.pass){
-      sc.videoStatus="idle";sc.videoError="";
-      sc.note="🛡 Cổng QC chặn tạo cảnh #"+sc.index+": "+row.blockers.join("; ")
-        +". Sửa xong bấm tạo lại — tool không tốn tiền tạo cảnh lỗi.";
-      saveSong();renderSong();toast(sc.note);
-      return "blocked-qc";
-    }
+    /* v2.8.40 lee: bỏ cổng QC, tạo luôn với tham chiếu sẵn có */
   }
   if(!(sc.visualPrompt||"").trim()&&!(sc.motionPrompt||"").trim()){
     toast("Nhập visual/motion prompt cho cảnh #"+sc.index+" trước nhé.");return false;
@@ -29343,21 +29366,7 @@ async function genSongAll(mode){
     return !s.videoUrl;
   });
   if(!list.length){toast(mode==="errors"?"Không còn cảnh lỗi nào.":"Không còn cảnh nào thiếu video.");return}
-  if(isFilmMode()){
-    var gateAll=filmPreVideoQC(song.scenes,song,song.clipDuration);
-    var blockedIdx={};
-    gateAll.rows.forEach(function(r){if(!r.pass)blockedIdx[r.index]=r.blockers});
-    var blockedList=list.filter(function(x){return blockedIdx[x.index]});
-    list=list.filter(function(x){return !blockedIdx[x.index]});
-    if(blockedList.length){
-      songNotice="🛡 Cổng QC: đạt "+gateAll.pass+"/"+gateAll.total+" cảnh, chặn "
-        +blockedList.length+" cảnh lỗi ("+blockedList.map(function(x){
-          return "#"+x.index+": "+blockedIdx[x.index].join("; ")}).join(" · ")
-        +"). Tạo all chỉ tạo "+list.length+" cảnh đạt chuẩn, không chạy qua cảnh lỗi.";
-      toast(songNotice);saveSong();renderSong();
-    }
-    if(!list.length){toast("🛡 Tất cả cảnh đều bị cổng QC chặn — sửa lý do ở bảng QC bước 4 trước khi tạo nhé.");return}
-  }
+  /* v2.8.40 lee: bỏ cổng QC Tạo all */
   var owner=uid("genall");
   if(!tryAcquireGen(owner,"Tab 2 đang tạo video tuần tự")){genBusyToast();return}
   lastStoppedJob=null;
