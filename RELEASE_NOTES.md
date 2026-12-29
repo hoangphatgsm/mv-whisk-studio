@@ -1,3 +1,6 @@
+## v2.8.26
+- Sửa công tắc Chỉ SFX (lee báo người dẫn chuyện im nhưng nhân vật vẫn nói thoại): chữ thoại trong ngoặc kép còn nằm trong prompt gửi API đã kích hoạt model đọc thành tiếng dù speech=false. Nay khi bật Chỉ SFX, prompt gửi API gỡ hẳn mọi chữ thoại/dẫn chuyện trong ngoặc kép, khối AUDIO FIRST dialogue, mô tả giọng và động từ phát thoại, chỉ giữ mô tả nhép miệng câm theo số âm tiết + thời lượng ước tính, khóa im lặng tuyệt đối từ mọi nhân vật và người dẫn chuyện, chỉ SFX + nhạc nền. Prompt lưu trữ/Excel/phụ đề giữ nguyên thoại để ghép thoại chuẩn sau; Audit & Patch không thêm chữ thoại/chỉ thị phát giọng mới, tạo thủ công/tạo lại bám khung cùng biến đổi lúc gửi. Backup: backup-v2.8.25-before-v2.8.26.
+
 ## v2.8.25
 - Menu nhanh LÀM PHIM Tab 3 chuyển từ góc dưới lên giữa thanh đầu trang, giữa tên tập phim và nhóm Xuất/Nạp, tự xuống hàng khi màn hẹp. Thêm mục 5 Video đang tạo: bấm là cuộn tới cảnh đang tạo hoặc video mới nhất, chưa có thì tới mục 4 Tạo video. Số video/điều kiện và các mục 1-4 giữ nguyên.
 

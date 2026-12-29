@@ -1697,12 +1697,12 @@ else ok("index.html co nut Kiem tra nang cap");
     // Prompt gui giu nguyen van thoai lam moc lip-sync, cam phat giong.
     const dlg224="Anh Kim nói to rõ bằng tiếng Việt: \u201cChó Vàng, giữ lối cổng. Ta xem giàn bầu trước.\u201d Anh Tho nhìn Anh Kim nghe.";
     const sfx224=sandbox.filmSfxOnlyPrompt(dlg224);
-    if(!sfx224.includes("Chó Vàng, giữ lối cổng. Ta xem giàn bầu trước."))
-      fail("v2.8.24 prompt SFX-only lam mat thoai nguyen van lam moc lip-sync");
-    for(const needle of ["KHÔNG THOẠI AI","chỉ SFX + nhạc nền","không phát ra giọng nói",
-        "mốc nhịp lip-sync","miệng mở và đóng đúng nhịp từng âm tiết",
-        "bắt đầu mấp máy đúng lúc","đóng miệng ngay khi câu thoại kết thúc",
-        "người nghe nhìn lại","miệng đóng kín","mắt nhìn thẳng mặt người nghe"])
+    if(sfx224.includes("Chó Vàng")||sfx224.includes("giữ lối cổng"))
+      fail("v2.8.26 prompt SFX-only con chu thoai trong ngoac kep kich hoat doc thanh tieng");
+    for(const needle of ["KHÔNG THOẠI AI","chỉ SFX + nhạc nền","không một giọng người nào được phát ra",
+        "nhép miệng câm","miệng mở và đóng đúng nhịp từng âm tiết",
+        "bắt đầu mấp máy đúng lúc và dừng hẳn","đóng miệng ngay khi nhịp kết thúc",
+        "người đối diện nhìn lại","miệng đóng kín","mắt nhìn thẳng mặt người đối diện"])
       if(!sfx224.includes(needle))fail("v2.8.24 prompt SFX-only thieu khoa: "+needle);
     if(/nói to rõ bằng tiếng Việt|saying ONLY once/.test(sfx224))
       fail("v2.8.24 prompt SFX-only con chi thi phat thoai");
@@ -1722,7 +1722,19 @@ else ok("index.html co nut Kiem tra nang cap");
         "filmSfxOnlyPrompt(sendPrompt)","sfxOnly:sfxOnly","mvs_dub_audio::",
         "restoreDubAudioForProject","ed-dub-import","ed-dub-delete","Thoại ghép cảnh #"])
       if(!html.includes(needle))fail("v2.8.24 thieu "+needle);
-    ok("v2.8.24 chi SFX khong thoai AI, lip-sync dung nhip thoai nguyen van, thoai ghep theo canh luu ben/mute/xoa");
+    ok("v2.8.24 chi SFX khong thoai AI, thoai ghep theo canh luu ben/mute/xoa");
+    // v2.8.26 lee: dan chuyen im nhung nhan vat van noi -> go han chu thoai khoi prompt gui
+    const dlg226='AUDIO FIRST \u2014 DIALOGUE: Ong Lao Trong Bau (speaking in a deep warm old male voice) nói to rõ bằng tiếng Việt: "Chó Vàng, giữ lối cổng. Ta xem giàn bầu trước." Người dẫn chuyện voiceover: \u201cKẻ giấu Ấn Mưa không chỉ có một mình.\u201d Anh Kim speaks clearly and naturally in Vietnamese, saying ONLY once: "Tất cả thủ thế!" Giọng nói là âm thanh chính và rõ nhất. Anh Tho nhìn Anh Kim, mắt nhìn thẳng mặt nhau.';
+    const sfx226=sandbox.filmSfxOnlyPrompt(dlg226);
+    for(const bad of ["Chó Vàng","giữ lối cổng","Ấn Mưa","Tất cả thủ thế","nói to rõ","saying ONLY once","voiceover","speaks clearly","deep warm old male voice","Giọng nói là âm thanh chính"])
+      if(sfx226.includes(bad))fail("v2.8.26 prompt gui con chu thoai/chi thi phat giong: "+bad);
+    if(/["\u201c\u201d]/.test(sfx226))fail("v2.8.26 prompt gui con ngoac kep thoai");
+    for(const needle of ["nhép miệng câm","âm tiết trong khoảng","im lặng tuyệt đối từ mọi nhân vật và người dẫn chuyện","chỉ SFX + nhạc nền","không một giọng người nào"])
+      if(!sfx226.includes(needle))fail("v2.8.26 prompt gui thieu: "+needle);
+    if(dlg226.includes("Chó Vàng")!==true)fail("v2.8.26 prompt luu tru bi sua");
+    for(const needle of ["không thêm chữ thoại mới nào vào prompt vá","tool tự gỡ hẳn chữ thoại"])
+      if(!html.includes(needle))fail("v2.8.26 thieu audit sfx: "+needle);
+    ok("v2.8.26 SFX-only go han chu thoai khoi prompt gui, chi nhap mieng cam theo am tiet/thoi luong, luu tru giu nguyen");
     // v2.8.15 lee: canh 11 ENVIRONMENT ONLY narrator-only khong bi QC
     // chan thieu nhan vat/tuoi; canh nhan vat thuong thieu van chan.
     const env215={id:"sc11",index:11,startTime:100,endTime:110,
