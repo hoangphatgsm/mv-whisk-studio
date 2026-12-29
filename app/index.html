@@ -17273,7 +17273,7 @@ function filmGoldenPromptForVideo(sc,proj,opts){
   var parts=null;
   try{parts=filmPropLedgerPartsForScene(sc,proj||song)}catch(e){}
   var repair=parts?parts.repair:"",lock=parts?parts.lock:"";
-  var golden=String(sc.goldenPrompt||"");
+  var golden=filmSinglePrompt(sc);
   /* v2.4.0 lee Intro2: intro cuts are independent (exterior -> interior
      -> courtyard); forcing exact first frame + interior visual made the
      model invent posture/props. No continuation lead for intro scenes. */
@@ -21758,13 +21758,19 @@ function songTotalSec(){
     :mmssToSec(lastSrt.endTime)):0;
   return Math.max(music3.file?music3.duration:0,mmssToSec(song.duration),srtEnd);
 }
+function filmSinglePrompt(sc){
+  /* v2.8.38 lee: phim LUON mot prompt duy nhat. Du lieu cu bi tach
+     visual/motion khac nhau (Audit/log chen khoa vao motion) thi gop
+     visual + phan motion chua co, bo trung; khong bao gio hien 2 o. */
+  if(sc&&sc.goldenPrompt)return String(sc.goldenPrompt);
+  var v=String((sc&&sc.visualPrompt)||"").trim(),m=String((sc&&sc.motionPrompt)||"").trim();
+  if(!v)return m; if(!m||m===v)return v;
+  if(v.indexOf(m)>=0)return v; if(m.indexOf(v)>=0)return m;
+  return v+" "+m;
+}
 function filmScenePromptHtml(sc){
-  /* v2.6.1 lee: phim chuan vang chi mot prompt duy nhat. Import Excel
-     truoc day gan cung prompt vao visualPrompt+motionPrompt nen card hien
-     hai o trung nhau. Chi gop hien thi khi hai o giong het/golden; du lieu
-     va prompt gui API giu nguyen byte-for-byte. MV giu nguyen hai o. */
-  var filmPrompt=sc.goldenPrompt||sc.visualPrompt||sc.motionPrompt||"";
-  if(isFilmMode()&&(sc.goldenPrompt||String(sc.visualPrompt||"")===String(sc.motionPrompt||""))){
+  if(isFilmMode()){
+    var filmPrompt=filmSinglePrompt(sc);
     return '<div><div class="plabel"><span>Prompt video phim — sửa được</span>'
       +'<button type="button" data-act="copy-text" data-copy="'+esc(filmPrompt)+'">Copy</button></div>'
       +'<textarea class="txt song-film-prompt" data-id="'+sc.id+'" rows="4">'+esc(filmPrompt)+"</textarea></div>";
@@ -21819,7 +21825,7 @@ async function filmSceneChatSend(sc){
   var issue=String((ta&&ta.value)||st.draft||"").trim();
   if(!issue){toast("Nhập lỗi của Cảnh #"+sc.index+" trước nhé.");return}
   if(!requireKey())return;
-  var current=String(sc.goldenPrompt||sc.visualPrompt||sc.motionPrompt||"");
+  var current=filmSinglePrompt(sc);
   if(!st.originalPrompt)st.originalPrompt=current;
   st.messages.push({role:"user",text:issue,at:Date.now()});st.draft="";st.busy=true;
   saveSong();renderSong();
@@ -22803,7 +22809,7 @@ function bindSongPane(){
   });
   document.querySelectorAll("#pane-song .song-film-prompt").forEach(function(ta){
     ta.addEventListener("input",function(){var s=songScene(ta.dataset.id);if(s){
-      if(s.goldenPrompt)s.goldenPrompt=ta.value;
+      s.goldenPrompt=ta.value;
       s.visualPrompt=ta.value;s.motionPrompt=ta.value;saveSong()}});
   });
   /* 2 ô tham chiếu Tab 2: mỗi ô riêng — bấm chọn / kéo-thả / dán Ctrl+V /
@@ -47426,9 +47432,9 @@ document.addEventListener("click",function(e){
     case "film-dialogue-test":{var dsc=songScene(id);if(dsc){var sum=filmDialoguePayloadSummary(dsc,song,song.clipDuration);dsc.note="🎙 Prompt thoại gửi API: "+sum.prompt+" | Payload: "+JSON.stringify(sum.payload);pushVideoLog(dsc,"[test thoại] "+dsc.note,"data-songlog");saveSong();renderSong();if(requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(dsc)}}break}
     case "film-scene-chat-send":{var csc=songScene(id);if(csc)filmSceneChatSend(csc);break}
     case "film-scene-chat-undo":{var usc=songScene(id);if(usc)filmSceneChatUndo(usc);break}
-    case "film-scene-chat-clear":{var clsc=songScene(id);if(clsc){filmSceneChatState(clsc).messages=[];saveSong();renderSong();toast("Đã xóa log chat báo lỗi Cảnh #"+clsc.index+".")}break}
+    case "film-scene-chat-clear":{var clsc=songScene(id);if(clsc){filmSceneChatState(clsc).messages=[];saveSong();var _lw=el.closest(".film-scene-chat");if(_lw){var _lg=_lw.querySelector(".film-chat-logwrap");if(_lg)_lg.remove();el.remove()}toast("Đã xóa log chat báo lỗi Cảnh #"+clsc.index+".")}break}
     case "clear-video-log":{var vlsc=songScene(id)||(typeof vidScenes!=="undefined"?(vidScenes||[]).filter(function(s){return s.id===id})[0]:null);
-      if(vlsc){vlsc.videoLog=[];saveSong();if(typeof saveVid==="function")saveVid();renderSong();if(typeof renderVideo==="function")renderVideo();toast("Đã xóa log tạo video cảnh này.")}break}
+      if(vlsc){vlsc.videoLog=[];saveSong();if(typeof saveVid==="function")saveVid();var _vd=el.closest("details");if(_vd)_vd.remove();toast("Đã xóa log tạo video cảnh này.")}break}
     case "clear-all-scene-logs":{(song.scenes||[]).forEach(function(s){s.videoLog=[];if(s.filmErrorChat)s.filmErrorChat.messages=[]});saveSong();renderSong();toast("Đã xóa log tạo video và log chat của tất cả cảnh.");break}
     case "song-gen-one":{var ssc=songScene(id);if(ssc&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(ssc)}break}
     case "song-gen-short":{var sscS=songScene(id);if(sscS&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(sscS,true)}break}
