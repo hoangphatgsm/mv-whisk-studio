@@ -21121,7 +21121,11 @@ function bindSongProject(kind){
 bindSongProject();
 function saveSongProjects(){var ok=lsSet(LS.songProjects,songProjects);
   lsSet(LS.activeSongProject,activeSongProjectId);lsSet(LS.activeFilmProject,activeFilmProjectId);return ok}
-function saveSong(){if(song)song.updatedAt=Date.now();return saveSongProjects()}
+var _saveSongTimer=0,_saveSongPending=false;
+function saveSongNow(){_saveSongPending=false;if(_saveSongTimer){clearTimeout(_saveSongTimer);_saveSongTimer=0}if(song)song.updatedAt=Date.now();return saveSongProjects()}
+function saveSong(){_saveSongPending=true;if(_saveSongTimer)clearTimeout(_saveSongTimer);_saveSongTimer=setTimeout(saveSongNow,450);return true}
+window.addEventListener("beforeunload",function(){if(_saveSongPending)saveSongNow()});
+document.addEventListener("visibilitychange",function(){if(document.hidden&&_saveSongPending)saveSongNow()});
 
 /* v2.8.11 lee: dự án phim cũ + ảnh tham chiếu không bao giờ mất khi tạo
    tập mới/nâng cấp/nhập Excel. Mọi dự án film nằm trong songProjects,
@@ -22667,6 +22671,7 @@ function renderSong(){
     +(st.total&&st.missing.length?'<span class="note">Còn thiếu video: '+esc(st.missing.map(function(x){return "#"+x.index}).join(", "))+' — vẫn sang Tab 3 xem trước được, tạo đủ clip rồi xuất.</span>':"")
     +(!st.total?'<span class="note">Chưa có phân cảnh — phân tích ở bước 3 trước, hoặc sang Tab 3 tạo dự án trống.</span>':"")
     +"</div></div></div>";
+  if(film){h=h.replace(/<img /g,'<img loading="lazy" decoding="async" ').replace(/<video /g,'<video preload="none" ')}
   $("pane-song").innerHTML=h;
   bindSongPane();
   renderHeader();

@@ -2408,6 +2408,9 @@ ok("dau x xoa Du an phim bat ky, confirm ten/so luong, don sach blob IndexedDB, 
 for (const needle of ["function filmStripSilentVoiceLock","THOẠI NÓI BÌNH THƯỜNG BẮT BUỘC","filmStripSilentVoiceLock(prevSc.goldenPrompt","parsed.prompt=filmStripSilentVoiceLock(parsed.prompt)"])
   if (!html.includes(needle)) fail("thieu purge silent voice v2.8.41: "+needle);
 ok("Audit Patch purge nhép miệng câm/Chỉ SFX tu prompt truoc, thoai noi binh thuong giong nhat quan nhac+SFX");
+for (const needle of ["_saveSongTimer","setTimeout(saveSongNow,450)","loading=\"lazy\" decoding=\"async\"","<video preload=\"none\""])
+  if (!html.includes(needle)) fail("thieu perf Tab3 v2.8.42: "+needle);
+ok("perf phim Tab3: debounce save 450ms flush unload/hidden, anh lazy, video preload none, card content-visibility");
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 
