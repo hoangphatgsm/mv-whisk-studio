@@ -1693,6 +1693,36 @@ else ok("index.html co nut Kiem tra nang cap");
     for(const needle of ["item.filmSceneAudio","restoreReuploadedVideosForProject(_srcFilm)"])
       if(!html.includes(needle))fail("v2.8.14 thieu "+needle);
     ok("v2.8.14 thoai goc phim tai nguoc blob nghe o Bien Tap/xuat, mute tay van tat, MV giu nguyen");
+    // v2.8.24 lee: cong tac chi SFX khong thoai AI + thoai ghep theo canh.
+    // Prompt gui giu nguyen van thoai lam moc lip-sync, cam phat giong.
+    const dlg224="Anh Kim nói to rõ bằng tiếng Việt: \u201cChó Vàng, giữ lối cổng. Ta xem giàn bầu trước.\u201d Anh Tho nhìn Anh Kim nghe.";
+    const sfx224=sandbox.filmSfxOnlyPrompt(dlg224);
+    if(!sfx224.includes("Chó Vàng, giữ lối cổng. Ta xem giàn bầu trước."))
+      fail("v2.8.24 prompt SFX-only lam mat thoai nguyen van lam moc lip-sync");
+    for(const needle of ["KHÔNG THOẠI AI","chỉ SFX + nhạc nền","không phát ra giọng nói",
+        "mốc nhịp lip-sync","miệng mở và đóng đúng nhịp từng âm tiết",
+        "bắt đầu mấp máy đúng lúc","đóng miệng ngay khi câu thoại kết thúc",
+        "người nghe nhìn lại","miệng đóng kín","mắt nhìn thẳng mặt người nghe"])
+      if(!sfx224.includes(needle))fail("v2.8.24 prompt SFX-only thieu khoa: "+needle);
+    if(/nói to rõ bằng tiếng Việt|saying ONLY once/.test(sfx224))
+      fail("v2.8.24 prompt SFX-only con chi thi phat thoai");
+    if(sandbox.filmSfxOnlyOn({projectKind:"film",filmSfxOnly:true})!==true
+      ||sandbox.filmSfxOnlyOn({projectKind:"film"})!==false
+      ||sandbox.filmSfxOnlyOn({projectKind:"mv",filmSfxOnly:true})!==false)
+      fail("v2.8.24 cong tac SFX-only mac dinh OFF / chi phim sai");
+    const dub224=sandbox.edNormLayer({kind:"audio",name:"Thoại ghép cảnh #4",
+      filmDub:true,dubUrl:"blob:http://localhost/dub-canh4",sceneId:"sc4",
+      sceneIndex:4,start:30,dur:8,volume:100,muted:false,hidden:false});
+    if(sandbox.edItemUrl(dub224)!=="blob:http://localhost/dub-canh4")
+      fail("v2.8.24 lop thoai ghep blob bi loai khoi preview/xuat");
+    if(!sandbox.edLayerAudible(dub224))fail("v2.8.24 thoai ghep phai nghe mac dinh");
+    dub224.muted=true;
+    if(sandbox.edLayerAudible(dub224))fail("v2.8.24 mute thoai ghep phai tat");
+    for(const needle of ["Chỉ SFX, không thoại AI (ghép thoại chuẩn sau)","film-sfx-only",
+        "filmSfxOnlyPrompt(sendPrompt)","sfxOnly:sfxOnly","mvs_dub_audio::",
+        "restoreDubAudioForProject","ed-dub-import","ed-dub-delete","Thoại ghép cảnh #"])
+      if(!html.includes(needle))fail("v2.8.24 thieu "+needle);
+    ok("v2.8.24 chi SFX khong thoai AI, lip-sync dung nhip thoai nguyen van, thoai ghep theo canh luu ben/mute/xoa");
     // v2.8.15 lee: canh 11 ENVIRONMENT ONLY narrator-only khong bi QC
     // chan thieu nhan vat/tuoi; canh nhan vat thuong thieu van chan.
     const env215={id:"sc11",index:11,startTime:100,endTime:110,
@@ -2089,7 +2119,7 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!sandbox.goldenPromptHash(verbatim253)||sandbox.goldenPromptHash(verbatim253)!==sandbox.goldenPromptHash(verbatim253))
       fail("v2.5.3 hash prompt sai");
     for(const needle of ["verbatimGoldenPrompt","goldenPromptHash",
-        "Gửi NGUYÊN VĂN prompt Excel","forceAudioFlags:filmGen&&filmSpeech"])
+        "Gửi NGUYÊN VĂN prompt Excel","forceAudioFlags:!sfxOnly&&filmGen&&filmSpeech"])
       if(!html.includes(needle))fail("v2.5.3 thieu "+needle);
     if(html.includes("filmDialogueFirstGoldenPrompt"))
       fail("v2.5.3 con dialogue-first golden mutation");

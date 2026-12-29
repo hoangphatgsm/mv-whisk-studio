@@ -3879,7 +3879,7 @@ function bigIdbGetAll(){
     var req=store.openCursor();
     req.onsuccess=function(){
       var cur=req.result;
-      if(cur){if(String(cur.key).indexOf("mvs_reupload_video::")!==0)box.__result[cur.key]=cur.value;cur.continue()}
+      if(cur){if(String(cur.key).indexOf("mvs_reupload_video::")!==0&&String(cur.key).indexOf("mvs_dub_audio::")!==0)box.__result[cur.key]=cur.value;cur.continue()}
     };
     return box;
   });
@@ -9209,7 +9209,17 @@ function isAudioFieldRejection(e){
 }
 async function genVideoOnce(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,opts){
   opts=opts||{};
-  var speech=!!opts.speech||/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:|saying ONLY once|narrator voiceover only|speaks clearly and naturally in Vietnamese/i.test(String(prompt||""));
+  var speech=!opts.sfxOnly&&(!!opts.speech||/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:|saying ONLY once|narrator voiceover only|speaks clearly and naturally in Vietnamese/i.test(String(prompt||"")));
+  if(opts.sfxOnly&&!opts.audioFlagsOff&&api.audioFlagsSupported!==false){
+    try{
+      return await genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,Object.assign({},opts,{speech:false,audioFlags:true}));
+    }catch(e){
+      if(!isAudioFieldRejection(e))throw e;
+      api.audioFlagsSupported=false;saveApi();
+      if(logFn)logFn("⚠ API từ chối cờ âm thanh — gửi lại MỘT lần không cờ; prompt vẫn khóa chỉ SFX + nhạc nền, không thoại AI, miệng mấp máy im lặng đúng nhịp.");
+      return genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,Object.assign({},opts,{speech:false,audioFlags:false,audioFlagsOff:true}));
+    }
+  }
   if(speech&&!opts.audioFlagsOff&&(opts.forceAudioFlags||api.audioFlagsSupported!==false)){
     try{
       return await genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,Object.assign({},opts,{speech:true,audioFlags:true}));
@@ -9522,7 +9532,7 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
   /* mỗi lần thử lại prompt ngắn dần thật sự, kể cả khi prompt gốc đã dưới 700 ký tự */
   /* prompt compiler nối tiếp cần đủ FIRST FRAME -> beat phủ toàn bộ duration -> FINAL FRAME sống -> khóa;
      cắt ở 1800 từng làm mất khung cuối/negative nên lần đầu giữ tới 2600 ký tự */
-  var speechPrompt=/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:|saying ONLY once|narrator voiceover only|speaks clearly and naturally in Vietnamese/i.test(String(prompt||""));
+  var speechPrompt=!opts.sfxOnly&&(/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:|saying ONLY once|narrator voiceover only|speaks clearly and naturally in Vietnamese/i.test(String(prompt||"")));
   if(speechPrompt)opts.speech=true;
   var pFirst=opts.golden?verbatimGoldenPrompt(prompt):cleanVideoPrompt(prompt,speechPrompt?1000:(opts.audioFirst?(opts.startShort?1100:1900):(opts.startShort?1200:3300)));
   var pShort=opts.golden?pFirst:cleanVideoPrompt(prompt,Math.min(1750,Math.max(520,Math.floor(pFirst.length*0.58))));
@@ -16386,6 +16396,24 @@ function filmDialogueModeLabel(mode){
     :mode==="lock"?"Khóa mặt đầy đủ":"Giữ tham chiếu + prompt thoại chuẩn (mặc định)";
 }
 function filmDialoguePriorityOn(proj){return filmDialogueMode(proj)!=="lock"}
+/* v2.8.24 lee: giong AI lech -> cong tac chi SFX, khong thoai AI, ghep
+   thoai chuan sau. Bien doi CHI luc gui API: prompt luu tru/Excel/phu de
+   giu nguyen thoai. Thoai nguyen van chi la moc nhip lip-sync, cam phat
+   giong; mieng mo/dong dung nhip am tiet, bat dau/dung dung luc, nguoi
+   nghe mieng dong, khoa anh mat nhin nhau. */
+function filmSfxOnlyOn(proj){return !!(proj&&proj.projectKind==="film"&&proj.filmSfxOnly)}
+function filmSfxOnlyPrompt(prompt){
+  var text=String(prompt||"").replace(/\s*\n\s*/g," ").trim();
+  text=text.replace(/AUDIO FIRST\s*—\s*DIALOGUE:/gi,"LIP-SYNC TIMING REFERENCE (không phát giọng):")
+    .replace(/nói to rõ bằng tiếng Việt\s*:/gi,"mấp máy miệng đúng nhịp câu thoại sau (không phát ra tiếng):")
+    .replace(/speaks clearly and naturally in Vietnamese/gi,"moves lips silently in exact rhythm")
+    .replace(/saying ONLY once/gi,"mouthing silently only once")
+    .replace(/narrator voiceover only/gi,"no narrator voice, silent mouth movement only")
+    .replace(/giọng đọc người dẫn chuyện/gi,"không giọng người dẫn chuyện")
+    .replace(/phát ra giọng nói/gi,"không phát ra giọng nói");
+  var lock="ÂM THANH CHỈ SFX + NHẠC NỀN, KHÔNG THOẠI AI: tuyệt đối không phát ra giọng nói, không lời thoại nghe được, không giọng người, không giọng người dẫn chuyện; chỉ giữ tiếng động SFX của hành động/bối cảnh và nhạc nền. Câu thoại nguyên văn trong prompt này CHỈ là mốc nhịp lip-sync để canh miệng, tuyệt đối không đọc thành tiếng, không vocalize. Người nói quay thân và đầu sang đúng người nghe, mắt nhìn thẳng mặt người nghe suốt câu, miệng mở và đóng đúng nhịp từng âm tiết của câu thoại nguyên văn, bắt đầu mấp máy đúng lúc câu thoại bắt đầu và dừng hẳn, đóng miệng ngay khi câu thoại kết thúc; người nghe nhìn lại người nói, ánh mắt khớp nhau, miệng đóng kín, chỉ phản ứng bằng biểu cảm, không nhìn camera hay chỗ khác.";
+  return lock+" "+text+" Nhắc lại khóa âm thanh cuối prompt: chỉ SFX + nhạc nền, không giọng nói nào, miệng chỉ mấp máy im lặng đúng nhịp thoại để ghép thoại chuẩn sau.";
+}
 function filmSpeakerReference(sc,proj){
   proj=proj||song;
   var parsed=null;try{parsed=filmParseDialogue(sc,proj)}catch(e){}
@@ -20842,6 +20870,7 @@ function normalizeSongProject(p){
   var b=blankSongProject(p&&p.name);
   var out=Object.assign(b,p||{});
   out.autoMergeExplicit=!!out.autoMergeExplicit;
+  out.filmSfxOnly=!!out.filmSfxOnly; /* v2.8.24 mac dinh OFF */
   if(!out.autoMergeExplicit)out.autoMerge=false; /* mặc định cũ true không tính là lee đã bật */
   if(!Array.isArray(out.characters))out.characters=b.characters;
   else if(!out.characters.length&&out.projectKind!=="film")out.characters=b.characters;
@@ -20875,6 +20904,7 @@ function normalizeSongProject(p){
       s.lastFrameSourceVideoUrl="";
     /* v2.8.12: video tai nguoc da luu ben IndexedDB thi reload van la
        completed, restore se gan blob URL moi; khong tu xoa metadata. */
+    if(s.dubUrl&&String(s.dubUrl).indexOf("blob:")===0)s.dubUrl="";
     if(s.reuploaded&&s.reuploadStored)s.videoStatus="completed";
     else if(!s.videoUrl&&s.videoStatus==="completed")s.videoStatus="idle";});
   var seenSongChar={};
@@ -21730,6 +21760,7 @@ function songSceneCard(sc,idx){
        project:song,film:isFilmMode()})
     +'<div data-songstatus="'+sc.id+'">'+statusChip(sc)
     +(sc.videoStatus==="generating"&&sc.videoPoll?' <span class="note">'+esc(sc.videoPoll)+"</span>":"")+"</div>"
+    +(isFilmMode()&&sc.dubName?'<p class="note" style="margin:0">🎙 Thoại ghép: “'+esc(sc.dubName)+'”'+(sc.dubMuted?" (đang mute)":"")+' — căn đầu cảnh trong Biên Tập, lưu bền trong tool. <button type="button" class="btn small rose-soft" data-act="song-dub-delete" data-id="'+sc.id+'" title="Xóa thoại ghép cảnh này">×</button></p>':"")
     +(sc.reuploaded&&sc.reuploadName?'<p class="note" style="margin:0">⬆ Video tải ngược từ file “'+esc(sc.reuploadName)+'” — '+(sc.reuploadStored?'đã lưu bền trong tool, reload/chuyển dự án vẫn còn; muốn xóa bấm dấu × ở góc video.':'đã gán cho cảnh này.')+' Dùng được khi chuyển Tab 3 / xuất / tải ZIP.</p>':"")
     +(sc.note?'<p class="note" style="margin:0">ℹ '+esc(sc.note)+"</p>":"")
     +(sc.videoError?'<p class="qerr">'+esc(sc.videoError)+"</p>":"")
@@ -21753,7 +21784,8 @@ function songSceneCard(sc,idx){
     +(sc.videoUrl?'<button type="button" class="btn small" data-act="song-download" data-id="'+sc.id+'">'+ICON.dl+"Tải clip</button>":"")
     +'<button type="button" class="btn small" data-act="song-reupload-one" data-id="'+sc.id+'" '
     +(sc.videoStatus==="generating"?"disabled":"")
-    +' title="Nạp file video MP4/WebM từ máy gán vào đúng cảnh này (khi tool bị tắt/xung đột chưa kịp lưu video). Kéo-thả file vào card cũng được.">⬆ Tải ngược video</button>'
+    +' title="Nạp file video MP4/WebM từ máy gán vào đúng cảnh này (khi tool bị tắt/xung đột chưa kịp lưu video). Kéo-thả file vào card cũng được.>⬆ Tải ngược video</button>'
+    +(isFilmMode()?'<button type="button" class="btn small" data-act="song-dub-import" data-id="'+sc.id+'" title="Nạp thoại chuẩn mp3/wav/m4a cho đúng cảnh này, căn đầu cảnh khi biên tập/xuất">🎙 '+(sc.dubName?"Đổi thoại ghép":"Ghép thoại")+'</button>':"")
     +(sc.videoUrl?'<button type="button" class="btn small rose-soft" data-act="song-clear-video" data-id="'+sc.id+'" title="Xóa video cảnh">'+ICON.trash+"</button>":"")
     +"</div></div></article>";
 }
@@ -22430,6 +22462,7 @@ function renderSong(){
     +'không bao giờ tạo song song. Nút <b>Tạo all MV</b> nằm ở khung phân tích bước 3; khi đang tạo, pill <b>DỪNG</b> thu gọn ở góc phải bên dưới luôn hiện tiến trình và bấm được dù cuộn tới đâu. '
     +'Clip có đoạn đứng im thừa hoặc ngắn hơn cảnh: sang Tab 3 bấm “✨ Tool tự xử lý” để tự cắt phần tĩnh, bù timeline bằng slow-motion nhẹ/chuyển cảnh chồng lấn và chọn chuyển cảnh độc lập mượt nhất; clip dài hơn sẽ bị cắt đúng mốc. '
     +'Nếu model chỉ trả text chưa tạo video, tool tự thử lại tối đa 2 lần với duration thấp hơn và prompt rút gọn giữ lõi continuity, ghi rõ trên card kèm log chẩn đoán.</p></div></div>'
+    +(film?'<label style="display:flex;gap:8px;align-items:center;margin:0 0 10px;cursor:pointer;font-weight:600"><input type="checkbox" data-act="film-sfx-only" '+(song.filmSfxOnly?"checked":"")+'> Chỉ SFX, không thoại AI (ghép thoại chuẩn sau)</label>':"")
     +'<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">'
     +'<div><label class="flabel">Thời lượng 1 phân cảnh / clip</label>'
     +'<span class="stat"><b>'+song.clipDuration+' giây/cảnh</b> · đổi ở bước 3 rồi phân tích lại</span>'
@@ -28796,7 +28829,8 @@ async function auditPatchFilmScene(sc,prevSc,ref,plan,onPoll,logLine){
   var propNote=propNames.length?(" Ảnh đạo cụ cảnh trước "+propNames.join(", ")
     +" cùng "+anhName+" khung cuối cảnh trước giúp nhận biết thật sát hình dạng, chất liệu, màu, kích thước và trạng thái tay/đạo cụ của Cảnh #"+prevSc.index
     +" để tạo video tiếp theo chuẩn chỉ, bám sát nhất có thể; ảnh đạo cụ không phải khung đầu."):"";
-  var system="Bạn là đạo diễn kiểm tra nối cảnh điện ảnh. Ảnh đạo cụ anhdaocu của cảnh trước (nếu có) cùng khung cuối anhcuoi giúp nhận biết thật sát đạo cụ để nối cảnh chuẩn chỉ. Ghi nhớ dữ liệu được gửi theo từng bước và xác nhận ngắn gọn khi được yêu cầu. Khi vá prompt: KHÔNG sửa thoại, giữ nguyên văn mọi câu thoại trong ngoặc kép; KHÔNG xóa tên nhân vật tham chiếu và tên file ảnh tham chiếu nào; chỉ xóa phần dư thừa/mâu thuẫn với cảnh trước và khung cuối thật, thiếu thì bổ sung, bám đúng anhcuoi. Prompt vá một đoạn liền mạch, 0 xuống dòng.";
+  var sfxOnlyAudit=typeof filmSfxOnlyOn==="function"&&filmSfxOnlyOn(song);
+  var system=(sfxOnlyAudit?"CHẾ ĐỘ CHỈ SFX, KHÔNG THOẠI AI đang bật: prompt vá giữ nguyên văn thoại làm mốc nhịp lip-sync, tuyệt đối không thêm chỉ thị phát giọng/đọc thoại; khi tạo, tool tự khóa miệng mấp máy im lặng đúng nhịp âm tiết, chỉ SFX + nhạc nền. ":"")+"Bạn là đạo diễn kiểm tra nối cảnh điện ảnh. Ảnh đạo cụ anhdaocu của cảnh trước (nếu có) cùng khung cuối anhcuoi giúp nhận biết thật sát đạo cụ để nối cảnh chuẩn chỉ. Ghi nhớ dữ liệu được gửi theo từng bước và xác nhận ngắn gọn khi được yêu cầu. Khi vá prompt: KHÔNG sửa thoại, giữ nguyên văn mọi câu thoại trong ngoặc kép; KHÔNG xóa tên nhân vật tham chiếu và tên file ảnh tham chiếu nào; chỉ xóa phần dư thừa/mâu thuẫn với cảnh trước và khung cuối thật, thiếu thì bổ sung, bám đúng anhcuoi. Prompt vá một đoạn liền mạch, 0 xuống dòng.";
   await auditPatchStep(sc,"Bước 1/4: Gửi prompt Cảnh #"+prevSc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
     return chatOnce(system,"Bạn hãy xem hết kịch bản/prompt Cảnh #"+prevSc.index+" sau đây và ghi nhớ để nối cảnh. Chỉ trả lời xác nhận ngắn gọn là đã đọc và ghi nhớ.\nPROMPT CẢNH #"+prevSc.index+": "+prevPrompt,{timeoutMs:240000});});
   await auditPatchStep(sc,"Bước 2/4: Gửi "+anhName+(propNames.length?" + "+propNames.join(", "):"")+" + Avatar/Full nhân vật Cảnh #"+sc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
@@ -29020,14 +29054,22 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
     if(simpleDlg)logLine("[prompt chuẩn vàng v2.5.3 · "+filmDialogueModeLabel(dlgPlan.mode)+"] Gửi nguyên văn prompt Excel ("+simpleDlg.length+" ký tự, hash "+goldenPromptHash(simpleDlg)+"), tool chỉ gắn ảnh tham chiếu"
       +(cont?" + khung đầu nối tiếp anhcuoi_C"+((prevSc&&prevSc.index)||"prev")+" IMAGE 1 nguyên văn kèm ảnh nhân vật có tên":"")
       +", "+dlgPlan.note+", không negative/seed/khóa dài. Prompt: "+simpleDlg);
+    var sfxOnly=filmGen&&filmSfxOnlyOn(song);
+    var sendPrompt=simpleDlg||songTextFor(sc,wantDur,!!anchor,ref);
+    var sendCore=simpleDlg||continuityCoreText(sc,song,song.continuityBible,
+         {prev:prevSc,characters:songChars,refLayout:ref.layout,duration:wantDur,
+          hairAssignments:ref.hairAssignments||hairMapScene});
+    if(sfxOnly){
+      sendPrompt=filmSfxOnlyPrompt(sendPrompt);
+      sendCore=filmSfxOnlyPrompt(sendCore);
+      logLine("["+refNow()+"] [Chỉ SFX, không thoại AI] Cảnh #"+sc.index+": prompt gửi API đã khóa không phát giọng, chỉ SFX + nhạc nền; thoại nguyên văn chỉ làm mốc lip-sync, miệng mở/đóng đúng nhịp âm tiết, bắt đầu/dừng đúng lúc, người nghe miệng đóng, mắt nhìn nhau. Prompt lưu trữ/Excel/phụ đề giữ nguyên thoại để ghép thoại chuẩn sau.");
+    }
     if(manual)logLine("["+refNow()+"] [Thủ công"+(manualAnchor?" bám khung":"")+"] Gửi tạo video Cảnh #"+sc.index+" như mặc định Cảnh 1: prompt thủ công nguyên văn"+(manualAnchor?(" + IMAGE 1 anhcuoi_C"+prevSc.index+".jpg + Avatar/Full đúng tên/thứ tự"):"")+", bỏ qua Audit & Patch, AI không sửa lại prompt.");
-    var res=await genVideo(simpleDlg||songTextFor(sc,wantDur,!!anchor,ref),
+    var res=await genVideo(sendPrompt,
       wantDur,song.aspectRatio,onPoll,
       function(){return songStop},ref.image,
-      {startShort:!!shortRetry,audioFirst:filmGen,speech:filmGen?filmSpeech:!!simpleDlg,forceAudioFlags:filmGen&&filmSpeech,golden:filmGen&&!!sc.goldenPrompt,
-       core:simpleDlg||continuityCoreText(sc,song,song.continuityBible,
-         {prev:prevSc,characters:songChars,refLayout:ref.layout,duration:wantDur,
-          hairAssignments:ref.hairAssignments||hairMapScene}),
+      {startShort:!!shortRetry,audioFirst:filmGen&&!sfxOnly,sfxOnly:sfxOnly,speech:sfxOnly?false:(filmGen?filmSpeech:!!simpleDlg),forceAudioFlags:!sfxOnly&&filmGen&&filmSpeech,golden:filmGen&&!!sc.goldenPrompt,
+       core:sendCore,
        identityPrefix:(simpleDlg||filmGen)?"":(ref.image?identityShortLock(ref.refs||[],{
          layout:ref.layout,project:song,scene:sc,
          animated:!!(song.selectedStyle&&isAnimatedStyle(song.selectedStyle))}):""),
@@ -29374,6 +29416,96 @@ async function deleteReuploadedVideoScene(sc){
   clearSceneVideoFields(sc);
   saveSong();renderSong();
   toast("Đã xóa video tải ngược đã lưu của cảnh #"+sc.index+". Cảnh khác và dự án khác giữ nguyên.");
+  return true;
+}
+/* v2.8.24 lee: thoai ghep chuan theo canh, luu ben IndexedDB nhu video
+   tai nguoc; can dau canh trong Bien Tap, mute/xoa bang dau x. */
+function dubAudioKey(proj,sc){
+  return "mvs_dub_audio::"+((proj&&proj.id)||"")+"::"+((sc&&sc.id)||"");
+}
+function isDubAudioFile(file){
+  return !!file&&(/^audio\//.test(file.type||"")||/\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(file.name||""));
+}
+async function persistDubAudio(proj,sc,file){
+  var key=dubAudioKey(proj,sc);
+  await bigIdbPut(key,{blob:file,name:file.name||"",type:file.type||"",
+    size:file.size||0,projectId:(proj&&proj.id)||"",sceneId:(sc&&sc.id)||"",
+    updatedAt:Date.now()});
+  return key;
+}
+async function deletePersistedDubAudio(proj,sc){
+  var key=(sc&&sc.dubKey)||dubAudioKey(proj,sc);
+  await bigIdbDelete(key);return key;
+}
+async function restoreDubAudioForProject(proj){
+  if(!proj||!Array.isArray(proj.scenes))return 0;
+  var restored=0;
+  for(var i=0;i<proj.scenes.length;i++){
+    var sc=proj.scenes[i];
+    if(!sc||!sc.dubStored||sc.dubUrl)continue;
+    try{
+      var rec=await bigIdbGet(sc.dubKey||dubAudioKey(proj,sc));
+      var data=rec&&rec.v;
+      if(data&&data.blob){
+        sc.dubUrl=URL.createObjectURL(data.blob);
+        sc.dubName=sc.dubName||data.name||"";
+        sc.dubSize=sc.dubSize||data.size||0;
+        restored++;
+      }
+    }catch(e){}
+  }
+  return restored;
+}
+async function applyDubAudio(proj,sc,file){
+  if(!proj||!sc||!file)return{ok:false,error:"thiếu dự án/cảnh/file"};
+  if(!isDubAudioFile(file))return{ok:false,error:"“"+file.name+"” không phải audio mp3/wav/m4a"};
+  var url=URL.createObjectURL(file);
+  var dur=0;
+  try{dur=await new Promise(function(resolve,reject){
+    var a=document.createElement("audio");a.preload="metadata";
+    var to=setTimeout(function(){reject(new Error("đọc audio quá lâu"))},15000);
+    a.onloadedmetadata=function(){clearTimeout(to);resolve(isFinite(a.duration)?a.duration:0)};
+    a.onerror=function(){clearTimeout(to);reject(new Error("không đọc được file audio"))};
+    a.src=url;});}
+  catch(e){URL.revokeObjectURL(url);return{ok:false,error:"“"+file.name+"” "+(e.message||e)}}
+  if(sc.dubUrl&&String(sc.dubUrl).indexOf("blob:")===0){
+    try{URL.revokeObjectURL(sc.dubUrl)}catch(e){}}
+  sc.dubUrl=url;sc.dubName=file.name;sc.dubSize=file.size||0;
+  sc.dubDuration=Math.round(dur*10)/10;sc.dubMuted=false;
+  try{
+    sc.dubKey=await persistDubAudio(proj,sc,file);
+    sc.dubStored=true;
+  }catch(e){
+    sc.dubStored=false;sc.dubKey=dubAudioKey(proj,sc);
+    toast("⚠ Chưa lưu bền được thoại ghép cảnh #"+sc.index+" vào IndexedDB — vẫn dùng trong phiên này, reload có thể phải nạp lại.");
+  }
+  return{ok:true,duration:dur,stored:!!sc.dubStored};
+}
+function pickDubAudioFile(proj,sc,after){
+  var input=document.createElement("input");
+  input.type="file";input.accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac";
+  input.className="hidden";document.body.appendChild(input);
+  input.onchange=async function(){
+    var file=input.files&&input.files[0];
+    input.remove();
+    if(!file)return;
+    var r=await applyDubAudio(proj,sc,file);
+    if(!r.ok){toast("⚠ "+r.error);return}
+    if(typeof saveSongProjects==="function")saveSongProjects();
+    toast("🎙 Đã ghép thoại “"+file.name+"” vào cảnh #"+sc.index
+      +(r.duration?" ("+r.duration.toFixed(1)+"s)":"")
+      +" — căn đầu cảnh, lưu bền trong tool, xóa bằng dấu ×.");
+    if(after)after();
+  };
+  input.click();
+}
+async function deleteDubAudioScene(proj,sc){
+  if(!proj||!sc)return false;
+  try{await deletePersistedDubAudio(proj,sc)}catch(e){}
+  if(sc.dubUrl&&String(sc.dubUrl).indexOf("blob:")===0){
+    try{URL.revokeObjectURL(sc.dubUrl)}catch(e){}}
+  sc.dubUrl="";sc.dubName="";sc.dubKey="";sc.dubSize=0;
+  sc.dubDuration=0;sc.dubStored=false;sc.dubMuted=false;
   return true;
 }
 async function applyReuploadedVideo(sc,file,opts){
@@ -34409,6 +34541,49 @@ function edRightPanelHtml(range,cues,store,sel,style,ready){
     +"</div>";
   return h;
 }
+/* v2.8.24 thoai ghep theo canh trong Bien Tap */
+function edDubSourceProject(){
+  var proj=typeof edActiveProj==="function"?edActiveProj():null;
+  var sid=proj&&(proj.sourceFilmId||proj.sourceAutoId);
+  if(!sid||typeof songProjects==="undefined")return null;
+  return songProjects.filter(function(x){return x.id===sid&&x.projectKind==="film"})[0]||null;
+}
+function edDubBarHtml(){
+  var src=edDubSourceProject();
+  if(!src||!(src.scenes||[]).length)return "";
+  var chips=(src.scenes||[]).filter(function(sc){return sc.dubName}).map(function(sc){
+    return '<span class="note" style="display:inline-flex;gap:4px;align-items:center;margin:2px 6px 2px 0">🎙 #'+sc.index+" "+esc(sc.dubName)
+      +' <button type="button" class="btn small" data-act="ed-dub-mute" data-id="'+esc(sc.id)+'" title="Mute/bật thoại ghép cảnh này">'+(sc.dubMuted?"🔇":"🔊")+'</button>'
+      +' <button type="button" class="btn small rose-soft" data-act="ed-dub-delete" data-id="'+esc(sc.id)+'" title="Xóa thoại ghép cảnh này">×</button></span>';
+  }).join("");
+  return '<div class="card" style="margin:8px 0;padding:8px 10px"><b>🎙 Thoại ghép theo cảnh</b> '
+    +'<select class="txt" id="edDubScene" style="max-width:220px">'
+    +(src.scenes||[]).map(function(sc){
+      return '<option value="'+esc(sc.id)+'">Cảnh #'+sc.index+(sc.dubName?" (đã có thoại)":"")+"</option>"}).join("")
+    +'</select> <button type="button" class="btn small amber" data-act="ed-dub-import">⬆ Nạp thoại mp3/wav/m4a</button>'
+    +(chips?'<div>'+chips+"</div>":"")+"</div>";
+}
+function edDubSyncLayer(sc){
+  var proj=edActiveProj();
+  var clips=(proj&&proj.mainClips)||[];
+  var acc=0,start=null,dur=Number(sc.dubDuration)||0;
+  for(var i=0;i<clips.length;i++){
+    var d=clips[i].dur||clips[i].edDur||10;
+    if(clips[i].id===sc.id){start=acc;dur=Math.min(d,dur||d);break}
+    acc+=d;
+  }
+  if(start==null)return false;
+  var layers=edLayers();
+  var lay=layers.filter(function(l){return l.filmDub&&l.sceneId===sc.id})[0];
+  if(!lay){lay=edNormLayer({id:uid("layer"),kind:"audio"});layers.push(lay)}
+  Object.assign(lay,{kind:"audio",filmDub:true,dubUrl:sc.dubUrl||"",
+    sceneId:sc.id,sceneIndex:sc.index||0,
+    name:"🎙 Thoại ghép cảnh #"+(sc.index||"")+" — "+(sc.dubName||""),
+    start:start,dur:Math.max(0.2,dur||10),trimStart:0,volume:100,
+    hidden:false,muted:!!sc.dubMuted});
+  edSave();edBumpLayers();
+  return true;
+}
 function renderEditor(){
   var pane=$("pane-editor");if(!pane)return;
   /* giữ vị trí cuộn timeline khi dựng lại DOM (bôi đen/kéo nhóm ở đoạn
@@ -34544,6 +34719,7 @@ function renderEditor(){
     +'<aside class="ed-rightpanel">'
     +edRightPanelHtml(range,cues,store,sel,style,ready)+"</aside>"
     +"</div>"
+    +edDubBarHtml()
     +edTimelineHtml(range,cues)
     +edExportStripHtml(range,store)
     +edAutoFloatHtml()
@@ -36420,7 +36596,8 @@ function edNormLayer(l){
     blend:edBlendById(l.blend).id,
     volume:clamp(Math.round(l.volume==null?(kind==="audio"?100:0):Number(l.volume)),0,150),
     hidden:!!l.hidden,muted:!!l.muted,videoUrl:String(l.videoUrl||""),
-    filmSceneAudio:!!l.filmSceneAudio,sceneIndex:Number(l.sceneIndex)||0
+    filmSceneAudio:!!l.filmSceneAudio,sceneIndex:Number(l.sceneIndex)||0,
+    filmDub:!!l.filmDub,dubUrl:String(l.dubUrl||""),sceneId:String(l.sceneId||"")
   };
 }
 function edLayers(){var st=edStore();return st.layers||(st.layers=[])}
@@ -36900,6 +37077,7 @@ function edItemUrl(item){
      tuoi trong phien (khoi phuc tu IndexedDB) — phai cho qua de
      preview + xuat co loi thoai goc. Blob cu cua lop MV/lop chen
      van bi loai nhu cu, am thanh goc MV van tat bao ve bai hat. */
+  if(item.filmDub&&item.dubUrl)return item.dubUrl;
   if(item.videoUrl&&(String(item.videoUrl).indexOf("blob:")!==0
     ||item.filmSceneAudio))return item.videoUrl;
   return "";
@@ -38305,6 +38483,7 @@ function edAutoPushSig(src,kind,srcMusic){
     mix(sc.videoUrl?sc.videoUrl.length:0);
     mix(sc.videoUrl?sc.videoUrl.slice(-96):"");
     mix(sc.lyricSegment);mix(sc.dialogueSpeaker);
+    mix(sc.dubName);mix(sc.dubStored?1:0);mix(sc.dubMuted?1:0);
     mix(typeof songSceneDur==="function"?songSceneDur(sc):sc.dur);
   });
   return (h>>>0).toString(36)+"-"+(((src&&src.scenes)||[]).length);
@@ -38373,6 +38552,12 @@ function edAutoPushCurrentProject(kind){
         name:"🎙 Tiếng cảnh #"+(clip.index||"")+" (thoại/SFX)",
         videoUrl:clip.videoUrl,filmSceneAudio:true,sceneIndex:clip.index||0,
         start:accA,dur:d,trimStart:0,volume:100,hidden:false,
+        x:50,y:50,baseWPct:40,scalePct:100,rotation:0,opacity:100,blend:"normal"});
+      if(clip.dubStored&&clip.dubUrl)store.layers.push({id:uid("layer"),kind:"audio",
+        name:"🎙 Thoại ghép cảnh #"+(clip.index||"")+" — "+(clip.dubName||""),
+        filmDub:true,dubUrl:clip.dubUrl,sceneId:clip.id,sceneIndex:clip.index||0,
+        start:accA,dur:Math.min(d,Number(clip.dubDuration)||d),trimStart:0,
+        volume:100,hidden:false,muted:!!clip.dubMuted,
         x:50,y:50,baseWPct:40,scalePct:100,rotation:0,opacity:100,blend:"normal"});
       accA+=d;
     });
@@ -39108,7 +39293,7 @@ function edTimelineHtml(range,cues){
     +"</span></div></div>";
   audioLayers.forEach(function(l){
     h+='<div class="ed-track audio-layer'+((l.hidden||l.muted)?" is-off":"")+'">'
-      +edTrackCtlHtml("layer",l.filmSceneAudio?"SFX":"Nhạc +",l.hidden,l.muted,true,l.id,true)
+      +edTrackCtlHtml("layer",l.filmDub?"Thoại ghép":(l.filmSceneAudio?"SFX":"Nhạc +"),l.hidden,l.muted,true,l.id,true)
       +edLayerBlockHtml(l,total)+"</div>";
   });
   h+='<div class="ed-marquee" id="edMarquee" aria-hidden="true"></div>'
@@ -46285,8 +46470,11 @@ function switchTab(name){
       if(_srcFilm&&_srcFilm.projectKind==="film"
         &&typeof restoreReuploadedVideosForProject==="function"
         &&(_srcFilm.scenes||[]).some(function(sc){
-          return sc&&sc.reuploaded&&sc.reuploadStored&&!sc.videoUrl})){
-        restoreReuploadedVideosForProject(_srcFilm).then(function(){
+          return sc&&((sc.reuploaded&&sc.reuploadStored&&!sc.videoUrl)
+            ||(sc.dubStored&&!sc.dubUrl))})){
+        Promise.all([restoreReuploadedVideosForProject(_srcFilm),
+          typeof restoreDubAudioForProject==="function"
+            ?restoreDubAudioForProject(_srcFilm):Promise.resolve(0)]).then(function(){
           if(activeTab!=="editor")return;
           edAutoPushCurrentProject("film");
           if(typeof renderEditor==="function")renderEditor();
@@ -46935,6 +47123,9 @@ document.addEventListener("click",function(e){
         saveSong();renderSong();
         toast("Đã gán người nói cảnh #"+spk.index+": "+el.dataset.name+" — cổng QC tự kiểm tra lại, không cần phân tích lại.");
       }break}
+    case "song-dub-import":{var _dsc=songScene(id);if(_dsc)pickDubAudioFile(song,_dsc,function(){saveSong();renderSong()});break}
+    case "song-dub-delete":{var _dsc2=songScene(id);if(_dsc2)deleteDubAudioScene(song,_dsc2).then(function(){saveSong();renderSong();toast("Đã xóa thoại ghép cảnh #"+_dsc2.index+". Cảnh khác giữ nguyên.")});break}
+    case "film-sfx-only":{song.filmSfxOnly=!!el.checked;saveSong();renderSong();toast(song.filmSfxOnly?"🔇 Chỉ SFX, không thoại AI: miệng mấp máy đúng nhịp thoại, ghép thoại chuẩn sau trong Biên Tập.":"🎙 Đã tắt Chỉ SFX: AI tạo cả thoại như cũ.");break}
     case "film-dialogue-mode":{song.filmDialogueMode=el.dataset.mode||"balanced";song.filmDialoguePriority=song.filmDialogueMode!=="lock";saveSong();renderSong();toast("🎙 Chế độ cảnh thoại: "+filmDialogueModeLabel(song.filmDialogueMode)+".");break}
     case "film-dialogue-priority":{song.filmDialogueMode=el.checked?"priority":"lock";song.filmDialoguePriority=!!el.checked;saveSong();toast(song.filmDialoguePriority?"🎙 Thoại ưu tiên BẬT: cảnh thoại bỏ ảnh tham chiếu.":"🎙 Khóa mặt đầy đủ: cảnh thoại giữ ảnh tham chiếu.");break}
     case "film-manual-assign":{var msc=songScene(id);
@@ -47331,6 +47522,29 @@ document.addEventListener("click",function(e){
           +trkName+" — preview và bản xuất đều theo trạng thái này.");
       }else break;
       edSave();edBumpLayers();ed.subSig="";renderEditor();edPaint(true);
+      break}
+    case "ed-dub-import":{
+      var _srcD=edDubSourceProject();
+      var _selD=document.querySelector("#edDubScene");
+      var _scD=_srcD&&(_srcD.scenes||[]).filter(function(x){return x.id===(_selD&&_selD.value)})[0];
+      if(_srcD&&_scD)pickDubAudioFile(_srcD,_scD,function(){
+        saveSongProjects();edDubSyncLayer(_scD);renderEditor()});
+      break}
+    case "ed-dub-mute":{
+      var _srcM=edDubSourceProject();
+      var _scM=_srcM&&(_srcM.scenes||[]).filter(function(x){return x.id===id})[0];
+      if(_scM){_scM.dubMuted=!_scM.dubMuted;saveSongProjects();
+        edDubSyncLayer(_scM);renderEditor();
+        toast((_scM.dubMuted?"🔇 Đã mute":"🔊 Đã bật")+" thoại ghép cảnh #"+_scM.index+".");}
+      break}
+    case "ed-dub-delete":{
+      var _srcX=edDubSourceProject();
+      var _scX=_srcX&&(_srcX.scenes||[]).filter(function(x){return x.id===id})[0];
+      if(_srcX&&_scX)deleteDubAudioScene(_srcX,_scX).then(function(){
+        saveSongProjects();
+        edStore().layers=edLayers().filter(function(l){return !(l.filmDub&&l.sceneId===_scX.id)});
+        edSave();edBumpLayers();renderEditor();
+        toast("Đã xóa thoại ghép cảnh #"+_scX.index+". Cảnh khác giữ nguyên.")});
       break}
     case "ed-track-del":{
       var layD=edLayerById(id);

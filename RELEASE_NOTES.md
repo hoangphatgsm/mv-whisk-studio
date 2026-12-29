@@ -1,3 +1,7 @@
+## v2.8.24
+- Thêm công tắc Chỉ SFX, không thoại AI (ghép thoại chuẩn sau) ở LÀM PHIM Tab 3 mục Tạo video, lưu theo dự án, mặc định tắt. Bật lên: prompt gửi API khóa không phát giọng người, chỉ SFX + nhạc nền; thoại nguyên văn chỉ làm mốc lip-sync, miệng mở/đóng đúng nhịp âm tiết, bắt đầu/dừng đúng lúc, người nghe miệng đóng, mắt nhìn nhau. Prompt lưu trữ/Excel/phụ đề giữ nguyên thoại. Audit & Patch và tạo thủ công đều theo công tắc.
+- Thoại ghép theo cảnh: nạp mp3/wav/m4a trên card cảnh Tab 3 hoặc thanh Thoại ghép trong Biên Tập Video, căn đầu cảnh, lớp Thoại ghép trộn preview/xuất cùng SFX/nhạc, mute hoặc xóa bằng dấu × từng cảnh, lưu bền IndexedDB qua reload/chuyển dự án/nâng cấp. Backup: backup-v2.8.23-before-v2.8.24.
+
 ## v2.8.23
 - Làm gọn giao diện Làm phim Tab 2/Tab 3 theo lee: ẩn các đoạn text giải thích dài, badge phong cách và ghi chú phụ; trạng thái thư mục rút ngắn còn đường dẫn + Chọn lại thư mục gốc; ô nhập/prompt/kịch bản tối đa 3-4 dòng, cuộn trong ô và kéo giãn được. Tiêu đề, nhãn, nút, lỗi/cảnh báo, số lượng, thoại và prompt giữ nguyên; MV giữ nguyên.
 
