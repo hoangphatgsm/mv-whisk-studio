@@ -8595,6 +8595,114 @@ function filmPropFrames(prev){
         captureAt:f.captureAt,width:f.width,height:f.height,bytes:f.bytes,
         perceptualHash:f.perceptualHash||f.hash||""};});
 }
+/* v2.8.28 lee anh boi canh truoc boicanhtruoc_C{n}: canh quay lai dia
+   diem cu (A->B->A) gui anh boi canh A da chup de giu dia ly. Cung 1
+   boi canh giong nhau chi 1 tam du; chi khi chi tiet khac nhau ro moi
+   giu 2-3 tam (van tay cam nhan lech >40/256), toi da 3. */
+function locationFrameRefName(sceneIndex,i){
+  var n=parseInt(sceneIndex,10);
+  return "boicanhtruoc"+(i>0?i:"")+"_C"+(isFinite(n)&&n>0?n:"prev")+".jpg";
+}
+function filmDedupeLocationFrames(frames){
+  var kept=[],skipped=[];
+  (frames||[]).forEach(function(f){
+    if(!f||!(f.url||f.image))return;
+    if(kept.length>=3){skipped.push({captureAt:f.captureAt,reason:"đã đủ tối đa 3 ảnh bối cảnh"});return}
+    var img=f.url||f.image;
+    var similar=kept.some(function(k){
+      if(img&&(k.url||k.image)===img)return true;
+      return perceptualHashDistance(f.perceptualHash||f.hash,k.perceptualHash||k.hash)<=40;});
+    if(similar){skipped.push({captureAt:f.captureAt,
+      reason:"bối cảnh giống ảnh đã giữ, 1 tấm đủ chi tiết"});return}
+    kept.push(f);
+  });
+  return{kept:kept,skipped:skipped};
+}
+function filmLocationFrames(sc){
+  if(!sc||!Array.isArray(sc.locationFrames))return[];
+  if(sc.videoUrl&&sc.locationFrameSourceVideoUrl
+    &&sc.locationFrameSourceVideoUrl!==sc.videoUrl)return[];
+  return filmDedupeLocationFrames(sc.locationFrames).kept.slice(0,3)
+    .map(function(f,i){return{url:f.url||f.image,
+      fileName:locationFrameRefName(sc.index,i),captureAt:f.captureAt,
+      width:f.width,height:f.height,bytes:f.bytes,
+      perceptualHash:f.perceptualHash||f.hash||""};});
+}
+function filmLocationRefRequests(sc){
+  var hay=[sc&&sc.goldenRefText,sc&&sc.characterRef,sc&&sc.sceneType].join(" ");
+  var out=[],m,re=/boicanhtruoc\d*_C(\d+)\.jpe?g/gi;
+  while((m=re.exec(hay))){var n=Number(m[1]);if(n>0&&out.indexOf(n)<0)out.push(n)}
+  var manual=Number(sc&&sc.locationRefSceneIndex)||0;
+  if(manual>0&&out.indexOf(manual)<0)out.push(manual);
+  return out;
+}
+function filmLocationRefRole(fileName,srcIndex){
+  return fileName+" LOCATION reference only (ảnh bối cảnh trước của Cảnh #"
+    +srcIndex+") — chỉ khóa địa lý/bố cục/mốc cảnh: vị trí nhà, cổng, giàn, "
+    +"đường đi, hướng mở cửa và quan hệ trái-phải/trước-sau phải nhất quán "
+    +"kể cả khi máy quay ngược hướng; bỏ qua tư thế nhân vật trong ảnh này; "
+    +"KHÔNG phải khung đầu, không phải ảnh khóa nhân vật";
+}
+function filmLocationRefsForScene(sc,proj,prev){
+  var refs=[],skipped=[],blockers=[];
+  var lastImage=prev?(prev.lastFrame||""):"";
+  var lastHash=prev&&prev.lastFrameMeta?(prev.lastFrameMeta.perceptualHash||""):"";
+  function pushRef(fileName,image,hash,srcIndex,label){
+    if(!image){blockers.push("cảnh "+sc.index+" ảnh bối cảnh trước "+fileName
+      +" chưa có ảnh trong tool — tạo cảnh nguồn rồi trích khung, hoặc tải ảnh bối cảnh từ PC");return}
+    var dup=lastImage?imageRefDuplicate(image,hash,lastImage,lastHash):{duplicate:false};
+    if(dup.duplicate){skipped.push({fileName:fileName,reason:dup.reason});return}
+    if(refs.some(function(r){return r.image===image}))return;
+    refs.push({name:label||("Bối cảnh trước cảnh #"+srcIndex),fileName:fileName,
+      kind:"location-reference",image:image,perceptualHash:hash||"",
+      role:filmLocationRefRole(fileName,srcIndex)});
+  }
+  filmLocationRefRequests(sc).forEach(function(srcIndex){
+    if(Number(srcIndex)===Number(sc.index))return;
+    var src=((proj&&proj.scenes)||[]).filter(function(x){
+      return Number(x.index)===Number(srcIndex)})[0];
+    var frames=src?filmLocationFrames(src):[];
+    if(!frames.length){
+      blockers.push("cảnh "+sc.index+" cần ảnh bối cảnh trước "
+        +locationFrameRefName(srcIndex,0)+" nhưng Cảnh #"+srcIndex
+        +" chưa có ảnh bối cảnh đã chụp — tạo/trích khung Cảnh #"+srcIndex
+        +" trước, hoặc tải ảnh bối cảnh từ PC ở mục gán nhân vật");
+      return;
+    }
+    frames.forEach(function(f){pushRef(f.fileName,f.url,f.perceptualHash,srcIndex)});
+  });
+  (Array.isArray(sc.locationRefs)?sc.locationRefs:[]).forEach(function(r){
+    pushRef(r.fileName||locationFrameRefName(sc.index,0),r.image||"",
+      r.perceptualHash||r.hash||"",sc.index,r.label||"Bối cảnh tải từ PC");});
+  return{refs:refs,skipped:skipped,blockers:blockers};
+}
+function filmAddLocationRef(sc,label,fileName,image){
+  if(!sc)return null;
+  if(!Array.isArray(sc.locationRefs))sc.locationRefs=[];
+  var fn=filmCustomRefFileName(label,fileName);
+  if(!/^boicanhtruoc/i.test(fn))fn=locationFrameRefName(sc.index,sc.locationRefs.length);
+  var ref={id:(typeof uid==="function"?uid("locref"):"locref"+Date.now()+Math.random()),
+    label:String(label||"Bối cảnh trước").trim(),fileName:fn,image:image||""};
+  sc.locationRefs.push(ref);return ref;
+}
+function filmLocationRefUpload(sc){
+  var inp=document.createElement("input");
+  inp.type="file";inp.accept="image/*";inp.multiple=true;inp.className="hidden";
+  document.body.appendChild(inp);
+  inp.addEventListener("change",function(){
+    var files=Array.prototype.slice.call(inp.files||[]).filter(function(f){return /^image\//.test(f.type)});
+    inp.remove();if(!files.length)return;
+    var left=files.length;
+    files.forEach(function(f){
+      readImageResized(f,function(url){
+        filmAddLocationRef(sc,"Bối cảnh trước — "+f.name.replace(/\.[a-z0-9]+$/i,""),f.name,url);
+        if(--left===0){saveSong();renderSong();
+          toast("Đã thêm ảnh bối cảnh trước vào đúng cảnh #"+sc.index+" — gửi kèm khi tạo cảnh này, sau anhdaocu trước Avatar/Full.");}
+      },1280);
+    });
+  });
+  inp.click();
+}
 function goldenLastFrameName(sc,prevIndex){
   var m=String((sc&&sc.goldenRefText)||"").match(/anhcuoi_STT\d+(?:_Canh\d+)?\.jpe?g|anhcuoi_C\d+\.jpe?g/i);
   return m?m[0]:lastFrameRefName(prevIndex);
@@ -9812,6 +9920,23 @@ async function captureFramesFromSource(videoUrl,logFn,opts){
         }
       }
     }
+    var locationFrames=[];
+    if(opts.locationKeyframeCount){
+      var lfrac=[0.15,0.5,0.85];
+      for(var li=0;li<lfrac.length;li++){
+        var lt=Math.max(0.05,Math.min(actualDur-0.1,actualDur*lfrac[li]));
+        try{
+          await seekTo(lt);
+          var lshot=grab(1280,0.84);lshot.captureAt=Math.round(lt*100)/100;
+          if(!(lshot.luminance<8&&lshot.luminanceMax<28))locationFrames.push(lshot);
+        }catch(e){
+          if(e&&/taint|security|cors/i.test(e.message||String(e)))
+            throw new Error("Canvas bị chặn CORS khi đọc khung bối cảnh.");
+          if(logFn)logFn("Chưa chụp được ảnh bối cảnh tại "+lt.toFixed(2)+"s ("
+            +(e.message||e)+") — vẫn tiếp tục canh khung cuối.");
+        }
+      }
+    }
     var marks=frameMarkCandidates(actualDur);
     var attempts=0,last=null,blackFallback=null,lastSeekErr=null;
     for(var i=0;i<marks.length;i++){
@@ -9844,7 +9969,7 @@ async function captureFramesFromSource(videoUrl,logFn,opts){
     if(!last)throw lastSeekErr||new Error("Không seek/chụp được khung cuối ở mọi mốc đã thử.");
     return{
       firstFrame:first?first.url:"",lastFrame:last.url,
-      propFrames:propFrames,
+      propFrames:propFrames,locationFrames:locationFrames,
       firstFrameMeta:first?{width:first.width,height:first.height,bytes:first.bytes,source:"clip"}:null,
       lastFrameMeta:{width:last.width,height:last.height,bytes:last.bytes,
         source:"clip-last-frame",duration:Math.round(actualDur*100)/100,
@@ -9944,6 +10069,7 @@ async function attachClipFrames(item,saveFn,logFn,opts){
       label:label,
       expectedDuration:opts.expectedDuration||item.clipDuration||0,
       propKeyframeCount:propNames.length?(propNames.length>=2?3:2):0,
+      locationKeyframeCount:(opts.captureLocationKeyframes||opts.capturePropKeyframes)?3:0,
       onProgress:onProgress});
     item.firstFrame=frames.firstFrame;
     item.lastFrame=frames.lastFrame;
@@ -9964,6 +10090,18 @@ async function attachClipFrames(item,saveFn,logFn,opts){
         captureAt:f.captureAt,width:f.width,height:f.height,bytes:f.bytes,
         perceptualHash:f.perceptualHash||""};});
     item.propFrameSourceVideoUrl=item.propFrames.length?item.videoUrl:"";
+    var dedupedLoc=filmDedupeLocationFrames(frames.locationFrames||[]);
+    item.locationFrames=dedupedLoc.kept.slice(0,3).map(function(f,i){
+      return{url:f.url,fileName:locationFrameRefName(item.index,i),
+        captureAt:f.captureAt,width:f.width,height:f.height,bytes:f.bytes,
+        perceptualHash:f.perceptualHash||""};});
+    item.locationFrameSourceVideoUrl=item.locationFrames.length?item.videoUrl:"";
+    if(item.locationFrames.length&&logFn)logFn("["+refNow()+"] Đã chụp "
+      +item.locationFrames.length+" ảnh bối cảnh trước của "+label+": "
+      +item.locationFrames.map(function(f){return f.fileName+" @"+f.captureAt+"s"}).join(", ")
+      +(dedupedLoc.skipped.length?" (bỏ "+dedupedLoc.skipped.length
+        +" khung giống nhau — 1 tấm đủ bối cảnh, chỉ giữ thêm khi chi tiết khác rõ)":"")
+      +" — cảnh sau quay lại địa điểm này sẽ gửi kèm để giữ địa lý.");
     if(item.propFrames.length&&logFn)logFn("["+refNow()+"] Đã chụp "
       +item.propFrames.length+" ảnh đạo cụ chốt của "+label+" ("
       +propNames.join(", ")+"): "
@@ -16716,6 +16854,45 @@ function filmManualAssignHtml(sc){
       +'</div>':"")
     +'<button type="button" class="btn small amber" data-act="film-custom-ref-upload" data-id="'+sc.id+'" title="Tải ảnh đạo cụ/vật/bối cảnh từ PC làm tham chiếu chuẩn cho đúng cảnh này (vd 5 quả bầu màu cố định ở cảnh 1 dùng lại cho cảnh 4)">⬆ Tải ảnh tham chiếu từ PC</button>'
     +' <span class="note film-help">Gửi sau anhcuoi/anhdaocu, trước Avatar/Full; AI tái tạo đúng màu/hình/số lượng, không bịa vật mới.</span>'
+    +'</div>'
+    +filmLocationAssignHtml(sc)
+    +'</div>';
+}
+function filmLocationAssignHtml(sc){
+  var own=filmLocationFrames(sc);
+  var prevScenes=(song.scenes||[]).filter(function(x){
+    return Number(x.index)<Number(sc.index)&&(filmLocationFrames(x).length||x.videoUrl)});
+  var selected=Number(sc.locationRefSceneIndex)||0;
+  var req=filmLocationRefRequests(sc);
+  var thumbs=function(list,act){
+    return list.length?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">'
+      +list.map(function(r){
+        return '<span style="position:relative;display:inline-block;width:118px">'
+          +(r.url||r.image?'<img src="'+esc(r.url||r.image)+'" alt="'+esc(r.fileName)+'" style="width:118px;height:72px;object-fit:cover;border-radius:6px;display:block">'
+            :'<span class="note" style="display:block;height:72px">Chưa có ảnh</span>')
+          +'<button type="button" class="btn small rose-soft" data-act="'+act+'" data-id="'+sc.id+'" data-ref="'+esc(r.id||r.fileName)+'" title="Xóa đúng ảnh bối cảnh này" style="position:absolute;top:2px;right:2px;padding:0 6px">×</button>'
+          +'<span class="note" style="display:block;font-size:10px">'+esc(r.fileName)+'</span></span>'}).join("")
+      +'</div>':""};
+  return '<div style="margin-top:8px;border-top:1px dashed var(--border,#8884);padding-top:8px">'
+    +'<div class="plabel"><span>🏡 Ảnh bối cảnh trước (boicanhtruoc — quay lại địa điểm cũ)</span></div>'
+    +(own.length?'<div class="note">Bối cảnh đã chụp của cảnh này (cảnh sau dùng lại):</div>'
+      +thumbs(own,"film-location-frame-remove"):"")
+    +(req.length?'<div class="note">Cảnh này đang dùng bối cảnh trước: '
+      +req.map(function(n){return locationFrameRefName(n,0)}).join(", ")+'</div>':"")
+    +thumbs(Array.isArray(sc.locationRefs)?sc.locationRefs:[],"film-location-ref-remove")
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
+    +'<select class="txt film-location-select" data-id="'+sc.id+'" style="max-width:300px">'
+    +'<option value="">— Chọn bối cảnh cảnh trước —</option>'
+    +prevScenes.map(function(x){
+      return '<option value="'+x.index+'"'+(selected===Number(x.index)?" selected":"")+'>Cảnh #'
+        +x.index+" — "+locationFrameRefName(x.index,0)
+        +(filmLocationFrames(x).length?" ("+filmLocationFrames(x).length+" ảnh)":" (chưa chụp, sẽ trích khi tạo)")
+        +'</option>'}).join("")
+    +'</select><button type="button" class="btn small" data-act="film-location-assign" data-id="'+sc.id+'"'
+    +(prevScenes.length?"":" disabled")+' title="Gửi ảnh bối cảnh của cảnh đã chọn kèm cảnh này để giữ địa lý khi quay lại địa điểm cũ">＋ Dùng bối cảnh này</button>'
+    +(selected?'<button type="button" class="btn small rose-soft" data-act="film-location-clear" data-id="'+sc.id+'">Gỡ chọn</button>':"")
+    +'<button type="button" class="btn small amber" data-act="film-location-ref-upload" data-id="'+sc.id+'" title="Tải ảnh bối cảnh từ PC làm tham chiếu địa lý cho đúng cảnh này">⬆ Tải ảnh bối cảnh từ PC</button>'
+    +'<span class="note film-help">Gửi sau anhcuoi/anhdaocu, trước ảnh tùy chỉnh/Avatar/Full; chỉ khóa địa lý, không phải khung đầu. Giống nhau 1 tấm đủ, khác chi tiết rõ mới 2-3 tấm.</span>'
     +'</div></div>';
 }
 function filmSceneRefEntries(sc,proj){
@@ -16748,11 +16925,14 @@ function filmRefPayloadPlan(sc,proj,prev,opts){
   var golden=!!(sc&&sc.goldenPrompt);
   var continuation=!!prev&&(opts.forceContinuation||(!envOnly&&(golden?goldenContinuingRef(sc):isContinuation(sc))));
   var refs=[],blockers=[];
-  if(envOnly&&!opts.forceContinuation&&filmCustomRefs(sc).length){
-    var crefOnly=filmCustomRefs(sc).map(function(r){return{name:r.label||r.fileName,
-      fileName:r.fileName,kind:"custom-reference",image:r.image||"",role:filmCustomRefRole(r)}});
-    var cblock=crefOnly.filter(function(r){return !r.image}).map(function(r){
-      return "cảnh "+sc.index+" ảnh tham chiếu tùy chỉnh "+r.fileName+" chưa có ảnh trong tool — tải lại từ PC ở cuối mục gán nhân vật";});
+  if(envOnly&&!opts.forceContinuation&&(filmCustomRefs(sc).length
+      ||filmLocationRefRequests(sc).length
+      ||(Array.isArray(sc.locationRefs)&&sc.locationRefs.length))){
+    var locOnly=filmLocationRefsForScene(sc,proj,prev);
+    var crefOnly=locOnly.refs.concat(filmCustomRefs(sc).map(function(r){return{name:r.label||r.fileName,
+      fileName:r.fileName,kind:"custom-reference",image:r.image||"",role:filmCustomRefRole(r)}}));
+    var cblock=locOnly.blockers.concat(crefOnly.filter(function(r){return !r.image}).map(function(r){
+      return "cảnh "+sc.index+" ảnh tham chiếu tùy chỉnh "+r.fileName+" chưa có ảnh trong tool — tải lại từ PC ở cuối mục gán nhân vật";}));
     return{ok:!cblock.length,blockers:cblock,refs:crefOnly,
       names:crefOnly.map(function(r){return r.fileName}),
       roles:crefOnly.map(function(r){return r.role}),
@@ -16793,6 +16973,9 @@ function filmRefPayloadPlan(sc,proj,prev,opts){
           +" khung cuối cảnh trước, không phải khung đầu"});
     });
   }
+  var locPlan=filmLocationRefsForScene(sc,proj,continuation?prev:null);
+  locPlan.blockers.forEach(function(b){blockers.push(b)});
+  locPlan.refs.forEach(function(r){refs.push(r)});
   var skippedCustomRefs=[];
   filmCustomRefs(sc).forEach(function(r){
     if(!r.image)blockers.push("cảnh "+sc.index+" ảnh tham chiếu tùy chỉnh "+r.fileName
@@ -16840,13 +17023,16 @@ function filmRefPayloadPlan(sc,proj,prev,opts){
     images:refs.map(function(r){return r.image}),
     continuation:continuation,hardCut:!continuation,environmentOnly:false,
     customRefCount:refs.filter(function(r){return r.kind==="custom-reference"}).length,
-    skippedCustomRefs:skippedCustomRefs,
+    skippedCustomRefs:skippedCustomRefs,skippedLocationRefs:locPlan.skipped,
+    locationRefCount:refs.filter(function(r){return r.kind==="location-reference"}).length,
     lastFrameName:continuation?names[0]:"",
     log:"Cảnh #"+sc.index+(continuation?" nối tiếp":" cắt cứng")+": payload "
       +refs.length+" ảnh đúng thứ tự — "
       +(refs.length?refs.map(function(r,i){return "IMAGE "+(i+1)+" = "+r.fileName}).join(", ")
         :"0 ảnh")
       +(continuation?".":"; KHÔNG gửi khung cuối (anhcuoi) cho cảnh cắt cứng.")
+      +(locPlan.skipped.length?" Bỏ qua "+locPlan.skipped.length+" ảnh bối cảnh trước trùng khung cuối anhcuoi ("
+        +locPlan.skipped.map(function(x){return x.fileName+": "+x.reason}).join("; ")+"), lặp lại vô ích.":"")
       +(skippedCustomRefs.length?" Bỏ qua "+skippedCustomRefs.length+" ảnh đạo cụ tùy chỉnh trùng khung cuối anhcuoi ("
         +skippedCustomRefs.map(function(x){return x.fileName+": "+x.reason}).join("; ")+"), lặp lại vô ích.":"")};
 }
@@ -27712,6 +27898,8 @@ function filmGoldenRowsToScenes(rows,proj){
         ?"new-location"
         :(/anhcuoi_(?:STT\d+|C\d+)/i.test(refText)||scenes.length>0)
           ?"continuous":"new-location",
+      locationRefSceneIndex:(function(){var lm=refText.match(/boicanhtruoc\d*_C(\d+)\.jpe?g/i);
+        return lm?Number(lm[1]):0})(),
       goldenLastFrameName:(refText.match(/anhcuoi_STT\d+(?:_Canh\d+)?\.jpe?g|anhcuoi_C\d+\.jpe?g/i)||[])[0]
         ||(scenes.length>0?"anhcuoi_C"+scenes.length+".jpg":""),
       taskAssignment:cell(r,10).slice(0,160)
@@ -27782,6 +27970,10 @@ async function filmGoldenImportFile(file){
     var charsBeforeImport=JSON.parse(JSON.stringify(song.characters||[]));
     var customRefsBeforeImport=(song.scenes||[]).map(function(s){
       return JSON.parse(JSON.stringify(filmCustomRefs(s)));});
+    var locationBeforeImport=(song.scenes||[]).map(function(s){
+      return JSON.parse(JSON.stringify({frames:s.locationFrames||[],
+        source:s.locationFrameSourceVideoUrl||"",refs:s.locationRefs||[],
+        selected:s.locationRefSceneIndex||0}));});
     var data;
     if(/\.xlsx$/i.test(file.name))data=await filmGoldenParseXlsx(await file.arrayBuffer());
     else data=filmGoldenParseCsv(await file.text());
@@ -27802,6 +27994,13 @@ async function filmGoldenImportFile(file){
           (s.customRefs=s.customRefs||[]).push(o);});
     });
     if(res.floorPlanRows&&res.floorPlanRows.length)song.goldenFloorPlanRows=res.floorPlanRows;
+    song.scenes.forEach(function(s,i){
+      var lb=locationBeforeImport[i];if(!lb)return;
+      if(lb.frames.length&&!(s.locationFrames||[]).length){
+        s.locationFrames=lb.frames;s.locationFrameSourceVideoUrl=lb.source;}
+      if(lb.refs.length&&!(s.locationRefs||[]).length)s.locationRefs=lb.refs;
+      if(!s.locationRefSceneIndex&&lb.selected)s.locationRefSceneIndex=lb.selected;
+    });
     song.scenes.forEach(cleanFilmSceneIsolation);
     song.characters=filmPreserveCharacterImages(charsBeforeImport,
       res.preflight.characters||song.characters);
@@ -28949,6 +29148,11 @@ async function auditPatchFilmScene(sc,prevSc,ref,plan,onPoll,logLine){
   var refImages=(ref.referenceImages&&ref.referenceImages.length)?ref.referenceImages:((plan&&plan.images)||[]).filter(Boolean);
   var anhName=refNames.filter(function(n){return /^anhcuoi_/i.test(n)})[0]||("anhcuoi_C"+prevSc.index+".jpg");
   var propNames=refNames.filter(function(n){return /^anhdaocu/i.test(n)});
+  var locationNames=refNames.filter(function(n){return /^boicanhtruoc/i.test(n)});
+  var locationNote=locationNames.length?(" Ảnh bối cảnh trước "+locationNames.join(", ")
+    +" là LOCATION reference only: chỉ khóa địa lý/bố cục/mốc cảnh khi quay lại địa điểm cũ, "
+    +"kể cả máy quay ngược hướng; bỏ qua tư thế nhân vật trong ảnh; không phải khung đầu, "
+    +"không phải ảnh khóa nhân vật. KHÔNG xóa tên "+locationNames.join(", ")+" khỏi prompt vá."):"";
   var customRefsPlan=(plan&&plan.refs||[]).filter(function(r){return r.kind==="custom-reference"});
   var customNote=customRefsPlan.length?(" Ảnh tham chiếu tùy chỉnh "+customRefsPlan.map(function(r){
     return r.fileName+" (\""+(r.name||r.fileName)+"\")";}).join(", ")
@@ -28962,9 +29166,9 @@ async function auditPatchFilmScene(sc,prevSc,ref,plan,onPoll,logLine){
     return chatOnce(system,"Bạn hãy xem hết kịch bản/prompt Cảnh #"+prevSc.index+" sau đây và ghi nhớ để nối cảnh. Chỉ trả lời xác nhận ngắn gọn là đã đọc và ghi nhớ.\nPROMPT CẢNH #"+prevSc.index+": "+prevPrompt,{timeoutMs:240000});});
   await auditPatchStep(sc,"Bước 2/4: Gửi "+anhName+(propNames.length?" + "+propNames.join(", "):"")+" + Avatar/Full nhân vật Cảnh #"+sc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
     if(!refImages.length)throw new Error("chưa có ảnh "+anhName+"/Avatar/Full để AI soi khung cuối thật");
-    return chatOnce(system,"Bạn hãy xem và ghi nhớ các ảnh gửi kèm đúng thứ tự: "+refNames.map(function(n,i){return "IMAGE "+(i+1)+" = "+n}).join("; ")+". "+anhName+" là khung cuối thật của Cảnh #"+prevSc.index+" và là khung đầu Cảnh #"+sc.index+";"+propNote+customNote+" Avatar/Full chỉ khóa danh tính nhân vật Cảnh #"+sc.index+". Hãy khóa trạng thái vật lý trong "+anhName+" và ảnh đạo cụ (nếu có): vị trí, hướng nhìn, tay trái/phải, hình dạng/trạng thái đạo cụ, địa lý, ánh sáng, góc máy. Chỉ trả lời xác nhận ngắn gọn là đã xem và ghi nhớ.",{timeoutMs:240000,imageUrls:refImages});});
+    return chatOnce(system,"Bạn hãy xem và ghi nhớ các ảnh gửi kèm đúng thứ tự: "+refNames.map(function(n,i){return "IMAGE "+(i+1)+" = "+n}).join("; ")+". "+anhName+" là khung cuối thật của Cảnh #"+prevSc.index+" và là khung đầu Cảnh #"+sc.index+";"+propNote+locationNote+customNote+" Avatar/Full chỉ khóa danh tính nhân vật Cảnh #"+sc.index+". Hãy khóa trạng thái vật lý trong "+anhName+" và ảnh đạo cụ (nếu có): vị trí, hướng nhìn, tay trái/phải, hình dạng/trạng thái đạo cụ, địa lý, ánh sáng, góc máy. Chỉ trả lời xác nhận ngắn gọn là đã xem và ghi nhớ.",{timeoutMs:240000,imageUrls:refImages});});
   var out=await auditPatchStep(sc,"Bước 3/4: Gửi prompt Cảnh #"+sc.index+" để AI sửa bám Cảnh #"+prevSc.index+" và "+anhName+"…",onPoll,logLine,async function(){
-    var user="Bạn hãy sửa lại prompt Cảnh #"+sc.index+" cho bám sát đúng chuẩn với prompt Cảnh #"+prevSc.index+", "+anhName+(propNames.length?" và ảnh đạo cụ "+propNames.join(", "):"")+" để nối tiếp hoàn hảo nhất."+propNote+customNote+" Dư thừa/mâu thuẫn với khung cuối thật thì xóa, thiếu thì thêm. KHÔNG sửa thoại. KHÔNG xóa tên nhân vật tham chiếu: "+refNames.join(", ")+".\nTHOẠI NGUYÊN VĂN (không được đổi): "+dialogue+"\nPROMPT CẢNH #"+prevSc.index+" (đã gửi bước 1): "+prevPrompt+"\nPROMPT SẴN CẢNH #"+sc.index+" CẦN VÁ: "+current+"\nTrả DUY NHẤT JSON {\"prompt\":\"prompt đã vá một đoạn 0 xuống dòng\",\"report\":\"đã xóa gì, đã thêm gì, đã sửa gì\"}.";
+    var user="Bạn hãy sửa lại prompt Cảnh #"+sc.index+" cho bám sát đúng chuẩn với prompt Cảnh #"+prevSc.index+", "+anhName+(propNames.length?" và ảnh đạo cụ "+propNames.join(", "):"")+" để nối tiếp hoàn hảo nhất."+propNote+locationNote+customNote+" Dư thừa/mâu thuẫn với khung cuối thật thì xóa, thiếu thì thêm. KHÔNG sửa thoại. KHÔNG xóa tên nhân vật tham chiếu: "+refNames.join(", ")+".\nTHOẠI NGUYÊN VĂN (không được đổi): "+dialogue+"\nPROMPT CẢNH #"+prevSc.index+" (đã gửi bước 1): "+prevPrompt+"\nPROMPT SẴN CẢNH #"+sc.index+" CẦN VÁ: "+current+"\nTrả DUY NHẤT JSON {\"prompt\":\"prompt đã vá một đoạn 0 xuống dòng\",\"report\":\"đã xóa gì, đã thêm gì, đã sửa gì\"}.";
     var parsed=filmSceneChatParse(await chatOnce(system,user,{timeoutMs:240000,imageUrls:refImages}));
     var quoted=dialogue.match(/"([^"]+)"/g)||[];
     quoted.forEach(function(q){if(parsed.prompt.indexOf(q)<0)throw new Error("AI làm mất thoại nguyên văn "+q)});
@@ -29053,6 +29257,20 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
       onProgress:function(text){onPoll(text);setLiveCurrent(text)}});
   }
   if(filmGen){
+    var locReq228=filmLocationRefRequests(sc);
+    for(var li228=0;li228<locReq228.length;li228++){
+      var src228=(song.scenes||[]).filter(function(x){
+        return Number(x.index)===Number(locReq228[li228])})[0];
+      if(src228&&src228.videoUrl&&!filmLocationFrames(src228).length){
+        onPoll("Đang chụp ảnh bối cảnh trước của Cảnh #"+src228.index+"…");
+        logLine("["+refNow()+"] Cảnh #"+sc.index+" quay lại bối cảnh Cảnh #"
+          +src228.index+" nhưng chưa có "+locationFrameRefName(src228.index,0)
+          +" — tool chụp bối cảnh (giống nhau 1 tấm, khác rõ 2-3 tấm) trước khi tạo.");
+        await attachClipFrames(src228,saveSong,logLine,{capturePropKeyframes:true,
+          captureLocationKeyframes:true,label:"cảnh #"+src228.index,
+          onProgress:function(text){onPoll(text);setLiveCurrent(text)}});
+      }
+    }
     filmRefPlan=filmRefPayloadPlan(sc,song,prevSc,{allowPendingLastFrame:true,forceContinuation:manualAnchor});
     if(!api.sendReferenceImage&&filmRefPlan.refs.length)
       filmRefPlan.blockers.push("cài đặt Gửi ảnh tham chiếu đang TẮT — phim bắt buộc gửi Avatar/Full"
@@ -47283,6 +47501,30 @@ document.addEventListener("click",function(e){
       if(rr2.ok){saveSong();renderSong();toast("Đã gỡ "+rr2.name+" khỏi đúng cảnh #"+rsc.index+".");}
       break}
     case "film-custom-ref-upload":{var csc=songScene(id);if(csc)filmCustomRefUpload(csc);break}
+    case "film-location-assign":{var lsc=songScene(id);
+      var lsel=document.querySelector('.film-location-select[data-id="'+id+'"]');
+      if(lsc&&lsel&&lsel.value){lsc.locationRefSceneIndex=Number(lsel.value);
+        saveSong();renderSong();
+        toast("Cảnh #"+lsc.index+" sẽ gửi kèm "+locationFrameRefName(lsc.locationRefSceneIndex,0)
+          +" để giữ địa lý bối cảnh trước.");}
+      else toast("Chọn bối cảnh cảnh trước đã nhé.");
+      break}
+    case "film-location-clear":{var clsc=songScene(id);
+      if(clsc){clsc.locationRefSceneIndex=0;saveSong();renderSong();
+        toast("Đã gỡ chọn bối cảnh trước khỏi cảnh #"+clsc.index+".");}
+      break}
+    case "film-location-ref-upload":{var usc2=songScene(id);if(usc2)filmLocationRefUpload(usc2);break}
+    case "film-location-ref-remove":{var rlsc=songScene(id);
+      if(rlsc&&Array.isArray(rlsc.locationRefs)){
+        rlsc.locationRefs=rlsc.locationRefs.filter(function(r){return r.id!==el.dataset.ref});
+        saveSong();renderSong();toast("Đã xóa ảnh bối cảnh tải lên khỏi cảnh #"+rlsc.index+".");}
+      break}
+    case "film-location-frame-remove":{var flsc=songScene(id);
+      if(flsc&&Array.isArray(flsc.locationFrames)){
+        flsc.locationFrames=flsc.locationFrames.filter(function(f){return f.fileName!==el.dataset.ref});
+        if(!flsc.locationFrames.length)flsc.locationFrameSourceVideoUrl="";
+        saveSong();renderSong();toast("Đã xóa ảnh bối cảnh đã chụp khỏi cảnh #"+flsc.index+".");}
+      break}
     case "film-custom-ref-remove":{var dsc2=songScene(id);
       if(dsc2&&filmRemoveCustomRef(dsc2,el.dataset.ref)){saveSong();renderSong();
         toast("Đã xóa ảnh tham chiếu tùy chỉnh khỏi đúng cảnh #"+dsc2.index+".");}

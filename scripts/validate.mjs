@@ -1886,6 +1886,50 @@ else ok("index.html co nut Kiem tra nang cap");
       ||plan221.skippedCustomRefs.length!==1||!plan221.log.includes("lặp lại vô ích"))
       fail("v2.8.21 custom ref trung anhcuoi phai bo, khac phai gui: "+JSON.stringify(plan221.names));
     ok("v2.8.21 anh dao cu trung/gan trung anhcuoi bi bo qua co log, anh khac goc/trang thai van gui");
+    // v2.8.28 lee anh boi canh truoc boicanhtruoc: giong 1 tam, khac ro 2-3
+    const hA="1".repeat(256),hB="0".repeat(128)+"1".repeat(128),
+      hC="10".repeat(128),hD="01".repeat(128);
+    const locSimilar=sandbox.filmDedupeLocationFrames([
+      {url:"data:loc1",perceptualHash:hA,captureAt:1},
+      {url:"data:loc2",perceptualHash:"1".repeat(240)+"0".repeat(16),captureAt:5},
+      {url:"data:loc3",perceptualHash:"1".repeat(230)+"0".repeat(26),captureAt:8}]);
+    if(locSimilar.kept.length!==1)
+      fail("v2.8.28 boi canh giong nhau phai chi 1 tam: "+locSimilar.kept.length);
+    const locDiff=sandbox.filmDedupeLocationFrames([
+      {url:"data:loc1",perceptualHash:hA,captureAt:1},
+      {url:"data:loc2",perceptualHash:hB,captureAt:5},
+      {url:"data:loc3",perceptualHash:hC,captureAt:8},
+      {url:"data:loc4",perceptualHash:hD,captureAt:9}]);
+    if(locDiff.kept.length!==3)
+      fail("v2.8.28 boi canh khac ro phai giu toi da 3 tam: "+locDiff.kept.length);
+    const src228={index:10,videoUrl:"v10",locationFrameSourceVideoUrl:"v10",
+      locationFrames:[{url:"data:hill",perceptualHash:hB,captureAt:5}]};
+    const prev228={index:11,lastFrame:"data:forest",lastFrameMeta:{perceptualHash:hA},
+      handPropLock:"Tay cầm chuông đồng",actionVi:"Chuông đồng rung.",
+      propFrames:[{url:"data:prop",perceptualHash:hC}]};
+    const sc228={index:12,sceneType:"DIRECT",goldenPrompt:"Anh Kim thủ thế.",
+      goldenRefText:"IMAGE 1 = anhcuoi_C11.jpg; boicanhtruoc_C10.jpg LOCATION",
+      spatialAnchor:"Sân đồi giàn bầu cổng nam",handPropLock:"Tay cầm chuông",
+      preSceneAudit:"Quay lại đồi",ageVariants:[{name:"Anh Kim",age:10}],
+      customRefs:[{id:"c",label:"vật riêng",fileName:"vat_rieng.jpg",image:"data:custom",perceptualHash:hD}]};
+    const proj228={projectKind:"film",scenes:[src228,prev228,sc228],
+      characters:[{id:"k",name:"Anh Kim",ageYoung:10,avatarYoung:"data:av",fullYoung:"data:full"}]};
+    const plan228=sandbox.filmRefPayloadPlan(sc228,proj228,prev228);
+    const order228=["anhcuoi_C11.jpg","anhdaocu_C11.jpg","boicanhtruoc_C10.jpg",
+      "vat_rieng.jpg","Anh_Kim_Avatar.jpg","Anh_Kim_Full.jpg"]
+      .map(n=>plan228.names.indexOf(n));
+    if(order228.some(i=>i<0)||order228.some((v,i,a)=>i>0&&v<=a[i-1]))
+      fail("v2.8.28 thu tu payload sai: "+JSON.stringify(plan228.names));
+    const sc228dup=Object.assign({},sc228,{customRefs:[],locationRefs:[
+      {id:"dup",label:"trùng khung cuối",fileName:"boicanhtruoc_C12.jpg",image:"data:forest",perceptualHash:hA}]});
+    const plan228dup=sandbox.filmRefPayloadPlan(sc228dup,proj228,prev228);
+    if(plan228dup.names.includes("boicanhtruoc_C12.jpg")||plan228dup.skippedLocationRefs.length!==1)
+      fail("v2.8.28 boi canh trung anhcuoi phai bo qua: "+JSON.stringify(plan228dup.names));
+    for(const needle of ["boicanhtruoc","filmLocationFrames","filmDedupeLocationFrames",
+        "filmLocationRefUpload","film-location-assign","LOCATION reference only",
+        "KHÔNG phải khung đầu, không phải ảnh khóa nhân vật","locationKeyframeCount"])
+      if(!html.includes(needle))fail("v2.8.28 thieu "+needle);
+    ok("v2.8.28 boicanhtruoc giong 1 tam/khac ro toi da 3, payload anhcuoi>anhdaocu>boicanhtruoc>custom>Avatar/Full, trung anhcuoi bo qua");
     for(const needle of ["content-visibility:auto",'loading=\"lazy\" decoding=\"async\"',
         "range.spans.length<=30",'preload=\"none\"','preload=\"metadata\"',
         "edSaveTimer","sp.end-ed.time>2.5"])
