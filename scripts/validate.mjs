@@ -1692,22 +1692,6 @@ else ok("index.html co nut Kiem tra nang cap");
     if(sandbox.edItemUrl(mvBlob214)!=="")fail("v2.8.14 blob MV cu phai giu bi loai nhu cu");
     for(const needle of ["item.filmSceneAudio","restoreReuploadedVideosForProject(_srcFilm)"])
       if(!html.includes(needle))fail("v2.8.14 thieu "+needle);
-    // v2.8.32 lee thu cong thuc don gian 1 cau.
-    const dlg224="Anh Kim nói to rõ bằng tiếng Việt: \u201cChó Vàng, giữ lối cổng. Ta xem giàn bầu trước.\u201d Anh Tho nhìn Anh Kim nghe. Âm thanh: chuông đồng, gió rít, nhạc nền dân gian.";
-    const simple232="Chỉ khẩu miệng, tắt hết vocal âm nhân vật nói, giữ nhạc nền và tiếng động môi trường.";
-    const sfx224=sandbox.filmSfxOnlyPrompt(dlg224,"chuông đồng");
-    if(!sfx224.includes("Chó Vàng, giữ lối cổng"))fail("v2.8.32 thoai trong ngoac kep phai giu cho khau mieng");
-    if((sfx224.match(/Chỉ khẩu miệng, tắt hết vocal âm nhân vật nói, giữ nhạc nền và tiếng động môi trường\./g)||[]).length!==1)
-      fail("v2.8.32 cau don gian phai dung 1 lan");
-    if(!sfx224.endsWith(simple232))fail("v2.8.32 cau don gian phai o cuoi prompt");
-    for(const bad of ["Visual lip-sync only","NO spoken dialogue","completely muted vocals","Negative audio exclude","no voice audio","ÂM THANH CHỈ SFX + NHẠC NỀN","nhép miệng câm"])
-      if(sfx224.includes(bad))fail("v2.8.32 con khoi lenh dai: "+bad);
-    const sfx232b=sandbox.filmSfxOnlyPrompt(sfx224);
-    if((sfx232b.match(/Chỉ khẩu miệng/g)||[]).length!==1)fail("v2.8.32 loc lai chong cau don gian");
-    if(sandbox.filmSfxOnlyOn({projectKind:"film",filmSfxOnly:true})!==true
-      ||sandbox.filmSfxOnlyOn({projectKind:"film"})!==false
-      ||sandbox.filmSfxOnlyOn({projectKind:"mv",filmSfxOnly:true})!==false)
-      fail("v2.8.32 cong tac SFX-only mac dinh OFF / chi phim sai");
     const dub224=sandbox.edNormLayer({kind:"audio",name:"Thoại ghép cảnh #4",
       filmDub:true,dubUrl:"blob:http://localhost/dub-canh4",sceneId:"sc4",
       sceneIndex:4,start:30,dur:8,volume:100,muted:false,hidden:false});
@@ -1720,17 +1704,9 @@ else ok("index.html co nut Kiem tra nang cap");
       sceneIndex:4,start:30,dur:8,volume:100,muted:false,hidden:false});
     if(sandbox.edItemUrl(sfxLay229)!=="blob:http://localhost/sfx-canh4")fail("v2.8.32 lop SFX ghep blob bi loai");
     if(!sandbox.edLayerAudible(sfxLay229))fail("v2.8.32 SFX ghep phai nghe mac dinh");
-    for(const needle of ["Chỉ SFX, không thoại AI (ghép thoại chuẩn sau)","film-sfx-only",
-        "filmSfxOnlyPrompt(sendPrompt,sceneSfxText)","sfxOnly:sfxOnly","mvs_dub_audio::",
-        "restoreDubAudioForProject","ed-dub-import","Thoại ghép cảnh #",
-        "basePayload.enable_audio=true;basePayload.generate_audio=true;basePayload.with_audio=true",
-        "basePayload.speech=false","basePayload.voice=false","basePayload.dialogue=false","basePayload.narration=false",
-        "mvs_sfx_audio::","restoreSfxAudioForProject","ed-sfx-import","Ghép SFX","SFX ghép cảnh #",
-        "Chỉ khẩu miệng, tắt hết vocal âm nhân vật nói, giữ nhạc nền và tiếng động môi trường.",
-        "Hash prompt gửi","opts.sfxOnly&&typeof filmSfxOnlyPrompt"])
-      if(!html.includes(needle))fail("v2.8.32 thieu "+needle);
-    ok("v2.8.32 chi SFX cong thuc don gian 1 cau, giu thoai khau mieng, audio bat speech tat, ghep thoai/SFX du phong");
-    ok("v2.8.27 SFX-only sach moi duong lot tieng nguoi, dan chuyen mieng khep, co API speech/voice/dialogue/narration false, log hash/preview");
+    for(const needle of ["mvs_dub_audio::","restoreDubAudioForProject","ed-dub-import","Thoại ghép cảnh #","mvs_sfx_audio::","restoreSfxAudioForProject","ed-sfx-import","Ghép SFX","SFX ghép cảnh #"])
+      if(!html.includes(needle))fail("thieu ghep thoai/SFX du phong: "+needle);
+    ok("ghep thoai/SFX du phong giu nguyen sau khi xoa Chi SFX");
     // v2.8.15 lee: canh 11 ENVIRONMENT ONLY narrator-only khong bi QC
     // chan thieu nhan vat/tuoi; canh nhan vat thuong thieu van chan.
     const env215={id:"sc11",index:11,startTime:100,endTime:110,
@@ -2171,7 +2147,7 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!sandbox.goldenPromptHash(verbatim253)||sandbox.goldenPromptHash(verbatim253)!==sandbox.goldenPromptHash(verbatim253))
       fail("v2.5.3 hash prompt sai");
     for(const needle of ["verbatimGoldenPrompt","goldenPromptHash",
-        "Gửi NGUYÊN VĂN prompt Excel","forceAudioFlags:!sfxOnly&&filmGen&&filmSpeech"])
+        "Gửi NGUYÊN VĂN prompt Excel","forceAudioFlags:filmGen&&filmSpeech"])
       if(!html.includes(needle))fail("v2.5.3 thieu "+needle);
     if(html.includes("filmDialogueFirstGoldenPrompt"))
       fail("v2.5.3 con dialogue-first golden mutation");
@@ -2402,6 +2378,21 @@ for (const needle of ["reupload-one-btn","⬆ Tải ngược video lên","⬆ T�
 if (html.includes("Kéo-thả file vào card cũng được.>⬆")) fail("nut tai nguoc con loi thieu dau dong title");
 if ((html.match(/Tải ngược video hàng loạt lên/g)||[]).length<2) fail("thieu nut tai nguoc hang loat o buoc phan tich + buoc 4");
 ok("nut Tai nguoc video len hien ro tung card, hang loat o buoc 4, title hop le");
+
+// v2.8.34 prompt phim ngan gon toi da 1500, hanh dong 600-1000
+for (const needle of ["PROMPT NGẮN GỌN BẮT BUỘC","tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự","hành động đơn giản 2-4 câu rõ ai đánh ai và kết quả trong 10 giây","Không lặp Bible nhân vật, khóa tay hay khóa không gian dài","STEP 26 — PROMPT NGẮN GỌN"])
+  if (!html.includes(needle)) fail("thieu prompt ngan v2.8.34: "+needle);
+ok("prompt phim ngan gon <=1500, hanh dong 600-1000, tham chieu mac dinh, khong lap Bible/khoa dai");
+
+for (const bad of ["film-sfx-only","Chỉ SFX, không thoại AI","filmSfxOnlyPrompt","sfxOnly:sfxOnly","speech/voice/dialogue/narration/voiceover/enable_speech/generate_speech/with_speech=false"])
+  if (html.includes(bad)) fail("con tinh nang tat thoai: "+bad);
+for (const needle of ["Ghép thoại","Ghép SFX","thoại nói bình thường với khóa giọng ngắn"])
+  if (!html.includes(needle)) fail("thieu thoai binh thuong/ghep thoai SFX: "+needle);
+ok("xoa cong tac Chi SFX + bien doi tat thoai, thoai noi binh thuong, giu Ghep thoai/SFX bien tap");
+
+for (const needle of ["PROMPT VÁ NGẮN GỌN BẮT BUỘC","tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, mô tả nhanh gọn 2-4 câu","Càng dài càng rối","Prompt vá vừa rồi dài","vượt 1500 — chưa thay prompt gốc"])
+  if (!html.includes(needle)) fail("thieu Audit Patch buoc3 ngan gon: "+needle);
+ok("Audit Patch buoc3 prompt va <=1500, hanh dong nhanh gon, qua dai rut gon lai/chua thay goc");
 
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");

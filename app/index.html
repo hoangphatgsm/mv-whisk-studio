@@ -9317,20 +9317,7 @@ function isAudioFieldRejection(e){
 }
 async function genVideoOnce(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,opts){
   opts=opts||{};
-  var speech=!opts.sfxOnly&&(!!opts.speech||/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:|saying ONLY once|narrator voiceover only|speaks clearly and naturally in Vietnamese/i.test(String(prompt||"")));
-  if(opts.sfxOnly){
-    /* v2.8.30 lee: cau lenh Visual lip-sync only + Audio NO spoken
-       dialogue + Keep SFX only cu the. Audio BAT cho SFX/nhac,
-       speech/voice/dialogue/narration tat. API tu choi co la thi
-       gui lai khong co, khoi lenh trong prompt van khoa giong. */
-    try{
-      return await genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,Object.assign({},opts,{speech:false,audioFlags:true}));
-    }catch(e){
-      if(!isAudioFieldRejection(e))throw e;
-      if(logFn)logFn("⚠ API từ chối cờ Chỉ SFX — gửi lại MỘT lần không cờ, câu đơn giản Chỉ khẩu miệng trong prompt vẫn khóa vocal, giữ nhạc nền và tiếng động.");
-      return genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,Object.assign({},opts,{speech:false,audioFlags:false,audioFlagsOff:true}));
-    }
-  }
+  var speech=(!!opts.speech||/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:|saying ONLY once|narrator voiceover only|speaks clearly and naturally in Vietnamese/i.test(String(prompt||"")));
   if(speech&&!opts.audioFlagsOff&&(opts.forceAudioFlags||api.audioFlagsSupported!==false)){
     try{
       return await genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,Object.assign({},opts,{speech:true,audioFlags:true}));
@@ -9365,20 +9352,11 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   }
   var model=api.videoModel||"muse-video";
   var basePayload={model:model,prompt:prompt,duration:Number(duration),size:size};
-  if(opts.sfxOnly){basePayload.enable_audio=true;basePayload.generate_audio=true;basePayload.with_audio=true;
-    basePayload.speech=false;basePayload.voice=false;basePayload.dialogue=false;
-    basePayload.narration=false;basePayload.voiceover=false;basePayload.enable_speech=false;
-    basePayload.generate_speech=false;basePayload.with_speech=false;
-    basePayload.audio=true;basePayload.generate_music=true;basePayload.music=true;
-    if(logFn)logFn("Payload Chỉ SFX: enable_audio/generate_audio/with_audio/audio/generate_music/music=true (SFX + nhạc nền), speech/voice/dialogue/narration/voiceover/enable_speech/generate_speech/with_speech=false — không thoại AI, nhân vật nhép miệng câm, ghép thoại chuẩn sau.");}
-  else if(opts.audioFlags){basePayload.enable_audio=true;basePayload.generate_audio=true;basePayload.with_audio=true;
+  if(opts.audioFlags){basePayload.enable_audio=true;basePayload.generate_audio=true;basePayload.with_audio=true;
     if(logFn)logFn("Payload thoại: enable_audio=true, generate_audio=true, with_audio=true (API từ chối cờ lạ sẽ tự gửi lại không cờ).");}
   if(opts&&opts.seed!=null&&opts.seed!=="")basePayload.seed=Number(opts.seed);
   if(opts&&opts.extraPayload&&typeof opts.extraPayload==="object")
     Object.assign(basePayload,opts.extraPayload);
-  if(opts.sfxOnly){/* extraPayload khong duoc bat lai giong / tat SFX */
-    ["enable_audio","generate_audio","with_audio","audio","generate_music","music"].forEach(function(k){basePayload[k]=true});
-    ["speech","voice","dialogue","narration","voiceover","enable_speech","generate_speech","with_speech"].forEach(function(k){basePayload[k]=false});}
   basePayload.prompt=opts.golden?verbatimGoldenPrompt(basePayload.prompt):orderVideoPrompt(basePayload.prompt,{motion:true});
   if(opts.startFrame&&!opts.golden)basePayload.prompt=ensureContinuityFirstPrompt(basePayload.prompt,
     opts.namedReferenceMapping||namedReferenceMappingSentence(opts.referenceNames,opts.sceneIndex));
@@ -9631,13 +9609,6 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
    chèn ở đầu MỌI lần thử để rút gọn/dịch prompt không làm mất khóa khuôn mặt. */
 async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
   opts=opts||{};
-  /* v2.8.27: loc lai o cua genVideo — retry/rut gon/dich tieng Anh
-     khong duoc dua chi thi phat tieng nguoi quay lai prompt gui. */
-  if(opts.sfxOnly&&typeof filmSfxOnlyPrompt==="function"){
-    prompt=filmSfxOnlyPrompt(prompt);
-    if(opts.core)opts.core=filmSfxOnlyPrompt(opts.core);
-    if(opts.identityPrefix)opts.identityPrefix=filmSfxOnlyPrompt(opts.identityPrefix);
-  }
   if(!opts.golden){prompt=strip2kFromVideoPrompt(prompt); if(opts.core)opts.core=strip2kFromVideoPrompt(opts.core); if(opts.identityPrefix)opts.identityPrefix=strip2kFromVideoPrompt(opts.identityPrefix);}
   if(!opts.deadlineAt)opts.deadlineAt=Date.now()+(Number(opts.timeoutMs)||720000);
   var logFn=opts.onLog||null;
@@ -9659,7 +9630,7 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
   /* mỗi lần thử lại prompt ngắn dần thật sự, kể cả khi prompt gốc đã dưới 700 ký tự */
   /* prompt compiler nối tiếp cần đủ FIRST FRAME -> beat phủ toàn bộ duration -> FINAL FRAME sống -> khóa;
      cắt ở 1800 từng làm mất khung cuối/negative nên lần đầu giữ tới 2600 ký tự */
-  var speechPrompt=!opts.sfxOnly&&(/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:|saying ONLY once|narrator voiceover only|speaks clearly and naturally in Vietnamese/i.test(String(prompt||"")));
+  var speechPrompt=(/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:|saying ONLY once|narrator voiceover only|speaks clearly and naturally in Vietnamese/i.test(String(prompt||"")));
   if(speechPrompt)opts.speech=true;
   var pFirst=opts.golden?verbatimGoldenPrompt(prompt):cleanVideoPrompt(prompt,speechPrompt?1000:(opts.audioFirst?(opts.startShort?1100:1900):(opts.startShort?1200:3300)));
   var pShort=opts.golden?pFirst:cleanVideoPrompt(prompt,Math.min(1750,Math.max(520,Math.floor(pFirst.length*0.58))));
@@ -9700,7 +9671,6 @@ async function genVideo(prompt,duration,size,onStatus,shouldStop,imageUrl,opts){
       if(logFn)logFn(msg);
     }
     step.prompt=opts.golden?verbatimGoldenPrompt(step.prompt):orderVideoPrompt(step.prompt,{motion:true});
-    if(opts.sfxOnly&&typeof filmSfxOnlyPrompt==="function")step.prompt=filmSfxOnlyPrompt(step.prompt);
     try{
       var url=await genVideoOnce(step.prompt,step.dur,size,onStatus,shouldStop,step.image,i+1,logFn,opts);
       return{url:url,duration:step.dur,attempts:i+1,
@@ -16578,29 +16548,6 @@ function filmDialogueModeLabel(mode){
     :mode==="lock"?"Khóa mặt đầy đủ":"Giữ tham chiếu + prompt thoại chuẩn (mặc định)";
 }
 function filmDialoguePriorityOn(proj){return filmDialogueMode(proj)!=="lock"}
-/* v2.8.24 lee: giong AI lech -> cong tac chi SFX, khong thoai AI, ghep
-   thoai chuan sau. Bien doi CHI luc gui API: prompt luu tru/Excel/phu de
-   giu nguyen thoai. Thoai nguyen van chi la moc nhip lip-sync, cam phat
-   giong; mieng mo/dong dung nhip am tiet, bat dau/dung dung luc, nguoi
-   nghe mieng dong, khoa anh mat nhin nhau. */
-function filmSfxOnlyOn(proj){return !!(proj&&proj.projectKind==="film"&&proj.filmSfxOnly)}
-function filmSfxOnlyPrompt(prompt,sfxText){
-  /* v2.8.32 lee thu cong thuc don gian: giu nguyen prompt + thoai
-     trong ngoac kep cho khau mieng cu dong, chi them dung 1 cau:
-     "Chi khau mieng, tat het vocal am nhan vat noi, giu nhac nen
-     va tieng dong moi truong." Bo khoi Visual lip-sync/Audio/
-     Negative dai cua v2.8.30-31. */
-  var text=String(prompt||"").replace(/\s*\n\s*/g," ").trim();
-  var prevLip=text.match(/matching the pacing of:\s*"([^"]{1,600})"/i);
-  text=text.replace(/^(?:ÂM THANH CHỈ SFX \+ NHẠC NỀN|KHÔNG TIẾNG AI)[^.]*\.[^.]*\.[^.]*\.\s*/,"")
-    .replace(/\s*Nhắc lại khóa âm thanh cuối prompt:[^.]*\.\s*$/,"")
-    .replace(/\s*Visual lip-sync only:.*$/,"")
-    .replace(/\s*Chỉ khẩu miệng, tắt hết vocal âm nhân vật nói, giữ nhạc nền và tiếng động môi trường\./g,"")
-    .trim();
-  if(prevLip&&text.indexOf(prevLip[1].trim())<0)
-    text=(text+' "'+prevLip[1].trim()+'"').trim();
-  return text+" Chỉ khẩu miệng, tắt hết vocal âm nhân vật nói, giữ nhạc nền và tiếng động môi trường.";
-}
 function filmSpeakerReference(sc,proj){
   proj=proj||song;
   var parsed=null;try{parsed=filmParseDialogue(sc,proj)}catch(e){}
@@ -18094,8 +18041,8 @@ function filmAnalyzeSchemaText(){
     +'"wardrobeStart":"","wardrobeEnd":"","weatherTime":"","propReason":"owner + support + origin + weather fit per prop",'
     +'"audioDirection":"score mood/instrument/tempo/key + timed SFX + dialogue ducking -12dB + continuity",'
     +'"musicMood":"","sfxCues":"","soundContinuity":"",'
-    +'"visualPrompt":"MỘT đoạn prompt phim TIẾNG VIỆT duy nhất, không xuống dòng: chủ thể -> hành động/thoại -> biểu cảm -> góc máy -> ánh sáng; chỉ giữ tên file anhcuoi/Avatar/Full và nhãn IMAGE không dấu, tên gọi trong thoại có dấu; nhúng Khóa không gian [...] + Tuyệt đối không tự bịa thêm cửa, cửa sổ hay lối mở + Tuyệt đối không để đèn lồng, vũ khí, túi hay đạo cụ nào tự xuất hiện trong tay",'
-    +'"motionPrompt":"MỘT đoạn prompt TIẾNG VIỆT duy nhất gồm các nhịp theo thời gian lấp đầy cảnh, thoại nguyên văn đúng người nói và khớp khẩu hình, cùng Khóa không gian + cấm tự bịa cửa + khóa đạo cụ không tự xuất hiện trong tay"}]}';
+    +'"visualPrompt":"MỘT đoạn prompt phim TIẾNG VIỆT duy nhất, không xuống dòng: chủ thể -> hành động/thoại -> biểu cảm -> góc máy -> ánh sáng; chỉ giữ tên file anhcuoi/Avatar/Full và nhãn IMAGE không dấu, tên gọi trong thoại có dấu; tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, hành động đơn giản 2-4 câu rõ kết quả, tham chiếu anhcuoi/boicanhtruoc/Avatar/Full mặc định, không lặp Bible/khóa tay/khóa không gian dài, chỉ khóa cấm ngắn không tự bịa cửa/cổng/đường và không tự xuất hiện",'
+    +'"motionPrompt":"MỘT đoạn prompt TIẾNG VIỆT duy nhất tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, hành động đơn giản 2-4 câu rõ ai đánh ai và kết quả trong 10 giây, thoại nguyên văn, thoại nói bình thường, khóa giọng ngắn, giữ nhạc/SFX, cấm 3D/người thật/tự xuất hiện ngắn, không lặp Bible/khóa tay/khóa không gian dài"}]}';
 }
 function filmAnalyzeSystemPrompt(kind,era,style,sceneDur,count,extrasLevel){
   return "You are a professional film director and storyboard artist for a live-action episodic film (NOT a music video).\\n"
@@ -18109,7 +18056,7 @@ function filmAnalyzeSystemPrompt(kind,era,style,sceneDur,count,extrasLevel){
     +"BACKGROUND LIFE: "+(extrasLevel||"medium")+" — public places alive in depth, physically correct movement, never looking at camera; intimate/deserted scenes may have none with reason.\\n"
     +"MASTER WORKBOOK RULES (mandatory): floorPlan BEFORE scenes (compass orientation, sole doors/gates/stairs, solid walls, movement axes, prop anchors); "
     +"every scene MUST output spatialAnchor, handPropLock (Tay trái/Tay phải/Đạo cụ đầu->cuối) and preSceneAudit (audit all previous scenes before writing this one); "
-    +"Khóa ánh mắt đối thoại bắt buộc trong mọi cảnh có thoại: người nói quay thân và đầu đúng hướng người nghe được nêu tên, mắt nhìn thẳng vào mặt người nghe suốt câu thoại; người nghe nhìn lại đúng mặt người nói, hai ánh mắt khớp nhau, phản ứng đúng nhịp; máy đặt lệch trục đối thoại để thấy rõ cả hai khuôn mặt và hướng mắt, tuyệt đối không nhìn vào máy quay, không nhìn chỗ khác, không nói với khoảng không. mọi prompt phim viết hoàn toàn bằng TIẾNG VIỆT và ghi rõ chuẩn phim điện ảnh 2K, hình ảnh sắc nét rõ chi tiết, không mờ, không nhòe, bảng màu dịu nhẹ hoài cổ giảm bão hòa, không sặc sỡ, không màu neon, không màu mè (AI hiểu tiếng Việt, không cần tiếng Anh; chỉ tên file anhcuoi/Avatar/Full và nhãn IMAGE giữ không dấu, tên gọi trong thoại có dấu), nhúng Khóa không gian [...] + Tuyệt đối không tự bịa thêm cửa, cửa sổ hay lối mở, và tuyệt đối không để đèn lồng, vũ khí, túi hay đạo cụ nào tự xuất hiện trong tay; "
+    +"Khóa ánh mắt đối thoại bắt buộc trong mọi cảnh có thoại: người nói quay thân và đầu đúng hướng người nghe được nêu tên, mắt nhìn thẳng vào mặt người nghe suốt câu thoại; người nghe nhìn lại đúng mặt người nói, hai ánh mắt khớp nhau, phản ứng đúng nhịp; máy đặt lệch trục đối thoại để thấy rõ cả hai khuôn mặt và hướng mắt, tuyệt đối không nhìn vào máy quay, không nhìn chỗ khác, không nói với khoảng không. PROMPT NGẮN GỌN BẮT BUỘC (lee): mỗi prompt tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự. Cấu trúc: phong cách ngắn + tham chiếu anhcuoi/boicanhtruoc/Avatar/Full mặc định + hành động đơn giản 2-4 câu rõ ai đánh ai và kết quả trong 10 giây + thoại nguyên văn + thoại nói bình thường với khóa giọng ngắn, giữ nhạc nền và tiếng động môi trường + cấm 3D/người thật/tự xuất hiện ngắn. Không lặp Bible nhân vật, khóa tay hay khóa không gian dài trong prompt vì ảnh tham chiếu đã khóa; spatialAnchor/handPropLock/preSceneAudit vẫn ghi ở trường riêng ngoài prompt. mọi prompt phim viết hoàn toàn bằng TIẾNG VIỆT và ghi rõ chuẩn phim điện ảnh 2K, hình ảnh sắc nét rõ chi tiết, không mờ, không nhòe, bảng màu dịu nhẹ hoài cổ giảm bão hòa, không sặc sỡ, không màu neon, không màu mè (AI hiểu tiếng Việt, không cần tiếng Anh; chỉ tên file anhcuoi/Avatar/Full và nhãn IMAGE giữ không dấu, tên gọi trong thoại có dấu), nhúng Khóa không gian [...] + Tuyệt đối không tự bịa thêm cửa, cửa sổ hay lối mở, và tuyệt đối không để đèn lồng, vũ khí, túi hay đạo cụ nào tự xuất hiện trong tay; "
     +"props are anchored where they sit and picked up on camera with full hand contact; period dialogue register only (ta/tại hạ/dân phụ/lão thân/tiểu nữ/đại nhân/ân công/Tịch huynh), never tao/mày/tôi/nhà tôi/ba hôm/modern words; "
     +"dialogue is exact script dialogue with a proper speaker name, never invented.\\n"
     +"Return ONLY one valid JSON object with this exact schema:\\n"+filmAnalyzeSchemaText();
@@ -18118,7 +18065,7 @@ function filmCompactAnalyzeSystem(kind,style,sceneDur,count,extrasLevel){
   return "You are a live-action film director (NOT a music video). Return ONLY one valid JSON object. "
     +"Exactly "+count+" film scenes of "+sceneDur+"s on the fixed grid. Style: "+style+". Extras: "+extrasLevel+". "
     +"Floor plan first; every scene MUST have spatialAnchor, handPropLock (Tay trái/Tay phải/Đạo cụ đầu->cuối) and preSceneAudit (audit all previous scenes). "
-    +"Khóa ánh mắt đối thoại bắt buộc trong mọi cảnh có thoại: người nói quay thân và đầu đúng hướng người nghe được nêu tên, mắt nhìn thẳng vào mặt người nghe suốt câu thoại; người nghe nhìn lại đúng mặt người nói, hai ánh mắt khớp nhau, phản ứng đúng nhịp; máy đặt lệch trục đối thoại để thấy rõ cả hai khuôn mặt và hướng mắt, tuyệt đối không nhìn vào máy quay, không nhìn chỗ khác, không nói với khoảng không. Mọi prompt viết hoàn toàn bằng TIẾNG VIỆT, ghi rõ chuẩn phim điện ảnh 2K sắc nét không mờ và bảng màu dịu nhẹ hoài cổ giảm bão hòa không sặc sỡ, một đoạn duy nhất, chủ thể trước, thoại cổ phong nguyên văn (không tao/mày/tôi/ba hôm), Khóa không gian [...] + Tuyệt đối không tự bịa thêm cửa, cửa sổ hay lối mở + tuyệt đối không để đèn lồng, vũ khí, túi hay đạo cụ nào tự xuất hiện trong tay; chỉ tên file anhcuoi/Avatar/Full và nhãn IMAGE giữ không dấu, tên gọi trong thoại có dấu. "
+    +"Khóa ánh mắt đối thoại bắt buộc trong mọi cảnh có thoại: người nói quay thân và đầu đúng hướng người nghe được nêu tên, mắt nhìn thẳng vào mặt người nghe suốt câu thoại; người nghe nhìn lại đúng mặt người nói, hai ánh mắt khớp nhau, phản ứng đúng nhịp; máy đặt lệch trục đối thoại để thấy rõ cả hai khuôn mặt và hướng mắt, tuyệt đối không nhìn vào máy quay, không nhìn chỗ khác, không nói với khoảng không. PROMPT NGẮN GỌN BẮT BUỘC (lee): mỗi prompt tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự. Cấu trúc: phong cách ngắn + tham chiếu anhcuoi/boicanhtruoc/Avatar/Full mặc định + hành động đơn giản 2-4 câu rõ ai đánh ai và kết quả trong 10 giây + thoại nguyên văn + thoại nói bình thường với khóa giọng ngắn, giữ nhạc nền và tiếng động môi trường + cấm 3D/người thật/tự xuất hiện ngắn. Không lặp Bible nhân vật, khóa tay hay khóa không gian dài trong prompt vì ảnh tham chiếu đã khóa; spatialAnchor/handPropLock/preSceneAudit vẫn ghi ở trường riêng ngoài prompt. Mọi prompt viết hoàn toàn bằng TIẾNG VIỆT, ghi rõ chuẩn phim điện ảnh 2K sắc nét không mờ và bảng màu dịu nhẹ hoài cổ giảm bão hòa không sặc sỡ, một đoạn duy nhất, chủ thể trước, thoại cổ phong nguyên văn (không tao/mày/tôi/ba hôm), Khóa không gian [...] + Tuyệt đối không tự bịa thêm cửa, cửa sổ hay lối mở + tuyệt đối không để đèn lồng, vũ khí, túi hay đạo cụ nào tự xuất hiện trong tay; chỉ tên file anhcuoi/Avatar/Full và nhãn IMAGE giữ không dấu, tên gọi trong thoại có dấu. "
     +"Props anchored and picked up on camera; STEP 25 ENTRANCE PROVENANCE: first appearance opens established closed door/gate from outside and steps through threshold or walks in from deep background/path, never spawns inside at closed-door last frame; narrator/dialogue AUDIO FIRST near prompt head, visible mouths closed during voiceover; extras move physically forward. "
     +"JSON shape: "+filmAnalyzeSchemaText();
 }
@@ -21105,7 +21052,7 @@ function normalizeSongProject(p){
   var b=blankSongProject(p&&p.name);
   var out=Object.assign(b,p||{});
   out.autoMergeExplicit=!!out.autoMergeExplicit;
-  out.filmSfxOnly=!!out.filmSfxOnly; /* v2.8.24 mac dinh OFF */
+  delete out.filmSfxOnly; /* v2.8.34 lee xoa tinh nang tat thoai */
   if(!out.autoMergeExplicit)out.autoMerge=false; /* mặc định cũ true không tính là lee đã bật */
   if(!Array.isArray(out.characters))out.characters=b.characters;
   else if(!out.characters.length&&out.projectKind!=="film")out.characters=b.characters;
@@ -22691,7 +22638,6 @@ function renderSong(){
     +'không bao giờ tạo song song. Nút <b>Tạo all MV</b> nằm ở khung phân tích bước 3; khi đang tạo, pill <b>DỪNG</b> thu gọn ở góc phải bên dưới luôn hiện tiến trình và bấm được dù cuộn tới đâu. '
     +'Clip có đoạn đứng im thừa hoặc ngắn hơn cảnh: sang Tab 3 bấm “✨ Tool tự xử lý” để tự cắt phần tĩnh, bù timeline bằng slow-motion nhẹ/chuyển cảnh chồng lấn và chọn chuyển cảnh độc lập mượt nhất; clip dài hơn sẽ bị cắt đúng mốc. '
     +'Nếu model chỉ trả text chưa tạo video, tool tự thử lại tối đa 2 lần với duration thấp hơn và prompt rút gọn giữ lõi continuity, ghi rõ trên card kèm log chẩn đoán.</p></div></div>'
-    +(film?'<label style="display:flex;gap:8px;align-items:center;margin:0 0 10px;cursor:pointer;font-weight:600"><input type="checkbox" data-act="film-sfx-only" '+(song.filmSfxOnly?"checked":"")+'> Chỉ SFX, không thoại AI (ghép thoại chuẩn sau)</label>':"")
     +'<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">'
     +'<div><label class="flabel">Thời lượng 1 phân cảnh / clip</label>'
     +'<span class="stat"><b>'+song.clipDuration+' giây/cảnh</b> · đổi ở bước 3 rồi phân tích lại</span>'
@@ -26222,7 +26168,7 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
   +"\nSTEP 21 — PROP PROVENANCE + CONTINUITY STATE LEDGER (lee, mandatory): before writing any next scene, review ALL previous scene prompts and content from the start and carry a ledger: left hand held prop or empty, right hand held prop or empty, nearby props and their exact origin/support, location geography, wardrobe. No handheld prop may first appear in a hand without origin: already held, already visible nearby on a support, handed over on camera, or the character walks to where it rests, reaches, grips and lifts it on camera; otherwise remove the prop or add that pickup beat. A cropped half-body last frame with hands unseen means assume the previous ledger hand state, never invent unseen hands holding a new prop (scene 13 sword left hand right empty must never become scene 14 lantern in hand without walking to the lantern and picking it up). Every continuing prompt states the ledger hand state and forbids invented props."
   +"\nSTEP 22 — PROP ANCHOR REGISTRY (lee, mandatory, no exceptions): before writing scene N, audit EVERY scene from scene 1 to scene N-1 plus the current draft: every object/prop/tool that can be held must be anchored in an earlier scene at an EXACT place and support (for example the lantern rests on the third stone step beside the shrine gate, the letter lies inside the wooden box on the desk, the medicine basket hangs on the hook by the door), with its state (lit/unlit, open/closed, full/empty) and who last touched it. A character may only hold it after travelling on camera to that exact anchored spot, stopping beside it, reaching, gripping with visible hand contact and lifting it; or after a visible hand-over from someone already holding it. Writing holding/carrying in a prompt NEVER creates the prop: if no earlier anchor + travel + pickup beat exists, rewrite the scene to add the anchor in an earlier scene and the walk-to-pickup beat, or remove the prop. Never teleport a prop into a hand, never let a cropped last frame invent unseen hand contents, and list propAnchors per scene (prop, exact location/support, placedScene, state) so the audit can verify scene 1 to current before applying the last frame."
   +"\nSTEP 23 — SPATIAL GEOGRAPHY ANCHOR REGISTRY (lee, mandatory, no exceptions): the script director must anchor every set BEFORE action: house/room orientation (which way the house faces), every wall, how many doors and windows and exactly which wall/direction each is on, the gate position if any, every path/route and where it leads, stairs, furniture and prop anchor spots. Output geographyAnchors per scene (set, orientation, walls, doors:[{count,direction,wall}], windows, gate, paths, furniture/prop spots). Before writing scene N audit EVERY scene 1 to N-1: a room with four walls and ONE south door has exactly one exit — characters must walk to that south door, open it and leave through it; NEVER invent a new door, gate, window, wall opening or path, never draw a door into a solid wall to escape, never change which wall a door is on. If the script needs another exit it must be established in an earlier establishing scene first. Every prompt states the geography lock at the head: orientation, door count/directions, gate, paths, solid walls with no opening."
-+"\\nSTEP 24 — MASTER GOLDEN WORKBOOK v3 (lee, mandatory, supersedes 13-col/3-sheet format): analysis output MUST map to 4 sheets Tong_Quan_Dashboard | So_Do_Boi_Canh_Nha | Phan_Canh_63_Prompts | Nhan_Vat_Ky_Thuat and 16 columns STT | Mã Cảnh | Hồi/Cụm gốc | Mốc thời gian | Giây | Loại cảnh | Hướng Nhà, Cửa & Lối Đi (Spatial Anchor) | Trạng Thái Tay & Đạo Cụ Đầu -> Cuối (Lock) | Góc máy/Ống kính (An toàn khung cuối) | Nhân vật & Ảnh tham chiếu | Nội dung hình ảnh & Diễn xuất | Lời thoại Cổ Phong Kiếm Hiệp | Prompt Tiếng Việt 1 dòng | SFX & Score | Audit Liên Tục Từ Cảnh Trước (Pre-Scene Check) | Trạng thái Render. Per scene output spatialAnchor, handPropLock, preSceneAudit fields. (1) PRE-SCENE AUDIT: before writing/generating scene N audit ALL scenes 1..N-1; preSceneAudit states inherited position, facing direction, left/right hand state, main prop location; read Audit + Hand/Prop columns before applying previous last frame. (2) HAND-STATE & PROP ORIGIN LOCK: handPropLock format Tay trái = ... | Tay phải = ... | Đạo cụ = ... start->end; never spawn/materialize lantern/weapon/bag/prop in either hand; pickup/put-down must be visible on camera; continuing framing wide enough to show hands+support, close-ups carry DO NOT spontaneously spawn, generate, or materialize any lantern, weapon, bag, or extra prop in either hand. (3) FLOOR PLAN: So_Do_Boi_Canh_Nha compass floor plan BEFORE scenes: house orientation, total sole doors/gates/stairs, solid walls 0 windows/side doors, movement axes, prop anchor spots; every prompt embeds Khóa không gian [...] + Tuyệt đối không tự bịa thêm cửa, cửa sổ hay lối mở. (4) PERIOD DIALOGUE REGISTER: cổ phong kiếm hiệp bans tao/mày/tôi/nhà tôi/nó-for-person/ba hôm/Huynh+Tên/modern words; use ta/tại hạ/dân phụ/lão thân/tiểu nữ/đại thẩm/đại nhân/ân công/Tịch huynh/ả by status and relationship, emotional cinematic lines. Export is exactly this 4-sheet/16-column master format.\nSTEP 25 — ENTRANCE PROVENANCE + NARRATOR AUDIO (lee, mandatory): every character first appearance states origin and physical entrance in entrance + preSceneAudit + prompt: already inside from previous scene, or hand opens established closed door/gate from outside, door swings open, character steps through threshold, or walks in from deep background/established path. NEVER spawn/materialize/already stand inside at a closed-door last frame. Narrator/dialogue exact line + voice anchor near prompt head AUDIO FIRST, never buried after long spatial/prop locks; visible mouths closed during narrator voiceover."
++"\\nSTEP 24 — MASTER GOLDEN WORKBOOK v3 (lee, mandatory, supersedes 13-col/3-sheet format): analysis output MUST map to 4 sheets Tong_Quan_Dashboard | So_Do_Boi_Canh_Nha | Phan_Canh_63_Prompts | Nhan_Vat_Ky_Thuat and 16 columns STT | Mã Cảnh | Hồi/Cụm gốc | Mốc thời gian | Giây | Loại cảnh | Hướng Nhà, Cửa & Lối Đi (Spatial Anchor) | Trạng Thái Tay & Đạo Cụ Đầu -> Cuối (Lock) | Góc máy/Ống kính (An toàn khung cuối) | Nhân vật & Ảnh tham chiếu | Nội dung hình ảnh & Diễn xuất | Lời thoại Cổ Phong Kiếm Hiệp | Prompt Tiếng Việt 1 dòng | SFX & Score | Audit Liên Tục Từ Cảnh Trước (Pre-Scene Check) | Trạng thái Render. Per scene output spatialAnchor, handPropLock, preSceneAudit fields. (1) PRE-SCENE AUDIT: before writing/generating scene N audit ALL scenes 1..N-1; preSceneAudit states inherited position, facing direction, left/right hand state, main prop location; read Audit + Hand/Prop columns before applying previous last frame. (2) HAND-STATE & PROP ORIGIN LOCK: handPropLock format Tay trái = ... | Tay phải = ... | Đạo cụ = ... start->end; never spawn/materialize lantern/weapon/bag/prop in either hand; pickup/put-down must be visible on camera; continuing framing wide enough to show hands+support, close-ups carry DO NOT spontaneously spawn, generate, or materialize any lantern, weapon, bag, or extra prop in either hand. (3) FLOOR PLAN: So_Do_Boi_Canh_Nha compass floor plan BEFORE scenes: house orientation, total sole doors/gates/stairs, solid walls 0 windows/side doors, movement axes, prop anchor spots; every prompt embeds Khóa không gian [...] + Tuyệt đối không tự bịa thêm cửa, cửa sổ hay lối mở. (4) PERIOD DIALOGUE REGISTER: cổ phong kiếm hiệp bans tao/mày/tôi/nhà tôi/nó-for-person/ba hôm/Huynh+Tên/modern words; use ta/tại hạ/dân phụ/lão thân/tiểu nữ/đại thẩm/đại nhân/ân công/Tịch huynh/ả by status and relationship, emotional cinematic lines. Export is exactly this 4-sheet/16-column master format.\nSTEP 25 — ENTRANCE PROVENANCE + NARRATOR AUDIO (lee, mandatory): every character first appearance states origin and physical entrance in entrance + preSceneAudit + prompt: already inside from previous scene, or hand opens established closed door/gate from outside, door swings open, character steps through threshold, or walks in from deep background/established path. NEVER spawn/materialize/already stand inside at a closed-door last frame. Narrator/dialogue exact line + voice anchor near prompt head AUDIO FIRST, never buried after long spatial/prop locks; visible mouths closed during narrator voiceover.\nSTEP 26 — PROMPT NGẮN GỌN (lee, mandatory, supersedes long prompt locks): mỗi prompt tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự; phong cách ngắn + tham chiếu anhcuoi/boicanhtruoc/Avatar/Full mặc định + hành động đơn giản 2-4 câu rõ ai đánh ai và kết quả trong 10 giây + thoại nguyên văn + thoại nói bình thường với khóa giọng ngắn, giữ nhạc nền và tiếng động môi trường + cấm 3D/người thật/tự xuất hiện ngắn. Không lặp Bible nhân vật, khóa tay hay khóa không gian dài trong prompt vì ảnh tham chiếu đã khóa; các khóa chi tiết vẫn ghi ở cột/trường riêng ngoài prompt."
   +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (17) PROPER NAMES + SCENE REFS: every speaking/named supporting character has a proper personal name (Bà Chu, not Mẹ/Bà lão/Người phụ nữ), role only as descriptor, dialogueSpeaker/lyricSegment use the proper name, and each scene lists ONLY characters actually present in that scene as references, never the full roster; (14) SINGLE PARAGRAPH: visualPrompt and motionPrompt contain zero line breaks, no bullets/headings; (16) PROMPT ORDER: subject first, action/dialogue next, expression/secondary details after, camera and lighting last in every prompt; (18) OPENING INTRODUCTION: episode 1 only — continuityBible.motifs carries the hook/stakes without spoilers for the 2-3 scene narrator introduction and title card before story scene 1; episode 2 onward has no long intro, only \"Tập tiếp theo... Tập X\" then \"Series | Tập X - Episode Title\"; episode 1 title card is \"Series | Tập 1 - Episode Title\" after narration; (15) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
 }
 
@@ -29076,19 +29022,25 @@ async function auditPatchFilmScene(sc,prevSc,ref,plan,onPoll,logLine){
   var propNote=propNames.length?(" Ảnh đạo cụ cảnh trước "+propNames.join(", ")
     +" cùng "+anhName+" khung cuối cảnh trước giúp nhận biết thật sát hình dạng, chất liệu, màu, kích thước và trạng thái tay/đạo cụ của Cảnh #"+prevSc.index
     +" để tạo video tiếp theo chuẩn chỉ, bám sát nhất có thể; ảnh đạo cụ không phải khung đầu."):"";
-  var sfxOnlyAudit=typeof filmSfxOnlyOn==="function"&&filmSfxOnlyOn(song);
-  var system=(sfxOnlyAudit?"CHẾ ĐỘ CHỈ SFX đang bật: tuyệt đối không thêm chỉ thị phát giọng/đọc thoại/nói thành tiếng; khi gửi tạo video tool giữ nguyên câu thoại cho khẩu miệng và chỉ thêm một câu: Chỉ khẩu miệng, tắt hết vocal âm nhân vật nói, giữ nhạc nền và tiếng động môi trường; prompt vá không được thêm khối lệnh âm thanh dài. ":"")+"Bạn là đạo diễn kiểm tra nối cảnh điện ảnh. Ảnh đạo cụ anhdaocu của cảnh trước (nếu có) cùng khung cuối anhcuoi giúp nhận biết thật sát đạo cụ để nối cảnh chuẩn chỉ. Ghi nhớ dữ liệu được gửi theo từng bước và xác nhận ngắn gọn khi được yêu cầu. Khi vá prompt: KHÔNG sửa thoại, giữ nguyên văn mọi câu thoại trong ngoặc kép; KHÔNG xóa tên nhân vật tham chiếu và tên file ảnh tham chiếu nào; chỉ xóa phần dư thừa/mâu thuẫn với cảnh trước và khung cuối thật, thiếu thì bổ sung, bám đúng anhcuoi. Prompt vá một đoạn liền mạch, 0 xuống dòng.";
+  var system="Bạn là đạo diễn kiểm tra nối cảnh điện ảnh. Ảnh đạo cụ anhdaocu của cảnh trước (nếu có) cùng khung cuối anhcuoi giúp nhận biết thật sát đạo cụ để nối cảnh chuẩn chỉ. Ghi nhớ dữ liệu được gửi theo từng bước và xác nhận ngắn gọn khi được yêu cầu. Khi vá prompt: KHÔNG sửa thoại, giữ nguyên văn mọi câu thoại trong ngoặc kép; KHÔNG xóa tên nhân vật tham chiếu và tên file ảnh tham chiếu nào; chỉ xóa phần dư thừa/mâu thuẫn với cảnh trước và khung cuối thật, thiếu thì bổ sung, bám đúng anhcuoi. Prompt vá một đoạn liền mạch, 0 xuống dòng. PROMPT VÁ NGẮN GỌN BẮT BUỘC: tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, mô tả nhanh gọn 2-4 câu rõ ai đánh ai và kết quả cuối cảnh trong 10 giây. Xóa khóa dài, Bible nhân vật, khóa tay/không gian lặp và mọi mô tả rườm rà vì anhcuoi/anhdaocu/boicanhtruoc/Avatar/Full đã khóa. Chỉ giữ phong cách ngắn, tên tham chiếu, hành động, thoại nguyên văn, trạng thái cuối và cấm ngắn. Càng dài càng rối, tuyệt đối không viết dài hơn prompt gốc nếu prompt gốc đã dưới 1500 ký tự.";
   await auditPatchStep(sc,"Bước 1/4: Gửi prompt Cảnh #"+prevSc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
     return chatOnce(system,"Bạn hãy xem hết kịch bản/prompt Cảnh #"+prevSc.index+" sau đây và ghi nhớ để nối cảnh. Chỉ trả lời xác nhận ngắn gọn là đã đọc và ghi nhớ.\nPROMPT CẢNH #"+prevSc.index+": "+prevPrompt,{timeoutMs:240000});});
   await auditPatchStep(sc,"Bước 2/4: Gửi "+anhName+(propNames.length?" + "+propNames.join(", "):"")+" + Avatar/Full nhân vật Cảnh #"+sc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
     if(!refImages.length)throw new Error("chưa có ảnh "+anhName+"/Avatar/Full để AI soi khung cuối thật");
     return chatOnce(system,"Bạn hãy xem và ghi nhớ các ảnh gửi kèm đúng thứ tự: "+refNames.map(function(n,i){return "IMAGE "+(i+1)+" = "+n}).join("; ")+". "+anhName+" là khung cuối thật của Cảnh #"+prevSc.index+" và là khung đầu Cảnh #"+sc.index+";"+propNote+locationNote+customNote+" Avatar/Full chỉ khóa danh tính nhân vật Cảnh #"+sc.index+". Hãy khóa trạng thái vật lý trong "+anhName+" và ảnh đạo cụ (nếu có): vị trí, hướng nhìn, tay trái/phải, hình dạng/trạng thái đạo cụ, địa lý, ánh sáng, góc máy. Chỉ trả lời xác nhận ngắn gọn là đã xem và ghi nhớ.",{timeoutMs:240000,imageUrls:refImages});});
   var out=await auditPatchStep(sc,"Bước 3/4: Gửi prompt Cảnh #"+sc.index+" để AI sửa bám Cảnh #"+prevSc.index+" và "+anhName+"…",onPoll,logLine,async function(){
-    var user="Bạn hãy sửa lại prompt Cảnh #"+sc.index+" cho bám sát đúng chuẩn với prompt Cảnh #"+prevSc.index+", "+anhName+(propNames.length?" và ảnh đạo cụ "+propNames.join(", "):"")+" để nối tiếp hoàn hảo nhất."+propNote+locationNote+customNote+" Dư thừa/mâu thuẫn với khung cuối thật thì xóa, thiếu thì thêm. KHÔNG sửa thoại. KHÔNG xóa tên nhân vật tham chiếu: "+refNames.join(", ")+".\nTHOẠI NGUYÊN VĂN (không được đổi): "+dialogue+"\nPROMPT CẢNH #"+prevSc.index+" (đã gửi bước 1): "+prevPrompt+"\nPROMPT SẴN CẢNH #"+sc.index+" CẦN VÁ: "+current+"\nTrả DUY NHẤT JSON {\"prompt\":\"prompt đã vá một đoạn 0 xuống dòng\",\"report\":\"đã xóa gì, đã thêm gì, đã sửa gì\"}.";
+    var user="Bạn hãy sửa lại prompt Cảnh #"+sc.index+" cho bám sát đúng chuẩn với prompt Cảnh #"+prevSc.index+", "+anhName+(propNames.length?" và ảnh đạo cụ "+propNames.join(", "):"")+" để nối tiếp hoàn hảo nhất."+propNote+locationNote+customNote+" Dư thừa/mâu thuẫn với khung cuối thật thì xóa, thiếu thì thêm. PROMPT VÁ NGẮN GỌN BẮT BUỘC: tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, mô tả nhanh gọn 2-4 câu rõ ai đánh ai và kết quả cuối cảnh trong 10 giây. Xóa khóa dài, Bible nhân vật, khóa tay/không gian lặp và mọi mô tả rườm rà vì anhcuoi/anhdaocu/boicanhtruoc/Avatar/Full đã khóa. Chỉ giữ phong cách ngắn, tên tham chiếu, hành động, thoại nguyên văn, trạng thái cuối và cấm ngắn. Càng dài càng rối, tuyệt đối không viết dài hơn prompt gốc nếu prompt gốc đã dưới 1500 ký tự. KHÔNG sửa thoại. KHÔNG xóa tên nhân vật tham chiếu: "+refNames.join(", ")+".\nTHOẠI NGUYÊN VĂN (không được đổi): "+dialogue+"\nPROMPT CẢNH #"+prevSc.index+" (đã gửi bước 1): "+prevPrompt+"\nPROMPT SẴN CẢNH #"+sc.index+" CẦN VÁ: "+current+"\nTrả DUY NHẤT JSON {\"prompt\":\"prompt đã vá một đoạn 0 xuống dòng\",\"report\":\"đã xóa gì, đã thêm gì, đã sửa gì\"}.";
     var parsed=filmSceneChatParse(await chatOnce(system,user,{timeoutMs:240000,imageUrls:refImages}));
     var quoted=dialogue.match(/"([^"]+)"/g)||[];
     quoted.forEach(function(q){if(parsed.prompt.indexOf(q)<0)throw new Error("AI làm mất thoại nguyên văn "+q)});
     refNames.forEach(function(n){if(parsed.prompt.indexOf(n)<0)throw new Error("AI làm mất tên tham chiếu "+n)});
+    if(parsed.prompt.length>1500){
+      var shortUser="Prompt vá vừa rồi dài "+parsed.prompt.length+" ký tự, vượt giới hạn. Viết lại ngắn gọn tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, hành động 2-4 câu rõ ai đánh ai và kết quả cuối cảnh. Xóa khóa dài/lặp/rườm rà, giữ nguyên thoại, tên tham chiếu "+refNames.join(", ")+" và trạng thái cuối. Trả DUY NHẤT JSON {\"prompt\":\"prompt ngắn một đoạn 0 xuống dòng\",\"report\":\"đã rút gọn gì\"} .\nPROMPT CẦN RÚT GỌN: "+parsed.prompt;
+      parsed=filmSceneChatParse(await chatOnce(system,shortUser,{timeoutMs:240000,imageUrls:refImages}));
+      quoted.forEach(function(q){if(parsed.prompt.indexOf(q)<0)throw new Error("AI làm mất thoại nguyên văn "+q)});
+      refNames.forEach(function(n){if(parsed.prompt.indexOf(n)<0)throw new Error("AI làm mất tên tham chiếu "+n)});
+      if(parsed.prompt.length>1500)throw new Error("AI vá prompt vẫn dài "+parsed.prompt.length+" ký tự, vượt 1500 — chưa thay prompt gốc");
+    }
     return parsed;});
   var st=filmSceneChatState(sc);
   if(!st.originalPrompt)st.originalPrompt=current;
@@ -29315,22 +29267,15 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
     if(simpleDlg)logLine("[prompt chuẩn vàng v2.5.3 · "+filmDialogueModeLabel(dlgPlan.mode)+"] Gửi nguyên văn prompt Excel ("+simpleDlg.length+" ký tự, hash "+goldenPromptHash(simpleDlg)+"), tool chỉ gắn ảnh tham chiếu"
       +(cont?" + khung đầu nối tiếp anhcuoi_C"+((prevSc&&prevSc.index)||"prev")+" IMAGE 1 nguyên văn kèm ảnh nhân vật có tên":"")
       +", "+dlgPlan.note+", không negative/seed/khóa dài. Prompt: "+simpleDlg);
-    var sfxOnly=filmGen&&filmSfxOnlyOn(song);
     var sendPrompt=simpleDlg||songTextFor(sc,wantDur,!!anchor,ref);
     var sendCore=simpleDlg||continuityCoreText(sc,song,song.continuityBible,
          {prev:prevSc,characters:songChars,refLayout:ref.layout,duration:wantDur,
           hairAssignments:ref.hairAssignments||hairMapScene});
-    if(sfxOnly){
-      var sceneSfxText=[sc.sfxCues,sc.audioDirection,sc.musicMood].filter(Boolean).join("; ");
-      sendPrompt=filmSfxOnlyPrompt(sendPrompt,sceneSfxText);
-      sendCore=filmSfxOnlyPrompt(sendCore,sceneSfxText);
-      logLine("["+refNow()+"] [Chỉ SFX] Cảnh #"+sc.index+": prompt gửi API khóa Chỉ SFX (enable_audio=true cho SFX/nhạc, speech/voice/dialogue/narration=false), giữ nguyên thoại cho khẩu miệng, chỉ thêm một câu: Chỉ khẩu miệng, tắt hết vocal âm nhân vật nói, giữ nhạc nền và tiếng động môi trường. Prompt lưu trữ/Excel/phụ đề giữ nguyên thoại để ghép thoại chuẩn sau. Hash prompt gửi "+goldenPromptHash(sendPrompt)+", "+sendPrompt.length+" ký tự, xem trước: "+sendPrompt.slice(0,240)+"…");
-    }
     if(manual)logLine("["+refNow()+"] [Thủ công"+(manualAnchor?" bám khung":"")+"] Gửi tạo video Cảnh #"+sc.index+" như mặc định Cảnh 1: prompt thủ công nguyên văn"+(manualAnchor?(" + IMAGE 1 anhcuoi_C"+prevSc.index+".jpg + Avatar/Full đúng tên/thứ tự"):"")+", bỏ qua Audit & Patch, AI không sửa lại prompt.");
     var res=await genVideo(sendPrompt,
       wantDur,song.aspectRatio,onPoll,
       function(){return songStop},ref.image,
-      {startShort:!!shortRetry,audioFirst:filmGen&&!sfxOnly,sfxOnly:sfxOnly,speech:sfxOnly?false:(filmGen?filmSpeech:!!simpleDlg),forceAudioFlags:!sfxOnly&&filmGen&&filmSpeech,golden:filmGen&&!!sc.goldenPrompt,
+      {startShort:!!shortRetry,audioFirst:filmGen,speech:(filmGen?filmSpeech:!!simpleDlg),forceAudioFlags:filmGen&&filmSpeech,golden:filmGen&&!!sc.goldenPrompt,
        core:sendCore,
        identityPrefix:(simpleDlg||filmGen)?"":(ref.image?identityShortLock(ref.refs||[],{
          layout:ref.layout,project:song,scene:sc,
@@ -47484,7 +47429,6 @@ document.addEventListener("click",function(e){
     case "song-sfx-delete":{var _ssc2=songScene(id);if(_ssc2)deleteSfxAudioScene(song,_ssc2).then(function(){saveSong();renderSong();toast("Đã xóa SFX ghép cảnh #"+_ssc2.index+". Cảnh khác giữ nguyên.")});break}
     case "song-dub-import":{var _dsc=songScene(id);if(_dsc)pickDubAudioFile(song,_dsc,function(){saveSong();renderSong()});break}
     case "song-dub-delete":{var _dsc2=songScene(id);if(_dsc2)deleteDubAudioScene(song,_dsc2).then(function(){saveSong();renderSong();toast("Đã xóa thoại ghép cảnh #"+_dsc2.index+". Cảnh khác giữ nguyên.")});break}
-    case "film-sfx-only":{song.filmSfxOnly=!!el.checked;saveSong();renderSong();toast(song.filmSfxOnly?"🔇 Chỉ SFX: AI chỉ tạo SFX + nhạc nền, nhân vật nhép miệng câm đúng nhịp, ghép thoại chuẩn sau.":"🎙 Đã tắt Chỉ SFX: AI tạo cả tiếng/thoại như cũ.");break}
     case "film-dialogue-mode":{song.filmDialogueMode=el.dataset.mode||"balanced";song.filmDialoguePriority=song.filmDialogueMode!=="lock";saveSong();renderSong();toast("🎙 Chế độ cảnh thoại: "+filmDialogueModeLabel(song.filmDialogueMode)+".");break}
     case "film-dialogue-priority":{song.filmDialogueMode=el.checked?"priority":"lock";song.filmDialoguePriority=!!el.checked;saveSong();toast(song.filmDialoguePriority?"🎙 Thoại ưu tiên BẬT: cảnh thoại bỏ ảnh tham chiếu.":"🎙 Khóa mặt đầy đủ: cảnh thoại giữ ảnh tham chiếu.");break}
     case "film-manual-assign":{var msc=songScene(id);
