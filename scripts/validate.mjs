@@ -2331,6 +2331,12 @@ for (const needle of ["propFrameRefName","filmScenePropNames","filmPropFrames","
   if (!html.includes(needle)) fail("thieu anh dao cu: "+needle);
 ok("anhdaocu 2-3 anh chot, buoc 2/4 sau anhcuoi truoc Avatar/Full, note nhan biet dao cu");
 
+// v2.8.25 menu nhanh phim len dau trang giua topdock + muc 5 Video dang tao
+for (const needle of ["filmQuickNavHtml()","5 Video đang tạo","film-goto-current-video","filmCurrentVideoScene","justify-content:center","activeTab===\"film\"?filmQuickNavHtml()"])
+  if (!html.includes(needle)) fail("thieu menu nhanh dau trang v2.8.25: "+needle);
+if (html.includes(".film-quicknav{position:fixed")) fail("menu nhanh phim con co dinh duoi trang");
+ok("menu nhanh phim o giua thanh dau trang, muc 5 toi video dang tao/moi nhat");
+
 // v2.8.23 Lam phim gon: an text giai thich, textarea 3-4 dong
 for (const needle of ["body.tab-film .sub,body.tab-filmchar .sub","max-height:96px","film-help","Chưa tạo thư mục tập phim","filmMasterPrompt","songLyrics","song-film-full-prompt"])
   if (!html.includes(needle)) fail("thieu UI gon v2.8.23: "+needle);

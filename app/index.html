@@ -364,7 +364,7 @@ body.dark .summarybar{background:#18181b}
 .summarybar .miss{color:#e11d48} body.dark .summarybar .miss{color:#fda4af}
 .summarybar .spacer{flex:1}
 /* v1.8.4 lee: thanh trạng thái thu gọn góc + nhảy nhanh 4 mục phim */
-.film-quicknav{position:fixed;left:14px;bottom:14px;z-index:890;display:flex;align-items:center;gap:5px;max-width:calc(100vw - 28px);padding:6px 8px;border-radius:999px;background:rgba(20,20,28,.92);border:1px solid rgba(251,191,36,.55);box-shadow:0 10px 32px rgba(0,0,0,.5);backdrop-filter:blur(8px);font-size:11px;color:#e7e2d4}
+.film-quicknav{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;flex-wrap:wrap;padding:4px 6px;border-radius:999px;background:rgba(20,20,28,.92);border:1px solid rgba(251,191,36,.55);font-size:11px;color:#e7e2d4}
 .film-quicknav .fq-status{white-space:nowrap;opacity:.85;padding:0 4px}
 .film-quicknav button{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;border-radius:999px;padding:5px 9px;font-size:11px;cursor:pointer;white-space:nowrap}
 .film-quicknav button:hover{border-color:var(--amber)}
@@ -12205,6 +12205,29 @@ function dockBtn(act,label,disabledReason,extraClass){
   return '<button type="button" class="btn'+(extraClass?" "+extraClass:"")+'" data-act="'+act+'"'
     +(disabledReason?' disabled title="'+esc(disabledReason)+'"':"")+">"+label+"</button>";
 }
+function filmQuickNavHtml(){
+  var st=(typeof songStats==="function")?songStats():{withVideo:0,total:0};
+  var checks=(typeof songChecks==="function")?songChecks():[];
+  var checksOk=checks.filter(function(c){return c.ok}).length;
+  return '<nav class="film-quicknav" id="filmQuickNav" aria-label="Nhảy nhanh tới mục phim">'
+    +'<span class="fq-status" title="'+esc(song.songTitle||"")+'">🎬 '+st.withVideo+"/"+st.total+' video · ĐK '+checksOk+"/"+checks.length+'</span>'
+    +[["song-step-1","1 Dán prompt kịch bản","1. Dán prompt kịch bản"],
+       ["song-step-2","2 Nhân vật","2. Nhân vật phim"],
+       ["song-step-3","3 Cài đặt","3. Cài đặt phân tích"],
+       ["song-step-4","4 Tạo video","4. Tạo video từng cảnh"]].map(function(x){
+      return '<button type="button" data-act="song-goto" data-target="'+x[0]+'" title="'+x[2]+'">'+x[1]+"</button>"}).join("")
+    +'<button type="button" data-act="film-goto-current-video" title="Tới cảnh video đang tạo / mới nhất">5 Video đang tạo</button>'
+    +'<button type="button" data-act="song-goto-editor" title="Sang nhóm Biên Tập Video: dọn sạch, tự đẩy video phim thành công">🎞</button></nav>';
+}
+function filmCurrentVideoScene(){
+  var scenes=(song&&song.scenes)||[];
+  var gen=scenes.filter(function(s){return s.videoStatus==="generating"});
+  if(gen.length)return gen[gen.length-1];
+  var sel=scenes.filter(function(s){return s.id===_selectedFilmSceneId&&(s.videoUrl||s.reuploaded)})[0];
+  if(sel)return sel;
+  var withVid=scenes.filter(function(s){return s.videoUrl||(s.reuploaded&&s.reuploadStored)});
+  return withVid.length?withVid[withVid.length-1]:null;
+}
 function renderTopDock(){
   var dock=$("topDock");if(!dock)return;
   var label="",csvReason="",fullTitle="";
@@ -12222,6 +12245,7 @@ function renderTopDock(){
   }
   dock.className="topdock";
   dock.innerHTML='<span class="docklabel" title="'+esc(label)+'">'+esc(label)+"</span>"
+    +(activeTab==="film"?filmQuickNavHtml():"")
     +'<span class="dock-actions">'
     +'<span class="export-group" role="group" aria-label="Xuất và nạp dữ liệu">'
     +'<span class="glabel">Xuất / Nạp</span>'
@@ -22144,16 +22168,7 @@ function renderSong(){
         +'<button type="button" class="btn amber" data-act="song-pick-mp3">🎵 Nạp MP3</button>')
     +"</div>";
   /* v1.8.4: phim dùng thanh nổi gọn góc + nhảy nhanh 4 mục, bỏ stepper/summarybar dài */
-  if(film){
-    h+='<nav class="film-quicknav" id="filmQuickNav" aria-label="Nhảy nhanh tới mục phim">'
-      +'<span class="fq-status" title="'+esc(song.songTitle||"")+'">🎬 '+st.withVideo+"/"+st.total+' video · ĐK '+checksOk+"/"+checks.length+'</span>'
-      +[["song-step-1","1 Dán prompt kịch bản","1. Dán prompt kịch bản"],
-         ["song-step-2","2 Nhân vật","2. Nhân vật phim"],
-         ["song-step-3","3 Cài đặt","3. Cài đặt phân tích"],
-         ["song-step-4","4 Tạo video","4. Tạo video từng cảnh"]].map(function(x){
-        return '<button type="button" data-act="song-goto" data-target="'+x[0]+'" title="'+x[2]+'">'+x[1]+"</button>"}).join("")
-      +'<button type="button" data-act="song-goto-editor" title="Sang nhóm Biên Tập Video: dọn sạch, tự đẩy video phim thành công">🎞</button></nav>';
-  }else{
+  if(film){}else{
   /* stepper */
   h+='<div class="stepper">'
     +[["song-step-1","1",film?"Kịch bản & thông tin tập phim":"Nhạc & thông tin bài hát",film?"Tên tập · phong cách · kịch bản/thoại":"MP3 · tên bài · phong cách · lời/SRT"],
@@ -46864,6 +46879,14 @@ document.addEventListener("click",function(e){
     case "song-goto":{
       var sTarget=$(el.dataset.target);
       if(sTarget)sTarget.scrollIntoView({behavior:"smooth",block:"start"});
+      break}
+    case "film-goto-current-video":{
+      var curSc=filmCurrentVideoScene();
+      var curCard=curSc?document.querySelector('[data-songscene="'+curSc.id+'"]'):null;
+      if(curCard){curCard.scrollIntoView({behavior:"smooth",block:"center"});
+        curCard.classList.add("flash");setTimeout(function(){curCard.classList.remove("flash")},1800);}
+      else{var step4=$("song-step-4");if(step4)step4.scrollIntoView({behavior:"smooth",block:"start"});
+        toast("Chưa có video đang tạo — đang ở mục 4 Tạo video.");}
       break}
     case "song-goto-field":{
       var fTarget=$(el.dataset.target);
