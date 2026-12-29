@@ -17978,7 +17978,7 @@ function filmAnalyzeSchemaText(){
     +'"audioDirection":"score mood/instrument/tempo/key + timed SFX + dialogue ducking -12dB + continuity",'
     +'"musicMood":"","sfxCues":"","soundContinuity":"",'
     +'"visualPrompt":"MỘT đoạn prompt phim TIẾNG VIỆT duy nhất, không xuống dòng: chủ thể -> hành động/thoại -> biểu cảm -> góc máy -> ánh sáng; chỉ giữ tên file anhcuoi/Avatar/Full và nhãn IMAGE không dấu, tên gọi trong thoại có dấu; tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, hành động đơn giản 2-4 câu rõ kết quả, tham chiếu anhcuoi/boicanhtruoc/Avatar/Full mặc định, không lặp Bible/khóa tay/khóa không gian dài, chỉ khóa cấm ngắn không tự bịa cửa/cổng/đường và không tự xuất hiện",'
-    +'"motionPrompt":"MỘT đoạn prompt TIẾNG VIỆT duy nhất tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, hành động đơn giản 2-4 câu rõ ai đánh ai và kết quả trong 10 giây, thoại nguyên văn, thoại nói bình thường, khóa giọng ngắn, giữ nhạc/SFX, cấm 3D/người thật/tự xuất hiện ngắn, không lặp Bible/khóa tay/khóa không gian dài"}]}';
+    +'"motionPrompt":"MỘT đoạn prompt TIẾNG VIỆT duy nhất tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, hành động đơn giản 2-4 câu rõ ai đánh ai và kết quả trong 10 giây, thoại nguyên văn, thoại nói bình thường thành tiếng, giọng nhân vật nhất quán, khẩu hình khớp lời, giữ nhạc/SFX, tuyệt đối không nhép miệng câm/không giọng người/chỉ SFX, cấm 3D/người thật/tự xuất hiện ngắn, không lặp Bible/khóa tay/khóa không gian dài"}]}';
 }
 function filmAnalyzeSystemPrompt(kind,era,style,sceneDur,count,extrasLevel){
   return "You are a professional film director and storyboard artist for a live-action episodic film (NOT a music video).\\n"
@@ -28985,9 +28985,24 @@ async function auditPatchStep(sc,label,onPoll,logLine,fn){
   }
   throw lastErr||new Error(label+" thất bại");
 }
+function filmStripSilentVoiceLock(text){
+  var t=String(text||"");
+  t=t.replace(/Chỉ khẩu miệng[^.。]*[.。]?/gi,"Thoại nói bình thường, giọng nhân vật nhất quán, giữ nhạc nền và tiếng động môi trường.");
+  t=t.replace(/(?:chỉ\s+)?(?:nhép miệng|mấp máy miệng|khẩu miệng|khẩu hình)\s*câm/gi,"nói thoại bình thường, khẩu hình khớp lời");
+  t=t.replace(/mấp máy câm/gi,"nói thoại bình thường");
+  t=t.replace(/(?:âm thanh\s+)?chỉ\s+SFX(?:\s*\+\s*nhạc(?: nền| dân gian)?)?[^,.。]*/gi,"thoại nói bình thường, giữ nhạc nền và SFX");
+  t=t.replace(/không\s+(?:có\s+)?giọng người/gi,"giọng nhân vật nhất quán");
+  t=t.replace(/không\s+thoại AI/gi,"thoại AI nói bình thường");
+  t=t.replace(/tắt\s+(?:hết\s+)?vocal[^,.。]*/gi,"giữ giọng nhân vật nhất quán");
+  t=t.replace(/chế độ chỉ SFX/gi,"thoại nói bình thường");
+  t=t.replace(/khóa nhép miệng câm/gi,"thoại nói bình thường");
+  t=t.replace(/im lặng tuyệt đối/gi,"thoại nói bình thường");
+  t=t.replace(/muted vocals|Visual lip-sync only|silently mouths|no human speech audio|NO spoken dialogue/gi,"dialogue spoken normally with consistent character voice, music and SFX");
+  return t.replace(/\s{2,}/g," ").trim();
+}
 async function auditPatchFilmScene(sc,prevSc,ref,plan,onPoll,logLine){
-  var prevPrompt=String(prevSc.goldenPrompt||prevSc.visualPrompt||prevSc.motionPrompt||"");
-  var current=String(sc.goldenPrompt||sc.visualPrompt||sc.motionPrompt||"");
+  var prevPrompt=filmStripSilentVoiceLock(prevSc.goldenPrompt||prevSc.visualPrompt||prevSc.motionPrompt||"");
+  var current=filmStripSilentVoiceLock(sc.goldenPrompt||sc.visualPrompt||sc.motionPrompt||"");
   var dialogue=filmDialogueSource(sc)||"[Không thoại]";
   var refNames=(plan&&plan.names)||ref.referenceNames||[];
   var refImages=(ref.referenceImages&&ref.referenceImages.length)?ref.referenceImages:((plan&&plan.images)||[]).filter(Boolean);
@@ -29005,7 +29020,7 @@ async function auditPatchFilmScene(sc,prevSc,ref,plan,onPoll,logLine){
   var propNote=propNames.length?(" Ảnh đạo cụ cảnh trước "+propNames.join(", ")
     +" cùng "+anhName+" khung cuối cảnh trước giúp nhận biết thật sát hình dạng, chất liệu, màu, kích thước và trạng thái tay/đạo cụ của Cảnh #"+prevSc.index
     +" để tạo video tiếp theo chuẩn chỉ, bám sát nhất có thể; ảnh đạo cụ không phải khung đầu."):"";
-  var system="Bạn là đạo diễn kiểm tra nối cảnh điện ảnh. Ảnh đạo cụ anhdaocu của cảnh trước (nếu có) cùng khung cuối anhcuoi giúp nhận biết thật sát đạo cụ để nối cảnh chuẩn chỉ. Ghi nhớ dữ liệu được gửi theo từng bước và xác nhận ngắn gọn khi được yêu cầu. Khi vá prompt: KHÔNG sửa thoại, giữ nguyên văn mọi câu thoại trong ngoặc kép; KHÔNG xóa tên nhân vật tham chiếu và tên file ảnh tham chiếu nào; chỉ xóa phần dư thừa/mâu thuẫn với cảnh trước và khung cuối thật, thiếu thì bổ sung, bám đúng anhcuoi. Prompt vá một đoạn liền mạch, 0 xuống dòng. PROMPT VÁ NGẮN GỌN BẮT BUỘC: tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, mô tả nhanh gọn 2-4 câu rõ ai đánh ai và kết quả cuối cảnh trong 10 giây. Xóa khóa dài, Bible nhân vật, khóa tay/không gian lặp và mọi mô tả rườm rà vì anhcuoi/anhdaocu/boicanhtruoc/Avatar/Full đã khóa. Chỉ giữ phong cách ngắn, tên tham chiếu, hành động, thoại nguyên văn, trạng thái cuối và cấm ngắn. Càng dài càng rối, tuyệt đối không viết dài hơn prompt gốc nếu prompt gốc đã dưới 1500 ký tự.";
+  var system="Bạn là đạo diễn kiểm tra nối cảnh điện ảnh. Ảnh đạo cụ anhdaocu của cảnh trước (nếu có) cùng khung cuối anhcuoi giúp nhận biết thật sát đạo cụ để nối cảnh chuẩn chỉ. Ghi nhớ dữ liệu được gửi theo từng bước và xác nhận ngắn gọn khi được yêu cầu. Khi vá prompt: KHÔNG sửa thoại, giữ nguyên văn mọi câu thoại trong ngoặc kép; KHÔNG xóa tên nhân vật tham chiếu và tên file ảnh tham chiếu nào; chỉ xóa phần dư thừa/mâu thuẫn với cảnh trước và khung cuối thật, thiếu thì bổ sung, bám đúng anhcuoi. Prompt vá một đoạn liền mạch, 0 xuống dòng. THOẠI NÓI BÌNH THƯỜNG BẮT BUỘC: tính năng tắt giọng/Chỉ SFX đã bị xóa; nếu prompt cảnh trước hoặc prompt cần vá còn khóa nhép miệng câm, khẩu miệng câm, không giọng người, âm thanh chỉ SFX hay tắt vocal thì XÓA HẾT các khóa đó, thay bằng thoại nói thành tiếng bình thường, giọng nhân vật nhất quán, khẩu hình khớp lời, giữ nhạc nền và SFX. Tuyệt đối không báo cáo xóa thoại nói bình thường vì trái chế độ chỉ SFX. PROMPT VÁ NGẮN GỌN BẮT BUỘC: tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, mô tả nhanh gọn 2-4 câu rõ ai đánh ai và kết quả cuối cảnh trong 10 giây. Xóa khóa dài, Bible nhân vật, khóa tay/không gian lặp và mọi mô tả rườm rà vì anhcuoi/anhdaocu/boicanhtruoc/Avatar/Full đã khóa. Chỉ giữ phong cách ngắn, tên tham chiếu, hành động, thoại nguyên văn, trạng thái cuối và cấm ngắn. Càng dài càng rối, tuyệt đối không viết dài hơn prompt gốc nếu prompt gốc đã dưới 1500 ký tự.";
   await auditPatchStep(sc,"Bước 1/4: Gửi prompt Cảnh #"+prevSc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
     return chatOnce(system,"Bạn hãy xem hết kịch bản/prompt Cảnh #"+prevSc.index+" sau đây và ghi nhớ để nối cảnh. Chỉ trả lời xác nhận ngắn gọn là đã đọc và ghi nhớ.\nPROMPT CẢNH #"+prevSc.index+": "+prevPrompt,{timeoutMs:240000});});
   await auditPatchStep(sc,"Bước 2/4: Gửi "+anhName+(propNames.length?" + "+propNames.join(", "):"")+" + Avatar/Full nhân vật Cảnh #"+sc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
@@ -29013,13 +29028,13 @@ async function auditPatchFilmScene(sc,prevSc,ref,plan,onPoll,logLine){
     return chatOnce(system,"Bạn hãy xem và ghi nhớ các ảnh gửi kèm đúng thứ tự: "+refNames.map(function(n,i){return "IMAGE "+(i+1)+" = "+n}).join("; ")+". "+anhName+" là khung cuối thật của Cảnh #"+prevSc.index+" và là khung đầu Cảnh #"+sc.index+";"+propNote+locationNote+customNote+" Avatar/Full chỉ khóa danh tính nhân vật Cảnh #"+sc.index+". Hãy khóa trạng thái vật lý trong "+anhName+" và ảnh đạo cụ (nếu có): vị trí, hướng nhìn, tay trái/phải, hình dạng/trạng thái đạo cụ, địa lý, ánh sáng, góc máy. Chỉ trả lời xác nhận ngắn gọn là đã xem và ghi nhớ.",{timeoutMs:240000,imageUrls:refImages});});
   var out=await auditPatchStep(sc,"Bước 3/4: Gửi prompt Cảnh #"+sc.index+" để AI sửa bám Cảnh #"+prevSc.index+" và "+anhName+"…",onPoll,logLine,async function(){
     var user="Bạn hãy sửa lại prompt Cảnh #"+sc.index+" cho bám sát đúng chuẩn với prompt Cảnh #"+prevSc.index+", "+anhName+(propNames.length?" và ảnh đạo cụ "+propNames.join(", "):"")+" để nối tiếp hoàn hảo nhất."+propNote+locationNote+customNote+" Dư thừa/mâu thuẫn với khung cuối thật thì xóa, thiếu thì thêm. PROMPT VÁ NGẮN GỌN BẮT BUỘC: tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, mô tả nhanh gọn 2-4 câu rõ ai đánh ai và kết quả cuối cảnh trong 10 giây. Xóa khóa dài, Bible nhân vật, khóa tay/không gian lặp và mọi mô tả rườm rà vì anhcuoi/anhdaocu/boicanhtruoc/Avatar/Full đã khóa. Chỉ giữ phong cách ngắn, tên tham chiếu, hành động, thoại nguyên văn, trạng thái cuối và cấm ngắn. Càng dài càng rối, tuyệt đối không viết dài hơn prompt gốc nếu prompt gốc đã dưới 1500 ký tự. KHÔNG sửa thoại. KHÔNG xóa tên nhân vật tham chiếu: "+refNames.join(", ")+".\nTHOẠI NGUYÊN VĂN (không được đổi): "+dialogue+"\nPROMPT CẢNH #"+prevSc.index+" (đã gửi bước 1): "+prevPrompt+"\nPROMPT SẴN CẢNH #"+sc.index+" CẦN VÁ: "+current+"\nTrả DUY NHẤT JSON {\"prompt\":\"prompt đã vá một đoạn 0 xuống dòng\",\"report\":\"đã xóa gì, đã thêm gì, đã sửa gì\"}.";
-    var parsed=filmSceneChatParse(await chatOnce(system,user,{timeoutMs:240000,imageUrls:refImages}));
+    var parsed=filmSceneChatParse(await chatOnce(system,user,{timeoutMs:240000,imageUrls:refImages}));parsed.prompt=filmStripSilentVoiceLock(parsed.prompt);parsed.report=filmStripSilentVoiceLock(parsed.report);
     var quoted=dialogue.match(/"([^"]+)"/g)||[];
     quoted.forEach(function(q){if(parsed.prompt.indexOf(q)<0)throw new Error("AI làm mất thoại nguyên văn "+q)});
     refNames.forEach(function(n){if(parsed.prompt.indexOf(n)<0)throw new Error("AI làm mất tên tham chiếu "+n)});
     if(parsed.prompt.length>1500){
       var shortUser="Prompt vá vừa rồi dài "+parsed.prompt.length+" ký tự, vượt giới hạn. Viết lại ngắn gọn tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, hành động 2-4 câu rõ ai đánh ai và kết quả cuối cảnh. Xóa khóa dài/lặp/rườm rà, giữ nguyên thoại, tên tham chiếu "+refNames.join(", ")+" và trạng thái cuối. Trả DUY NHẤT JSON {\"prompt\":\"prompt ngắn một đoạn 0 xuống dòng\",\"report\":\"đã rút gọn gì\"} .\nPROMPT CẦN RÚT GỌN: "+parsed.prompt;
-      parsed=filmSceneChatParse(await chatOnce(system,shortUser,{timeoutMs:240000,imageUrls:refImages}));
+      parsed=filmSceneChatParse(await chatOnce(system,shortUser,{timeoutMs:240000,imageUrls:refImages}));parsed.prompt=filmStripSilentVoiceLock(parsed.prompt);parsed.report=filmStripSilentVoiceLock(parsed.report);
       quoted.forEach(function(q){if(parsed.prompt.indexOf(q)<0)throw new Error("AI làm mất thoại nguyên văn "+q)});
       refNames.forEach(function(n){if(parsed.prompt.indexOf(n)<0)throw new Error("AI làm mất tên tham chiếu "+n)});
       if(parsed.prompt.length>1500)throw new Error("AI vá prompt vẫn dài "+parsed.prompt.length+" ký tự, vượt 1500 — chưa thay prompt gốc");

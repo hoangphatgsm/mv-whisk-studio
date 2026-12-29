@@ -2405,6 +2405,9 @@ ok("phim luon mot o Prompt video phim, visual/motion cu gop bo trung, xoa log kh
 for (const needle of ["film-project-delete","async function deleteFilmProject(id)","Xóa sạch dự án phim","mvs_reupload_video::\"+id+\"::","mvs_dub_audio::\"+id+\"::","mvs_sfx_audio::\"+id+\"::"])
   if (!html.includes(needle)) fail("thieu xoa du an phim v2.8.40: "+needle);
 ok("dau x xoa Du an phim bat ky, confirm ten/so luong, don sach blob IndexedDB, chuyen du an con lai/trong");
+for (const needle of ["function filmStripSilentVoiceLock","THOẠI NÓI BÌNH THƯỜNG BẮT BUỘC","filmStripSilentVoiceLock(prevSc.goldenPrompt","parsed.prompt=filmStripSilentVoiceLock(parsed.prompt)"])
+  if (!html.includes(needle)) fail("thieu purge silent voice v2.8.41: "+needle);
+ok("Audit Patch purge nhép miệng câm/Chỉ SFX tu prompt truoc, thoai noi binh thuong giong nhat quan nhac+SFX");
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 
