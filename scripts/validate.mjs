@@ -1699,7 +1699,7 @@ else ok("index.html co nut Kiem tra nang cap");
     const sfx224=sandbox.filmSfxOnlyPrompt(dlg224);
     if(sfx224.includes("Chó Vàng")||sfx224.includes("giữ lối cổng"))
       fail("v2.8.26 prompt SFX-only con chu thoai trong ngoac kep kich hoat doc thanh tieng");
-    for(const needle of ["ÂM THANH CHỈ SFX + NHẠC NỀN","tuyệt đối không âm thanh nào phát ra từ miệng bất kỳ ai","không tiếng người dưới mọi hình thức",
+    for(const needle of ["KHÔNG TIẾNG AI","tuyệt đối không âm thanh nào phát ra từ miệng bất kỳ ai","không tiếng người dưới mọi hình thức",
         "nhép miệng câm","miệng mở và đóng đúng nhịp từng âm tiết",
         "bắt đầu mấp máy đúng lúc và dừng hẳn đóng miệng ngay khi nhịp kết thúc",
         "người đối diện nhìn lại","miệng đóng kín","mắt nhìn thẳng mặt người đối diện","Nhắc lại khóa âm thanh cuối prompt"])
@@ -1718,18 +1718,38 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!sandbox.edLayerAudible(dub224))fail("v2.8.24 thoai ghep phai nghe mac dinh");
     dub224.muted=true;
     if(sandbox.edLayerAudible(dub224))fail("v2.8.24 mute thoai ghep phai tat");
-    for(const needle of ["Chỉ SFX, không thoại AI (ghép thoại chuẩn sau)","film-sfx-only",
+    for(const needle of ["Không tiếng AI — chỉ nhép miệng câm (ghép thoại + SFX sau)","film-sfx-only",
         "filmSfxOnlyPrompt(sendPrompt)","sfxOnly:sfxOnly","mvs_dub_audio::",
         "restoreDubAudioForProject","ed-dub-import","ed-dub-delete","Thoại ghép cảnh #"])
       if(!html.includes(needle))fail("v2.8.24 thieu "+needle);
     ok("v2.8.24 chi SFX khong thoai AI, thoai ghep theo canh luu ben/mute/xoa");
+    // v2.8.29 lee: loc prompt van lot giong tieng Trung -> tat han audio AI
+    for(const needle of ["enable_audio=false","generate_audio=false","with_audio=false",
+        "basePayload[k]=false","audioOff:true","mvs_sfx_audio::","restoreSfxAudioForProject",
+        "ed-sfx-import","ed-sfx-delete","song-sfx-import","Ghép SFX","SFX ghép cảnh #",
+        "không gửi lại không cờ"])
+      if(!html.includes(needle))fail("v2.8.29 thieu "+needle);
+    if(html.includes("enable_audio/generate_audio/with_audio=true để có SFX"))
+      fail("v2.8.29 payload SFX-only con bat audio");
+    const sfx229=sandbox.filmSfxOnlyPrompt(dlg224);
+    for(const needle of ["KHÔNG TIẾNG AI","video hoàn toàn im lặng","không SFX, không nhạc nền do AI tạo","nhép miệng câm"])
+      if(!sfx229.includes(needle))fail("v2.8.29 prompt thieu khoa im lang: "+needle);
+    const sfxLay229=sandbox.edNormLayer({kind:"audio",name:"SFX ghép cảnh #4",
+      filmSfx:true,sfxUrl:"blob:http://localhost/sfx-canh4",sceneId:"sc4",
+      sceneIndex:4,start:30,dur:8,volume:100,muted:false,hidden:false});
+    if(sandbox.edItemUrl(sfxLay229)!=="blob:http://localhost/sfx-canh4")
+      fail("v2.8.29 lop SFX ghep blob bi loai khoi preview/xuat");
+    if(!sandbox.edLayerAudible(sfxLay229))fail("v2.8.29 SFX ghep phai nghe mac dinh");
+    sfxLay229.muted=true;
+    if(sandbox.edLayerAudible(sfxLay229))fail("v2.8.29 mute SFX ghep phai tat");
+    ok("v2.8.29 khong tieng AI: audio payload tat han, SFX ghep theo canh luu ben/mute/xoa");
     // v2.8.26 lee: dan chuyen im nhung nhan vat van noi -> go han chu thoai khoi prompt gui
     const dlg226='AUDIO FIRST \u2014 DIALOGUE: Ong Lao Trong Bau (speaking in a deep warm old male voice) nói to rõ bằng tiếng Việt: "Chó Vàng, giữ lối cổng. Ta xem giàn bầu trước." Người dẫn chuyện voiceover: \u201cKẻ giấu Ấn Mưa không chỉ có một mình.\u201d Anh Kim speaks clearly and naturally in Vietnamese, saying ONLY once: "Tất cả thủ thế!" Giọng nói là âm thanh chính và rõ nhất. Anh Tho nhìn Anh Kim, mắt nhìn thẳng mặt nhau.';
     const sfx226=sandbox.filmSfxOnlyPrompt(dlg226);
     for(const bad of ["Chó Vàng","giữ lối cổng","Ấn Mưa","Tất cả thủ thế","nói to rõ","saying ONLY once","voiceover","speaks clearly","deep warm old male voice","Giọng nói là âm thanh chính"])
       if(sfx226.includes(bad))fail("v2.8.26 prompt gui con chu thoai/chi thi phat giong: "+bad);
     if(/["\u201c\u201d]/.test(sfx226))fail("v2.8.26 prompt gui con ngoac kep thoai");
-    for(const needle of ["nhép miệng câm","âm tiết trong khoảng","tuyệt đối không âm thanh nào phát ra từ miệng bất kỳ ai","ÂM THANH CHỈ SFX + NHẠC NỀN","Nhắc lại khóa âm thanh cuối prompt"])
+    for(const needle of ["nhép miệng câm","âm tiết trong khoảng","tuyệt đối không âm thanh nào phát ra từ miệng bất kỳ ai","KHÔNG TIẾNG AI","Nhắc lại khóa âm thanh cuối prompt"])
       if(!sfx226.includes(needle))fail("v2.8.26 prompt gui thieu: "+needle);
     if(dlg226.includes("Chó Vàng")!==true)fail("v2.8.26 prompt luu tru bi sua");
     for(const needle of ["không thêm chữ thoại mới nào vào prompt vá","tool tự gỡ hẳn chữ thoại"])
@@ -1743,7 +1763,7 @@ else ok("index.html co nut Kiem tra nang cap");
     for(const bad of ["Tất cả thủ thế","Anh Thổ! Bọn anh","Giữ cổng cho anh","lui mau","giọng anh cả","ra lệnh","gọi tên","hét","thì thầm","khẩu hình","lip-sync","duck","ÂM THANH ĐI TRƯỚC","đối thoại","câu thoại","người nghe","thoại","giọng","tiếng nói"])
       if(sfx227.includes(bad))fail("v2.8.27 prompt gui con duong lot tieng: "+bad+" :: "+sfx227.slice(0,400));
     if(/["\u201c\u201d]/.test(sfx227))fail("v2.8.27 prompt gui con ngoac kep");
-    for(const needle of ["ÂM THANH CHỈ SFX + NHẠC NỀN","tuyệt đối không âm thanh nào phát ra từ miệng bất kỳ ai","nhép miệng câm","âm tiết trong khoảng","Khóa ánh mắt","mắt nhìn thẳng vào mặt Anh Tho","Khóa không gian: cổng nam","Chuông đồng ngân","đáp xuống đất","cười gan lì","sủa ngắn","Nhắc lại khóa âm thanh cuối prompt"])
+    for(const needle of ["KHÔNG TIẾNG AI","tuyệt đối không âm thanh nào phát ra từ miệng bất kỳ ai","nhép miệng câm","âm tiết trong khoảng","Khóa ánh mắt","mắt nhìn thẳng vào mặt Anh Tho","Khóa không gian: cổng nam","Chuông đồng ngân","đáp xuống đất","cười gan lì","sủa ngắn","Nhắc lại khóa âm thanh cuối prompt"])
       if(!sfx227.includes(needle))fail("v2.8.27 prompt gui thieu: "+needle);
     // dan chuyen moi truong: mieng khep chat, khong nhap mieng
     const nar227='Cắt độc lập, chỉ có môi trường, tuyệt đối không có người. Bóng quạt tím lướt qua rừng tre. Lời dẫn đi trước: người dẫn chuyện nói bằng giọng người kể chuyện dân gian ấm áp, huyền bí, nhịp chậm rãi, chỉ có tiếng nói và không bao giờ xuất hiện trên màn hình, chỉ nói đúng một lần: "Kẻ giấu Ấn Mưa không chỉ có một mình." Không miệng nào trên màn hình cử động. Âm thanh và nhạc nền: gió tre, sáo xa.';
@@ -1754,7 +1774,7 @@ else ok("index.html co nut Kiem tra nang cap");
       fail("v2.8.27 dan chuyen phai khoa mieng khep chat");
     // loc lai idempotent (retry/dich rut gon khong chong khoa)
     const sfx227b=sandbox.filmSfxOnlyPrompt(sfx227);
-    if((sfx227b.match(/ÂM THANH CHỈ SFX/g)||[]).length!==1)
+    if((sfx227b.match(/KHÔNG TIẾNG AI:/g)||[]).length!==1)
       fail("v2.8.27 loc lai chong khoa dau prompt");
     for(const needle of ["basePayload.speech=false","basePayload.voice=false","basePayload.dialogue=false","basePayload.narration=false","Hash prompt gửi","xem trước: ","opts.sfxOnly&&typeof filmSfxOnlyPrompt"])
       if(!html.includes(needle))fail("v2.8.27 thieu "+needle);
