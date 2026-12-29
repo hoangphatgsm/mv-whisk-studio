@@ -4007,100 +4007,37 @@ function startBigStorageHydration(){
 }
 /* Lỗi VẼ giao diện sau khi dữ liệu đã nạp không được báo thành lỗi nạp
    dữ liệu: dữ liệu của lee vẫn nguyên, chỉ phần hiển thị trục trặc. */
-/* v2.6.0: neo thẻ cảnh đang thao tác (vd bấm Tạo video cảnh 5) qua mọi
-   lần render + media tải xong đổi chiều cao; người dùng tự cuộn thì hủy neo.
-   Chỉ hiển thị/cuộn — không đụng prompt/thoại/refs/dữ liệu. */
-var _scrollAnchorGuard=null;
+/* v2.8.36: trang đứng yên. Render/log/status chỉ khôi phục đúng scrollY
+   một lần ngay sau render; không neo cảnh dài hạn, không timer/media kéo
+   trang. Lee tự cuộn (chuột, chạm, kéo thanh cuộn, phím) hủy khôi phục.
+   Chỉ menu nhanh lee bấm mới scrollIntoView. */
+var _scrollRestoreToken=0;
 var _pinnedScrollAnchor=null;
-function pinScrollAnchorForScene(id){
-  try{
-    var card=document.querySelector('[data-songscene="'+id+'"]');
-    if(!card)return null;
-    _pinnedScrollAnchor={id:id,top:card.getBoundingClientRect().top,
-      sy:window.scrollY,until:Date.now()+1800000,pinned:true};
-    _scrollAnchorGuard=_pinnedScrollAnchor;
-    return _pinnedScrollAnchor;
-  }catch(e){return null}
-}
-function releasePinnedScrollAnchor(){
-  if(!_pinnedScrollAnchor)return;
-  var anchor=_pinnedScrollAnchor;_pinnedScrollAnchor=null;
-  anchor.pinned=false;anchor.until=Date.now()+15000;
-  restoreScrollAnchor(anchor);
-}
+function pinScrollAnchorForScene(id){return null}
+function releasePinnedScrollAnchor(){_pinnedScrollAnchor=null}
 function captureScrollAnchor(){
-  if(_pinnedScrollAnchor&&Date.now()<_pinnedScrollAnchor.until)
-    return _pinnedScrollAnchor;
-  try{
-    var ae=document.activeElement;
-    var card=ae&&ae.closest?ae.closest("[data-songscene]"):null;
-    if(!card){
-      var cards=document.querySelectorAll("#pane-song [data-songscene],[data-songscene]");
-      for(var i=0;i<cards.length;i++){var r=cards[i].getBoundingClientRect();
-        if(r.bottom>120&&r.top<window.innerHeight){card=cards[i];break}}
-    }
-    if(!card)return null;
-    return {id:card.getAttribute("data-songscene"),top:card.getBoundingClientRect().top,
-      sy:window.scrollY,until:Date.now()+4000};
-  }catch(e){return null}
+  try{return {sy:window.scrollY,token:++_scrollRestoreToken}}catch(e){return null}
 }
 function restoreScrollAnchor(anchor){
-  if(!anchor)return;
-  _scrollAnchorGuard=anchor;
+  if(!anchor||anchor.token!==_scrollRestoreToken)return;
   function apply(){
-    if(_scrollAnchorGuard!==anchor||Date.now()>anchor.until)return;
-    try{
-      var el=document.querySelector('[data-songscene="'+anchor.id+'"]');
-      if(!el)return;
-      var delta=el.getBoundingClientRect().top-anchor.top;
-      if(Math.abs(delta)>1)window.scrollTo(0,window.scrollY+delta);
-    }catch(e){}
+    if(anchor.token!==_scrollRestoreToken)return;
+    try{if(Math.abs(window.scrollY-anchor.sy)>1)window.scrollTo(0,anchor.sy)}catch(e){}
   }
   apply();
   if(typeof requestAnimationFrame==="function")requestAnimationFrame(apply);
-  [60,180,450,900,1600,2600,3800].forEach(function(ms){setTimeout(apply,ms)});
-  try{
-    document.querySelectorAll("[data-songscene] img,[data-songscene] video,#pane-song img,#pane-song video").forEach(function(m){
-      m.addEventListener("load",apply,{once:true});
-      m.addEventListener("loadedmetadata",apply,{once:true});
-    });
-  }catch(e){}
 }
 try{
-  ["wheel","touchmove"].forEach(function(ev){
-    window.addEventListener(ev,function(){_scrollAnchorGuard=null;_pinnedScrollAnchor=null},{passive:true})});
+  ["wheel","touchmove","pointerdown"].forEach(function(ev){
+    window.addEventListener(ev,function(){_scrollRestoreToken++},{passive:true})});
   window.addEventListener("keydown",function(e){
     if(["PageDown","PageUp","ArrowDown","ArrowUp","Home","End"," "].indexOf(e.key)>=0)
-      _scrollAnchorGuard=null;_pinnedScrollAnchor=null});
+      _scrollRestoreToken++});
 }catch(e){}
 function safeUiRender(label,fn){
-  /* v2.5.9: giữ cố định vị trí trang khi render lại (tạo video/thao tác):
-     media tải lại phía sau không làm trang nhảy, thẻ cảnh đang xem neo nguyên.
-     Chỉ hiển thị/cuộn — không đụng prompt/thoại/refs/dữ liệu. */
-  var _sy=(typeof window!=="undefined"&&window.scrollY)||0,_anchor=null,_atop=0,_target=null;
-  try{
-    var cards=document.querySelectorAll("[data-songscene],[data-scene-card],[data-scene]");
-    for(var i=0;i<cards.length;i++){var r=cards[i].getBoundingClientRect();
-      if(r.bottom>80){_anchor=cards[i].getAttribute("data-songscene")||cards[i].getAttribute("data-scene-card")||cards[i].getAttribute("data-scene");_atop=r.top;break}}
-  }catch(_e){}
-  function _restore(){
-    try{
-      if(_anchor){
-        var el=document.querySelector('[data-songscene="'+_anchor+'"],[data-scene-card="'+_anchor+'"],[data-scene="'+_anchor+'"]');
-        if(el){if(_target===null)_target=window.scrollY+(el.getBoundingClientRect().top-_atop);
-          if(Math.abs(window.scrollY-_target)>1)window.scrollTo(0,_target);return}
-      }
-      if(Math.abs(window.scrollY-_sy)>1)window.scrollTo(0,_sy);
-    }catch(_e){}
-  }
-  try{var _out=fn();_restore();
-    if(typeof requestAnimationFrame==="function")requestAnimationFrame(_restore);
-    setTimeout(_restore,120);setTimeout(_restore,450);
-    return _out}catch(e){
+  var _anchor=captureScrollAnchor();
+  try{var _out=fn();restoreScrollAnchor(_anchor);return _out}catch(e){
     try{console.error("[ui-render]",label,e)}catch(_e){}
-    /* Không nuốt im lặng: panel lỗi nguyên văn + nút tải lại (guard script
-       riêng trước script chính định nghĩa __showUiFatal, bắt cả trường hợp
-       script chính chết cú pháp). Dữ liệu của lee vẫn nguyên. */
     try{
       if(typeof window!=="undefined"&&window.__showUiFatal)
         window.__showUiFatal("Lỗi vẽ giao diện ("+label+")",e);
@@ -29112,8 +29049,6 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
       :" — khóa 1 mẫu xuyên suốt."));
   function onPoll(text){
     sc.videoPoll=text;
-    if(_pinnedScrollAnchor&&_pinnedScrollAnchor.id===sc.id)
-      restoreScrollAnchor(_pinnedScrollAnchor);
     var el=document.querySelector('[data-songstatus="'+sc.id+'"]');
     if(el)el.innerHTML=statusChip(sc)+' <span class="note">'+esc(text)+"</span>";
   }

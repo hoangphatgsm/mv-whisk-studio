@@ -1,3 +1,6 @@
+## v2.8.36
+- Sửa trang LÀM PHIM Tab 3 nhảy/cuộn lung tung: bỏ neo cảnh 30 phút và các timer/media tự kéo trang; render/log/status chỉ khôi phục đúng vị trí cuộn một lần, lee tự cuộn thì hủy khôi phục. Chỉ bấm menu nhanh mới cuộn tới mục/cảnh. Backup: backup-v2.8.35-before-v2.8.36.
+
 ## v2.8.32
 - Chỉ SFX thử công thức đơn giản của lee: giữ nguyên prompt và thoại trong ngoặc kép cho khẩu miệng cử động, cuối prompt chỉ thêm đúng một câu "Chỉ khẩu miệng, tắt hết vocal âm nhân vật nói, giữ nhạc nền và tiếng động môi trường." Bỏ khối Visual lip-sync only/Audio/Negative dài của v2.8.30-31. Audio API bật cho nhạc nền/tiếng động, speech/voice/dialogue/narration=false. Backup: backup-v2.8.31-before-v2.8.32.
 

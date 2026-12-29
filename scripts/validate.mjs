@@ -2307,7 +2307,7 @@ else ok("index.html co nut Kiem tra nang cap");
     ||!html.includes('var _anchor=captureScrollAnchor()')
     ||!html.includes('restoreScrollAnchor(_anchor)'))
     fail("v2.6.0 thieu neo the canh phim / giu vi tri renderSong");
-  else ok("v2.6.0 neo the canh phim: bam tao canh 5 giu nguyen vi tri qua render+media");
+  else ok("renderSong giu dung scrollY, khong neo the canh dai han");
     ok("v2.5.8 chon Ba Chu (khong id) bam Gan: select theo data-id canh, payload Ba_Chu Avatar/Full sau anhcuoi, Excel dung canh, canh khac nguyen");
 
   // v2.6.4 lee: khung chat bao loi nam dung duoi o Prompt video phim,
@@ -2342,10 +2342,10 @@ function walk(dir) {
 walk(root);
 ok("quet file nang/bi mat xong");
 
-// v2.7.2 pinned scroll anchor during 4-step generation
-for (const needle of ["pinScrollAnchorForScene(sc.id)","releasePinnedScrollAnchor()","_pinnedScrollAnchor=null","restoreScrollAnchor(_pinnedScrollAnchor)"])
-  if (!html.includes(needle)) fail("thieu pinned scroll anchor: "+needle);
-ok("pinned scroll anchor suot tao video, user scroll huy neo");
+// v2.8.36 bo neo canh dai han gay trang nhay
+for (const needle of ["function pinScrollAnchorForScene(id){return null}","_scrollRestoreToken"])
+  if (!html.includes(needle)) fail("thieu scroll stability: "+needle);
+ok("khong neo canh suot tao video, trang dung yen");
 
 // v2.7.4 manual anchor direct scene-1 path
 for (const needle of ["manualAnchor","forceContinuation:manualAnchor","film-manual-anchor","Gửi tạo video như mặc định Cảnh 1","anhcuoi_C"+'"'+"+prevSc.index"])
@@ -2399,6 +2399,11 @@ for (const needle of ["clear-video-log","film-scene-chat-clear","clear-all-scene
 if (html.includes('<details class="vidlogwrap" open>')) fail("log tao video con mo mac dinh");
 ok("log canh thu gon mac dinh, cuon toi da, xoa tung canh + xoa tat ca");
 
+for (const needle of ["v2.8.36: trang đứng yên","_scrollRestoreToken","function pinScrollAnchorForScene(id){return null}","Chỉ menu nhanh lee bấm mới scrollIntoView"])
+  if (!html.includes(needle)) fail("thieu scroll stability v2.8.36: "+needle);
+for (const bad of ["until:Date.now()+1800000","setTimeout(apply,ms)","[60,180,450,900,1600,2600,3800]"])
+  if (html.includes(bad)) fail("con neo cuon dai han/timer keo trang: "+bad);
+ok("trang dung yen khi render/log/status, khong neo canh dai han, chi menu nhanh moi cuon");
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 
