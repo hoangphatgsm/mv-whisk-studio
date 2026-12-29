@@ -2396,6 +2396,13 @@ for (const bad of ["Nơi bắt đầu của mọi tập phim","Đổi phong các
   if (html.includes(bad)) fail("con text giai thich dai: "+bad);
 ok("UI Lam phim gon: an sub/badge/help, textarea toi da 4 dong, controls giu nguyen");
 
+// v2.8.33 nut tai nguoc video hien ro tung canh + hang loat buoc 4, khong an collapse/menu
+for (const needle of ["reupload-one-btn","⬆ Tải ngược video lên","⬆ Tải ngược video hàng loạt lên","song-reupload-one","song-reupload-bulk"])
+  if (!html.includes(needle)) fail("thieu nut tai nguoc v2.8.33: "+needle);
+if (html.includes("Kéo-thả file vào card cũng được.>⬆")) fail("nut tai nguoc con loi thieu dau dong title");
+if ((html.match(/Tải ngược video hàng loạt lên/g)||[]).length<2) fail("thieu nut tai nguoc hang loat o buoc phan tich + buoc 4");
+ok("nut Tai nguoc video len hien ro tung card, hang loat o buoc 4, title hop le");
+
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 
