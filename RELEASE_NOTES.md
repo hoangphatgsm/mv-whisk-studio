@@ -1,3 +1,6 @@
+## v2.8.37
+- QC prompt ngắn: thoại + người nói nhìn thẳng người nghe là đạt khẩu hình, không đòi cụm dài; động từ vung/gạt/bật lại/bay tới là quỹ đạo thật, không chặn oan vật thể biến ra. Excel Master v13 cảnh 15 thêm xích bay tới giỏ, gậy gạt bật lại, khẩu hình khớp thoại. Backup: backup-v2.8.36-before-v2.8.37.
+
 ## v2.8.36
 - Sửa trang LÀM PHIM Tab 3 nhảy/cuộn lung tung: bỏ neo cảnh 30 phút và các timer/media tự kéo trang; render/log/status chỉ khôi phục đúng vị trí cuộn một lần, lee tự cuộn thì hủy khôi phục. Chỉ bấm menu nhanh mới cuộn tới mục/cảnh. Backup: backup-v2.8.35-before-v2.8.36.
 

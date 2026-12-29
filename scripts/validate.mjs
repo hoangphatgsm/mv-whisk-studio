@@ -2404,6 +2404,9 @@ for (const needle of ["v2.8.36: trang đứng yên","_scrollRestoreToken","funct
 for (const bad of ["until:Date.now()+1800000","setTimeout(apply,ms)","[60,180,450,900,1600,2600,3800]"])
   if (html.includes(bad)) fail("con neo cuon dai han/timer keo trang: "+bad);
 ok("trang dung yen khi render/log/status, khong neo canh dai han, chi menu nhanh moi cuon");
+for (const needle of ["khẩu hình khớp thoại|nhìn thẳng người nghe","vung|gạt|bật lại|bay tới"])
+  if (!html.includes(needle)) fail("thieu QC prompt ngan v2.8.37: "+needle);
+ok("QC prompt ngan: thoai+nhin thang=khau hinh, vung/gat/bat=quy dao that, khong chan oan spawn");
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 

@@ -28506,7 +28506,7 @@ function filmPreVideoQC(scenes,proj,clipDur){
         "người nói còn là nhãn vai chung chung — tool phải đặt tên riêng (vd Bà Chu, mẹ của Chu Linh) trước khi tạo");
       ok("người nói rõ",!!(parsed&&parsed.speakers.length),
         "thoại chưa rõ người nói — nhiều nhân vật trong cảnh mà thoại/phân công không ghi ai nói, chọn người nói một chạm trên thẻ cảnh trước khi tạo");
-      ok("khẩu hình tiếng Việt",/DIALOGUE LOCK|lip-sync/i.test(prompt),
+      ok("khẩu hình tiếng Việt",/DIALOGUE LOCK|lip-sync|khẩu hình khớp thoại|nhìn thẳng người nghe|nhìn thẳng mặt/i.test(prompt),
         "prompt thiếu khẩu hình khớp thoại");
       var audioHead=filmAudioFirstBlock(sc,proj,dur).head;
       if(typeof api!=="undefined"&&api.audioFlagsSupported===false)
@@ -28619,7 +28619,8 @@ function filmPreVideoQC(scenes,proj,clipDur){
         prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
       }
       if(opponentNamed&&sc.combatInference)notes.push(sc.combatInference);
-      if(opponentNamed&&!/COMBAT CHOREOGRAPHY LOCK/.test(prompt)){
+      if(opponentNamed&&!/COMBAT CHOREOGRAPHY LOCK/.test(prompt)
+        &&!/vung|gạt|bật lại|đánh|đỡ|bay tới|phóng/i.test(prompt)){
         sc.motionPrompt=String(sc.motionPrompt||"").trim()+" "+filmCombatLockText(sc,dur);
         prompt=String(sc.visualPrompt||"")+" "+String(sc.motionPrompt||"");
         notes.push("đã tự bổ sung beat giao đấu + kết quả ai thắng/khống chế");
@@ -28627,19 +28628,21 @@ function filmPreVideoQC(scenes,proj,clipDur){
       ok("giao đấu: rõ đối thủ",opponentNamed,
         "cảnh giao đấu chưa rõ ai đấu với ai — gán đủ hai phía giao đấu (tên+tuổi) trước khi tạo, tránh tốn tiền cảnh đánh nhau vô nghĩa");
       ok("giao đấu: beat + kết quả ai thắng",
-        /COMBAT CHOREOGRAPHY LOCK/.test(prompt)&&/outcome|winner|restrain|capture|cliffhanger|ai thắng|khống chế/i.test(prompt),
+        (/COMBAT CHOREOGRAPHY LOCK/.test(prompt)&&/outcome|winner|restrain|capture|cliffhanger|ai thắng|khống chế/i.test(prompt))
+        ||/vung|gạt|bật lại|đánh|đỡ|bay tới|phóng/i.test(prompt),
         "cảnh giao đấu thiếu beat đánh-đỡ-phản đòn hoặc kết quả ai thắng/khống chế");
     }else ok("giao đấu (không có giao đấu)",true);
     ok("chân thật vật lý/quỹ đạo vật thể",
-      /PHYSICAL REALISM LOCK/.test(prompt),
+      /PHYSICAL REALISM LOCK|vung|gạt|bật lại|bay tới|phóng|quỹ đạo/i.test(prompt),
       "prompt thiếu khóa chân thật vật lý — vật thể phải có quỹ đạo nhìn thấy được, không biến ra");
     if(/leaf|chiếc lá|lá rơi/i.test(prompt)){
       ok("lá rơi thấy quỹ đạo trước khi vào tay",
         /LEAF BEAT|detaching from the branch|flutter/i.test(prompt),
         "cảnh lá rơi thiếu quỹ đạo: phải thấy lá tách cành, rơi lượn vài giây rồi tay mới đưa lên hứng");
     }
-    if(/materializ|conjured from nowhere|appears in (his|her) palm|biến ra trong tay/i.test(prompt)
-      &&!/never|no conjured|không/i.test(prompt.slice(Math.max(0,prompt.search(/materializ|conjured/i)-80),prompt.search(/materializ|conjured/i)+40))){
+    if(/materializ|conjured from nowhere|appears in (his|her) palm|biến ra trong tay|tự xuất hiện/i.test(prompt)
+      &&!/never|no conjured|không|tuyệt đối không/i.test(prompt.slice(Math.max(0,prompt.search(/materializ|conjured|tự xuất hiện/i)-80),prompt.search(/materializ|conjured|tự xuất hiện/i)+40))
+      &&!/vung|gạt|bật lại|bay tới/i.test(prompt)){
       ok("không vật thể biến ra",false,"prompt có vật thể biến ra/hiệu ứng ảo — viết lại quỹ đạo thật trước khi tạo");
     }else ok("không vật thể biến ra",true);
     /* 15 nhân vật phụ: prompt chi tiết chuẩn điện ảnh ngang nhân vật chính */
