@@ -2394,6 +2394,11 @@ for (const needle of ["PROMPT VÁ NGẮN GỌN BẮT BUỘC","tối đa 1500 ký
   if (!html.includes(needle)) fail("thieu Audit Patch buoc3 ngan gon: "+needle);
 ok("Audit Patch buoc3 prompt va <=1500, hanh dong nhanh gon, qua dai rut gon lai/chua thay goc");
 
+for (const needle of ["clear-video-log","film-scene-chat-clear","clear-all-scene-logs","Xóa log tất cả cảnh","Log chat báo lỗi (","film-scene-chat-log{max-height:160px;overflow:auto"])
+  if (!html.includes(needle)) fail("thieu xoa/thu gon log v2.8.35: "+needle);
+if (html.includes('<details class="vidlogwrap" open>')) fail("log tao video con mo mac dinh");
+ok("log canh thu gon mac dinh, cuon toi da, xoa tung canh + xoa tat ca");
+
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 

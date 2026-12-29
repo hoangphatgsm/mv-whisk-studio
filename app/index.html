@@ -403,6 +403,8 @@ body.dark .checklist li.done .mark{color:#34d399}
   border:1px solid rgba(127,127,127,.25);border-radius:10px;padding:8px 10px;max-height:150px;overflow:auto;
   white-space:pre-wrap;word-break:break-word;margin-top:6px}
 details.vidlogwrap summary{cursor:pointer;font-size:11px;font-weight:500;opacity:.75;min-height:28px;display:flex;align-items:center}
+.film-scene-chat-log{max-height:160px;overflow:auto;overscroll-behavior:contain}
+details.film-chat-logwrap summary{cursor:pointer;font-size:11px;font-weight:600;opacity:.8;min-height:28px;display:flex;align-items:center}
 .resultvid{width:100%;height:100%;object-fit:contain;display:block;background:#000}
 .toggleline{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;cursor:pointer;min-height:36px}
 .toggleline input{width:18px;height:18px;accent-color:#f59e0b;cursor:pointer}
@@ -9034,12 +9036,14 @@ function isDurationVideoError(msg){
 function videoLogHtml(item,logAttr){
   var log=(item&&item.videoLog)||[];
   if(!log.length&&item&&item.videoStatus==="generating")
-    return '<details class="vidlogwrap" open><summary>Log chẩn đoán tạo video (đang ghi…)</summary>'
-      +'<div class="vidlog" '+logAttr+'="'+item.id+'"></div></details>';
+    return '<details class="vidlogwrap"><summary>Log tạo video (đang ghi — bấm để xem)</summary>'
+      +'<div class="vidlog" '+logAttr+'="'+item.id+'"></div>'
+      +'<button type="button" class="btn small" style="margin-top:6px" data-act="clear-video-log" data-id="'+item.id+'">🗑 Xóa log cảnh này</button></details>';
   if(!log.length)return "";
-  return '<details class="vidlogwrap"><summary>Log chẩn đoán tạo video ('+log.length+' dòng — bấm để xem/copy gửi khi còn lỗi)</summary>'
+  return '<details class="vidlogwrap"><summary>Log tạo video ('+log.length+' dòng — bấm để xem)</summary>'
     +'<div class="vidlog" '+logAttr+'="'+item.id+'">'+esc(log.join("\n"))+"</div>"
-    +'<button type="button" class="btn small" style="margin-top:6px" data-act="copy-text" data-copy="'+esc(log.join("\n"))+'">Copy log</button></details>';
+    +'<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="btn small" data-act="copy-text" data-copy="'+esc(log.join("\n"))+'">Copy log</button>'
+    +'<button type="button" class="btn small" data-act="clear-video-log" data-id="'+item.id+'">🗑 Xóa log cảnh này</button></div></details>';
 }
 function pushVideoLog(item,line,logAttr){
   if(!item)return;
@@ -21855,8 +21859,9 @@ function filmSceneChatHtml(sc){
       +esc(m.text)+"</div></div>"}).join("");
   return '<div class="film-scene-chat" data-filmchat="'+sc.id+'" style="margin:10px 0;padding:10px;border:1px solid rgba(201,168,106,.45);border-radius:10px">'
     +'<div class="plabel"><span>💬 Chat báo lỗi '+label+'</span>'
+    +(st.messages.length?'<button type="button" data-act="film-scene-chat-clear" data-id="'+sc.id+'">🗑 Xóa log chat</button>':"")
     +(st.originalPrompt?'<button type="button" data-act="film-scene-chat-undo" data-id="'+sc.id+'">↩ Hoàn tác prompt gốc</button>':"")
-    +'</div><div class="film-scene-chat-log">'+msgs+'</div>'
+    +'</div>'+(msgs?'<details class="film-chat-logwrap"><summary>Log chat báo lỗi ('+st.messages.length+' tin — bấm để xem)</summary><div class="film-scene-chat-log">'+msgs+'</div></details>':"")
     +'<textarea class="txt film-scene-chat-input" data-id="'+sc.id+'" rows="2" placeholder="Nhập lỗi/thiếu/bổ sung/kiểm tra cho '+label+'…">'+esc(st.draft||"")+'</textarea>'
     +'<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="btn small emerald" data-act="film-scene-chat-send" data-id="'+sc.id+'"'
     +(st.busy?" disabled":"")+">"+(st.busy?"AI đang rà prompt…":"Gửi AI rà & sửa prompt "+label)+'</button></div>'
@@ -22650,6 +22655,7 @@ function renderSong(){
         +(st.withVideo?'<button type="button" class="btn big" data-act="song-gen-redo">Tạo lại tất cả</button>':"")))
     +(st.total?'<button type="button" class="btn big" data-act="song-reupload-bulk" '
       +'title="Chọn nhiều file video: tự khớp số thứ tự trong tên file (001, 002...) vào đúng cảnh, báo file chưa khớp để gán tay">⬆ Tải ngược video hàng loạt lên</button>':"")
+    +(st.total?'<button type="button" class="btn big" data-act="clear-all-scene-logs" title="Xóa log tạo video và log chat báo lỗi của mọi cảnh, không xóa video/prompt">🗑 Xóa log tất cả cảnh</button>':"")
     +(st.withVideo?'<button type="button" class="btn big" data-act="song-download-zip" '+(zipState.running?"disabled":"")+">"+ICON.dl
       +"Tải all phân cảnh (.zip) ("+st.withVideo+" clip)</button>":"")
     +"</div></div>"
@@ -47482,6 +47488,10 @@ document.addEventListener("click",function(e){
     case "film-dialogue-test":{var dsc=songScene(id);if(dsc){var sum=filmDialoguePayloadSummary(dsc,song,song.clipDuration);dsc.note="🎙 Prompt thoại gửi API: "+sum.prompt+" | Payload: "+JSON.stringify(sum.payload);pushVideoLog(dsc,"[test thoại] "+dsc.note,"data-songlog");saveSong();renderSong();if(requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(dsc)}}break}
     case "film-scene-chat-send":{var csc=songScene(id);if(csc)filmSceneChatSend(csc);break}
     case "film-scene-chat-undo":{var usc=songScene(id);if(usc)filmSceneChatUndo(usc);break}
+    case "film-scene-chat-clear":{var clsc=songScene(id);if(clsc){filmSceneChatState(clsc).messages=[];saveSong();renderSong();toast("Đã xóa log chat báo lỗi Cảnh #"+clsc.index+".")}break}
+    case "clear-video-log":{var vlsc=songScene(id)||(typeof vidScenes!=="undefined"?(vidScenes||[]).filter(function(s){return s.id===id})[0]:null);
+      if(vlsc){vlsc.videoLog=[];saveSong();if(typeof saveVid==="function")saveVid();renderSong();if(typeof renderVideo==="function")renderVideo();toast("Đã xóa log tạo video cảnh này.")}break}
+    case "clear-all-scene-logs":{(song.scenes||[]).forEach(function(s){s.videoLog=[];if(s.filmErrorChat)s.filmErrorChat.messages=[]});saveSong();renderSong();toast("Đã xóa log tạo video và log chat của tất cả cảnh.");break}
     case "song-gen-one":{var ssc=songScene(id);if(ssc&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(ssc)}break}
     case "song-gen-short":{var sscS=songScene(id);if(sscS&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(sscS,true)}break}
     case "song-gen-anchor":{var sscA=songScene(id);if(sscA&&requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(sscA,false,null,true)}break}
