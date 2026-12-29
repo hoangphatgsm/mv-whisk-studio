@@ -1,4 +1,4 @@
-## v2.8.38
+## v2.8.39
 - Khôi phục một ô duy nhất Prompt video phim — sửa được cho mọi cảnh phim, ẩn hẳn Visual/Motion prompt tách đôi; dữ liệu cũ visual+motion khác nhau tự gộp bỏ trùng, tạo video dùng prompt gộp. Xóa log chat/video chỉ gỡ log tại chỗ, không render lại trang/đổi giao diện prompt. Backup: backup-v2.8.37-before-v2.8.38.
 
 ## v2.8.37

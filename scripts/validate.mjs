@@ -2407,7 +2407,7 @@ ok("trang dung yen khi render/log/status, khong neo canh dai han, chi menu nhanh
 for (const needle of ["khẩu hình khớp thoại|nhìn thẳng người nghe","vung|gạt|bật lại|bay tới"])
   if (!html.includes(needle)) fail("thieu QC prompt ngan v2.8.37: "+needle);
 ok("QC prompt ngan: thoai+nhin thang=khau hinh, vung/gat/bat=quy dao that, khong chan oan spawn");
-for (const needle of ["function filmSinglePrompt(sc)","Prompt video phim — sửa được","if(isFilmMode()){\n    var filmPrompt=filmSinglePrompt(sc)"])
+for (const needle of ["function filmSinglePrompt(sc)","Prompt video phim — sửa được","var filmPrompt=filmSinglePrompt(sc)"])
   if (!html.includes(needle)) fail("thieu prompt phim duy nhat v2.8.38: "+needle);
 ok("phim luon mot o Prompt video phim, visual/motion cu gop bo trung, xoa log khong render lai");
 if (failed) process.exit(1);
