@@ -1,3 +1,11 @@
+## v2.8.44 — Voice mẫu nhân vật: 1 file Nữ + 1 file Nam
+
+- LÀM PHIM Tab 2 có khu **Voice mẫu nhân vật** gọn: đúng 1 ô Voice mẫu Nữ và 1 ô Voice mẫu Nam, kèm sẵn 2 file tổng hợp 7 giây để test ngay, thay/xóa được, nghe thử, transcript chính xác và tick xác nhận quyền dùng voice.
+- Mặc định **tắt**, giữ nguyên giọng AI hiện tại. Bật lên: nhân vật nữ tự dùng file Nữ, nhân vật nam tự dùng file Nam; thẻ nhân vật có chọn tay Nữ/Nam/Không dùng khi cần.
+- Tab 3 cảnh có thoại: **Tạo thoại voice mẫu** từng cảnh hoặc tạo hàng loạt cảnh còn thiếu, có trạng thái xếp hàng/đang sinh/xong/lỗi, cache theo voice+transcript+text nên sửa thoại/voice mới sinh lại.
+- Audio sinh xong nghe thử/tải xuống trên thẻ cảnh, ghép vào track Thoại ghép trong Biên Tập Video căn đầu cảnh; audio gốc tự mute để tránh chồng giọng, bật lại được từng cảnh.
+- Khi sinh thoại, file mẫu + transcript + text thoại gửi lên demo VoxCPM2 công khai trên Hugging Face (có thể xếp hàng lâu/ngừng). Thiếu file/transcript/consent thì tool không gửi cloud. Voice mẫu khóa độ giống giọng, khẩu hình vẫn phụ thuộc clip gốc.
+
 ## v2.8.43
 - Thêm phong cách phim thứ ba **Samurai điện ảnh Nhật Bản hoài niệm** vào dropdown Phong cách phim ở LÀM PHIM Tab 2 và Tab 3, đồng bộ/lưu theo dự án; giữ nguyên **Cổ phong điện ảnh Trung Hoa** và **Hoạt hình 2D dân gian cel quốc phong**, khóa tùy chỉnh lee dán không bị ghi đè. Khóa Samurai: live-action photorealistic người thật, chuẩn điện ảnh 2K sắc nét, màu dịu giảm bão hòa hoài cổ như Năm Anh Em Bầu Tiên, tông đất/kem/đỏ sẫm/xanh rêu/indigo trầm, tương phản mềm, không sặc sỡ, không neon, không 3D/CGI/anime, bối cảnh Nhật Bản thời samurai cuối Muromachi đầu Sengoku. Dán khóa chứa tên phong cách Samurai tự chọn đúng; Avatar/Full, phân tích Tab 3 và Audit & Patch bước 3 dùng khóa này ngắn gọn, không chèn khóa Cổ phong Trung Hoa/negative chống người thật của 2D, không chèn trùng vào prompt Excel đã có phong cách. Backup: backup-v2.8.42-before-v2.8.43.
 

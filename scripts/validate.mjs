@@ -928,6 +928,60 @@ else ok("index.html co nut Kiem tra nang cap");
         if(!html.includes(needle))fail("v2.8.43 thieu "+needle);
       ok("v2.8.43 Samurai hoai niem: 3 lua chon Tab2/Tab3, tu nhan dien khoa dan, mau diu khong sac so, 2 phong cach cu nguyen ven");
     }
+    // v2.8.44 lee: Voice mau nhan vat chi 1 file Nu + 1 file Nam, mac dinh
+    // tat; consent/transcript thieu thi chan cloud; cache hash theo
+    // voice+transcript+text; ghep qua thoai ghep/Bien Tap, mute audio goc.
+    {
+      const _proj={id:"film-voice",projectKind:"film",characters:[
+        {id:"a",name:"Aya Hayabusa",gender:"female"},
+        {id:"r",name:"Renji Kaito",gender:"male"},
+        {id:"x",name:"Ke Bi An",gender:"",voiceSampleGender:"none"}],
+        scenes:[{id:"s1",index:1,dialogueSpeaker:"Aya Hayabusa",dialogue:"Aya Hayabusa: \u201cDem nay ta chi lay so lenh.\u201d"}]};
+      sandbox.normalizeVoiceSamples(_proj);
+      if(_proj.voiceSampleMode!==false)fail("v2.8.44 Voice mau phai mac dinh tat");
+      for(const g of ["female","male"]){
+        const p=_proj.voiceSamples[g];
+        if(!p||!p.bundled||!p.dataUrl||p.dataUrl.indexOf("data:audio/mpeg;base64,")!==0
+          ||!p.transcript||p.consent!==false)
+          fail("v2.8.44 voice mac dinh "+g+" thieu file/transcript hoac consent khong mac dinh tat");
+        if(!sandbox.voiceProfileReady(_proj,g).includes("xac nhan")&&!sandbox.voiceProfileReady(_proj,g).includes("xác nhận"))
+          fail("v2.8.44 thieu consent phai chan cloud "+g+": "+sandbox.voiceProfileReady(_proj,g));
+      }
+      _proj.voiceSamples.female.consent=true;_proj.voiceSamples.female.transcript="  ";
+      if(!sandbox.voiceProfileReady(_proj,"female").includes("transcript"))
+        fail("v2.8.44 thieu transcript phai chan cloud");
+      _proj.voiceSamples.female.transcript="transcript mau";
+      if(sandbox.voiceProfileReady(_proj,"female")!=="")
+        fail("v2.8.44 du file/transcript/consent phai san sang");
+      if(sandbox.voiceGenderForCharacter(_proj.characters[0])!=="female"
+        ||sandbox.voiceGenderForCharacter(_proj.characters[1])!=="male"
+        ||sandbox.voiceGenderForCharacter(_proj.characters[2])!=="none")
+        fail("v2.8.44 tu dong Nu/Nam/chon tay Khong dung sai");
+      sandbox.song=_proj;sandbox.songProjects=[_proj];
+      const _plan=sandbox.voiceScenePlan(_proj.scenes[0],_proj);
+      if(!_plan||_plan.error||_plan.lines.length!==1||_plan.lines[0].gender!=="female"
+        ||!_plan.lines[0].text.includes("so lenh"))
+        fail("v2.8.44 voiceScenePlan sai: "+JSON.stringify(_plan));
+      _proj.voiceSamples.female.updatedAt=99;
+      const _plan2=sandbox.voiceScenePlan(_proj.scenes[0],_proj);
+      if(_plan.hash===_plan2.hash)fail("v2.8.44 doi voice phai doi cache hash");
+      const _del={id:"film-voice2",projectKind:"film",voiceSamples:{female:{deleted:true,updatedAt:5}},characters:[],scenes:[]};
+      sandbox.normalizeVoiceSamples(_del);
+      if(!_del.voiceSamples.female.deleted||sandbox.voiceSampleProfile(_del,"female")!==null)
+        fail("v2.8.44 xoa voice mac dinh khong duoc tu hien lai");
+      for(const needle of ["Voice mẫu Nữ","Voice mẫu Nam","voiceSampleMode","mvs_voice_sample::",
+          "openbmb-voxcpm-demo.hf.space","/gradio_api/upload","/gradio_api/call/generate",
+          "voice-scene-gen","voice-batch-gen","voice-to-editor","voice-orig-mute",
+          "ed-voice-orig-mute","song-voice-sample-gender","WAV mono 16kHz",
+          "demo VoxCPM2 công khai","khẩu hình vẫn phụ thuộc clip gốc"])
+        if(!html.includes(needle))fail("v2.8.44 thieu "+needle);
+      const _modStart=html.indexOf("v2.8.44 lee: Voice mau");
+      const _modEnd=html.indexOf("v2.8.24 lee: thoai ghep chuan",_modStart);
+      const _mod=html.slice(_modStart,_modEnd);
+      if(/lip-sync|silent|khong noi|không nói|tat giong|tắt giọng/i.test(_mod))
+        fail("v2.8.44 module Voice mau lot khoa tat giong");
+      ok("v2.8.44 Voice mau 1 Nu + 1 Nam: mac dinh tat, consent/transcript chan cloud, cache hash, mute goc, Bien Tap");
+    }
 
     // v2.8.5 lee dan prompt tong TEXT THUAN (mat ##/fence/dong trong) roi
     // bam Gan + tao nhan vat: o Prompt khoa phong cach chung bi trang.
