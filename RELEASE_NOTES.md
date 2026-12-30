@@ -1,3 +1,11 @@
+## v2.8.48 — FIGHT CHOREOGRAPHY LOCK: đánh đẳng cấp điện ảnh như video nữ samurai hạ quái
+
+- Bổ sung **FIGHT CHOREOGRAPHY LOCK** theo chuẩn video dọc nữ samurai hạ quái lee đã duyệt: đánh chuyên nghiệp điện ảnh thật sự, không cứng/khựng; toàn thân cả hai phía trong khung, thế thấp vững, nhịp né–gạt–phản công–kết thúc rõ; né/trượt dưới đòn, xoay người và kiếm vẽ vòng cung, gạt đỡ tóe tia lửa đúng điểm chạm, bật nhảy/xoay người tung đòn kết khi kịch bản cho phép, đáp đất giữ thế thắng cuối khung.
+- Tóc/vải bay theo quán tính, mảnh vụn/môi trường tương tác đúng vật lý, camera tracking/vòng quanh giữ đủ đầu tới chân, chỉ chậm nhẹ đúng đòn kết rồi trở lại tốc độ thật; không tự bịa kết quả/trận đấu ngoài kịch bản.
+- Khóa mới đi cùng AIM LOCK, TACTICAL ORDER và CAMERA PROPORTION LOCK của v2.8.47 trong phân tích kịch bản Tab 3, Audit & Patch bước 3 và prompt tự sửa/combat lock. Audit kiểm tra/vá thiếu choreography bằng cụm ngắn, không đổi thoại, không xóa/đổi tên tham chiếu, giữ undo prompt gốc.
+- Excel chuẩn vàng vẫn nạp/gửi nguyên văn, tool không tự chèn chữ vào prompt Excel. Kiểm chứng Master Bóng Kiếm Kazehara v7 nạp 27/27, các cảnh hành động 1, 2, 10, 13, 17, 18, 20, 22, 23 có choreography nâng cấp, cảnh 1 hạ cung thủ trước, cảnh 3 lộ diện medium-wide toàn thân 50mm.
+- Giữ nguyên nạp Excel/intro, parser nhân vật, Voice mẫu 1 Nữ + 1 Nam, 3 phong cách phim/màu hoài niệm, refs, Tải ngược, xóa dự án, bỏ cổng QC chặn, log, một ô Prompt, trang đứng yên/không lag, MV/thumbnail/editor/export. Backup: backup-v2.8.47-before-v2.8.48.
+
 ## v2.8.47 — Khóa đạo diễn hành động: ngắm thẳng mục tiêu, hạ cung/súng trước, camera toàn thân thon cao
 
 - Thêm standing direction mới của lee sau khi test cảnh 1 Bóng Kiếm Kazehara thấy cung thủ ngắm lệch, thứ tự hạ đối thủ chưa hợp lý và máy quay quá sát làm nhân vật lùn/méo. **AIM LOCK:** mọi đối thủ và nhân vật chính khi tấn công phải khóa mắt, hướng đầu/cơ thể, mũi kiếm/đao/giáo, đường cung–dây cung–đầu mũi tên, nòng súng và quỹ đạo shuriken/vật ném thẳng đúng tâm ngực/mục tiêu đã nêu của người đối diện; đường ngắm/quỹ đạo đọc rõ trong cùng khung, không ngắm lệch, không chĩa ra ngoài khung, không bắn/chém/ném vào khoảng không.

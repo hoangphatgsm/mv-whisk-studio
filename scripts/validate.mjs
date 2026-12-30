@@ -1167,15 +1167,20 @@ else ok("index.html co nut Kiem tra nang cap");
         fail("v2.8.46 nhan dien Khong thoai sai");
       ok("v2.8.46 nap Excel Kazehara 27/27 khong intro Bui Tich, canh 5 Sanae ro nguoi noi, sheet nhan vat du 8 Aya/Sanae Nu, prompt/refs nguyen van");
 
-      // v2.8.47 lee test canh 1 Kazehara: cung thu ngam lech, ha can
-      // chien truoc cung thu, may qua sat lam nhan vat lun/meo. Ba khoa
-      // AIM LOCK + TACTICAL ORDER + CAMERA PROPORTION LOCK phai nam
-      // trong phan tich Tab 3, Audit & Patch buoc 3 va prompt tu sua;
-      // Excel Master v6 nap nguyen van 27/27, canh 1 ha cung thu truoc.
+      // v2.8.47+v2.8.48 lee test canh 1 Kazehara: cung thu ngam lech,
+      // ha can chien truoc cung thu, may qua sat lam nhan vat lun/meo,
+      // danh chua dang cap video nu samurai ha quai. Bon khoa AIM LOCK
+      // + TACTICAL ORDER + CAMERA PROPORTION LOCK + FIGHT CHOREOGRAPHY
+      // LOCK phai nam trong phan tich Tab 3, Audit & Patch buoc 3 va
+      // prompt tu sua; Excel Master v7 nap nguyen van 27/27.
       const _lockNeedles=["AIM LOCK","TACTICAL ORDER","CAMERA PROPORTION LOCK",
         "thẳng đúng tâm","không ngắm lệch","cung thủ/xạ thủ súng trước",
         "medium-wide toàn thân 35–50mm","ngang ngực/eo","thon cao",
-        "không méo/lùn","cắt đầu/chân"];
+        "không méo/lùn","cắt đầu/chân","FIGHT CHOREOGRAPHY LOCK",
+        "đánh đẳng cấp điện ảnh","toàn thân cả hai phía","thế thấp vững",
+        "né/trượt dưới đòn","kiếm vẽ vòng cung","tóe tia lửa",
+        "bật nhảy/xoay","đáp đất giữ thế thắng","tóc/vải bay",
+        "mảnh vụn/môi trường","camera tracking/vòng","chậm nhẹ đúng đòn kết"];
       const _analysisPrompts=[
         sandbox.filmAnalyzeSystemPrompt("video",{era:"Samurai",neg:""}, "Samurai điện ảnh Nhật Bản hoài niệm",10,27,"medium"),
         sandbox.filmCompactAnalyzeSystem("video","Samurai điện ảnh Nhật Bản hoài niệm",10,27,"medium"),
@@ -1183,76 +1188,93 @@ else ok("index.html co nut Kiem tra nang cap");
       _analysisPrompts.forEach((txt,i)=>{
         for(const needle of _lockNeedles)
           if(!txt.includes(needle))
-            fail("v2.8.47 prompt phan tich "+i+" thieu khoa dao dien: "+needle);
+            fail("v2.8.48 prompt phan tich "+i+" thieu khoa dao dien: "+needle);
       });
       sandbox.song={projectKind:"film",characters:[
-        {id:"aya47",name:"Aya Hayabusa",gender:"female",ageYoung:24},
-        {id:"kenta47",name:"Kenta Mori",gender:"male",ageYoung:31},
-        {id:"jiro47",name:"Jiro Haneda",gender:"male",ageYoung:28}],scenes:[]};
+        {id:"aya48",name:"Aya Hayabusa",gender:"female",ageYoung:24},
+        {id:"kenta48",name:"Kenta Mori",gender:"male",ageYoung:31},
+        {id:"jiro48",name:"Jiro Haneda",gender:"male",ageYoung:28}],scenes:[]};
       const _combatLock=sandbox.filmCombatLockText(
         {visualPrompt:"Aya Hayabusa fight Kenta Mori archer and Jiro Haneda sword",
          motionPrompt:"combat on rooftop",ageVariants:[
-           {charId:"aya47",name:"Aya Hayabusa",age:24},
-           {charId:"kenta47",name:"Kenta Mori",age:31}]},10);
+           {charId:"aya48",name:"Aya Hayabusa",age:24},
+           {charId:"kenta48",name:"Kenta Mori",age:31}]},10);
       for(const needle of _lockNeedles)
         if(!_combatLock.includes(needle))
-          fail("v2.8.47 prompt tu sua combat thieu khoa: "+needle);
+          fail("v2.8.48 prompt tu sua combat thieu khoa: "+needle);
       const _ensured=sandbox.filmEnsureMasterPromptLocks(
         "Aya Hayabusa ném shuriken vào cung thủ Kenta Mori trên mái ngói, Khóa không gian [mái ngói] Tuyệt đối không tự bịa thêm cửa, không tự xuất hiện.",
         {visualPrompt:"Aya Hayabusa ném shuriken vào cung thủ Kenta Mori"});
       if(!_ensured.includes("Ngắm thẳng tâm mục tiêu, không lệch")
           ||!_ensured.includes("hạ cung/súng trước kiếm/đao")
           ||!_ensured.includes("toàn thân 35–50mm ngang ngực/eo")
-          ||!_ensured.includes("dáng thon cao, không méo/cắt đầu chân"))
-        fail("v2.8.47 filmEnsureMasterPromptLocks phai tu them 3 khoa ngan: "+_ensured);
-      for(const needle of ["Audit & Patch bước 3 phải kiểm tra ba khóa này",
+          ||!_ensured.includes("dáng thon cao, không méo/cắt đầu chân")
+          ||!_ensured.includes("Đánh đẳng cấp điện ảnh")
+          ||!_ensured.includes("né–gạt–phản công–kết thúc")
+          ||!_ensured.includes("xoay kiếm vòng cung")
+          ||!_ensured.includes("chậm nhẹ đúng đòn kết, giữ thế thắng"))
+        fail("v2.8.48 filmEnsureMasterPromptLocks phai tu them 3 khoa ngan: "+_ensured);
+      for(const needle of ["Audit & Patch bước 3 phải kiểm tra bốn khóa này",
           "ngắm thẳng tâm mục tiêu không lệch, hạ cung/súng trước kiếm/đao",
           "máy medium-wide toàn thân 35–50mm dáng thon cao không méo/cắt đầu chân",
-          "khóa ngắm/thứ tự chiến thuật/camera toàn thân"])
-        if(!html.includes(needle))fail("v2.8.47 Audit & Patch thieu: "+needle);
+          "đánh đẳng cấp điện ảnh né–gạt–phản công–kết thúc toàn thân thế thấp xoay kiếm vòng cung",
+          "khóa ngắm/thứ tự chiến thuật/camera toàn thân/FIGHT CHOREOGRAPHY"])
+        if(!html.includes(needle))fail("v2.8.48 Audit & Patch thieu: "+needle);
 
-      const _v6Sheets=JSON.parse(JSON.stringify(_kzSheets));
-      const _v6Rows=_v6Sheets.Phan_Canh_Prompts;
-      const _shortLock=" Ngắm thẳng tâm mục tiêu, không lệch; máy xa vừa toàn thân 35–50mm, dáng thon cao, không méo/cắt đầu chân.";
+      const _v7Sheets=JSON.parse(JSON.stringify(_kzSheets));
+      const _v7Rows=_v7Sheets.Phan_Canh_Prompts;
+      const _aimLock=" Ngắm thẳng tâm mục tiêu, không lệch; máy xa vừa toàn thân 35–50mm, dáng thon cao, không méo/cắt đầu chân.";
+      const _fightLock=" Đánh đẳng cấp điện ảnh: nhịp né–gạt–phản công–kết thúc rõ, toàn thân, tóc/vải bay, tia lửa/mảnh vụn, chậm nhẹ đúng đòn kết, giữ thế thắng cuối khung.";
+      const _shortLock=_fightLock+_aimLock;
+      const _actionScenes=[1,2,10,13,17,18,20,22,23];
       for(let i=1;i<=27;i++){
-        if(!_v6Rows[i+2][12].includes("Ngắm thẳng tâm mục tiêu"))
-          _v6Rows[i+2][12]+=_shortLock;
+        if(!_v7Rows[i+2][12].includes("Ngắm thẳng tâm mục tiêu"))
+          _v7Rows[i+2][12]+=(_actionScenes.includes(i)?_shortLock:_aimLock);
       }
-      _v6Rows[3][10]="Aya Hayabusa đứng toàn thân phía tây, mắt và mũi katana khóa đúng Kenta Mori. Kenta Mori phía đông giương cung, mắt, đầu mũi tên và dây cung thẳng đúng tâm ngực Aya Hayabusa, Jiro Haneda cầm đoản đao chờ sau lưng hắn. Aya Hayabusa ném shuriken ghim tay áo cung thủ Kenta Mori vào cột gỗ, cung ngắn rơi xuống mái trước khi hắn bắn, Jiro Haneda lao lên cận chiến.";
-      _v6Rows[3][11]="Không thoại.";
-      _v6Rows[3][12]="Phong cách phim Samurai điện ảnh Nhật Bản hoài niệm, live-action photorealistic người thật, chuẩn điện ảnh 2K sắc nét, màu dịu giảm bão hòa hoài cổ, không sặc sỡ, không neon, 16:9, 10 giây. Tham chiếu mặc định: anhdaocu_C1_katana_shuriken.jpg; Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg, Kenta_Mori_Avatar.jpg, Kenta_Mori_Full.jpg, Jiro_Haneda_Avatar.jpg, Jiro_Haneda_Full.jpg. "+_v6Rows[3][10]+" Không có lời thoại, mọi miệng khép kín. Máy quay: medium-wide toàn thân 40mm ngang tầm ngực, tracking chậm, giữ đường ngắm cung–mũi tên–ngực Aya Hayabusa và quỹ đạo shuriken thẳng rõ trong cùng khung."+_shortLock+" Khóa không gian/tay/đạo cụ; không tự sinh người, đạo cụ, cửa hay lối; vào khung vật lý.";
-      _v6Rows[4][10]="Jiro Haneda lao tới chém đoản đao, mắt và mũi đao khóa đúng ngực Aya Hayabusa. Aya Hayabusa mắt và mũi katana khóa đúng Jiro Haneda, nghiêng người né đúng đường chém, gạt văng đoản đao xuống mái rồi đá ngã hắn. Kenta Mori vẫn bị ghim tay áo phía sau, cung ngắn nằm yên trên ngói.";
-      _v6Rows[4][11]='Jiro Haneda: “Ngươi là ai?!”';
-      _v6Rows[4][12]="Phong cách phim Samurai điện ảnh Nhật Bản hoài niệm, live-action photorealistic người thật, chuẩn điện ảnh 2K sắc nét, màu dịu giảm bão hòa hoài cổ, không sặc sỡ, không neon, 16:9, 10 giây. Tham chiếu mặc định: anhcuoi_C1.jpg là khung đầu chính xác; boicanhtruoc_C1.jpg khóa bối cảnh; anhdaocu_C2_shuriken.jpg khóa đạo cụ; Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg, Jiro_Haneda_Avatar.jpg, Jiro_Haneda_Full.jpg, Kenta_Mori_Avatar.jpg, Kenta_Mori_Full.jpg chỉ khóa danh tính. "+_v6Rows[4][10]+' Jiro Haneda nói nhìn thẳng Aya Hayabusa, nói đúng một lần: “Ngươi là ai?!” Nói xong đóng miệng, người nghe im lặng, khẩu hình khớp. Máy quay: medium-wide toàn thân 40mm ngang tầm ngực, tracking ngang, giữ đủ đầu tới chân hai người.'+_shortLock+" Khóa không gian/tay/đạo cụ; không tự sinh người, đạo cụ, cửa hay lối; vào khung vật lý.";
-      _v6Rows[5][10]="Aya Hayabusa đứng toàn thân thon cao trên đỉnh mái, tay trái tháo nón kasa vải che cầm bên hông, áo kimono trắng ngà trễ vai trái viền đỏ sẫm, giáp vai đen đỏ bên phải và tay áo đỏ dài lộ rõ. Cô nhìn về doanh trại xa, tra katana vào vỏ. Hai đối thủ đã ngã ngoài tiền cảnh.";
-      _v6Rows[5][11]='Aya Hayabusa: “Kazehara chưa thuộc về kẻ nào cả.”';
-      _v6Rows[5][12]="Phong cách phim Samurai điện ảnh Nhật Bản hoài niệm, live-action photorealistic người thật, chuẩn điện ảnh 2K sắc nét, màu dịu giảm bão hòa hoài cổ, không sặc sỡ, không neon, 16:9, 10 giây. Tham chiếu mặc định: anhcuoi_C2.jpg khung đầu; boicanhtruoc_C1.jpg; anhdaocu_C3_non_kasa.jpg; Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg. "+_v6Rows[5][10]+' Aya Hayabusa nói nhìn thẳng người nghe, nói đúng một lần: “Kazehara chưa thuộc về kẻ nào cả.” Nói xong đóng miệng, người nghe im lặng, khẩu hình khớp. Máy quay: medium-wide toàn thân 50mm ngang tầm ngực, dolly chậm, giữ đủ đầu tới chân và khoảng trời/mái ngói quanh Aya Hayabusa.'+_shortLock+" Khóa không gian/tay/đạo cụ; không tự sinh người, đạo cụ, cửa hay lối; vào khung vật lý.";
-      const _v6Proj={id:"kz47",projectKind:"film",filmPart:"Phần 1",clipDuration:10,
+      _v7Rows[3][10]="Bình minh trên mái ngói, Aya Hayabusa đội nón vải che đứng thế thấp toàn thân phía tây, mắt và mũi katana khóa đúng Kenta Mori; Kenta Mori phía đông giương cung, đầu mũi tên thẳng đúng tâm ngực cô, Jiro Haneda cầm đoản đao chờ sau lưng hắn. Kenta Mori buông dây, Aya Hayabusa xoay người né mũi tên sượt qua tay áo đỏ, tay trái ném shuriken thẳng ghim tay áo cung thủ vào cột gỗ, cung rơi vỡ ngói, Jiro Haneda lao lên cận chiến.";
+      _v7Rows[3][11]="Không thoại.";
+      _v7Rows[3][12]="Phong cách phim Samurai điện ảnh Nhật Bản hoài niệm, live-action photorealistic người thật, chuẩn điện ảnh 2K sắc nét, màu dịu giảm bão hòa hoài cổ, không sặc sỡ, không neon, 16:9, 10 giây. Tham chiếu mặc định: anhdaocu_C1_katana_shuriken.jpg; Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg, Kenta_Mori_Avatar.jpg, Kenta_Mori_Full.jpg, Jiro_Haneda_Avatar.jpg, Jiro_Haneda_Full.jpg. "+_v7Rows[3][10]+" Không có lời thoại, mọi miệng khép kín. Máy quay: medium-wide toàn thân 40mm ngang tầm ngực, tracking chậm, giữ đường ngắm cung–mũi tên–ngực Aya Hayabusa và quỹ đạo shuriken thẳng rõ trong cùng khung."+_shortLock+" Khóa không gian/tay/đạo cụ; không tự sinh người, đạo cụ, cửa hay lối; vào khung vật lý.";
+      _v7Rows[4][10]="Jiro Haneda lao tới chém đoản đao thẳng ngực Aya Hayabusa, cô hạ thấp người trượt né dưới đường đao, katana tay phải xoay vòng gạt văng đoản đao tóe tia lửa, bước vòng sau lưng đá quét chân khiến hắn ngã trượt xuống rãnh ngói. Aya Hayabusa dừng thế thấp, mũi katana vẫn khóa đúng Jiro Haneda, tóc và tay áo đỏ bay trong gió, Kenta Mori bị ghim tay áo phía sau.";
+      _v7Rows[4][11]='Jiro Haneda: “Ngươi là ai?!”';
+      _v7Rows[4][12]="Phong cách phim Samurai điện ảnh Nhật Bản hoài niệm, live-action photorealistic người thật, chuẩn điện ảnh 2K sắc nét, màu dịu giảm bão hòa hoài cổ, không sặc sỡ, không neon, 16:9, 10 giây. Tham chiếu mặc định: anhcuoi_C1.jpg là khung đầu chính xác; boicanhtruoc_C1.jpg khóa bối cảnh; anhdaocu_C2_shuriken.jpg khóa đạo cụ; Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg, Jiro_Haneda_Avatar.jpg, Jiro_Haneda_Full.jpg, Kenta_Mori_Avatar.jpg, Kenta_Mori_Full.jpg chỉ khóa danh tính. "+_v7Rows[4][10]+' Jiro Haneda nói nhìn thẳng Aya Hayabusa, nói đúng một lần: “Ngươi là ai?!” Nói xong đóng miệng, người nghe im lặng, khẩu hình khớp. Máy quay: medium-wide toàn thân 40mm ngang tầm ngực, tracking ngang, giữ đủ đầu tới chân hai người.'+_shortLock+" Khóa không gian/tay/đạo cụ; không tự sinh người, đạo cụ, cửa hay lối; vào khung vật lý.";
+      _v7Rows[5][10]="Aya Hayabusa đứng toàn thân thon cao trên đỉnh mái, tay trái tháo nón kasa vải che cầm bên hông, áo kimono trắng ngà trễ vai trái viền đỏ sẫm, giáp vai đen đỏ bên phải và tay áo đỏ dài lộ rõ. Cô nhìn về doanh trại xa, tra katana vào vỏ. Hai đối thủ đã ngã ngoài tiền cảnh.";
+      _v7Rows[5][11]='Aya Hayabusa: “Kazehara chưa thuộc về kẻ nào cả.”';
+      _v7Rows[5][12]="Phong cách phim Samurai điện ảnh Nhật Bản hoài niệm, live-action photorealistic người thật, chuẩn điện ảnh 2K sắc nét, màu dịu giảm bão hòa hoài cổ, không sặc sỡ, không neon, 16:9, 10 giây. Tham chiếu mặc định: anhcuoi_C2.jpg khung đầu; boicanhtruoc_C1.jpg; anhdaocu_C3_non_kasa.jpg; Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg. "+_v7Rows[5][10]+' Aya Hayabusa nói nhìn thẳng người nghe, nói đúng một lần: “Kazehara chưa thuộc về kẻ nào cả.” Nói xong đóng miệng, người nghe im lặng, khẩu hình khớp. Máy quay: medium-wide toàn thân 50mm ngang tầm ngực, dolly chậm, giữ đủ đầu tới chân và khoảng trời/mái ngói quanh Aya Hayabusa.'+_shortLock+" Khóa không gian/tay/đạo cụ; không tự sinh người, đạo cụ, cửa hay lối; vào khung vật lý.";
+      const _v7Proj={id:"kz48",projectKind:"film",filmPart:"Phần 1",clipDuration:10,
         songTitle:"Bóng Kiếm Kazehara | Tập 1 - Mũi Tên Trên Mái Ngói",lyrics:"",
         filmIntroEnabled:true,characters:[],scenes:[]};
-      sandbox.song=_v6Proj;
-      const _v6Res=sandbox.filmGoldenImportData(JSON.parse(JSON.stringify(_v6Sheets)),_v6Proj);
-      const _v6Pf=_v6Res.preflight;
-      if(!_v6Pf.ok||_v6Pf.passed!==27||_v6Pf.scenes.length!==27||_v6Pf.introCount!==0)
-        fail("v2.8.47 Master v6 phai nap 27/27, nhan "+_v6Pf.passed+"/"+_v6Pf.scenes.length
-          +" intro "+_v6Pf.introCount+" blockers "+_v6Pf.blockers.join("; "));
+      sandbox.song=_v7Proj;
+      const _v7Res=sandbox.filmGoldenImportData(JSON.parse(JSON.stringify(_v7Sheets)),_v7Proj);
+      const _v7Pf=_v7Res.preflight;
+      if(!_v7Pf.ok||_v7Pf.passed!==27||_v7Pf.scenes.length!==27||_v7Pf.introCount!==0)
+        fail("v2.8.48 Master v7 phai nap 27/27, nhan "+_v7Pf.passed+"/"+_v7Pf.scenes.length
+          +" intro "+_v7Pf.introCount+" blockers "+_v7Pf.blockers.join("; "));
       for(let i=0;i<27;i++)
-        if(_v6Pf.scenes[i].goldenPrompt!==_v6Rows[i+3][12])
-          fail("v2.8.47 Master v6 prompt canh "+(i+1)+" phai nguyen van Excel, tool khong tu chen khoa");
-      const _sc1=_v6Pf.scenes[0].goldenPrompt,_sc2=_v6Pf.scenes[1].goldenPrompt,_sc3=_v6Pf.scenes[2].goldenPrompt;
-      if(!_sc1.includes("đầu mũi tên và dây cung thẳng đúng tâm ngực Aya Hayabusa")
-          ||!_sc1.includes("ghim tay áo cung thủ Kenta Mori")
-          ||_sc1.indexOf("ghim tay áo cung thủ Kenta Mori")>_sc1.indexOf("Jiro Haneda lao lên cận chiến")
-          ||!_sc1.includes("medium-wide toàn thân 40mm ngang tầm ngực"))
-        fail("v2.8.47 canh 1 phai ngam thang Aya va ha cung thu Kenta truoc can chien Jiro");
-      if(!_sc2.includes("mắt và mũi đao khóa đúng ngực Aya Hayabusa")
-          ||!_sc2.includes("mắt và mũi katana khóa đúng Jiro Haneda")
-          ||!_sc2.includes("medium-wide toàn thân 40mm ngang tầm ngực"))
-        fail("v2.8.47 canh 2 phai can chien Jiro ngam thang hai chieu toan than");
+        if(_v7Pf.scenes[i].goldenPrompt!==_v7Rows[i+3][12])
+          fail("v2.8.48 Master v7 prompt canh "+(i+1)+" phai nguyen van Excel, tool khong tu chen khoa");
+      const _sc1=_v7Pf.scenes[0].goldenPrompt,_sc2=_v7Pf.scenes[1].goldenPrompt,_sc3=_v7Pf.scenes[2].goldenPrompt;
+      if(!_sc1.includes("đầu mũi tên thẳng đúng tâm ngực cô")
+          ||!_sc1.includes("xoay người né mũi tên")
+          ||!_sc1.includes("ghim tay áo cung thủ vào cột gỗ")
+          ||_sc1.indexOf("ghim tay áo cung thủ vào cột gỗ")>_sc1.indexOf("Jiro Haneda lao lên cận chiến")
+          ||!_sc1.includes("medium-wide toàn thân 40mm ngang tầm ngực")
+          ||!_sc1.includes("Đánh đẳng cấp điện ảnh"))
+        fail("v2.8.48 canh 1 phai ngam thang Aya, ne mui ten, ha cung thu Kenta truoc can chien Jiro");
+      if(!_sc2.includes("chém đoản đao thẳng ngực Aya Hayabusa")
+          ||!_sc2.includes("trượt né dưới đường đao")
+          ||!_sc2.includes("katana tay phải xoay vòng gạt văng đoản đao tóe tia lửa")
+          ||!_sc2.includes("dừng thế thấp, mũi katana vẫn khóa đúng Jiro Haneda")
+          ||!_sc2.includes("medium-wide toàn thân 40mm ngang tầm ngực")
+          ||!_sc2.includes("Đánh đẳng cấp điện ảnh"))
+        fail("v2.8.48 canh 2 phai can chien Jiro ne duoi don gat tia lua the thap toan than");
+      for(const _ai of _actionScenes)
+        if(!_v7Pf.scenes[_ai-1].goldenPrompt.includes("Đánh đẳng cấp điện ảnh")
+            ||!_v7Pf.scenes[_ai-1].goldenPrompt.includes("né–gạt–phản công–kết thúc"))
+          fail("v2.8.48 Master v7 canh hanh dong "+_ai+" thieu FIGHT CHOREOGRAPHY");
       if(!_sc3.includes("medium-wide toàn thân 50mm ngang tầm ngực")
           ||!_sc3.includes("đứng toàn thân thon cao"))
-        fail("v2.8.47 canh 3 phai lo dien medium-wide toan than 50mm thon cao");
-      ok("v2.8.47 AIM LOCK + TACTICAL ORDER + CAMERA PROPORTION LOCK trong phan tich/Audit/tu sua; Master v6 nap 27/27 nguyen van, canh 1 ha cung thu truoc, canh 3 toan than 50mm");
+        fail("v2.8.48 canh 3 phai lo dien medium-wide toan than 50mm thon cao");
+      ok("v2.8.48 AIM LOCK + TACTICAL ORDER + CAMERA PROPORTION + FIGHT CHOREOGRAPHY LOCK trong phan tich/Audit/tu sua; Master v7 nap 27/27 nguyen van, canh 1 ha cung thu truoc, canh hanh dong dang cap dien anh, canh 3 toan than 50mm");
     }
 
     // v2.8.5 lee dan prompt tong TEXT THUAN (mat ##/fence/dong trong) roi
