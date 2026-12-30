@@ -1,3 +1,8 @@
+## v2.8.54 — Chat báo lỗi hiện ngoài 1 log hỏi + 1 log AI trả lời
+
+- Lee yêu cầu ô Chat báo lỗi hiện ra ngoài **1 log Lee hỏi mới nhất** và **1 log AI trả lời mới nhất** để đọc ngay không cần mở log; các tin cũ còn lại mặc định ẩn bên trong mục **Tin cũ** như cũ, bấm vào mới xem.
+- Chỉ đổi cách hiển thị log trong ô Chat báo lỗi cảnh phim; toàn bộ hội thoại vẫn lưu nguyên vẹn cho Kho tối ưu, không đổi logic AI sửa prompt hay chức năng khác. Backup trước khi sửa: mv-whisk-studio-v2.8.53-2026-12-30-180934.
+
 ## v2.8.53 — Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu
 
 - Lee yêu cầu lưu toàn bộ quá trình đàm phán Lee ↔ AI trong ô Chat báo lỗi của từng cảnh phim: lỗi Lee báo, AI trả lời/khắc phục, prompt trước và sau mỗi vòng, cho đến khi prompt hoàn tất và video được chấp nhận thì cảnh đó coi như tối ưu thành công.
