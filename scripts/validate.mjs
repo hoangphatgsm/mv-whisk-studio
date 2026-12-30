@@ -2874,6 +2874,9 @@ ok("Audit Patch buoc3 prompt va <=6000 day du, qua dai viet lai/chua thay goc");
 for (const needle of ["textarea.txt.song-film-prompt","textarea.txt.film-scene-chat-input","max-height:75vh;min-height:56px;resize:vertical"])
   if (!html.includes(needle)) fail("thieu keo gian o prompt/chat bao loi: "+needle);
 ok("O Prompt video phim + Chat bao loi keo mo rong/thu nho toi 75vh");
+for (const needle of ["mvs_film_edit_vault_v1","filmEditVaultAccept","filmEditVaultExport","film-edit-vault-accept","Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu","promptBefore","promptAfter","finalPrompt","FILM_EDIT_TAXONOMY","filmEditEntryClassify","Tổng hợp phân loại lỗi toàn kho","Lỗi do đâu / nguyên nhân","Thiếu sót gì"])
+  if (!html.includes(needle)) fail("thieu Kho toi uu edit canh: "+needle);
+ok("Kho Luu Tru Qua Trinh Edit Cac Canh De Toi Uu: luu dam phan + xuat MD/JSON");
 
 for (const needle of ["clear-video-log","film-scene-chat-clear","clear-all-scene-logs","Xóa log tất cả cảnh","Log chat báo lỗi (","film-scene-chat-log{max-height:160px;overflow:auto"])
   if (!html.includes(needle)) fail("thieu xoa/thu gon log v2.8.35: "+needle);
