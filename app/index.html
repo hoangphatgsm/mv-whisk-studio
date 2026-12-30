@@ -3733,7 +3733,7 @@ var LS={settings:"bws_settings_v1",api:"bws_api_v1",key:"bws_api_key",tab:"bws_t
   oldMv:"bws_mv_v2",oldSrt:"bws_srt_v1",autoFloat:"mvs_auto_float_v1",workflow:"mvs_workflow_v1",
   workflowTemplates:"mvs_workflow_templates_v1",
   workflowProjects:"mvs_workflow_projects_v1",
-  workflowPromptLib:"mvs_workflow_prompt_lib_v1"};
+  workflowPromptLib:"mvs_workflow_prompt_lib_v1",filmEditVault:"mvs_film_edit_vault_v1"};
 /* ================= LƯU TRỮ: IndexedDB cho dữ liệu lớn =================
    localStorage chỉ ~5MB nên ảnh Full/tham chiếu/khung hình/thumbnail dạng
    data URL làm đầy rất nhanh — phân tích chia xong 25 cảnh mà không lưu
@@ -3748,7 +3748,7 @@ var LS={settings:"bws_settings_v1",api:"bws_api_v1",key:"bws_api_key",tab:"bws_t
    khi lee bấm dấu × trên góc video hoặc thay thế rõ ràng. */
 var BIG_KEYS={};[LS.projects,LS.activeProject,LS.video,LS.songProjects,
   LS.activeSongProject,LS.editor,LS.editorProjects,LS.editorActiveProj,
-  LS.oldMv,LS.oldSrt,"mvs_thumb_v1","mvs_thumb_kho_v1",LS.workflow,LS.workflowTemplates,LS.workflowProjects,LS.workflowPromptLib]
+  LS.oldMv,LS.oldSrt,"mvs_thumb_v1","mvs_thumb_kho_v1",LS.workflow,LS.workflowTemplates,LS.workflowProjects,LS.workflowPromptLib,LS.filmEditVault]
   .forEach(function(k){BIG_KEYS[k]=1});
 var bigCache={},bigBytes={},bigPending={},bigHydrated=false,bigIdbOk=null,
   bigLastError="",bigWriteChain=Promise.resolve(),bigCompressCache={},
@@ -21925,9 +21925,127 @@ function filmScenePromptHtml(sc){
    khong dung thoai/refs/anhcuoi/scroll/mot o prompt dang on. */
 function filmSceneChatState(sc){
   if(!sc.filmErrorChat||typeof sc.filmErrorChat!=="object")
-    sc.filmErrorChat={originalPrompt:"",messages:[],draft:"",busy:false};
+    sc.filmErrorChat={originalPrompt:"",messages:[],rounds:[],draft:"",busy:false,archivedAt:0};
   if(!Array.isArray(sc.filmErrorChat.messages))sc.filmErrorChat.messages=[];
+  if(!Array.isArray(sc.filmErrorChat.rounds))sc.filmErrorChat.rounds=[];
   return sc.filmErrorChat;
+}
+
+/* v2.8.53 lee: Kho Luu Tru Qua Trinh Edit Cac Canh De Toi Uu.
+   Luu toan bo dam phan Lee<->AI sua loi prompt tung canh (prompt truoc,
+   loi Lee bao, bao cao AI, prompt sau moi vong) cho den khi Lee bam
+   Video dat: ca qua trinh vao kho rieng (IndexedDB, khong theo du an),
+   xuat MD/JSON de De Lee doc, rut bai hoc dua vao skill viet kich ban. */
+
+var FILM_EDIT_TAXONOMY=[
+ {key:"identity",label:"Nhân vật / nhận diện (mặt, tóc, tuổi, giới tính, số người)",words:["mặt","nhận diện","identity","avatar","full ba góc","tóc","tuổi","giới tính","thừa người","thiếu người","sai người","đổi mặt","trang phục nhân vật"]},
+ {key:"hands-props",label:"Tay, ngón tay & đạo cụ (cầm/nắm, số lượng, vị trí đạo cụ)",words:["tay","ngón","cầm","nắm","đạo cụ","kiếm","vũ khí","số lượng","thừa ngón","thiếu ngón","prop"]},
+ {key:"geography",label:"Không gian / địa lý cảnh (trái-phải, cửa, lối đi, vị trí đứng)",words:["không gian","địa lý","trái","phải","cửa","lối đi","vị trí","đứng","ngồi","bối cảnh","spatial","geography"]},
+ {key:"continuity",label:"Continuity / nối cảnh / khung cuối (anhcuoi, trạng thái đầu-cuối)",words:["continuity","nối cảnh","khung cuối","anhcuoi","bám khung","trạng thái cuối","cảnh trước","cắt cứng","hard cut"]},
+ {key:"camera",label:"Camera / góc máy / tiêu cự / chuyển động máy",words:["camera","góc máy","tiêu cự","ống kính","zoom","pan","tilt","orbit","tracking","cận cảnh","toàn cảnh","framing","cắt đầu","cắt chân"]},
+ {key:"action",label:"Hành động / choreography (đòn, quỹ đạo, va chạm, kết quả)",words:["hành động","đòn","chém","đánh","né","trượt","va chạm","quỹ đạo","hitstop","slow-motion","choreography","kết quả"]},
+ {key:"dialogue",label:"Thoại / giọng / khẩu hình / ngôn ngữ",words:["thoại","giọng","khẩu hình","lip","nói","lời","voice","phụ đề","subtitle"]},
+ {key:"costume",label:"Trang phục / màu sắc / chất liệu",words:["trang phục","áo","quần","màu áo","chất liệu","costume","outfit"]},
+ {key:"style-light",label:"Phong cách / ánh sáng / màu phim / chất điện ảnh",words:["phong cách","ánh sáng","màu phim","grimdark","điện ảnh","cinematic","neon","cgi","3d","hoạt hình","sắc nét"]},
+ {key:"audio",label:"Âm thanh / SFX / nhạc nền",words:["âm thanh","sfx","nhạc","score","tiếng","sound"]},
+ {key:"timing",label:"Nhịp / thời lượng / timed beats / thứ tự sự kiện",words:["nhịp","thời lượng","giây","timed beat","thứ tự","quá nhanh","quá chậm","đứng yên","khựng"]},
+ {key:"unclear",label:"Mô tả chưa rõ / thiếu chi tiết / mơ hồ",words:["chưa rõ","mơ hồ","thiếu chi tiết","thiếu mô tả","không rõ","chung chung","unclear","vague"]},
+ {key:"contradiction",label:"Thừa / mâu thuẫn / khóa chồng chéo trong prompt",words:["mâu thuẫn","thừa","dư thừa","chồng chéo","xung đột","contradiction"]},
+ {key:"model-hallucination",label:"Model tự bịa / tự thêm / bỏ qua khóa",words:["tự bịa","tự thêm","bỏ qua","không nghe","làm sai","hallucination","ignored"]}];
+function filmEditClassify(text){
+  var t=" "+String(text||"").toLowerCase()+" ",hits=[];
+  FILM_EDIT_TAXONOMY.forEach(function(c){
+    var matched=c.words.filter(function(w){return t.indexOf(w)>=0});
+    if(matched.length)hits.push({key:c.key,label:c.label,evidence:matched});});
+  if(!hits.length)hits.push({key:"other",label:"Khác / chưa phân loại được — Đệ Lee đọc kỹ khi chắt lọc",evidence:[]});
+  return hits;
+}
+function filmEditRoundClassify(r){
+  var cats=filmEditClassify((r.issue||"")+" "+(r.report||""));
+  var report=String(r.report||"");
+  function pick(re){var m=report.match(re);return m?m[0].trim():""}
+  return {categories:cats,
+    cause:pick(/(?:nguyên nhân|do|vì)[^.\n]*/i)||"(AI chưa nêu nguyên nhân rõ — xem báo cáo vòng này)",
+    missing:pick(/(?:thiếu|chưa có|chưa rõ|bổ sung)[^.\n]*/i)||"(không ghi thiếu sót riêng — xem lỗi Lee báo)",
+    fix:pick(/(?:đã thêm|đã xóa|đã sửa|khắc phục)[^.\n]*/i)||"(xem prompt sau vòng này để đối chiếu bản vá)"};
+}
+function filmEditEntryClassify(entry){
+  var byKey={},rounds=(entry.rounds||[]).map(function(r){
+    var c=filmEditRoundClassify(r);c.categories.forEach(function(cat){
+      if(!byKey[cat.key])byKey[cat.key]={key:cat.key,label:cat.label,rounds:0,evidence:{}};
+      byKey[cat.key].rounds++;cat.evidence.forEach(function(w){byKey[cat.key].evidence[w]=1});});
+    return c;});
+  var summary=Object.keys(byKey).map(function(k){var v=byKey[k];
+    return {key:v.key,label:v.label,rounds:v.rounds,evidence:Object.keys(v.evidence)}})
+    .sort(function(a,b){return b.rounds-a.rounds});
+  if(!summary.length)summary=filmEditClassify((entry.messages||[]).map(function(m){return m.text}).join(" "))
+    .map(function(c){return {key:c.key,label:c.label,rounds:0,evidence:c.evidence}});
+  return {summary:summary,rounds:rounds};
+}
+function filmEditVaultLoad(){var v=lsGet(LS.filmEditVault,null);
+  if(!v||typeof v!=="object"||!Array.isArray(v.entries))v={entries:[]};return v}
+function filmEditVaultSave(v){return lsSet(LS.filmEditVault,v)}
+function filmEditVaultAccept(sc){
+  var st=filmSceneChatState(sc);
+  if(!st.messages.length&&!st.rounds.length){toast("Cảnh #"+sc.index+" chưa có quá trình chat báo lỗi nào để lưu vào kho.");return}
+  if(!sc.videoUrl){toast("Cảnh #"+sc.index+" chưa có video. Tạo video, xem đạt rồi bấm Video đạt để lưu vào kho tối ưu.");return}
+  var vault=filmEditVaultLoad();
+  var entry={id:"vault-"+Date.now()+"-"+sc.id,acceptedAt:new Date().toISOString(),
+    projectId:(song&&song.id)||"",projectName:(song&&(song.name||song.songTitle))||"",
+    sceneId:sc.id,sceneIndex:sc.index,sceneCode:sc.code||sc.sceneCode||"",
+    dialogue:filmDialogueSource(sc)||"",refs:String(sc.goldenRefText||sc.characterRef||""),
+    originalPrompt:st.originalPrompt||"",finalPrompt:filmSinglePrompt(sc),
+    videoUrl:/^https?:/i.test(String(sc.videoUrl||""))?sc.videoUrl:"",
+    messages:JSON.parse(JSON.stringify(st.messages)),
+    rounds:JSON.parse(JSON.stringify(st.rounds))};
+  entry.classification=filmEditEntryClassify(entry);vault.entries.push(entry);filmEditVaultSave(vault);
+  st.archivedAt=Date.now();saveSong();renderSong();
+  toast("✅ Đã lưu Cảnh #"+sc.index+" vào Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu ("+vault.entries.length+" cảnh đạt).");
+}
+function filmEditVaultExport(kind){
+  var vault=filmEditVaultLoad();
+  if(!vault.entries.length){toast("Kho tối ưu chưa có cảnh đạt nào. Bấm Video đạt ở cảnh đã chốt để lưu vào kho.");return}
+  var stamp=new Date().toISOString().slice(0,10);
+  if(kind==="json"){downloadBlob(new Blob([JSON.stringify(vault,null,2)],{type:"application/json"}),
+    "Kho-Toi-Uu-Edit-Canh-"+stamp+".json");return}
+  var lines=["# Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu","",
+    "Xuất ngày "+stamp+" · "+vault.entries.length+" cảnh đã tối ưu thành công (video được Lee chấp nhận).",
+    "Mục đích: Đệ Lee đọc kho này, tìm lỗi/lỗ hổng kịch bản hay gặp, chắt lọc tinh túy các bản vá thành công đưa vào skill viết kịch bản phim để lần sau không vướng lại.",""];
+  var tally={};vault.entries.forEach(function(e){var cl=e.classification||filmEditEntryClassify(e);
+    cl.summary.forEach(function(c){if(!tally[c.key])tally[c.key]={label:c.label,scenes:0,rounds:0};
+      tally[c.key].scenes++;tally[c.key].rounds+=c.rounds||0})});
+  lines.push("## Tổng hợp phân loại lỗi toàn kho (xếp theo số cảnh gặp)","");
+  Object.keys(tally).map(function(k){return tally[k]}).sort(function(a,b){return b.scenes-a.scenes||b.rounds-a.rounds})
+    .forEach(function(t){lines.push("- **"+t.label+"**: "+t.scenes+" cảnh, "+t.rounds+" vòng đàm phán")});
+  lines.push("","Đệ Lee ưu tiên chắt lọc nhóm lỗi lặp lại nhiều cảnh nhất vào skill trước.","");
+  vault.entries.forEach(function(e,i){
+    lines.push("## "+(i+1)+". "+(e.projectName||"Dự án phim")+" — Cảnh #"+e.sceneIndex+(e.sceneCode?" ("+e.sceneCode+")":""));
+    lines.push("- Chốt đạt: "+e.acceptedAt);if(e.videoUrl)lines.push("- Video đạt: "+e.videoUrl);
+    if(e.dialogue)lines.push("- Thoại nguyên văn: "+e.dialogue);
+    if(e.refs)lines.push("- Tham chiếu: "+e.refs);
+    var cl=e.classification||filmEditEntryClassify(e);
+    lines.push("","### Phân loại lỗi của cảnh này (kỹ lưỡng)","");
+    cl.summary.forEach(function(c){lines.push("- **"+c.label+"** — "+c.rounds+" vòng"+(c.evidence.length?"; dấu hiệu: "+c.evidence.join(", "):""))});
+    lines.push("");
+    lines.push("","### Prompt gốc (trước khi đàm phán)","",e.originalPrompt||"(không ghi)","");
+    (e.rounds||[]).forEach(function(r,j){
+      lines.push("### Vòng đàm phán "+(j+1)+" — "+(r.at?new Date(r.at).toISOString():""));
+      lines.push("- Lee báo lỗi: "+(r.issue||""));
+      lines.push("- Prompt trước vòng này: "+(r.promptBefore||""));
+      lines.push("- AI báo cáo/khắc phục: "+(r.report||""));
+      lines.push("- Prompt sau vòng này: "+(r.promptAfter||""));
+      var rc=(cl.rounds||[])[j];if(rc){lines.push("- Phân loại vòng này: "+rc.categories.map(function(c){return c.label}).join(" · "));
+        lines.push("- Lỗi do đâu / nguyên nhân: "+rc.cause);
+        lines.push("- Thiếu sót gì: "+rc.missing);
+        lines.push("- Đã khắc phục: "+rc.fix)}
+      lines.push("");});
+    if(!(e.rounds||[]).length&&(e.messages||[]).length){
+      lines.push("### Toàn bộ hội thoại");e.messages.forEach(function(m){
+        lines.push("- "+(m.role==="user"?"Lee báo lỗi":"AI báo cáo")+": "+m.text)});lines.push("");}
+    lines.push("### Prompt cuối cùng (video đạt)","",e.finalPrompt||"","","---","");});
+  downloadBlob(new Blob([lines.join("\n")],{type:"text/markdown;charset=utf-8"}),
+    "Kho-Toi-Uu-Edit-Canh-"+stamp+".md");
+  toast("Đã xuất kho tối ưu ("+vault.entries.length+" cảnh đạt). Gửi file này cho Đệ Lee khi muốn chắt lọc vào skill.");
 }
 function filmSceneChatHtml(sc){
   if(!isFilmMode())return "";
@@ -21943,8 +22061,12 @@ function filmSceneChatHtml(sc){
     +(st.originalPrompt?'<button type="button" data-act="film-scene-chat-undo" data-id="'+sc.id+'">↩ Hoàn tác prompt gốc</button>':"")
     +'</div>'+(msgs?'<details class="film-chat-logwrap"><summary>Log chat báo lỗi ('+st.messages.length+' tin — bấm để xem)</summary><div class="film-scene-chat-log">'+msgs+'</div></details>':"")
     +'<textarea class="txt film-scene-chat-input" data-id="'+sc.id+'" rows="2" placeholder="Nhập lỗi/thiếu/bổ sung/kiểm tra cho '+label+'…">'+esc(st.draft||"")+'</textarea>'
-    +'<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="btn small emerald" data-act="film-scene-chat-send" data-id="'+sc.id+'"'
-    +(st.busy?" disabled":"")+">"+(st.busy?"AI đang rà prompt…":"Gửi AI rà & sửa prompt "+label)+'</button></div>'
+    +'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button type="button" class="btn small emerald" data-act="film-scene-chat-send" data-id="'+sc.id+'"'
+    +(st.busy?" disabled":"")+">"+(st.busy?"AI đang rà prompt…":"Gửi AI rà & sửa prompt "+label)+'</button>'
+    +'<button type="button" class="btn small" data-act="film-edit-vault-accept" data-id="'+sc.id+'" title="Video cảnh này đã đạt: lưu toàn bộ quá trình đàm phán sửa prompt vào Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu">✅ Video đạt — lưu vào Kho tối ưu</button>'
+    +'<button type="button" class="btn small" data-act="film-edit-vault-export-md" title="Xuất toàn bộ kho tối ưu thành file Markdown gửi Đệ Lee chắt lọc vào skill viết kịch bản">📚 Xuất Kho tối ưu (MD)</button>'
+    +'<button type="button" class="btn small" data-act="film-edit-vault-export-json" title="Xuất toàn bộ kho tối ưu thành JSON">Xuất Kho (JSON)</button></div>'
+    +(st.archivedAt?'<p class="note" style="margin:6px 0 0">✅ Cảnh này đã lưu vào Kho tối ưu lúc '+new Date(st.archivedAt).toLocaleString()+'. Đàm phán tiếp rồi bấm Video đạt lần nữa sẽ lưu thêm một bản chốt mới.</p>':"")
     +'<p class="note" style="margin:6px 0 0">AI chỉ sửa prompt '+label+', giữ nguyên thoại, Avatar/Full, anhcuoi và mọi cảnh khác. Prompt gốc được lưu để hoàn tác; lee tự bấm Tạo lại video khi ưng.</p></div>';
 }
 function filmSceneChatParse(text){
@@ -21981,9 +22103,11 @@ async function filmSceneChatSend(sc){
     if(anh&&out.prompt.indexOf(anh[0])<0)throw new Error("AI làm mất "+anh[0]+" — không áp dụng");
     if(sc.goldenPrompt)sc.goldenPrompt=out.prompt;
     sc.visualPrompt=out.prompt;sc.motionPrompt=out.prompt;
+    st.rounds.push({at:Date.now(),issue:issue,promptBefore:current,report:out.report,promptAfter:out.prompt,applied:true});
     st.messages.push({role:"ai",text:out.report+"\nĐã áp prompt mới cho Cảnh #"+sc.index+". Lee kiểm tra rồi tự bấm Tạo lại video.",at:Date.now()});
     toast("AI đã sửa prompt Cảnh #"+sc.index+" — xem báo cáo trong ô chat cảnh này.");
   }catch(e){
+    st.rounds.push({at:Date.now(),issue:issue,promptBefore:current,report:"Không áp dụng sửa đổi: "+(e&&e.message||e),promptAfter:current,applied:false});
     st.messages.push({role:"ai",text:"Không áp dụng sửa đổi: "+(e&&e.message||e)+". Prompt hiện tại giữ nguyên, prompt gốc vẫn còn để hoàn tác.",at:Date.now()});
     toast("Chat Cảnh #"+sc.index+" lỗi: "+(e&&e.message||e));
   }finally{st.busy=false;saveSong();renderSong()}
@@ -48166,6 +48290,9 @@ document.addEventListener("click",function(e){
       break}
     case "film-dialogue-test":{var dsc=songScene(id);if(dsc){var sum=filmDialoguePayloadSummary(dsc,song,song.clipDuration);dsc.note="🎙 Prompt thoại gửi API: "+sum.prompt+" | Payload: "+JSON.stringify(sum.payload);pushVideoLog(dsc,"[test thoại] "+dsc.note,"data-songlog");saveSong();renderSong();if(requireKey()){songStop=false;songReferenceFallbackDecision="";genSongScene(dsc)}}break}
     case "film-scene-chat-send":{var csc=songScene(id);if(csc)filmSceneChatSend(csc);break}
+    case "film-edit-vault-accept":{var vsc=songScene(id);if(vsc)filmEditVaultAccept(vsc);break}
+    case "film-edit-vault-export-md":filmEditVaultExport("md");break;
+    case "film-edit-vault-export-json":filmEditVaultExport("json");break;
     case "film-scene-chat-undo":{var usc=songScene(id);if(usc)filmSceneChatUndo(usc);break}
     case "film-scene-chat-clear":{var clsc=songScene(id);if(clsc){filmSceneChatState(clsc).messages=[];saveSong();var _lw=el.closest(".film-scene-chat");if(_lw){var _lg=_lw.querySelector(".film-chat-logwrap");if(_lg)_lg.remove();el.remove()}toast("Đã xóa log chat báo lỗi Cảnh #"+clsc.index+".")}break}
     case "clear-video-log":{var vlsc=songScene(id)||(typeof vidScenes!=="undefined"?(vidScenes||[]).filter(function(s){return s.id===id})[0]:null);
