@@ -2871,6 +2871,9 @@ ok("xoa cong tac Chi SFX + bien doi tat thoai, thoai noi binh thuong, giu Ghep t
 for (const needle of ["PROMPT VÁ ĐẦY ĐỦ (lee): tối đa 6000 ký tự để mô tả đầy đủ","giữ đủ timed beats","Prompt vá vừa rồi dài","vượt 6000 — chưa thay prompt gốc","parsed.prompt.length>6000"])
   if (!html.includes(needle)) fail("thieu Audit Patch buoc3 day du 6000: "+needle);
 ok("Audit Patch buoc3 prompt va <=6000 day du, qua dai viet lai/chua thay goc");
+for (const needle of ["textarea.txt.song-film-prompt","textarea.txt.film-scene-chat-input","max-height:75vh;min-height:56px;resize:vertical"])
+  if (!html.includes(needle)) fail("thieu keo gian o prompt/chat bao loi: "+needle);
+ok("O Prompt video phim + Chat bao loi keo mo rong/thu nho toi 75vh");
 
 for (const needle of ["clear-video-log","film-scene-chat-clear","clear-all-scene-logs","Xóa log tất cả cảnh","Log chat báo lỗi (","film-scene-chat-log{max-height:160px;overflow:auto"])
   if (!html.includes(needle)) fail("thieu xoa/thu gon log v2.8.35: "+needle);
