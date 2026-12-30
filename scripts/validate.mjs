@@ -1315,6 +1315,65 @@ else ok("index.html co nut Kiem tra nang cap");
           fail("v2.8.49 Master v8 canh hanh dong "+_ai+" thieu speed ramp/hitstop/slash trail");
       }
       ok("v2.8.49 Dark Fantasy Samurai grimdark hoai niem: dropdown cu tuong thich, style nhan dung, Master v8 nap 27/27 nguyen van, hanh dong speed ramping/hitstop/vet kiem luoi liem");
+      // v2.8.50 lee chot Master v9 Grimdark Cinematic EXPORT: chuan viet
+      // timed beats, dan tran 3 lop, camera co ten+tieu cu+diem dung.
+      for(const needle of ["CHUẨN VIẾT GRIMDARK CINEMATIC MASTER v9","timed beats rõ mốc giây",
+          "dàn trận trục không gian 3 lớp","tiền cảnh bẩn/mờ","trung cảnh hành động nét căng",
+          "hậu cảnh kiến trúc/núi/lửa mờ","camera phải có tên + tiêu cự + chuyển động + điểm dừng",
+          "one-take 24mm cực xa đẩy mượt vào 50mm","speed ramping/hitstop/recoil",
+          "apex hang-time","snap finishing/aftermath","trọng lượng cơ thể/trụ hông/chân",
+          "màu nóng–lạnh xám xanh mưa bão đối lập lửa hổ phách","viền sáng ướt",
+          "âm thanh đồng bộ từng beat","whoosh theo vệt kiếm","sub-bass đáp đất"])
+        if(!_analysisPrompts[0].includes(needle)||!_analysisPrompts[1].includes(needle))
+          fail("v2.8.50 phan tich thieu chuan viet v9: "+needle);
+      for(const needle of ["STEP 25 — GRIMDARK CINEMATIC WRITING STANDARD","timed beats with explicit second ranges",
+          "3 depth layers","camera named with focal length, movement and stopping point",
+          "apex hang-time","hot-cold grade slate-blue storm versus amber fire","sound synced per beat"])
+        if(!_analysisPrompts[2].includes(needle))
+          fail("v2.8.50 Director Protocol thieu chuan viet v9: "+needle);
+      for(const needle of ["chuẩn viết Grimdark Cinematic Master v9 timed beats từng cảnh",
+          "dàn trận trục không gian 3 lớp tiền–trung–hậu cảnh",
+          "camera có tên+tiêu cự+chuyển động+điểm dừng","trọng lượng/môi trường",
+          "màu nóng–lạnh viền sáng ướt","âm thanh whoosh/sub-bass đồng bộ va chạm"])
+        if(!html.includes(needle))fail("v2.8.50 Audit & Patch thieu chuan viet v9: "+needle);
+      const _v9Sheets=JSON.parse(JSON.stringify(_v8Sheets));
+      _v9Sheets.Grimdark_Style_Guide=[["GRIMDARK STYLE GUIDE — DNA ĐIỆN ẢNH TỪ VIDEO MẪU"],
+        ["Thành phần","DNA từ video mẫu","Cách áp dụng","Cảnh trọng điểm"],
+        ["Pha 2: Bứt tốc + Hitstop","micro-hitstop/recoil","C01 C02 C23","C01–C23"]];
+      const _v9Rows=_v9Sheets.Phan_Canh_Prompts;
+      const _grimStyle="Phong cách Grimdark Dark Fantasy Samurai điện ảnh tả thực (gritty live-action CGI realism, Unreal Engine 5 aesthetic), 2K sắc nét, bóng xám xanh bão tố tương phản ánh lửa cam hổ phách, điểm nhấn đỏ thẫm, viền sáng ướt, chất liệu bụi bùn thật, chiều sâu 3 lớp, cuối Muromachi đầu Sengoku, 16:9, 10 giây. ";
+      for(let i=1;i<=27;i++){
+        _v9Rows[i+2][12]=_grimStyle+_v9Rows[i+2][12].replace(/^Phong cách Dark Fantasy Samurai[^.]*\. /,"")
+          +" Timed beats (0–2.5s) nén nhịp, (2.5–7.5s) hành động chính, (7.5–10s) hạ nhiệt giữ khung cuối; dàn trận 3 lớp tiền–trung–hậu cảnh; Máy: one-take 24mm cực xa đẩy mượt vào 50mm trung cận, dừng thế thắng.";
+      }
+      _v9Rows[4][11]='Jiro Haneda: “Đứng lại! Ngươi là kẻ nào?!”';
+      _v9Rows[4][12]+=' Jiro Haneda nói nhìn thẳng Aya Hayabusa, nói đúng một lần: “Đứng lại! Ngươi là kẻ nào?!” Nói xong đóng miệng.';
+      const _v9Proj={id:"kz50",projectKind:"film",filmPart:"Phần 1",clipDuration:10,
+        songTitle:"Bóng Kiếm Kazehara | Tập 1 - Mũi Tên Trên Mái Ngói",lyrics:"",
+        filmIntroEnabled:true,characters:[],scenes:[]};
+      sandbox.song=_v9Proj;
+      const _v9Res=sandbox.filmGoldenImportData(JSON.parse(JSON.stringify(_v9Sheets)),_v9Proj);
+      const _v9Pf=_v9Res.preflight;
+      if(!_v9Pf.ok||_v9Pf.passed!==27||_v9Pf.scenes.length!==27||_v9Pf.introCount!==0)
+        fail("v2.8.50 Master v9 phai nap 27/27 sheet phu khong loi, nhan "+_v9Pf.passed+"/"+_v9Pf.scenes.length+" blockers "+_v9Pf.blockers.join("; "));
+      for(let i=0;i<27;i++){
+        if(_v9Pf.scenes[i].goldenPrompt!==_v9Rows[i+3][12])
+          fail("v2.8.50 Master v9 prompt canh "+(i+1)+" phai nguyen van Excel");
+        if(!_v9Pf.scenes[i].goldenPrompt.includes("Grimdark Dark Fantasy Samurai")
+            ||!_v9Pf.scenes[i].goldenPrompt.includes("Timed beats (0–2.5s)")
+            ||!_v9Pf.scenes[i].goldenPrompt.includes("dàn trận 3 lớp"))
+          fail("v2.8.50 Master v9 canh "+(i+1)+" thieu style/timed beats/3 lop");
+      }
+      if(_v9Pf.characters.length!==8||_v9Res.voices!==8)
+        fail("v2.8.50 Master v9 phai du 8 nhan vat/voice, nhan "+_v9Pf.characters.length+"/"+_v9Res.voices);
+      const _aya9=_v9Pf.characters.find(c=>c.name==="Aya Hayabusa");
+      const _sanae9=_v9Pf.characters.find(c=>c.name==="Sanae Mori");
+      if(!_aya9||_aya9.gender!=="female"||_aya9.ageYoung!==24||!_sanae9||_sanae9.gender!=="female"||_sanae9.ageYoung!==19)
+        fail("v2.8.50 Master v9 Aya/Sanae gioi tinh tuoi sai");
+      if(!_v9Pf.scenes[1].goldenPrompt.includes("“Đứng lại! Ngươi là kẻ nào?!”")
+          ||_v9Pf.scenes[1].dialogueSpeaker!=="Jiro Haneda")
+        fail("v2.8.50 Master v9 thoai canh 2 verbatim/nguoi noi sai");
+      ok("v2.8.50 chuan viet Grimdark Cinematic Master v9 trong phan tich/Audit; Master v9 8 sheets nap 27/27 nguyen van, sheet Style Guide phu khong loi, 8 nhan vat/refs/thoai dung");
     }
 
     // v2.8.5 lee dan prompt tong TEXT THUAN (mat ##/fence/dong trong) roi
