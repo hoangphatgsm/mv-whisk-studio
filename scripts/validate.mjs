@@ -2868,9 +2868,9 @@ for (const needle of ["Ghép thoại","Ghép SFX","thoại nói bình thường 
   if (!html.includes(needle)) fail("thieu thoai binh thuong/ghep thoai SFX: "+needle);
 ok("xoa cong tac Chi SFX + bien doi tat thoai, thoai noi binh thuong, giu Ghep thoai/SFX bien tap");
 
-for (const needle of ["PROMPT VÁ NGẮN GỌN BẮT BUỘC","tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, mô tả nhanh gọn 2-4 câu","Càng dài càng rối","Prompt vá vừa rồi dài","vượt 1500 — chưa thay prompt gốc"])
-  if (!html.includes(needle)) fail("thieu Audit Patch buoc3 ngan gon: "+needle);
-ok("Audit Patch buoc3 prompt va <=1500, hanh dong nhanh gon, qua dai rut gon lai/chua thay goc");
+for (const needle of ["PROMPT VÁ ĐẦY ĐỦ (lee): tối đa 6000 ký tự để mô tả đầy đủ","giữ đủ timed beats","Prompt vá vừa rồi dài","vượt 6000 — chưa thay prompt gốc","parsed.prompt.length>6000"])
+  if (!html.includes(needle)) fail("thieu Audit Patch buoc3 day du 6000: "+needle);
+ok("Audit Patch buoc3 prompt va <=6000 day du, qua dai viet lai/chua thay goc");
 
 for (const needle of ["clear-video-log","film-scene-chat-clear","clear-all-scene-logs","Xóa log tất cả cảnh","Log chat báo lỗi (","film-scene-chat-log{max-height:160px;overflow:auto"])
   if (!html.includes(needle)) fail("thieu xoa/thu gon log v2.8.35: "+needle);
