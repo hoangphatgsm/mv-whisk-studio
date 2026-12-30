@@ -908,7 +908,7 @@ else ok("index.html co nut Kiem tra nang cap");
       if(sandbox.song.selectedStyle!==_samurai||sandbox.song.filmStyleLock!==sandbox.FILM_SAMURAI_STYLE_LOCK)
         fail("v2.8.43 chon dropdown Samurai sai khoa chuan");
       const _lock=sandbox.FILM_SAMURAI_STYLE_LOCK;
-      for(const needle of ["live-action photorealistic người thật","chuẩn điện ảnh 2K sắc nét","màu dịu giảm bão hòa hoài cổ như Năm Anh Em Bầu Tiên","không sặc sỡ","không neon","cuối Muromachi đầu Sengoku"])
+      for(const needle of ["live-action photorealistic người thật","chuẩn điện ảnh 2K sắc nét","Dark Fantasy Samurai tả thực grimdark điện ảnh hoài niệm","màu dịu giảm bão hòa hoài cổ","xám xanh mưa bão đối lập lửa hổ phách","đỏ sẫm điểm nhấn","viền sáng ướt","chiều sâu 3 lớp","bùn/mưa/máu khô/vải ướt thật","không sặc sỡ","không neon","cuối Muromachi đầu Sengoku"])
         if(!_lock.includes(needle))fail("v2.8.43 khoa Samurai thieu: "+needle);
       const _mod=sandbox.filmStyleModuleText();
       if(!_mod.includes(_samurai)||/Cổ phong điện ảnh Trung Hoa:|cấm hình người thật|no photorealism/i.test(_mod))
@@ -1177,10 +1177,13 @@ else ok("index.html co nut Kiem tra nang cap");
         "thẳng đúng tâm","không ngắm lệch","cung thủ/xạ thủ súng trước",
         "medium-wide toàn thân 35–50mm","ngang ngực/eo","thon cao",
         "không méo/lùn","cắt đầu/chân","FIGHT CHOREOGRAPHY LOCK",
-        "đánh đẳng cấp điện ảnh","toàn thân cả hai phía","thế thấp vững",
-        "né/trượt dưới đòn","kiếm vẽ vòng cung","tóe tia lửa",
-        "bật nhảy/xoay","đáp đất giữ thế thắng","tóc/vải bay",
-        "mảnh vụn/môi trường","camera tracking/vòng","chậm nhẹ đúng đòn kết"];
+        "Dark Fantasy Samurai","speed ramping","hitstop/recoil",
+        "slow-motion treo đỉnh nhảy","apex hang-time","bứt tốc snap finishing",
+        "hạ nhiệt aftermath","vệt kiếm lưỡi liềm trắng bạc","toàn thân cả hai phía",
+        "trụ chân/hông có trọng lượng","tương phản khối lượng","né/trượt dưới đòn",
+        "tia lửa vàng trắng","hero shot thấp","bùn nước bắn","tro tàn","tóc/vải ướt",
+        "camera low-medium 3/4","orbit qua vai","low-angle tilt-up",
+        "whoosh đồng bộ vệt kiếm","sub-bass đáp đất","thở dốc cuối cảnh"];
       const _analysisPrompts=[
         sandbox.filmAnalyzeSystemPrompt("video",{era:"Samurai",neg:""}, "Samurai điện ảnh Nhật Bản hoài niệm",10,27,"medium"),
         sandbox.filmCompactAnalyzeSystem("video","Samurai điện ảnh Nhật Bản hoài niệm",10,27,"medium"),
@@ -1209,15 +1212,18 @@ else ok("index.html co nut Kiem tra nang cap");
           ||!_ensured.includes("hạ cung/súng trước kiếm/đao")
           ||!_ensured.includes("toàn thân 35–50mm ngang ngực/eo")
           ||!_ensured.includes("dáng thon cao, không méo/cắt đầu chân")
-          ||!_ensured.includes("Đánh đẳng cấp điện ảnh")
-          ||!_ensured.includes("né–gạt–phản công–kết thúc")
-          ||!_ensured.includes("xoay kiếm vòng cung")
-          ||!_ensured.includes("chậm nhẹ đúng đòn kết, giữ thế thắng"))
+          ||!_ensured.includes("Đánh Dark Fantasy")
+          ||!_ensured.includes("speed ramping nén nhịp")
+          ||!_ensured.includes("hitstop giật nảy")
+          ||!_ensured.includes("vệt kiếm lưỡi liềm trắng bạc")
+          ||!_ensured.includes("chậm treo đỉnh nhảy")
+          ||!_ensured.includes("bứt tốc đòn kết")
+          ||!_ensured.includes("whoosh/sub-bass đúng va chạm"))
         fail("v2.8.48 filmEnsureMasterPromptLocks phai tu them 3 khoa ngan: "+_ensured);
       for(const needle of ["Audit & Patch bước 3 phải kiểm tra bốn khóa này",
           "ngắm thẳng tâm mục tiêu không lệch, hạ cung/súng trước kiếm/đao",
           "máy medium-wide toàn thân 35–50mm dáng thon cao không méo/cắt đầu chân",
-          "đánh đẳng cấp điện ảnh né–gạt–phản công–kết thúc toàn thân thế thấp xoay kiếm vòng cung",
+          "đánh Dark Fantasy speed ramping nén nhịp hitstop giật nảy vệt kiếm lưỡi liềm trắng bạc",
           "khóa ngắm/thứ tự chiến thuật/camera toàn thân/FIGHT CHOREOGRAPHY"])
         if(!html.includes(needle))fail("v2.8.48 Audit & Patch thieu: "+needle);
 
@@ -1275,6 +1281,40 @@ else ok("index.html co nut Kiem tra nang cap");
           ||!_sc3.includes("đứng toàn thân thon cao"))
         fail("v2.8.48 canh 3 phai lo dien medium-wide toan than 50mm thon cao");
       ok("v2.8.48 AIM LOCK + TACTICAL ORDER + CAMERA PROPORTION + FIGHT CHOREOGRAPHY LOCK trong phan tich/Audit/tu sua; Master v7 nap 27/27 nguyen van, canh 1 ha cung thu truoc, canh hanh dong dang cap dien anh, canh 3 toan than 50mm");
+      // v2.8.49 lee: video doc ban dau la Dark Fantasy Samurai grimdark.
+      if(!sandbox.filmStyleLockIsSamurai("Phong cách Dark Fantasy Samurai tả thực grimdark điện ảnh hoài niệm"))
+        fail("v2.8.49 style Dark Fantasy Samurai phai nhan dung dropdown Samurai hoai niem");
+      const _v8Sheets=JSON.parse(JSON.stringify(_kzSheets));
+      const _v8Rows=_v8Sheets.Phan_Canh_Prompts;
+      const _darkStyle="Phong cách Dark Fantasy Samurai tả thực grimdark điện ảnh hoài niệm, người thật 2K sắc nét, xám xanh mưa bão đối lập lửa hổ phách, đỏ sẫm điểm nhấn, viền sáng ướt, chiều sâu 3 lớp, bùn/mưa/vải thật, không sặc sỡ/neon/anime, cuối Muromachi đầu Sengoku, 16:9, 10 giây. ";
+      const _darkFight=" Đánh Dark Fantasy: speed ramping nén nhịp, hitstop giật nảy, vệt kiếm lưỡi liềm trắng bạc, né–gạt–phản công, chậm treo đỉnh nhảy, bứt tốc đòn kết, hạ nhiệt giữ thế thắng, tóc/vải ướt bay, tia lửa/mảnh vụn, whoosh/sub-bass đúng va chạm.";
+      for(let i=1;i<=27;i++){
+        _v8Rows[i+2][12]=_darkStyle+_v8Rows[i+2][12].replace(/^Phong cách phim Samurai điện ảnh Nhật Bản hoài niệm[^.]*\. /,"");
+        if(_actionScenes.includes(i)&&!_v8Rows[i+2][12].includes("Đánh Dark Fantasy"))
+          _v8Rows[i+2][12]+=_darkFight;
+      }
+      _v8Rows[3][10]=_v7Rows[3][10];_v8Rows[3][11]="Không thoại.";
+      _v8Rows[3][12]=_darkStyle+"Tham chiếu: anhdaocu_C1_katana_shuriken.jpg; Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg, Kenta_Mori_Avatar.jpg, Kenta_Mori_Full.jpg, Jiro_Haneda_Avatar.jpg, Jiro_Haneda_Full.jpg. "+_v8Rows[3][10]+" Không có lời thoại, mọi miệng khép kín. Máy: medium-wide toàn thân 40mm ngang tầm ngực, tracking chậm, giữ đường ngắm cung–mũi tên–ngực Aya Hayabusa thẳng rõ."+_darkFight+" Ngắm thẳng tâm mục tiêu; máy toàn thân 35–50mm, dáng thon cao, không méo/cắt đầu chân.";
+      const _v8Proj={id:"kz49",projectKind:"film",filmPart:"Phần 1",clipDuration:10,
+        songTitle:"Bóng Kiếm Kazehara | Tập 1 - Mũi Tên Trên Mái Ngói",lyrics:"",
+        filmIntroEnabled:true,characters:[],scenes:[]};
+      sandbox.song=_v8Proj;
+      const _v8Res=sandbox.filmGoldenImportData(JSON.parse(JSON.stringify(_v8Sheets)),_v8Proj);
+      const _v8Pf=_v8Res.preflight;
+      if(!_v8Pf.ok||_v8Pf.passed!==27||_v8Pf.scenes.length!==27||_v8Pf.introCount!==0)
+        fail("v2.8.49 Master v8 phai nap 27/27, nhan "+_v8Pf.passed+"/"+_v8Pf.scenes.length+" blockers "+_v8Pf.blockers.join("; "));
+      for(let i=0;i<27;i++){
+        if(_v8Pf.scenes[i].goldenPrompt!==_v8Rows[i+3][12])
+          fail("v2.8.49 Master v8 prompt canh "+(i+1)+" phai nguyen van Excel");
+        if(!_v8Pf.scenes[i].goldenPrompt.includes("Dark Fantasy Samurai tả thực grimdark"))
+          fail("v2.8.49 Master v8 canh "+(i+1)+" thieu style Dark Fantasy");
+      }
+      for(const _ai of _actionScenes){
+        const _gp=_v8Pf.scenes[_ai-1].goldenPrompt;
+        if(!_gp.includes("speed ramping")||!_gp.includes("hitstop")||!_gp.includes("vệt kiếm lưỡi liềm trắng bạc"))
+          fail("v2.8.49 Master v8 canh hanh dong "+_ai+" thieu speed ramp/hitstop/slash trail");
+      }
+      ok("v2.8.49 Dark Fantasy Samurai grimdark hoai niem: dropdown cu tuong thich, style nhan dung, Master v8 nap 27/27 nguyen van, hanh dong speed ramping/hitstop/vet kiem luoi liem");
     }
 
     // v2.8.5 lee dan prompt tong TEXT THUAN (mat ##/fence/dong trong) roi
