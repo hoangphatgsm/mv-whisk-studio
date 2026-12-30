@@ -983,6 +983,81 @@ else ok("index.html co nut Kiem tra nang cap");
       ok("v2.8.44 Voice mau 1 Nu + 1 Nam: mac dinh tat, consent/transcript chan cloud, cache hash, mute goc, Bien Tap");
     }
 
+    // v2.8.45 lee: Gan master prompt Kazehara chi ra 4 nhan vat, thieu
+    // nu chinh Aya, Sanae nau an/chua thuong bi ghi Nam. Heading danh so
+    // vai tro dai >90 ky tu (file v1) va heading ngan + Gioi tinh:/Tuoi:
+    // ro rang (file v3, Sanae em gai 19 tuoi) deu phai ra du 8.
+    {
+      const _kz=[
+        ["Aya Hayabusa","Vai chính, nữ samurai kiêm ninja tự do nhận hợp đồng mũi tên, bảo vệ dân Kazehara","vai chính","Nữ",24,"Team chính","nữ samurai"],
+        ["Sanae Mori","Người ở nhà của team, nấu ăn, bốc thuốc, chữa thương, giữ căn cứ nhà ẩn","em gái nấu ăn, chữa thương","Nữ",19,"Team chính","phụ nữ Nhật, em gái út"],
+        ["Renji Kaito","Bạn vệ tinh của team, ninja trinh sát, tiếp sức bất ngờ và cứu Aya thoát vòng vây","bạn vệ tinh","Nam",26,"Vệ tinh","ninja nam"],
+        ["Tetsuo Genda","Tướng tập 1, đội trưởng doanh trại sông Aokawa của phe Takamine","tướng tập 1","Nam",41,"Phe đối lập","nam samurai"],
+        ["Jiro Haneda","Lính trinh sát mái ngói của Tetsuo Genda, đối thủ mở đầu thứ nhất","đối thủ mở đầu 1","Nam",28,"Phe đối lập","ninja nam"],
+        ["Kenta Mori","Lính trinh sát mái ngói của Tetsuo Genda, đối thủ mở đầu thứ hai, không họ hàng với Sanae Mori","đối thủ mở đầu 2","Nam",31,"Phe đối lập","ninja nam"],
+        ["Haruo Saito","Phó tướng doanh trại, giữ chìa khóa lều chỉ huy, đối thủ trên mái","phó tướng","Nam",35,"Phe đối lập","nam samurai"],
+        ["Genzo Kuroen","Boss trùm cuối mùa 1, thủ lĩnh Giáo đoàn Lửa Đen, chỉ gieo bóng và tên ở tập 1","boss mùa 1","Nam",52,"Phe đối lập","nam samurai"]];
+      const _kzStyle="Samurai điện ảnh Nhật Bản hoài niệm, live-action photorealistic người thật, chuẩn điện ảnh 2K sắc nét, màu dịu giảm bão hòa hoài cổ như Năm Anh Em Bầu Tiên, không sặc sỡ, không neon, không 3D/CGI/anime.";
+      const _kzMake=(longHead,explicit,plain)=>{
+        const lines=["Khóa phong cách chung",_kzStyle,
+          "Quy tắc nhân vật: không nhân đôi, không tráo mặt/trang phục/đạo cụ.",
+          "1. Quy tắc đội hình: cảnh cận chỉ 2-3 nhân vật một khung.",
+          "2. Prompt mẫu: không được nhận nhầm thành nhân vật."];
+        _kz.forEach((c,i)=>{
+          lines.push((plain?"":"## ")+(i+1)+". "+c[0]+" — "+(longHead?c[1]:c[2]));
+          if(explicit)lines.push("Giới tính: "+c[3],"Tuổi: "+c[4]+" tuổi","Phe: "+c[5],"Phần: Phần 1","");
+          lines.push("Cá tính: kiểm thử Kazehara; vai trò "+c[1]+"; giới tính "+c[3]+", "+c[4]+" tuổi; trang phục samurai kiểm thử; đạo cụ kiểm thử.",
+            "Avatar mặt cận: Phong cách phim "+_kzStyle+" Ảnh chân dung cận mặt của "+c[0]+", "+c[6]+", "+c[4]+" tuổi, đúng một người.",
+            "Ảnh Full ba góc: Phong cách phim "+_kzStyle+" Ảnh toàn thân ba góc của "+c[0]+", "+c[6]+", cùng một mặt trong ba góc trước, nghiêng trái, nghiêng phải, đúng một người hiện ba góc.",
+            "Câu khóa verbatim:",c[0]+" ("+c[4]+" tuổi, "+c[6]+", trang phục và đạo cụ kiểm thử)");
+        });
+        return lines.join("\n");
+      };
+      const _kzCheck=(parsed,label)=>{
+        if(parsed.characters.length!==8)
+          fail("v2.8.45 Kazehara "+label+" phai du 8 nhan vat, nhan "+parsed.characters.length+": "+parsed.characters.map(c=>c.name).join(","));
+        _kz.forEach((c,i)=>{
+          const got=parsed.characters[i];
+          if(!got||got.name!==c[0])fail("v2.8.45 Kazehara "+label+" sai ten thu "+(i+1)+": "+(got&&got.name));
+          const wantGender=c[3]==="Nữ"?"female":"male";
+          if(got.gender!==wantGender)fail("v2.8.45 Kazehara "+label+" "+c[0]+" gioi tinh phai "+wantGender+", nhan "+got.gender);
+          if((got.ageYoung||got.ageOld)!==c[4])fail("v2.8.45 Kazehara "+label+" "+c[0]+" tuoi phai "+c[4]+", nhan young="+got.ageYoung+" old="+got.ageOld);
+          if(!got.avatarPrompt||!got.fullPrompt)fail("v2.8.45 Kazehara "+label+" "+c[0]+" thieu prompt Avatar/Full");
+        });
+        if(!/Samurai điện ảnh Nhật Bản hoài niệm/.test(parsed.styleLock))
+          fail("v2.8.45 Kazehara "+label+" khoa phong cach Samurai sai: "+parsed.styleLock.slice(0,100));
+      };
+      _kzCheck(sandbox.parseMasterPrompt(_kzMake(true,false,false)),"v1 heading dai markdown");
+      _kzCheck(sandbox.parseMasterPrompt(_kzMake(true,false,true)),"v1 heading dai text thuan");
+      const _kzV3=sandbox.parseMasterPrompt(_kzMake(false,true,false));
+      _kzCheck(_kzV3,"v3 heading ngan markdown");
+      _kzCheck(sandbox.parseMasterPrompt(_kzMake(false,true,true)),"v3 heading ngan text thuan");
+      // Gan lai tren du an da co 4 the sai (anh chup lee): cap nhat the cu,
+      // them the thieu, giu nguyen anh Avatar/Full da tao, khong nhan doi.
+      sandbox.song={id:"film-kazehara",projectKind:"film",selectedStyle:"",filmStyleLock:"",
+        characters:["Sanae Mori","Tetsuo Genda","Jiro Haneda","Haruo Saito"].map((n,i)=>({
+          id:"old"+i,name:n,gender:"male",ageYoung:34,ageOld:60,faction:"Khác",part:"Phần 1",
+          personality:"cu",avatarPrompt:"cu",fullPrompt:"cu",
+          avatarYoung:"data:image/jpeg;base64,AV"+i,faceAvatar:"data:image/jpeg;base64,AV"+i,
+          fullYoung:"data:image/jpeg;base64,FULL"+i,fullBody:"data:image/jpeg;base64,FULL"+i})),
+        scenes:[]};
+      sandbox.songProjects=[sandbox.song];
+      const _applied=sandbox.applyMasterPrompt(_kzV3);
+      if(_applied.added!==4||_applied.updated!==4||sandbox.song.characters.length!==8)
+        fail("v2.8.45 Gan lai Kazehara phai them 4 cap nhat 4 du 8, nhan "+JSON.stringify(_applied)+" tong "+sandbox.song.characters.length);
+      const _sanae=sandbox.song.characters.find(c=>c.name==="Sanae Mori");
+      const _aya=sandbox.song.characters.find(c=>c.name==="Aya Hayabusa");
+      if(!_aya||_aya.gender!=="female"||_aya.ageYoung!==24)
+        fail("v2.8.45 Aya phai co mat, Nu, 24 tuoi: "+JSON.stringify(_aya&&{gender:_aya.gender,ageYoung:_aya.ageYoung}));
+      if(!_sanae||_sanae.gender!=="female"||_sanae.ageYoung!==19||_sanae.faction!=="Team chính")
+        fail("v2.8.45 Sanae phai Nu em gai 19 tuoi Team chinh: "+JSON.stringify(_sanae&&{gender:_sanae.gender,ageYoung:_sanae.ageYoung,faction:_sanae.faction}));
+      if(_sanae.avatarYoung!=="data:image/jpeg;base64,AV0"||_sanae.fullYoung!=="data:image/jpeg;base64,FULL0")
+        fail("v2.8.45 Gan lai khong duoc mat anh Avatar/Full da tao cua Sanae");
+      if(sandbox.song.selectedStyle!=="Samurai điện ảnh Nhật Bản hoài niệm")
+        fail("v2.8.45 Gan Kazehara phai tu chon phong cach Samurai, nhan "+sandbox.song.selectedStyle);
+      ok("v2.8.45 parser Kazehara v1 heading dai + v3 heading ngan: du 8, Aya/Sanae Nu 24/19, 6 Nam dung tuoi, Gan lai giu anh cu khong nhan doi");
+    }
+
     // v2.8.5 lee dan prompt tong TEXT THUAN (mat ##/fence/dong trong) roi
     // bam Gan + tao nhan vat: o Prompt khoa phong cach chung bi trang.
     // Tai hien dung dinh dang dan do, mock render cycle tao anh, khoa

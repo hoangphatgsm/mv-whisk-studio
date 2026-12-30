@@ -10662,10 +10662,17 @@ function filmMasterCleanName(raw){
 }
 function filmMasterGender(text,name){
   var t=String(text||"");
-  if(/giới tính\s*[:：]\s*(nữ|nu|female|woman)/i.test(t))return "female";
-  if(/giới tính\s*[:：]\s*(nam|male|man)/i.test(t))return "male";
-  if(/\b(actress|woman|women|female|girl|she\/her)\b/i.test(t))return "female";
-  if(/\b(actor|man|men|male|boy|swordsman|he\/him)\b/i.test(t))return "male";
+  /* v2.8.45 lee: ho so Bau Tien/Kazehara viet "gioi tinh Nu, 19 tuoi"
+     khong dau hai cham; khai bao ro rang phai thang tu khoa phu trong
+     prompt (vd nhan vat nam nhac nu chinh) de khong trao Nu/Nam. */
+  var lead=t.match(/^\s*(nữ|nu|female|woman|nam|male|man)\b/i);
+  if(lead)return /^(nữ|nu|female|woman)$/i.test(lead[1])?"female":"male";
+  var decl=t.match(/giới tính\s*[:：]?\s*(nữ|nu|female|woman|nam|male|man)\b/i);
+  if(decl)return /^(nữ|nu|female|woman)$/i.test(decl[1])?"female":"male";
+  var f=t.search(/phụ nữ|nữ samurai|nữ hiệp|nữ ninja|cô gái|thiếu nữ|em gái|cô nương|bà lão|actress|\b(woman|women|female|girl|she\/her)\b/i);
+  var m=t.search(/nam samurai|ninja nam|ông lão|chàng trai|thiếu niên|ông già|actor|swordsman|\b(man|men|male|boy|he\/him)\b/i);
+  if(f>=0&&(m<0||f<m))return "female";
+  if(m>=0)return "male";
   var known={"Diệp Thanh Yến":"female","Hồng Nương":"female","Bùi Tịch":"male",
     "Cố Hành Chu":"male","Hứa Nghiễn":"male","Tiểu Thạch":"male","Đường Minh Dạ":"male"};
   return known[String(name||"").trim()]||detectGender(name)||"male";
@@ -10710,12 +10717,22 @@ function parseMasterPrompt(text){
   lines.forEach(function(l,i){
     var t=l.trim();
     var m=t.match(/^(\d{1,2})[.)]\s+(.+)$/);
-    if(m&&m[2].length<=90&&!/^(quy tắc|prompt mẫu|phụ kiện)/i.test(m[2]))
+    /* v2.8.45 lee: heading danh so vai tro dai (Aya/Renji/Kenta/Genzo
+       Kazehara >90 ky tu) van la nhan vat khi phia sau co ho so
+       Ca tinh/Gioi tinh/Avatar/Full; dong quy tac/prompt mau/phu kien
+       danh so khong duoc nhan nham thanh nhan vat. */
+    if(m&&m[2].length<=240
+      &&!/^(quy tắc|prompt mẫu|phụ kiện|khóa|giới hạn|lưu ý|cách|cảnh|bước|phần|mùa)\b/i.test(m[2])
+      &&filmMasterCleanName(m[2]).name.length>=2
+      &&filmMasterCleanName(m[2]).name.length<=60
+      &&((m[2].indexOf("—")>0||m[2].indexOf("–")>0)
+        ||lines.slice(i+1,i+13).some(function(nl){
+          return /^(cá tính|giới tính|tuổi|avatar mặt cận|ảnh full|avatar\s*[:：]|full[^\n]*[:：])/i.test(nl.trim());})))
       marks.push({head:m[2],at:i});
     else if(/^(tên|nhân vật|name|character)\s*[:：]\s*\S/i.test(t))
       marks.push({head:t.replace(/^(tên|nhân vật|name|character)\s*[:：]\s*/i,""),at:i});
-    else if(t.length>=3&&t.length<=90
-      &&!/^(khóa phong cách|quy tắc|prompt mẫu|phụ kiện|cá tính|avatar|ảnh full|full|câu khóa|phe|phần|giới tính|tuổi)/i.test(t)
+    else if(t.length>=3&&t.length<=180
+      &&!/^(khóa phong cách|phong cách phim|quy tắc|prompt mẫu|phụ kiện|cá tính|avatar|ảnh full|full|câu khóa|phe|phần|giới tính|tuổi)/i.test(t)
       &&!/[.:;]$/.test(t)
       &&lines.slice(i+1,i+8).some(function(nl){
         return /^(cá tính|ảnh full|avatar mặt cận|avatar\s*[:：]|full[^\n]*[:：])/i.test(nl.trim());})

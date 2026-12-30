@@ -1,3 +1,10 @@
+## v2.8.45 — Sửa Gán master prompt thiếu nhân vật nữ chính, sai giới tính
+
+- Sửa parser **Gán master prompt** bỏ nhân vật có heading đánh số vai trò dài trên 90 ký tự (Bóng Kiếm Kazehara chỉ gán 4/8, thiếu nữ chính Aya Hayabusa, Renji Kaito, Kenta Mori, Genzo Kuroen). Nay heading dài hợp lý kèm hồ sơ Cá tính/Giới tính/Avatar/Full phía sau vẫn nhận đủ, dòng quy tắc/prompt mẫu/phụ kiện không bị nhận nhầm thành nhân vật; nhận cả markdown và text thuần mất dấu #.
+- Sửa nhận diện giới tính: đọc được “Giới tính: Nữ/Nam” và “giới tính Nữ/Nam, … tuổi” không dấu hai chấm, cùng cụm phụ nữ/nữ samurai/nữ hiệp/cô gái/em gái và nam samurai/ninja nam/ông lão; khai báo giới tính rõ ràng thắng từ khóa phụ trong prompt. Sanae Mori em gái nấu ăn/chữa thương nay đúng **Nữ, 19 tuổi**, Aya Hayabusa đúng **Nữ, 24 tuổi**.
+- Gán lại trên dự án đã có thẻ sai: cập nhật giới tính/tuổi/phe/phần/prompt/cá tính cho thẻ cũ, thêm thẻ thiếu, giữ nguyên ảnh Avatar/Full đã tạo, không nhân đôi nhân vật cùng tên.
+- Giữ nguyên Voice mẫu 1 file Nữ + 1 file Nam, 3 phong cách phim/màu hoài niệm, Audit & Patch, tham chiếu, Tải ngược, xóa dự án, bỏ cổng QC, log, một ô Prompt, trang đứng yên/không lag, MV/thumbnail/editor/export. Backup: backup-v2.8.44-before-v2.8.45.
+
 ## v2.8.44 — Voice mẫu nhân vật: 1 file Nữ + 1 file Nam
 
 - LÀM PHIM Tab 2 có khu **Voice mẫu nhân vật** gọn: đúng 1 ô Voice mẫu Nữ và 1 ô Voice mẫu Nam, kèm sẵn 2 file tổng hợp 7 giây để test ngay, thay/xóa được, nghe thử, transcript chính xác và tick xác nhận quyền dùng voice.
