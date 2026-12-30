@@ -22050,16 +22050,23 @@ function filmEditVaultExport(kind){
 function filmSceneChatHtml(sc){
   if(!isFilmMode())return "";
   var st=filmSceneChatState(sc),label="Cảnh #"+sc.index;
-  var msgs=st.messages.map(function(m){
-    return '<div style="margin:6px 0;padding:7px 9px;border-radius:8px;background:'
+  /* v2.8.54 lee: hien ngoai 1 log Lee hoi moi nhat + 1 log AI tra loi
+     moi nhat; cac tin cu con lai an trong details nhu cu. */
+  function msgHtml(m){return '<div style="margin:6px 0;padding:7px 9px;border-radius:8px;background:'
       +(m.role==="user"?"rgba(201,168,106,.14)":"rgba(90,160,120,.14)")
       +'"><b>'+esc(m.role==="user"?"Lee báo lỗi":"AI báo cáo")+" · "+label+'</b><div style="white-space:pre-wrap">'
-      +esc(m.text)+"</div></div>"}).join("");
+      +esc(m.text)+"</div></div>"}
+  var lastUser=-1,lastAi=-1;
+  st.messages.forEach(function(m,i){if(m.role==="user")lastUser=i;else lastAi=i});
+  var visibleIdx={};if(lastUser>=0)visibleIdx[lastUser]=1;if(lastAi>=0)visibleIdx[lastAi]=1;
+  var msgsVisible=st.messages.filter(function(m,i){return visibleIdx[i]}).map(msgHtml).join("");
+  var msgsOld=st.messages.filter(function(m,i){return !visibleIdx[i]});
+  var msgs=msgsOld.map(msgHtml).join("");
   return '<div class="film-scene-chat" data-filmchat="'+sc.id+'" style="margin:10px 0;padding:10px;border:1px solid rgba(201,168,106,.45);border-radius:10px">'
     +'<div class="plabel"><span>💬 Chat báo lỗi '+label+'</span>'
     +(st.messages.length?'<button type="button" data-act="film-scene-chat-clear" data-id="'+sc.id+'">🗑 Xóa log chat</button>':"")
     +(st.originalPrompt?'<button type="button" data-act="film-scene-chat-undo" data-id="'+sc.id+'">↩ Hoàn tác prompt gốc</button>':"")
-    +'</div>'+(msgs?'<details class="film-chat-logwrap"><summary>Log chat báo lỗi ('+st.messages.length+' tin — bấm để xem)</summary><div class="film-scene-chat-log">'+msgs+'</div></details>':"")
+    +'</div>'+msgsVisible+(msgs?'<details class="film-chat-logwrap"><summary>Tin cũ ('+msgsOld.length+' tin — bấm để xem)</summary><div class="film-scene-chat-log">'+msgs+'</div></details>':"")
     +'<textarea class="txt film-scene-chat-input" data-id="'+sc.id+'" rows="2" placeholder="Nhập lỗi/thiếu/bổ sung/kiểm tra cho '+label+'…">'+esc(st.draft||"")+'</textarea>'
     +'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button type="button" class="btn small emerald" data-act="film-scene-chat-send" data-id="'+sc.id+'"'
     +(st.busy?" disabled":"")+">"+(st.busy?"AI đang rà prompt…":"Gửi AI rà & sửa prompt "+label)+'</button>'
