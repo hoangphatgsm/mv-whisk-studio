@@ -1,3 +1,9 @@
+## v2.8.51 — Audit & Patch bước 3 mở rộng prompt vá tối đa 6000 ký tự
+
+- Lee yêu cầu mở rộng giới hạn prompt vá ở Audit & Patch bước 3/4 khi tạo lại bám khung cuối từ tối đa 1500 ký tự lên **tối đa 6000 ký tự** để mô tả đầy đủ timed beats, khóa nhân vật, khóa tay/không gian, địa lý, đạo cụ, camera và trạng thái khung cuối. Bỏ yêu cầu cảnh hành động 600-1000 ký tự và mô tả 2-4 câu trong riêng bước vá này; chỉ xóa phần dư thừa thật sự hoặc mâu thuẫn với khung cuối thật.
+- Kiểm tra cứng cập nhật theo: AI trả prompt vá trên 6000 ký tự thì tool bắt viết lại trong giới hạn 6000, vẫn vượt thì báo lỗi và chưa thay prompt gốc, giữ nguyên thoại và tên tham chiếu, giữ undo prompt gốc.
+- Phạm vi cô lập trong hàm Audit & Patch cảnh nối tiếp phim. Giới hạn prompt phân tích kịch bản, STEP 26 và các chức năng MV/thumbnail/editor/export giữ nguyên. Backup trước khi sửa: mv-whisk-studio-v2.8.50-2026-12-30-131201.
+
 ## v2.8.50 — Chuẩn viết Grimdark Cinematic Master v9
 
 - Lee chốt Master v9 Grimdark Cinematic EXPORT là chuẩn viết đẳng cấp chuyên nghiệp từ kịch bản đến góc máy/dàn trận. Tool đưa **CHUẨN VIẾT GRIMDARK CINEMATIC MASTER v9** vào phân tích Tab 3, Director Protocol và Audit & Patch: mỗi cảnh timed beats rõ mốc giây (nén nhịp → hành động chính → kết quả/hạ nhiệt giữ khung cuối), dàn trận trục không gian 3 lớp tiền cảnh bẩn/mờ → trung cảnh hành động nét căng → hậu cảnh kiến trúc/núi/lửa mờ, ghi rõ trái/phải/cao/thấp/sâu và đường ngắm/quỹ đạo.
