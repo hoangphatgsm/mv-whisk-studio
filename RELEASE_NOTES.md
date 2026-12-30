@@ -1,3 +1,6 @@
+## v2.8.43
+- Thêm phong cách phim thứ ba **Samurai điện ảnh Nhật Bản hoài niệm** vào dropdown Phong cách phim ở LÀM PHIM Tab 2 và Tab 3, đồng bộ/lưu theo dự án; giữ nguyên **Cổ phong điện ảnh Trung Hoa** và **Hoạt hình 2D dân gian cel quốc phong**, khóa tùy chỉnh lee dán không bị ghi đè. Khóa Samurai: live-action photorealistic người thật, chuẩn điện ảnh 2K sắc nét, màu dịu giảm bão hòa hoài cổ như Năm Anh Em Bầu Tiên, tông đất/kem/đỏ sẫm/xanh rêu/indigo trầm, tương phản mềm, không sặc sỡ, không neon, không 3D/CGI/anime, bối cảnh Nhật Bản thời samurai cuối Muromachi đầu Sengoku. Dán khóa chứa tên phong cách Samurai tự chọn đúng; Avatar/Full, phân tích Tab 3 và Audit & Patch bước 3 dùng khóa này ngắn gọn, không chèn khóa Cổ phong Trung Hoa/negative chống người thật của 2D, không chèn trùng vào prompt Excel đã có phong cách. Backup: backup-v2.8.42-before-v2.8.43.
+
 ## v2.8.39
 - Khôi phục một ô duy nhất Prompt video phim — sửa được cho mọi cảnh phim, ẩn hẳn Visual/Motion prompt tách đôi; dữ liệu cũ visual+motion khác nhau tự gộp bỏ trùng, tạo video dùng prompt gộp. Xóa log chat/video chỉ gỡ log tại chỗ, không render lại trang/đổi giao diện prompt. Backup: backup-v2.8.37-before-v2.8.38.
 

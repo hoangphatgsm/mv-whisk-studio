@@ -890,6 +890,44 @@ else ok("index.html co nut Kiem tra nang cap");
     if(html.includes("unique adult face")||!html.includes("opts.filmCharacter"))
       fail("v2.8.4 con khoa adult trong tao nhan vat phim");
     ok("v2.8.4 go khoa cung: khoa lee dan giu nguyen qua render/xoa all, tuoi viet giu nguyen, Full ba goc cung");
+    // v2.8.43 lee: them phong cach Samurai hoai niem, giu nguyen 2 phong cach cu.
+    {
+      const _samurai="Samurai điện ảnh Nhật Bản hoài niệm";
+      if(JSON.stringify(sandbox.FILM_STYLE_NAMES)!==JSON.stringify(["Cổ phong điện ảnh Trung Hoa","Hoạt hình 2D dân gian cel quốc phong",_samurai]))
+        fail("v2.8.43 FILM_STYLE_NAMES phai du 3 phong cach dung thu tu: "+JSON.stringify(sandbox.FILM_STYLE_NAMES));
+      sandbox.song={id:"film-samurai",projectKind:"film",selectedStyle:"Cổ phong điện ảnh Trung Hoa",
+        filmStyleLock:"custom lock lee dan giu nguyen",characters:[],scenes:[]};
+      sandbox.songProjects=[sandbox.song];
+      if(sandbox.filmStyleLockOf()!=="custom lock lee dan giu nguyen"||sandbox.song.selectedStyle!=="Cổ phong điện ảnh Trung Hoa")
+        fail("v2.8.43 du an cu/khoa custom bi ghi de khi khong co ten Samurai");
+      sandbox.song.filmStyleLock="Phong cách phim Samurai điện ảnh Nhật Bản hoài niệm, khoa lee dan rieng";
+      if(sandbox.filmStyleLockOf()!=="Phong cách phim Samurai điện ảnh Nhật Bản hoài niệm, khoa lee dan rieng"
+        ||sandbox.song.selectedStyle!==_samurai)
+        fail("v2.8.43 dan khoa Samurai phai tu chon Samurai va giu nguyen khoa lee dan");
+      sandbox.setFilmStyleExplicit(_samurai);
+      if(sandbox.song.selectedStyle!==_samurai||sandbox.song.filmStyleLock!==sandbox.FILM_SAMURAI_STYLE_LOCK)
+        fail("v2.8.43 chon dropdown Samurai sai khoa chuan");
+      const _lock=sandbox.FILM_SAMURAI_STYLE_LOCK;
+      for(const needle of ["live-action photorealistic người thật","chuẩn điện ảnh 2K sắc nét","màu dịu giảm bão hòa hoài cổ như Năm Anh Em Bầu Tiên","không sặc sỡ","không neon","cuối Muromachi đầu Sengoku"])
+        if(!_lock.includes(needle))fail("v2.8.43 khoa Samurai thieu: "+needle);
+      const _mod=sandbox.filmStyleModuleText();
+      if(!_mod.includes(_samurai)||/Cổ phong điện ảnh Trung Hoa:|cấm hình người thật|no photorealism/i.test(_mod))
+        fail("v2.8.43 module Samurai lot khoa Trung Hoa/2D: "+_mod.slice(0,200));
+      if(sandbox.shortStyleLock(_samurai)!==_lock+".")
+        fail("v2.8.43 shortStyleLock Samurai sai");
+      const _era=sandbox.styleEra(_samurai);
+      if(!/Japanese castle towns/.test(_era.era)||!/NO Chinese gufeng/.test(_era.neg)||/cấm hình người thật/.test(_era.neg))
+        fail("v2.8.43 styleEra Samurai sai/lot 2D");
+      sandbox.setFilmStyleExplicit("Hoạt hình 2D dân gian cel quốc phong");
+      if(sandbox.song.filmStyleLock!==sandbox.FILM_2D_STYLE_LOCK)
+        fail("v2.8.43 phong cach 2D cu bi doi khoa");
+      sandbox.setFilmStyleExplicit("Cổ phong điện ảnh Trung Hoa");
+      if(sandbox.song.filmStyleLock!==sandbox.FILM_STYLE_LOCK_DEFAULT)
+        fail("v2.8.43 phong cach Co phong cu bi doi khoa");
+      for(const needle of ["filmStyleSelectChar","filmStyleSelect","FILM_STYLE_NAMES.map","filmStylesTab3","samuraiStyleNote","không chèn trùng"])
+        if(!html.includes(needle))fail("v2.8.43 thieu "+needle);
+      ok("v2.8.43 Samurai hoai niem: 3 lua chon Tab2/Tab3, tu nhan dien khoa dan, mau diu khong sac so, 2 phong cach cu nguyen ven");
+    }
 
     // v2.8.5 lee dan prompt tong TEXT THUAN (mat ##/fence/dong trong) roi
     // bam Gan + tao nhan vat: o Prompt khoa phong cach chung bi trang.
@@ -994,11 +1032,13 @@ else ok("index.html co nut Kiem tra nang cap");
       for(const needle of ["Dán prompt kịch bản",'id="songLyrics"',
           'data-act="song-import-srt"',"Checklist điều kiện"])
         if(!_step1.includes(needle))fail("v2.8.8 Tab3 muc1 thieu "+needle);
+      if(!_step1.includes('id="filmStyleSelect"')||!_step1.includes('Samurai điện ảnh Nhật Bản hoài niệm'))
+        fail("v2.8.43 Tab3 phai co dropdown phong cach phim dong bo Tab2 du 3 lua chon");
       for(const banned of ['id="songTitle"','id="songDuration"',
-          'id="filmStyleSelect"','data-act="song-create-folder"',
+          'data-act="song-create-folder"',
           'data-act="song-ratio"',"Kịch bản &amp; thông tin tập phim</h2>"])
         if(_step1.includes(banned))fail("v2.8.8 Tab3 muc1 con "+banned);
-      ok("v2.8.8 thong tin tap phim o Tab2, Tab3 muc1 chi dan prompt kich ban");
+      ok("v2.8.8 thong tin tap phim o Tab2, Tab3 muc1 dan prompt kich ban + dropdown phong cach dong bo");
       // MV Tab 2 khong doi: van du ten bai/thu muc/thoi luong/ti le/phong cach/loi
       sandbox.song=Object.assign({},sandbox.song,{id:"mv-v288",projectKind:"mv",
         songTitle:"Bai Hat Test",selectedStyle:"",lyrics:"loi bai hat",
@@ -2427,13 +2467,13 @@ ok("the canh phim gon: ATC label, toggle kiem tra, hover refs, prompt duoi gan n
 // v2.8.1 xoa Dao dien the loai, Phong cach phim chi 2 lua chon
 for (const bad of ["filmGenre","Đạo diễn thể loại","GENRE DIRECTOR","film-genre-select"])
   if (html.includes(bad)) fail("con dau vet Dao dien the loai: "+bad);
-for (const needle of ["Hoạt hình 2D dân gian cel quốc phong","chuẩn phim điện ảnh 2K","không sặc sỡ, không màu neon, không màu mè","cấm đồ họa 3D, cấm hình người thật","var styles=film?[FILM_STYLE_NAME,FILM_2D_STYLE_NAME]","filmStyleModuleText()"])
+for (const needle of ["Hoạt hình 2D dân gian cel quốc phong","chuẩn phim điện ảnh 2K","không sặc sỡ, không màu neon, không màu mè","cấm đồ họa 3D, cấm hình người thật","var styles=film?FILM_STYLE_NAMES","filmStyleModuleText()"])
   if (!html.includes(needle)) fail("thieu phong cach phim 2 lua chon: "+needle);
-ok("xoa Dao dien the loai, Phong cach phim chi Co phong + Hoat hinh 2D cel quoc phong");
+ok("xoa Dao dien the loai, Phong cach phim Co phong + Hoat hinh 2D cel quoc phong + Samurai hoai niem");
 // v2.8.2 xoa nhanh nhan vat + dropdown phong cach phim + logo nhac gon
 for (const needle of ["filmCharIsEmpty","Xóa nhanh nhân vật","Xóa all + dọn kho sạch","filmStyleSelect","<select class=\"txt\" id=\"filmStyleSelect\"","M10 9.2v5.6L15 12z"])
   if (!html.includes(needle)) fail("thieu v2.8.2: "+needle);
-ok("xoa nhanh o trong/all+dọn kho, dropdown 2 phong cach phim, logo nhac gon");
+ok("xoa nhanh o trong/all+dọn kho, dropdown phong cach phim, logo nhac gon");
 // v2.8.3 doi ten UI Tool Tao Video Master, giu duong dan du lieu/updater
 for (const needle of ["<title>Tool Tạo Video Master","<b>Tool Tạo Video Master</b>","MV Whisk Studio/Dự Án"])
   if (!html.includes(needle)) fail("thieu doi ten UI/giu duong dan: "+needle);

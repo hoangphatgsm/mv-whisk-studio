@@ -4340,8 +4340,13 @@ var FILM_2D_STYLE_NAME="Hoạt hình 2D dân gian cel quốc phong";
 var FILM_2D_STYLE_PROMPT="Hoạt hình 2D dân gian cel quốc phong, chuẩn phim điện ảnh 2K, hình ảnh sắc nét rõ chi tiết, nét vẽ và đường viền rõ ràng, không mờ, không nhòe, viền mực đen đậm đều nét, màu phẳng dịu nhẹ giảm bão hòa, bảng màu trầm ấm phai nhẹ hoài cổ kiểu tranh dân gian xưa và gouache trên giấy cũ, đỏ son trầm, xanh ngọc dịu, vàng mù tạt phai, chàm đậm và hồng phấn nhạt, không sặc sỡ, không màu neon, không màu mè, ánh sáng phẳng, chuyển động giới hạn, máy lia và thu phóng chậm, cận mặt biểu cảm sân khấu, má hồng nhẹ";
 var FILM_2D_STYLE_NEGATIVE="cấm đồ họa 3D, cấm hình người thật, cấm hoạt hình bán hiện thực, cấm đổ bóng khối, cấm điện ảnh trò chơi, cấm da thật, cấm xóa phông, cấm mờ, cấm nhòe, cấm sặc sỡ, cấm màu neon, cấm màu mè";
 var FILM_2D_STYLE_LOCK=FILM_2D_STYLE_PROMPT+". Negative: "+FILM_2D_STYLE_NEGATIVE+", no text, no logo, no watermark.";
+var FILM_SAMURAI_STYLE_NAME="Samurai điện ảnh Nhật Bản hoài niệm";
+var FILM_SAMURAI_STYLE_LOCK="Phong cách phim Samurai điện ảnh Nhật Bản hoài niệm, live-action photorealistic người thật, chuẩn điện ảnh 2K sắc nét, màu dịu giảm bão hòa hoài cổ như Năm Anh Em Bầu Tiên, tông đất/kem/đỏ sẫm/xanh rêu/indigo trầm, tương phản mềm, không sặc sỡ, không neon, không 3D/CGI/anime, bối cảnh Nhật Bản thời samurai cuối Muromachi đầu Sengoku";
+var FILM_STYLE_NAMES=[FILM_STYLE_NAME,FILM_2D_STYLE_NAME,FILM_SAMURAI_STYLE_NAME];
 function isFilmStyle(style){return String(style||"").trim().toLowerCase()===FILM_STYLE_NAME.toLowerCase()}
 function isFilm2DStyle(style){return String(style||"").trim().toLowerCase()===FILM_2D_STYLE_NAME.toLowerCase()}
+function isFilmSamuraiStyle(style){return String(style||"").trim().toLowerCase()===FILM_SAMURAI_STYLE_NAME.toLowerCase()}
+function filmStyleLockIsSamurai(text){return String(text||"").toLowerCase().indexOf(FILM_SAMURAI_STYLE_NAME.toLowerCase())>=0}
 var SMOOTH_STYLE_NAME="Điện Ảnh Mượt Chuyên Nghiệp";
 /* Preset con của Điện Ảnh Mượt theo video mẫu montage du lịch 41s lee gửi
    (link X): hệ 5 chuyển cảnh lặp lại + grade Travel Orange-Teal + nhịp
@@ -8367,6 +8372,7 @@ async function createFullBodyImage(proj,ch0,lyricsText,log,opts){
 }
 function shortStyleLock(style){
   var s=String(style||"").toLowerCase();
+  if(isFilmSamuraiStyle(style))return FILM_SAMURAI_STYLE_LOCK+".";
   if(isFilm2DStyle(style))return FILM_2D_STYLE_PROMPT+"; negative: "+FILM_2D_STYLE_NEGATIVE+".";
   if(s.indexOf("anime")>=0)
     return "Consistent Japanese anime style, clean lineart, cel shading, fixed character design and outfit, no live-action, no 3D CGI.";
@@ -10450,7 +10456,12 @@ function filmStyleLockIs2D(text){
   return /Hoạt hình 2D dân gian|2D cel animation|no photorealism/i.test(String(text||""));
 }
 function filmCanonicalStyleLock(style){
+  if(isFilmSamuraiStyle(style))return FILM_SAMURAI_STYLE_LOCK;
   return isFilm2DStyle(style)?FILM_2D_STYLE_LOCK:FILM_STYLE_LOCK_DEFAULT;
+}
+function filmCanonicalStyleName(style){
+  if(isFilmSamuraiStyle(style))return FILM_SAMURAI_STYLE_NAME;
+  return isFilm2DStyle(style)?FILM_2D_STYLE_NAME:FILM_STYLE_NAME;
 }
 function filmStyleLockBackupRead(projectId){
   try{var all=JSON.parse(localStorage.getItem(LS.filmStyleLockBackup)||"{}");
@@ -10473,7 +10484,7 @@ function setFilmStyleExplicit(style){
   /* Chi khi lee chu dong doi dropdown Phong cach phim moi reset khoa
      ve khoa chuan cua phong cach do. Moi duong khac giu nguyen khoa lee dan. */
   if(typeof song==="undefined"||!song||song.projectKind!=="film")return;
-  song.selectedStyle=isFilm2DStyle(style)?FILM_2D_STYLE_NAME:FILM_STYLE_NAME;
+  song.selectedStyle=filmCanonicalStyleName(style);
   song.filmStyleLock=filmCanonicalStyleLock(song.selectedStyle);
   filmStyleLockBackupWrite();
 }
@@ -10490,9 +10501,11 @@ function filmStyleLockOf(){
         if(bak.style)song.selectedStyle=bak.style;}
       else song.filmStyleLock=filmCanonicalStyleLock(song.selectedStyle);
     }
-    else if((cur===FILM_STYLE_LOCK_DEFAULT&&isFilm2DStyle(song.selectedStyle))
-      ||(cur===FILM_2D_STYLE_LOCK&&isFilmStyle(song.selectedStyle)))
+    else if((cur===FILM_STYLE_LOCK_DEFAULT||cur===FILM_2D_STYLE_LOCK||cur===FILM_SAMURAI_STYLE_LOCK)
+      &&cur!==filmCanonicalStyleLock(song.selectedStyle))
       song.filmStyleLock=filmCanonicalStyleLock(song.selectedStyle);
+    else if(filmStyleLockIsSamurai(cur)&&!isFilmSamuraiStyle(song.selectedStyle))
+      song.selectedStyle=FILM_SAMURAI_STYLE_NAME;
     else if(filmStyleLockIs2D(cur)&&!isFilm2DStyle(song.selectedStyle))
       song.selectedStyle=FILM_2D_STYLE_NAME;
     if(String(song.filmStyleLock||"").trim())filmStyleLockBackupWrite();
@@ -10501,9 +10514,14 @@ function filmStyleLockOf(){
   return filmCanonicalStyleLock(typeof song!=="undefined"&&song?song.selectedStyle:"");
 }
 
-/* Phong cách phim duy nhất hai lựa chọn. */
+/* Phong cách phim ba lựa chọn: Cổ phong, 2D cel quốc phong, Samurai hoài niệm. */
 function filmStyleModuleText(){
   var distinct=" DISTINCT IDENTITY LOCK: no character may resemble another character, not even slightly — unique face geometry, hairstyle, build, posture and aura; never the same actor/design with different costume.";
+  if(isFilmSamuraiStyle(song&&song.selectedStyle))
+    return "\nFILM STYLE MODULE — "+FILM_SAMURAI_STYLE_NAME+": "+FILM_SAMURAI_STYLE_LOCK
+      +".\n- COSTUME & PROPS: Japanese Sengoku-era kimono/hakama, lamellar armour, katana/wakizashi, kasa veil hat and thigh shuriken only as scripted; period-true wood, paper, cloth and steel."
+      +"\n- CAMERA/LIGHTING/ACTING: cinematic rooftop, rope and infiltration geography, beautiful high observation angles, matched eyelines, restrained acting, dialogue spoken normally; muted nostalgic earth/cream/deep-red/moss/indigo grade, soft contrast, never gaudy or neon."
+      +"\n- NEGATIVE LOCKS: no Chinese gufeng/Hanfu styling, no modern objects/clothing, no 3D/CGI/anime/doll, no saturated or neon colours, no text/logo, no face or age drift, no extra hands, no floating props."+distinct;
   if(isFilm2DStyle(song&&song.selectedStyle))
     return "\nFILM STYLE MODULE — "+FILM_2D_STYLE_NAME+": "+FILM_2D_STYLE_PROMPT
       +".\n- NEGATIVE LOCKS: "+FILM_2D_STYLE_NEGATIVE+", no text, no logo, no watermark, no character design drift, no extra limbs, no floating props."
@@ -10785,7 +10803,8 @@ var filmMasterPreview=null;
 function applyMasterPrompt(parsed){
   var added=0,updated=0;
   if(parsed.styleLock){song.filmStyleLock=parsed.styleLock;
-    if(filmStyleLockIs2D(parsed.styleLock))song.selectedStyle=FILM_2D_STYLE_NAME;
+    if(filmStyleLockIsSamurai(parsed.styleLock))song.selectedStyle=FILM_SAMURAI_STYLE_NAME;
+    else if(filmStyleLockIs2D(parsed.styleLock))song.selectedStyle=FILM_2D_STYLE_NAME;
     filmStyleLockBackupWrite();}
   parsed.characters.forEach(function(pc){
     var ch=song.characters.filter(function(c){
@@ -14293,6 +14312,9 @@ function styleEraBase(style){
   if(s.indexOf("lê")>=0)return{
     era:"100% authentic historical Vietnamese Le dynasty era: traditional Vietnamese Áo Giao Lĩnh / Áo Viên Lĩnh, ancient Thăng Long / Đông Kinh wooden architecture, tiled roofs, stone bridges, lanterns, horses or wooden boats.",
     neg:"STRICTLY FORBIDDEN: NO motorbikes, NO cars, NO modern bicycles, NO smartphones, NO modern buildings, NO modern clothing or accessories."};
+  if(isFilmSamuraiStyle(style))return{
+    era:"100% "+FILM_SAMURAI_STYLE_LOCK+": Japanese castle towns, wooden machiya, tiled roofs, bamboo groves, misty mountains, paper lanterns, kimono/hakama, lamellar armour, katana and wakizashi, photographed real life.",
+    neg:"STRICTLY FORBIDDEN: NO Chinese gufeng/Hanfu styling, NO modern objects or clothing, NO gaudy saturated or neon colours, NO 3D render/CGI/anime/doll or plastic skin."};
   if(s.indexOf("hoạt hình 2d dân gian cel quốc phong")>=0)return{
     era:"100% "+FILM_2D_STYLE_PROMPT+".",
     neg:"STRICTLY FORBIDDEN: "+FILM_2D_STYLE_NEGATIVE+", no modern objects or clothing unless scripted, no character design drift."};
@@ -14336,6 +14358,7 @@ function styleEra(style){
 }
 function styleVisualLock(style){
   var s=String(style||"").toLowerCase();
+  if(isFilmSamuraiStyle(style))return "Style lock: "+FILM_SAMURAI_STYLE_LOCK+".";
   if(isFilm2DStyle(style))return "Style lock: "+FILM_2D_STYLE_PROMPT+". Negative: "+FILM_2D_STYLE_NEGATIVE+".";
   if(s.indexOf("hoạt hình 3d")>=0||s.indexOf("3d")>=0)
     return "Style lock: high-quality 3D animated film render, stylized 3D characters with consistent design, proportions, hairstyle and outfit in every shot, soft cinematic 3D lighting (NO photorealistic live-action, NO 2D anime, NO flat illustration).";
@@ -22167,7 +22190,7 @@ function filmEpisodeInfoHtml(){
     +'<div style="margin-top:8px" id="filmStyles"><label class="flabel" for="filmStyleSelectChar">Phong cách phim * '
     +(song.selectedStyle?"":"<span style=\"color:#e11d48;text-transform:none;letter-spacing:0\">— bắt buộc chọn một phong cách</span>")+'</label>'
     +'<select class="txt" id="filmStyleSelectChar" aria-label="Phong cách phim" style="width:100%;max-width:460px">'
-    +[FILM_STYLE_NAME,FILM_2D_STYLE_NAME].map(function(st){return '<option value="'+esc(st)+'"'+(song.selectedStyle===st?' selected':'')+'>'+esc(st)+'</option>'}).join("")
+    +FILM_STYLE_NAMES.map(function(st){return '<option value="'+esc(st)+'"'+(song.selectedStyle===st?' selected':'')+'>'+esc(st)+'</option>'}).join("")
     +'</select></div>'
     +'</div>';
 }
@@ -22230,7 +22253,9 @@ function bindFilmCharPane(){
     toast("Phong cách phim: "+song.selectedStyle+" — đã đồng bộ Tab 3, khóa phong cách chung đặt theo phong cách này.");});
   var sl=document.querySelector(root+" #filmStyleLock");
   if(sl){sl.addEventListener("input",function(){song.filmStyleLock=sl.value;filmStyleLockBackupWrite();
-      if(filmStyleLockIs2D(sl.value)){song.selectedStyle=FILM_2D_STYLE_NAME;
+      if(filmStyleLockIsSamurai(sl.value)){song.selectedStyle=FILM_SAMURAI_STYLE_NAME;
+        var dd=document.querySelector(root+" #filmStyleSelectChar");if(dd)dd.value=FILM_SAMURAI_STYLE_NAME;}
+      else if(filmStyleLockIs2D(sl.value)){song.selectedStyle=FILM_2D_STYLE_NAME;
         var dd=document.querySelector(root+" #filmStyleSelectChar");if(dd)dd.value=FILM_2D_STYLE_NAME;}
       saveSong()});
     sl.addEventListener("change",function(){toast("Đã khóa phong cách chung cho ALL nhân vật — giữ nguyên đúng chữ lee dán, áp khi tạo Avatar/Full.")});}
@@ -22288,8 +22313,8 @@ function renderSong(){
     :(songStale?["đã đổi cấu hình/thể hiện sau khi phân tích — bấm Phân tích lại trước"]
     :(!st.missing.length?["đã đủ video mọi cảnh"]:[]));
   var film=isFilmMode();
-  if(film&&song.selectedStyle&&!isFilmStyle(song.selectedStyle)&&!isFilm2DStyle(song.selectedStyle))song.selectedStyle=FILM_STYLE_NAME;
-  var styles=film?[FILM_STYLE_NAME,FILM_2D_STYLE_NAME]:BUILTIN_STYLES.concat([SMOOTH_STYLE_NAME,TRAVEL_STYLE_NAME],(song.customStyles||[]).filter(function(x){return !isSmoothStyle(x)&&!isFilmStyle(x)}));
+  if(film&&song.selectedStyle&&!isFilmStyle(song.selectedStyle)&&!isFilm2DStyle(song.selectedStyle)&&!isFilmSamuraiStyle(song.selectedStyle))song.selectedStyle=FILM_STYLE_NAME;
+  var styles=film?FILM_STYLE_NAMES:BUILTIN_STYLES.concat([SMOOTH_STYLE_NAME,TRAVEL_STYLE_NAME],(song.customStyles||[]).filter(function(x){return !isSmoothStyle(x)&&!isFilmStyle(x)}));
   var mp3Locked=film?false:!music3.file;
   var lockAttrs=mp3Locked?' class="song-lockzone locked" inert title="Nạp MP3 trước đã"':' class="song-lockzone"';
   var h="";
@@ -22402,6 +22427,12 @@ function renderSong(){
     /* checklist */
     +'<div style="margin-top:16px"><label class="flabel">Checklist điều kiện bắt buộc (bấm mục còn thiếu để tới đúng ô)</label>'
     +songChecklistHtml()+"</div>"
+    +(film?'<div style="margin-top:16px" id="filmStylesTab3"><label class="flabel" for="filmStyleSelect">Phong cách phim *</label>'
+      +'<select class="txt" id="filmStyleSelect" aria-label="Phong cách phim" style="width:100%;max-width:460px">'
+      +FILM_STYLE_NAMES.map(function(st){return '<option value="'+esc(st)+'"'+(song.selectedStyle===st?' selected':'')+'>'+esc(st)+'</option>'}).join("")
+      +'</select>'
+      +(isFilmSamuraiStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">⚔ <b>'+FILM_SAMURAI_STYLE_NAME+'</b>: live-action photorealistic người thật, chuẩn điện ảnh 2K sắc nét, màu dịu giảm bão hòa hoài cổ như Năm Anh Em Bầu Tiên, tông đất/kem/đỏ sẫm/xanh rêu/indigo trầm, tương phản mềm — không sặc sỡ, không neon, không 3D/CGI/anime; bối cảnh Nhật Bản thời samurai cuối Muromachi đầu Sengoku.</p>':"")
+      +'</div>':"")
     +"</div></div>";
 
   /* ---- Bước 2: nhân vật 2 ô tham chiếu (toàn thân + avatar khuôn mặt) ---- */
@@ -29025,7 +29056,9 @@ async function auditPatchFilmScene(sc,prevSc,ref,plan,onPoll,logLine){
   var propNote=propNames.length?(" Ảnh đạo cụ cảnh trước "+propNames.join(", ")
     +" cùng "+anhName+" khung cuối cảnh trước giúp nhận biết thật sát hình dạng, chất liệu, màu, kích thước và trạng thái tay/đạo cụ của Cảnh #"+prevSc.index
     +" để tạo video tiếp theo chuẩn chỉ, bám sát nhất có thể; ảnh đạo cụ không phải khung đầu."):"";
-  var system="Bạn là đạo diễn kiểm tra nối cảnh điện ảnh. Ảnh đạo cụ anhdaocu của cảnh trước (nếu có) cùng khung cuối anhcuoi giúp nhận biết thật sát đạo cụ để nối cảnh chuẩn chỉ. Ghi nhớ dữ liệu được gửi theo từng bước và xác nhận ngắn gọn khi được yêu cầu. Khi vá prompt: KHÔNG sửa thoại, giữ nguyên văn mọi câu thoại trong ngoặc kép; KHÔNG xóa tên nhân vật tham chiếu và tên file ảnh tham chiếu nào; chỉ xóa phần dư thừa/mâu thuẫn với cảnh trước và khung cuối thật, thiếu thì bổ sung, bám đúng anhcuoi. Prompt vá một đoạn liền mạch, 0 xuống dòng. THOẠI NÓI BÌNH THƯỜNG BẮT BUỘC: tính năng tắt giọng/Chỉ SFX đã bị xóa; nếu prompt cảnh trước hoặc prompt cần vá còn khóa nhép miệng câm, khẩu miệng câm, không giọng người, âm thanh chỉ SFX hay tắt vocal thì XÓA HẾT các khóa đó, thay bằng thoại nói thành tiếng bình thường, giọng nhân vật nhất quán, khẩu hình khớp lời, giữ nhạc nền và SFX. Tuyệt đối không báo cáo xóa thoại nói bình thường vì trái chế độ chỉ SFX. PROMPT VÁ NGẮN GỌN BẮT BUỘC: tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, mô tả nhanh gọn 2-4 câu rõ ai đánh ai và kết quả cuối cảnh trong 10 giây. Xóa khóa dài, Bible nhân vật, khóa tay/không gian lặp và mọi mô tả rườm rà vì anhcuoi/anhdaocu/boicanhtruoc/Avatar/Full đã khóa. Chỉ giữ phong cách ngắn, tên tham chiếu, hành động, thoại nguyên văn, trạng thái cuối và cấm ngắn. Càng dài càng rối, tuyệt đối không viết dài hơn prompt gốc nếu prompt gốc đã dưới 1500 ký tự.";
+  var samuraiStyleNote=(typeof song!=="undefined"&&song&&isFilmSamuraiStyle(song.selectedStyle))
+    ?(" PHONG CÁCH PHIM: "+FILM_SAMURAI_STYLE_LOCK+". Chỉ giữ cụm phong cách ngắn này một lần trong prompt vá; nếu prompt gốc đã có tên phong cách Samurai thì không chèn trùng, không thêm khóa Cổ phong Trung Hoa hay negative chống người thật của 2D."):"";
+  var system="Bạn là đạo diễn kiểm tra nối cảnh điện ảnh. Ảnh đạo cụ anhdaocu của cảnh trước (nếu có) cùng khung cuối anhcuoi giúp nhận biết thật sát đạo cụ để nối cảnh chuẩn chỉ. Ghi nhớ dữ liệu được gửi theo từng bước và xác nhận ngắn gọn khi được yêu cầu. Khi vá prompt: KHÔNG sửa thoại, giữ nguyên văn mọi câu thoại trong ngoặc kép; KHÔNG xóa tên nhân vật tham chiếu và tên file ảnh tham chiếu nào; chỉ xóa phần dư thừa/mâu thuẫn với cảnh trước và khung cuối thật, thiếu thì bổ sung, bám đúng anhcuoi. Prompt vá một đoạn liền mạch, 0 xuống dòng. THOẠI NÓI BÌNH THƯỜNG BẮT BUỘC: tính năng tắt giọng/Chỉ SFX đã bị xóa; nếu prompt cảnh trước hoặc prompt cần vá còn khóa nhép miệng câm, khẩu miệng câm, không giọng người, âm thanh chỉ SFX hay tắt vocal thì XÓA HẾT các khóa đó, thay bằng thoại nói thành tiếng bình thường, giọng nhân vật nhất quán, khẩu hình khớp lời, giữ nhạc nền và SFX. Tuyệt đối không báo cáo xóa thoại nói bình thường vì trái chế độ chỉ SFX. PROMPT VÁ NGẮN GỌN BẮT BUỘC: tối đa 1500 ký tự, cảnh hành động 600-1000 ký tự, mô tả nhanh gọn 2-4 câu rõ ai đánh ai và kết quả cuối cảnh trong 10 giây. Xóa khóa dài, Bible nhân vật, khóa tay/không gian lặp và mọi mô tả rườm rà vì anhcuoi/anhdaocu/boicanhtruoc/Avatar/Full đã khóa. Chỉ giữ phong cách ngắn, tên tham chiếu, hành động, thoại nguyên văn, trạng thái cuối và cấm ngắn. Càng dài càng rối, tuyệt đối không viết dài hơn prompt gốc nếu prompt gốc đã dưới 1500 ký tự."+samuraiStyleNote;
   await auditPatchStep(sc,"Bước 1/4: Gửi prompt Cảnh #"+prevSc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
     return chatOnce(system,"Bạn hãy xem hết kịch bản/prompt Cảnh #"+prevSc.index+" sau đây và ghi nhớ để nối cảnh. Chỉ trả lời xác nhận ngắn gọn là đã đọc và ghi nhớ.\nPROMPT CẢNH #"+prevSc.index+": "+prevPrompt,{timeoutMs:240000});});
   await auditPatchStep(sc,"Bước 2/4: Gửi "+anhName+(propNames.length?" + "+propNames.join(", "):"")+" + Avatar/Full nhân vật Cảnh #"+sc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){
