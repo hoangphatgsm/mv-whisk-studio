@@ -1058,6 +1058,116 @@ else ok("index.html co nut Kiem tra nang cap");
       ok("v2.8.45 parser Kazehara v1 heading dai + v3 heading ngan: du 8, Aya/Sanae Nu 24/19, 6 Nam dung tuoi, Gan lai giu anh cu khong nhan doi");
     }
 
+    // v2.8.46 lee nap Excel Master Kazehara 27 canh: tool tu chen 3 canh
+    // intro Bui Tich (30 canh, sua 63 cho) roi chan canh 5 thoai chua ro
+    // nguoi noi. Nguyen nhan: intro mac dinh bat moi tap 1 + "Khong
+    // thoai." co dau cham khong duoc nhan la khong thoai + sheet nhan
+    // vat chuan moi lech cot parser cu.
+    {
+      const _kzChars=[
+        ["Aya Hayabusa","Nữ, 24 tuổi","Vai chính, nữ samurai","Áo kimono chiến trận trắng ngà viền đỏ sẫm trễ vai trái lộ hình xăm hoa nhỏ trên vai trái, giáp vai lamellar đen đỏ nhiều lớp bên phải, tay áo đỏ sẫm dài bay bên phải, hakama đen ống rộng","Aya Hayabusa speaks in a low, calm, steely young female alto voice at a slow, controlled pace"],
+        ["Sanae Mori","Nữ, 19 tuổi","Em gái út của team, ở nhà nấu ăn, bốc thuốc, chữa thương","Kimono lao động xanh rêu viền hồng phấn nhạt, tạp dề vải kem","Sanae Mori speaks in a bright, warm, caring young female voice at a natural pace"],
+        ["Renji Kaito","Nam, 26 tuổi","Bạn vệ tinh của team","Áo ninja đen than","Renji Kaito speaks in a bright, teasing, confident young male voice at a quick pace"],
+        ["Tetsuo Genda","Nam, 41 tuổi","Tướng tập 1","Giáp lam đen dây đỏ","Tetsuo Genda speaks in a deep, harsh adult male voice at a measured pace"],
+        ["Jiro Haneda","Nam, 28 tuổi","Lính trinh sát mái ngói","Áo lính nâu xám","Jiro Haneda speaks in a nervous adult male voice at a quick pace"],
+        ["Kenta Mori","Nam, 31 tuổi","Lính trinh sát mái ngói","Áo lính xanh xám","Kenta Mori speaks in a gruff adult male voice at a measured pace"],
+        ["Haruo Saito","Nam, 35 tuổi","Phó tướng doanh trại","Giáp nâu đen","Haruo Saito speaks in a sharp adult male voice at a brisk pace"],
+        ["Genzo Kuroen","Nam, 52 tuổi","Boss trùm cuối mùa 1, thủ lĩnh Giáo đoàn Lửa Đen","Áo lễ đen đỏ than","Genzo Kuroen speaks in a cold, deep adult male voice at a slow pace"]];
+      const _kzCharSheet=[["NHÂN VẬT KỸ THUẬT - Bóng Kiếm Kazehara"],["Tên nhân vật không dấu"],
+        ["STT","Mã nhân vật","Tên nhân vật (không dấu)","Giới tính / Tuổi","Vai trò","Màu sắc / Năng lực / Dụng cụ","Cá tính","Mặt / Tóc / Dáng người phân biệt","Trang phục","Đạo cụ đặc trưng","Vị trí đội hình","Tên file Avatar","Tên file Full","Character Anchor cố định (dán nguyên văn)","Khóa giọng cố định (dán nguyên văn)","Prompt Avatar (1 đoạn)","Prompt Full ba góc (1 đoạn)"],
+        ..._kzChars.map((c,i)=>[i+1,"CHAR_00"+(i+1),c[0],c[1],c[2],"màu kiểm thử","cá tính kiểm thử","mặt riêng kiểm thử",c[3],"đạo cụ kiểm thử","đội hình kiểm thử",
+          c[0].replace(/ /g,"_")+"_Avatar.jpg",c[0].replace(/ /g,"_")+"_Full.jpg",
+          c[0]+" (anchor kiểm thử, "+c[3]+")",c[4],
+          "Samurai điện ảnh Nhật Bản hoài niệm, Avatar "+c[0],"Samurai điện ảnh Nhật Bản hoài niệm, Full ba góc "+c[0]])];
+      const _kzDlg={1:'Jiro Haneda: “Ngươi là ai?!”',3:'Aya Hayabusa: “Kazehara chưa thuộc về kẻ nào cả.”',
+        5:'Sanae Mori: “Chị về rồi à? Súp chưa chín, vết thương để em xem trước.”',
+        6:'Aya Hayabusa: “Doanh trại Aokawa. Tối nay ta đi một mình.”'};
+      const _kzRows=[["PHÂN CẢNH PROMPTS - Bóng Kiếm Kazehara"],["Prompt tiếng Việt ngắn gọn"],sandbox.filmGoldenHeaders()];
+      for(let i=1;i<=27;i++){
+        const dlg=_kzDlg[i]||"Không thoại.";
+        const prompt="Phong cách phim Samurai điện ảnh Nhật Bản hoài niệm, live-action photorealistic người thật, chuẩn điện ảnh 2K sắc nét, màu dịu giảm bão hòa hoài cổ, không sặc sỡ, không neon. Cảnh "+i+" Aya Hayabusa áo kimono trắng ngà trễ vai trái giáp vai đen đỏ bên phải trên mái ngói Kazehara, Sanae Mori ở nhà ẩn. "
+          +(dlg==="Không thoại."?"Không ai nói.":dlg+" Nói xong đóng miệng, người nghe im lặng.")
+          +" Máy quay tracking ngang, khóa không gian mái ngói, tay đạo cụ rõ, không chữ, không logo.";
+        _kzRows.push([i,"T1_C"+String(i).padStart(2,"0"),i<=3?"Mở đầu chiến nóng":"Hồi kiểm thử","",10,
+          i===1?"HARD CUT — mở đầu trên mái ngói":"DIRECT CONTINUITY",
+          "Mái ngói xám dốc, sống mái phía tây, lối rút hẻm phía nam, không thêm cửa sổ mái.",
+          "Đầu: tay phải Aya Hayabusa cầm katana, tay trái trống, bao shuriken đùi phải. Cuối: giữ nguyên tay/đạo cụ.",
+          "Wide shot tracking ngang theo sống mái",
+          (i===1?"HARD CUT — KHÔNG anhcuoi; IMAGE 1 = anhdaocu_C1_katana.jpg (PROP only); "
+            :"IMAGE 1 = anhcuoi_C"+(i-1)+".jpg (EXACT FIRST FRAME); IMAGE 2 = boicanhtruoc_C"+(i-1)+".jpg (LOCATION only); ")
+            +"IMAGE 3 = Aya_Hayabusa_Avatar.jpg (identity only); IMAGE 4 = Aya_Hayabusa_Full.jpg (identity only); IMAGE 5 = Sanae_Mori_Avatar.jpg (identity only)",
+          "Aya Hayabusa trên mái ngói, Sanae Mori ở nhà ẩn, diễn xuất thật.",dlg,prompt,
+          "SFX: gió mái ngói. | Score: shamisen trầm.",
+          "Audit liên tục từ cảnh trước: vị trí, tay, đạo cụ kế thừa đúng.","Chưa render"]);
+      }
+      const _kzSheets={Tong_Quan_Dashboard:[["Bóng Kiếm Kazehara"]],
+        So_Do_Boi_Canh:[["SƠ ĐỒ BỐI CẢNH"],["Mã địa điểm","Tên địa điểm"],["LOC_001","Mái ngói phố Kazehara"]],
+        Phan_Canh_Prompts:_kzRows,Nhan_Vat_Ky_Thuat:_kzCharSheet};
+      const _kzStates=[
+        ["du 8 dung gioi tinh",_kzChars.map((c,i)=>({id:"kz"+i,name:c[0],
+          gender:c[1].startsWith("Nữ")?"female":"male",ageYoung:parseInt(c[1].match(/\d+/)[0],10),
+          faction:"Khác",part:"Phần 1",avatarYoung:"data:image/jpeg;base64,KZ"+i,fullYoung:"data:image/jpeg;base64,KZF"+i}))],
+        ["cu chi 4 the nam thieu Aya",[["Sanae Mori",34],["Tetsuo Genda",41],["Jiro Haneda",28],["Haruo Saito",35]]
+          .map((c,i)=>({id:"old"+i,name:c[0],gender:"male",ageYoung:c[1],faction:"Khác",part:"Phần 1",
+            avatarYoung:"data:image/jpeg;base64,OLD"+i,fullYoung:"data:image/jpeg;base64,OLDF"+i}))],
+        ["chua gan the nao",[]]];
+      for(const [label,chars] of _kzStates){
+        const proj={id:"kz46",projectKind:"film",filmPart:"Phần 1",clipDuration:10,
+          songTitle:"Bóng Kiếm Kazehara | Tập 1 - Mũi Tên Trên Mái Ngói",lyrics:"",
+          filmIntroEnabled:true,characters:JSON.parse(JSON.stringify(chars)),scenes:[]};
+        sandbox.song=proj;
+        if(sandbox.filmIntroEnabled(proj))
+          fail("v2.8.46 Kazehara khong duoc bat intro Bui Tich ("+label+")");
+        const res=sandbox.filmGoldenImportData(JSON.parse(JSON.stringify(_kzSheets)),proj);
+        const pf=res.preflight;
+        if(!pf.ok||pf.passed!==27||pf.scenes.length!==27||pf.introCount!==0)
+          fail("v2.8.46 Kazehara "+label+" phai nap 27/27 khong intro, nhan "+pf.passed+"/"+pf.scenes.length
+            +" intro "+pf.introCount+" blockers "+pf.blockers.join("; "));
+        if(pf.scenes.some(sc=>sc.isFilmIntro||/Bùi Tịch|chấm đỏ|miếu hoang/i.test(
+            String(sc.lyricSegment||"")+" "+String(sc.goldenPrompt||""))))
+          fail("v2.8.46 Kazehara "+label+" con canh/noi dung Bui Tich chen vao");
+        if(pf.repaired>6)
+          fail("v2.8.46 Kazehara "+label+" repair phai gon metadata, nhan "+pf.repaired+": "+pf.repairs.join("; "));
+        const aya=pf.characters.find(c=>c.name==="Aya Hayabusa");
+        const sanae=pf.characters.find(c=>c.name==="Sanae Mori");
+        if(!aya||aya.gender!=="female"||aya.ageYoung!==24||!/trễ vai trái/.test(aya.outfitNote||"")
+            ||!/giáp vai lamellar đen đỏ nhiều lớp bên phải/.test(aya.outfitNote||""))
+          fail("v2.8.46 Kazehara "+label+" Aya Nu 24 ao dung anh dau: "+JSON.stringify(aya&&{gender:aya.gender,ageYoung:aya.ageYoung,outfitNote:aya.outfitNote}));
+        if(!sanae||sanae.gender!=="female"||sanae.ageYoung!==19)
+          fail("v2.8.46 Kazehara "+label+" Sanae Nu em gai 19: "+JSON.stringify(sanae&&{gender:sanae.gender,ageYoung:sanae.ageYoung}));
+        if(pf.characters.length!==8)
+          fail("v2.8.46 Kazehara "+label+" phai du 8 the tu sheet, nhan "+pf.characters.map(c=>c.name).join(","));
+        if(res.voices!==8)fail("v2.8.46 Kazehara "+label+" voice anchor phai 8, nhan "+res.voices);
+        const sc5=pf.scenes[4];
+        if(sc5.dialogueSpeaker!=="Sanae Mori"||sc5.lyricSegment!==_kzDlg[5])
+          fail("v2.8.46 Kazehara "+label+" canh 5 nguoi noi Sanae thoai nguyen van: "+sc5.dialogueSpeaker+" | "+sc5.lyricSegment);
+        if(pf.scenes[1].lyricSegment!=="[Không thoại]"||pf.scenes[1].dialogueSpeaker)
+          fail("v2.8.46 Kazehara "+label+" 'Khong thoai.' phai la khong thoai");
+        for(let i=0;i<27;i++)
+          if(pf.scenes[i].goldenPrompt!==_kzRows[i+3][12])
+            fail("v2.8.46 Kazehara "+label+" prompt canh "+(i+1)+" phai nguyen van Excel");
+        if(!/anhcuoi_C1\.jpg/.test(pf.scenes[1].goldenRefText)
+            ||!/boicanhtruoc_C1\.jpg/.test(pf.scenes[1].goldenRefText)
+            ||!/anhdaocu_C1_katana\.jpg/.test(pf.scenes[0].goldenRefText)
+            ||!/Aya_Hayabusa_Avatar\.jpg/.test(pf.scenes[0].goldenRefText)
+            ||!/Aya_Hayabusa_Full\.jpg/.test(pf.scenes[0].goldenRefText))
+          fail("v2.8.46 Kazehara "+label+" refs anhcuoi/boicanhtruoc/anhdaocu/Avatar/Full phai giu nguyen");
+      }
+      // Phim khac tap 1 mac dinh khong intro Bui Tich; Bui Tich giu intro.
+      if(sandbox.filmIntroEnabled({songTitle:"Năm Anh Em Bầu Tiên | Tập 1 - Hạt Giống Trong Đêm Đỏ",characters:[{name:"Anh Kim"}]}))
+        fail("v2.8.46 Bau Tien tap 1 khong duoc tu them intro Bui Tich");
+      if(sandbox.filmIntroEnabled({songTitle:"Phim Mới | Tập 1",characters:[]}))
+        fail("v2.8.46 phim moi tap 1 khong duoc tu them intro Bui Tich");
+      if(!sandbox.filmIntroEnabled({songTitle:"Thám tử Bùi Tịch — Tập 1: Đêm Đi Lạc",characters:[{name:"Bùi Tịch"}]}))
+        fail("v2.8.46 Bui Tich tap 1 van phai mac dinh bat intro");
+      if(!sandbox.filmIntroEnabled({songTitle:"Thám tử Bùi Tịch — Tập 2",filmIntroEnabled:true,characters:[{name:"Bùi Tịch"}]}))
+        fail("v2.8.46 Bui Tich lee bat intro thi phai giu");
+      if(!sandbox.filmIsNoDialogueText("Không thoại.")||!sandbox.filmIsNoDialogueText("(Không thoại)")
+          ||sandbox.filmIsNoDialogueText('Sanae Mori: “Chị về rồi à?”'))
+        fail("v2.8.46 nhan dien Khong thoai sai");
+      ok("v2.8.46 nap Excel Kazehara 27/27 khong intro Bui Tich, canh 5 Sanae ro nguoi noi, sheet nhan vat du 8 Aya/Sanae Nu, prompt/refs nguyen van");
+    }
+
     // v2.8.5 lee dan prompt tong TEXT THUAN (mat ##/fence/dong trong) roi
     // bam Gan + tao nhan vat: o Prompt khoa phong cach chung bi trang.
     // Tai hien dung dinh dang dan do, mock render cycle tao anh, khoa

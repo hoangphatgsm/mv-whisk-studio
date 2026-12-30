@@ -1,3 +1,11 @@
+## v2.8.46 — Sửa nạp Excel Master: không chèn intro Bùi Tịch vào phim khác, hết chặn cảnh 5
+
+- Sửa lỗi nạp Excel Master Bóng Kiếm Kazehara 27 cảnh bị tool tự thêm 3 cảnh giới thiệu Thám tử Bùi Tịch thành 30 cảnh, báo sửa 63 chỗ rồi chặn “cảnh 5 thoại chưa rõ người nói”, không nạp được phân cảnh. Intro 3 cảnh Người dẫn chuyện (miếu hoang, chấm đỏ, đội Bùi Tịch) nay chỉ dành cho đúng dự án Thám tử Bùi Tịch: phim mới, Bóng Kiếm Kazehara, Năm Anh Em Bầu Tiên mặc định không tự thêm intro dù tập 1 hay cờ intro cũ còn bật; Bùi Tịch vẫn giữ intro mặc định tập 1 và khi lee bật.
+- Nạp Excel storyboard chuẩn vàng giữ đúng số cảnh trong Excel, không tự thêm cảnh giới thiệu ngoài Excel; intro chỉ tính khi đã có sẵn trong Excel. Prompt Excel gửi nguyên văn, tool không tự gắn thêm khóa vào prompt, chỉ bổ sung metadata nội bộ và báo cáo gom gọn.
+- Sửa nhận diện “Không thoại.” có dấu chấm là cảnh không thoại (trước đây bị đọc thành thoại không rõ người nói, chặn cả file). Thoại ghi rõ “Sanae Mori: …” / “Aya Hayabusa: …” nhận đúng người nói tường minh ngay cả khi thẻ nhân vật chưa gán hoặc còn thẻ cũ sai, không chặn nạp.
+- Sheet Nhan_Vat_Ky_Thuat chuẩn mới đọc theo tiêu đề cột: tự tạo/cập nhật đủ thẻ từ Excel đúng giới tính/tuổi/vai trò/trang phục/anchor/khóa giọng/prompt Avatar/Full, giữ nguyên ảnh Avatar/Full đã tạo. Kazehara nạp đủ 8 nhân vật, Aya Hayabusa Nữ 24 tuổi áo kimono trắng ngà trễ vai trái giáp vai đen đỏ bên phải đúng ảnh đầu, Sanae Mori Nữ em gái 19 tuổi nấu ăn/chữa thương, refs anhcuoi/boicanhtruoc/anhdaocu/Avatar/Full và thoại nguyên văn.
+- Giữ nguyên parser nhân vật v2.8.45, Voice mẫu 1 file Nữ + 1 file Nam, 3 phong cách phim/màu hoài niệm, Audit & Patch, Tải ngược, xóa dự án, bỏ cổng QC chặn, log, một ô Prompt, trang đứng yên/không lag, MV/thumbnail/editor/export. Backup: backup-v2.8.45-before-v2.8.46.
+
 ## v2.8.45 — Sửa Gán master prompt thiếu nhân vật nữ chính, sai giới tính
 
 - Sửa parser **Gán master prompt** bỏ nhân vật có heading đánh số vai trò dài trên 90 ký tự (Bóng Kiếm Kazehara chỉ gán 4/8, thiếu nữ chính Aya Hayabusa, Renji Kaito, Kenta Mori, Genzo Kuroen). Nay heading dài hợp lý kèm hồ sơ Cá tính/Giới tính/Avatar/Full phía sau vẫn nhận đủ, dòng quy tắc/prompt mẫu/phụ kiện không bị nhận nhầm thành nhân vật; nhận cả markdown và text thuần mất dấu #.

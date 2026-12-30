@@ -26432,13 +26432,17 @@ function filmCleanSceneDialogueFields(sc){
   });
   return cleaned;
 }
+function filmIsNoDialogueText(text){
+  return /^\[?\(?\s*(không thoại|không có thoại|no dialogue|no spoken dialogue|silent)\s*\)?\]?\.?$/i
+    .test(String(text||"").trim());
+}
 function filmDialogueSource(sc){
   var fields=["lyricSegment","dialogue","dialogueText","dialogueLine",
     "scriptLine","spokenLine","line","subtitle","narration","thoai"];
   filmCleanSceneDialogueFields(sc);
   for(var i=0;i<fields.length;i++){
     var v=String((sc&&sc[fields[i]])||"").trim();
-    if(v&&!/^\[.*\]$/.test(v)&&!filmIsConventionText(v)){
+    if(v&&!/^\[.*\]$/.test(v)&&!filmIsNoDialogueText(v)&&!filmIsConventionText(v)){
       if(fields[i]!=="lyricSegment"&&sc)sc.lyricSegment=v;
       if(sc)sc.dialogueConventionRemoved=false;
       return v;
@@ -26611,7 +26615,7 @@ function filmExplicitScriptSpeaker(sc,proj,body){
 }
 function filmParseDialogue(sc,proj,ctx){
   var line=filmDialogueSource(sc);
-  if(!line||/^\[.*\]$/.test(line))return null;
+  if(!line||/^\[.*\]$/.test(line)||filmIsNoDialogueText(line))return null;
   var segs=line.split(/\n+/).map(function(x){return x.trim()}).filter(Boolean);
   var lines=[],speakers=[];
   segs.forEach(function(seg){
@@ -26772,7 +26776,23 @@ function filmEpisodeNumber(proj){
   var m=hay.match(/(?:tập|tap|episode|ep\.?|chapter)\s*(\d{1,3})\b/i);
   return m?Math.max(1,parseInt(m[1],10)):1;
 }
+function filmIsBuiTichProject(proj){
+  if(!proj)return false;
+  var hay=[proj.seriesTitle,proj.filmSeriesTitle,proj.songTitle,proj.title]
+    .map(function(x){return String(x||"")}).join(" ");
+  if(/bùi tịch|bui tich/i.test(hay))return true;
+  if(((proj.characters)||[]).some(function(c){
+    return /^(bùi tịch|bui tich)$/i.test(String((c&&c.name)||"").trim())}))return true;
+  /* Dự án Bùi Tịch cũ đã có sẵn cảnh intro Bùi Tịch thì giữ khả năng intro. */
+  return ((proj.scenes)||[]).some(function(sc){
+    return sc&&(sc.isFilmIntro||sc.sceneKind==="film-intro")
+      &&/bùi tịch|bui tich/i.test(String(sc.lyricSegment||"")+" "+String(sc.visualPrompt||""))});
+}
 function filmIntroEnabled(proj){
+  /* v2.8.46: nội dung intro hiện tại là của riêng Thám tử Bùi Tịch
+     (miếu hoang, chấm đỏ, đội Bùi Tịch). Phim khác (Kazehara, Bầu Tiên,
+     phim mới) KHÔNG tự thêm intro này dù tập 1 hay cờ cũ còn bật. */
+  if(!filmIsBuiTichProject(proj))return false;
   if(proj&&typeof proj.filmIntroEnabled==="boolean")return proj.filmIntroEnabled;
   return filmEpisodeNumber(proj)===1;
 }
@@ -26782,7 +26802,7 @@ function filmSeriesTitle(proj){
   var hay=String((proj&&proj.songTitle)||"")+" "+String((proj&&proj.lyrics)||"").slice(0,300)+" "+((proj&&proj.characters)||[]).map(function(c){return c&&c.name||""}).join(" ");
   if(/bùi tịch|bui tich/i.test(hay))return "Thám Tử Bùi Tịch";
   var head=String((proj&&proj.songTitle)||"").split(/\s*(?:\||—|–|-)\s*(?:tập|tap|episode|ep\.?)/i)[0].trim();
-  return (head&&!/^(tập|tap|episode|ep\.?)\s*\d/i.test(head))?head:"Thám Tử Bùi Tịch";
+  return (head&&!/^(tập|tap|episode|ep\.?)\s*\d/i.test(head))?head:(filmIsBuiTichProject(proj)?"Thám Tử Bùi Tịch":"Phim");
 }
 function filmEpisodeTitle(proj){
   var ep=filmEpisodeNumber(proj);
@@ -26795,7 +26815,7 @@ function filmEpisodeTitle(proj){
     var m=t.match(new RegExp("(?:tập|tap|episode|ep\\.?)\\s*"+ep+"\\s*(?:[-—–:]|\\|)\\s*(.+)$","i"));
     if(m)return m[1].replace(/\s+/g," ").trim();
   }
-  return ep===1?"Đêm Đi Lạc":"";
+  return (ep===1&&filmIsBuiTichProject(proj))?"Đêm Đi Lạc":"";
 }
 function filmTitleCardText(proj){
   var ep=filmEpisodeNumber(proj),epTitle=filmEpisodeTitle(proj);
@@ -27352,7 +27372,9 @@ function filmMasterScenePreflight(sc,prev,opts){
   if(!String(sc.spatialAnchor||"").trim()){
     var derivedSpatial=String(sc.geography||sc.location||"").trim();
     if(derivedSpatial.length>=8){sc.spatialAnchor=derivedSpatial;
-      repairs.push("cảnh "+sc.index+" thiếu spatialAnchor — tự suy từ geography/location: "+derivedSpatial.slice(0,80));}
+      repairs.push(opts.goldenStoryboard
+        ?"metadata nội bộ: bổ sung spatialAnchor từ cột địa lý Excel cho cảnh thiếu (prompt Excel nguyên văn)"
+        :"cảnh "+sc.index+" thiếu spatialAnchor — tự suy từ geography/location: "+derivedSpatial.slice(0,80));}
     else blockers.push("cảnh "+sc.index+" thiếu spatialAnchor (hướng nhà, cửa/cổng duy nhất, tường đặc, lối đi) và không suy được từ geography/location");
   }
   if(!String(sc.handPropLock||"").trim()){
@@ -27361,26 +27383,36 @@ function filmMasterScenePreflight(sc,prev,opts){
     if(ps||pe){sc.handPropLock="Tay trái/phải đầu cảnh: "+(ps||"trống")
         +" | Tay trái/phải cuối cảnh: "+(pe||ps||"trống")
         +" | Đạo cụ chỉ đổi tay/vị trí khi thấy rõ tay cầm/đặt trên hình";
-      repairs.push("cảnh "+sc.index+" thiếu handPropLock — tự suy từ propsStart/propsEnd");}
+      repairs.push(opts.goldenStoryboard
+        ?"metadata nội bộ: bổ sung handPropLock từ trạng thái tay/đạo cụ Excel (prompt Excel nguyên văn)"
+        :"cảnh "+sc.index+" thiếu handPropLock — tự suy từ propsStart/propsEnd");}
     else{sc.handPropLock="Tay trái = trống, không cầm đạo cụ lạ | Tay phải = trống, không cầm đạo cụ lạ"
         +" | Đạo cụ = chỉ đạo cụ đã neo sẵn tại vị trí rõ ràng, cầm lên phải thấy tay với lấy trên hình";
-      repairs.push("cảnh "+sc.index+" thiếu handPropLock — tự khóa hai tay trống + đạo cụ không tự sinh");}
+      repairs.push(opts.goldenStoryboard
+        ?"metadata nội bộ: bổ sung handPropLock hai tay trống cho cảnh thiếu (prompt Excel nguyên văn)"
+        :"cảnh "+sc.index+" thiếu handPropLock — tự khóa hai tay trống + đạo cụ không tự sinh");}
   }
   if(!String(sc.preSceneAudit||"").trim()){
     if(prev){sc.preSceneAudit="Audit liên tục từ cảnh "+prev.index
         +": kế thừa vị trí, hướng mặt, trạng thái tay trái/phải và vị trí đạo cụ chính ở cuối cảnh trước ("
         +String(prev.handPropLock||prev.endState||"theo khung cuối cảnh trước").slice(0,160)
         +"); đọc audit + khóa tay/đạo cụ trước khi áp khung cuối.";
-      repairs.push("cảnh "+sc.index+" thiếu preSceneAudit — tự audit kế thừa từ cảnh "+prev.index);}
+      repairs.push(opts.goldenStoryboard
+        ?"metadata nội bộ: bổ sung preSceneAudit kế thừa cảnh trước cho cảnh thiếu (prompt Excel nguyên văn)"
+        :"cảnh "+sc.index+" thiếu preSceneAudit — tự audit kế thừa từ cảnh "+prev.index);}
     else{sc.preSceneAudit="Cảnh mở màn (gốc): không có cảnh trước; khóa hướng nhà/cửa/lối đi và trạng thái tay/đạo cụ đầu cảnh theo spatialAnchor + handPropLock.";
-      repairs.push("cảnh "+sc.index+" thiếu preSceneAudit — tự ghi audit cảnh mở màn");}
+      repairs.push(opts.goldenStoryboard
+        ?"metadata nội bộ: bổ sung preSceneAudit cảnh mở màn (prompt Excel nguyên văn)"
+        :"cảnh "+sc.index+" thiếu preSceneAudit — tự ghi audit cảnh mở màn");}
   }
   var body="";
   try{var parsed=filmParseDialogue(sc,opts.proj||null);
     body=parsed?String(parsed.body||"").replace(/^[\"“]|[\"”]$/g,"").trim():"";}catch(e){}
   if(body){
     var issues=filmPeriodDialogueIssues(body);
-    if(issues.length)blockers.push("cảnh "+sc.index
+    if(issues.length&&opts.goldenStoryboard)
+      repairs.push("thoại Excel giữ nguyên văn theo đúng phim (không ép cổ phong Bùi Tịch lên phim khác)");
+    else if(issues.length)blockers.push("cảnh "+sc.index
       +" thoại chưa cổ phong kiếm hiệp (còn: "+issues.join(", ")
       +") — sửa thành ta/tại hạ/dân phụ/lão thân/tiểu nữ/đại nhân/ân công/Tịch huynh theo vai: \""
       +body.slice(0,80)+"\"");
@@ -27389,7 +27421,7 @@ function filmMasterScenePreflight(sc,prev,opts){
     if(!/(Spatial lock|Khóa không gian|Geography\s*:|Spatial Anchor)/i.test(sc.goldenPrompt)&&!String(sc.spatialAnchor||"").trim()
       ||!/(DO NOT invent any extra doors|Tuyệt đối không tự bịa thêm cửa|No spawn[^.]*extra doors|no extra doors\/windows|extra doors\/windows\/props)/i.test(sc.goldenPrompt)
       ||!/(spawn|materialize|tự xuất hiện|hiện hình)/i.test(sc.goldenPrompt))
-      repairs.push("cảnh "+sc.index+" prompt chuẩn vàng thiếu một phần Khóa không gian/cấm tự bịa cửa/cấm tự xuất hiện — prompt Excel vẫn gửi nguyên văn, tool không tự gắn thêm chữ");
+      repairs.push("prompt Excel gửi nguyên văn, tool không tự gắn thêm khóa không gian/cấm cửa/spawn vào prompt (khóa nằm ở cột Spatial Anchor, tay/đạo cụ và audit của Excel)");
   }else{
     ["visualPrompt","motionPrompt"].forEach(function(k){
       var before=String(sc[k]||"");
@@ -27404,7 +27436,9 @@ function filmMasterScenePreflight(sc,prev,opts){
   }
   if(prev&&filmEntranceProvenanceBeat(sc,opts.proj||null,prev)){
     sc.entrance="ENTRANCE PROVENANCE: nhân vật mới xuất hiện phải mở đúng cửa/cổng đã neo từ bên ngoài, cửa mở thấy rõ rồi bước qua ngưỡng vào trong (hoặc đi từ hậu cảnh/lối đã neo vào khung); cấm tự xuất hiện/spawn tại khung cuối cửa đang đóng.";
-    repairs.push("cảnh "+sc.index+" nhân vật mới chưa có nhịp vào cảnh — tự khóa mở cửa/bước vào, cấm spawn tại khung cuối");
+    repairs.push(opts.goldenStoryboard
+      ?"metadata nội bộ: ghi nhịp vào cảnh vật lý cho nhân vật mới xuất hiện (prompt Excel nguyên văn)"
+      :"cảnh "+sc.index+" nhân vật mới chưa có nhịp vào cảnh — tự khóa mở cửa/bước vào, cấm spawn tại khung cuối");
   }
   var markers=filmMvContaminationMarkers(
     [sc.visualPrompt,sc.motionPrompt,sc.goldenPrompt].join(" "));
@@ -27420,7 +27454,7 @@ function filmAnalysisPreflight(inputScenes,proj,opts){
   var repairs=[],blockers=[];
   /* Mark AI intro scenes already at head; only add if missing. */
   var introCount=0;
-  if(filmIntroEnabled(cand)){
+  if(opts.goldenStoryboard||filmIntroEnabled(cand)){
     for(var ii=0;ii<Math.min(3,scenes.length);ii++){
       var d0=filmDialogueSource(scenes[ii]);
       if(scenes[ii].isFilmIntro||scenes[ii].sceneKind==="film-intro"
@@ -27430,7 +27464,7 @@ function filmAnalysisPreflight(inputScenes,proj,opts){
         scenes[ii].introOrder=ii+1;introCount++;
       }else break;
     }
-    if(!introCount){try{var ir=filmEnsureEpisodeIntro(cand,opts.clipDur||cand.clipDuration||10);
+    if(!introCount&&!opts.goldenStoryboard){try{var ir=filmEnsureEpisodeIntro(cand,opts.clipDur||cand.clipDuration||10);
       if(ir.added){repairs.push("thêm "+ir.added+" cảnh giới thiệu đầu tập còn thiếu");introCount=ir.added;}}catch(e){}}
   }
   try{var vr=filmEnsureSupportingVault(cand);
@@ -27455,18 +27489,18 @@ function filmAnalysisPreflight(inputScenes,proj,opts){
     var body=parsed?String(parsed.body||"").replace(/^["“]|["”]$/g,"").trim():"";
     var bodyNorm=filmNormDialogueText(body);
     var isIntro=i<introCount||sc.isFilmIntro;
-    if(body&&!isIntro&&narrationNorms.some(function(n){return n&&(bodyNorm===n||bodyNorm.indexOf(n)>=0||n.indexOf(bodyNorm)>=0)})){
+    if(body&&!isIntro&&!opts.goldenStoryboard&&narrationNorms.some(function(n){return n&&(bodyNorm===n||bodyNorm.indexOf(n)>=0||n.indexOf(bodyNorm)>=0)})){
       filmPreflightScrubPrompt(sc,body);filmPreflightClearDialogue(sc);
       repairs.push("cảnh "+sc.index+" gỡ lời dẫn giới thiệu bị lặp sau intro -> [Không thoại]");
       parsed=null;body="";bodyNorm="";
     }
-    if(body&&titleNorms.some(function(n){return n&&(bodyNorm===n||bodyNorm.indexOf(n)>=0)})){
+    if(body&&!opts.goldenStoryboard&&titleNorms.some(function(n){return n&&(bodyNorm===n||bodyNorm.indexOf(n)>=0)})){
       filmPreflightScrubPrompt(sc,body);filmPreflightClearDialogue(sc);
       sc.titleCard=true;sc.titleCardText=filmTitleCardText(cand);
       repairs.push("cảnh "+sc.index+" tiêu đề/thẻ tiêu đề không phải thoại -> gỡ khỏi ô thoại");
       parsed=null;body="";bodyNorm="";
     }
-    if(body&&!isIntro&&seenDialogue[bodyNorm]){
+    if(body&&!isIntro&&!opts.goldenStoryboard&&seenDialogue[bodyNorm]){
       filmPreflightScrubPrompt(sc,body);filmPreflightClearDialogue(sc);
       repairs.push("cảnh "+sc.index+" gỡ thoại trùng cảnh "+seenDialogue[bodyNorm]+" -> [Không thoại]");
       parsed=null;body="";bodyNorm="";
@@ -27482,6 +27516,17 @@ function filmAnalysisPreflight(inputScenes,proj,opts){
         blockers.push("cảnh "+sc.index+" thoại không có trong kịch bản gốc: \""+body.slice(0,80)+"\"");
       }
       if(bodyNorm)usedScript[bodyNorm]=1;
+      if(opts.goldenStoryboard){
+        var explicitM=String(sc.lyricSegment||"").match(/^([^:：]{1,45})[:：]/);
+        var explicitName=explicitM?filmCleanSpeakerName(explicitM[1],cand,sc):"";
+        if(explicitName&&!filmIsGenericRoleName(explicitName)&&!filmIsNarratorName(explicitName)){
+          sc.dialogueSpeaker=explicitName;
+          if(!(cand.characters||[]).some(function(c){return c.name===explicitName}))
+            cand.characters.push({id:(typeof uid==="function"?uid("char"):"char"+sc.index),
+              name:explicitName,faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",ageYoung:25});
+          parsed=filmParseDialogue(sc,cand,{scenes:scenes,index:i});
+        }
+      }
       if(parsed&&parsed.speakers.some(function(s){return filmIsGenericRoleName(s)}))
         blockers.push("cảnh "+sc.index+" người nói còn là nhãn vai chung chung: "+parsed.speakers.join(", "));
       if(parsed&&body&&!parsed.speakers.length)
@@ -27493,6 +27538,8 @@ function filmAnalysisPreflight(inputScenes,proj,opts){
         if(!opts.goldenStoryboard&&String(sc.motionPrompt||"").indexOf("COMBAT CHOREOGRAPHY LOCK")<0){
           sc.motionPrompt=String(sc.motionPrompt||"").trim()+" "+filmCombatLockText(sc,opts.clipDur||10);
           repairs.push("cảnh "+sc.index+" giao đấu tự bổ sung hai phía "+sc.combatFighters.join(" vs ")+" + beat/kết quả");}}
+      else if(opts.goldenStoryboard)
+        repairs.push("metadata nội bộ: cảnh giao đấu Excel giữ nguyên prompt, hai phía đọc từ cột nhân vật/tham chiếu");
       else blockers.push("cảnh "+sc.index+" giao đấu chưa suy được hai phía");
     }
     parsed=filmParseDialogue(sc,cand,{scenes:scenes,index:i});
@@ -27516,7 +27563,8 @@ function filmAnalysisPreflight(inputScenes,proj,opts){
       blockers.push("cảnh "+sc.index+" prompt rỗng");
     if(/[\r\n]/.test(String(sc.visualPrompt||"")+String(sc.motionPrompt||"")))
       blockers.push("cảnh "+sc.index+" prompt còn xuống dòng");
-    var master=filmMasterScenePreflight(sc,i>0?scenes[i-1]:null,{proj:cand});
+    var master=filmMasterScenePreflight(sc,i>0?scenes[i-1]:null,
+      {proj:cand,goldenStoryboard:!!opts.goldenStoryboard});
     master.repairs.forEach(function(r){if(repairs.indexOf(r)<0)repairs.push(r)});
     master.blockers.forEach(function(b){blockers.push(b)});
   });
@@ -27525,9 +27573,14 @@ function filmAnalysisPreflight(inputScenes,proj,opts){
     var ledgerRows=filmContinuityLedgerAudit(scenes,cand);
     ledgerRows.forEach(function(row,i){
       filmApplyPropProvenance(scenes[i],row);
-      if(row.cropped&&i>0)repairs.push("cảnh "+row.index+" khung trước cắt nửa người không thấy tay — giữ nguyên trạng thái tay sổ liên tục (trái: "+(row.before.left||"trống")+", phải: "+(row.before.right||"trống")+"), cấm bịa đạo cụ trong tay khuất");
+      if(row.cropped&&i>0){var _cropNote=opts.goldenStoryboard
+        ?"metadata nội bộ: sổ liên tục giữ trạng thái tay khi khung trước cắt nửa người (prompt Excel nguyên văn)"
+        :"cảnh "+row.index+" khung trước cắt nửa người không thấy tay — giữ nguyên trạng thái tay sổ liên tục (trái: "+(row.before.left||"trống")+", phải: "+(row.before.right||"trống")+"), cấm bịa đạo cụ trong tay khuất";
+        if(repairs.indexOf(_cropNote)<0)repairs.push(_cropNote);}
       row.violations.forEach(function(v){
-        if(v.kind==="geography")repairs.push("cảnh "+row.index+" địa lý: "+v.vi+" — đã sửa thành đi tới đúng cửa/cổng đã neo hướng "+(v.geoOnlyExit||"")+", mở cửa bằng tay và đi ra lối đó, tường còn lại đặc kín không tự vẽ thêm cửa/đường");
+        if(opts.goldenStoryboard){var _ledNote="metadata nội bộ: sổ liên tục ghi chú địa lý/đạo cụ theo cột Excel, prompt Excel nguyên văn không tự sửa";
+          if(repairs.indexOf(_ledNote)<0)repairs.push(_ledNote);}
+        else if(v.kind==="geography")repairs.push("cảnh "+row.index+" địa lý: "+v.vi+" — đã sửa thành đi tới đúng cửa/cổng đã neo hướng "+(v.geoOnlyExit||"")+", mở cửa bằng tay và đi ra lối đó, tường còn lại đặc kín không tự vẽ thêm cửa/đường");
         else if(v.repairable)repairs.push("cảnh "+row.index+" đạo cụ "+v.vi+" cầm trong tay nhưng chưa neo ở cảnh trước (prompt ghi cầm không tạo ra đạo cụ) — đã sửa thành hiện "+v.vi+" đặt sẵn tại vị trí neo rõ ràng, đi tới đúng điểm đó, tay "+(v.freeHand==="right"?"phải":"trái")+" với lấy, nắm và nhấc lên rồi mới cầm");
         else blockers.push("cảnh "+row.index+" đạo cụ "+v.vi+" cầm trong tay nhưng chưa neo ở cảnh trước và hai tay đều đang bận — thêm cảnh neo "+v.vi+" tại vị trí rõ ràng rồi đi lấy, hoặc gỡ "+v.vi+" khỏi cảnh");
       });
@@ -27541,11 +27594,11 @@ function filmAnalysisPreflight(inputScenes,proj,opts){
     ||(cand.continuityBible&&cand.continuityBible.floorPlan)))
     repairs.push("tự dựng floor plan So_Do_Boi_Canh_Nha từ spatialAnchor các cảnh ("+(floorPlanRows.length-4)+" bối cảnh)");
   var expected=Number(opts.expectedScenes)||0;
-  var expectedTotal=expected+(filmIntroEnabled(cand)?introCount:0);
+  var expectedTotal=expected+((opts.goldenStoryboard||filmIntroEnabled(cand))?introCount:0);
   if(expected&&scenes.length!==expectedTotal)
     blockers.push("số cảnh "+scenes.length+" lệch lưới "+expectedTotal+" (gồm "+introCount+" cảnh giới thiệu)");
   var totalDur=scenes.reduce(function(a,sc){return a+Math.max(0,(Number(sc.endTime)||0)-(Number(sc.startTime)||0))},0);
-  var expectedDur=(Number(opts.totalSec)||0)+(filmIntroEnabled(cand)?introCount*(opts.clipDur||10):0);
+  var expectedDur=(Number(opts.totalSec)||0)+((opts.goldenStoryboard||filmIntroEnabled(cand))?introCount*(opts.clipDur||10):0);
   if(expectedDur&&totalDur&&Math.abs(totalDur-expectedDur)>(opts.clipDur||10))
     blockers.push("tổng thời lượng "+Math.round(totalDur)+"s lệch lưới "+expectedDur+"s");
   var blockedScenes={};blockers.forEach(function(b){var m=b.match(/cảnh (\d+)/);if(m)blockedScenes[m[1]]=1});
@@ -27662,12 +27715,41 @@ function filmGoldenVoiceProfile(anchor){
   if(m)return "speaking in "+m[1].replace(/\s+saying ONLY once.*$/i,"").trim();
   return a;
 }
+function filmGoldenCharColMap(sheetRows){
+  var rows=sheetRows||[];
+  for(var i=0;i<Math.min(6,rows.length);i++){
+    var norm=(rows[i]||[]).map(function(h){return filmGoldenNormHeader(h)});
+    var map={};
+    norm.forEach(function(n,idx){
+      if(!n)return;
+      if(map.name==null&&/^(ten nhan vat|nhan vat)\b/.test(n)||map.name==null&&n==="ten")map.name=idx;
+      else if(map.genderAge==null&&/^gioi tinh/.test(n))map.genderAge=idx;
+      else if(map.age==null&&/^tuoi/.test(n))map.age=idx;
+      else if(map.role==null&&/^vai tro/.test(n))map.role=idx;
+      else if(map.personality==null&&/^ca tinh/.test(n))map.personality=idx;
+      else if(map.face==null&&/^(mat|ngoai hinh)/.test(n))map.face=idx;
+      else if(map.costume==null&&/^trang phuc/.test(n))map.costume=idx;
+      else if(map.prop==null&&/^dao cu/.test(n))map.prop=idx;
+      else if(map.avatarFile==null&&/file avatar/.test(n))map.avatarFile=idx;
+      else if(map.fullFile==null&&/file full/.test(n))map.fullFile=idx;
+      else if(map.anchor==null&&/character anchor|anchor co dinh/.test(n))map.anchor=idx;
+      else if(map.voice==null&&/khoa giong|voice anchor|cum voice/.test(n))map.voice=idx;
+      else if(map.avatarPrompt==null&&/^prompt avatar/.test(n))map.avatarPrompt=idx;
+      else if(map.fullPrompt==null&&/^prompt full/.test(n))map.fullPrompt=idx;
+    });
+    if(map.name!=null&&(map.anchor!=null||map.voice!=null||map.avatarPrompt!=null||map.genderAge!=null))
+      return{map:map,headerIndex:i};
+  }
+  return null;
+}
 function filmGoldenApplyVoiceAnchors(chars,sheetRows,proj){
   var applied=0;
-  (sheetRows||[]).forEach(function(r){
-    var rawName=String(r[0]||"").trim();
+  var colInfo=filmGoldenCharColMap(sheetRows);
+  (sheetRows||[]).forEach(function(r,ri){
+    if(colInfo&&ri<=colInfo.headerIndex)return;
+    var rawName=String((colInfo?r[colInfo.map.name]:r[0])||"").trim();
     var canon=filmCanonicalCharacterName(rawName),name=canon.base;
-    var anchor=String(r[3]||"").trim();
+    var anchor=String((colInfo&&colInfo.map.voice!=null?r[colInfo.map.voice]:r[3])||"").trim();
     if(!name||(!filmIsNarratorName(name)&&filmIsNonCharacterName(rawName))||!/speaks in|shouts in|voiceover/i.test(anchor))return;
     if(filmIsNarratorName(name)){
       if(proj){proj.narratorVoiceProfile=filmGoldenVoiceProfile(anchor);
@@ -27694,6 +27776,53 @@ function filmGoldenApplyVoiceAnchors(chars,sheetRows,proj){
 }
 function filmGoldenApplyCharacterSheet(chars,sheetRows){
   var added=0,extraMap=null;
+  var colInfo=filmGoldenCharColMap(sheetRows);
+  if(colInfo){
+    /* v2.8.46: sheet Nhan_Vat_Ky_Thuat chuan moi (Kazehara/Bau Tien):
+       STT | Ma | Ten | Gioi tinh/Tuoi | Vai tro | ... | Anchor | Khoa
+       giong | Prompt Avatar | Prompt Full. Doc theo tieu de cot, tu tao/
+       cap nhat the dung gioi tinh tuoi, giu nguyen anh Avatar/Full cu. */
+    var map=colInfo.map;
+    (sheetRows||[]).slice(colInfo.headerIndex+1).forEach(function(r){
+      function cell(k){return map[k]!=null?String(r[map[k]]||"").trim():""}
+      var rawName=cell("name");
+      var name=filmCanonicalCharacterName(rawName).base;
+      if(!name||name.length>40||filmIsNonCharacterName(rawName)||filmIsNarratorName(name))return;
+      if(/^(tên|nhân|hồ|\d)/i.test(name))return;
+      var anchor=cell("anchor"),role=cell("role");
+      var c=filmFindCharacterByRef(chars,name)||filmFindCharacterByRef(chars,rawName);
+      if(!c){c={id:(typeof uid==="function"?uid("char"):"char"+added),name:name,
+        faction:"Khác",part:"Phần 1",ageYoung:filmAgeDefaults(name)[0]};
+        chars.push(c);added++;}
+      var ga=cell("genderAge");
+      if(/nữ|female|em gái|cô gái/i.test(ga))c.gender="female";
+      else if(/nam|male/i.test(ga))c.gender="male";
+      var ageM=(ga+" "+cell("age")).match(/(\d{1,3})\s*tuổi/i)||cell("age").match(/(\d{1,3})/);
+      if(ageM){var av=parseInt(ageM[1],10);
+        if(av>=1&&av<=100){c.ageYoung=av;if(av>=50)c.ageOld=av;}}
+      if(role)c.roleDescriptor=role;
+      var per=[cell("personality"),cell("face")].filter(Boolean).join("; ");
+      if(per)c.personality=per;
+      if(cell("costume")){c.outfitNote=cell("costume");c.outfitMode="keep";c.outfitNoteSource="keep";}
+      if(anchor)c.goldenAppearanceAnchor=anchor;
+      var avFile=(cell("avatarFile").match(/[\w-]+\.(?:jpe?g|png|webp)/i)||[])[0]||"";
+      var fuFile=(cell("fullFile").match(/[\w-]+\.(?:jpe?g|png|webp)/i)||[])[0]||"";
+      if(avFile)c.avatarFileName=avFile;
+      if(fuFile)c.fullFileName=fuFile;
+      if(avFile||fuFile)c.refAlias=filmRefAliasText(c,avFile?"avatar":"full");
+      if(cell("avatarPrompt")){c.avatarPrompt=cell("avatarPrompt");
+        c.supportingPrompt=c.supportingPrompt||cell("avatarPrompt");
+        c.identityPrompt=c.identityPrompt||cell("avatarPrompt");}
+      if(cell("fullPrompt"))c.fullPrompt=cell("fullPrompt");
+      if(cell("avatarPrompt")||cell("fullPrompt"))c.promptQuality="golden-excel";
+      var statusText=(role+" "+cell("personality")).toLowerCase();
+      if(/vệ tinh/.test(statusText))c.faction="Vệ tinh";
+      else if(/vai chính|team|em gái út|đồng hành|nấu ăn|chữa thương/.test(statusText))c.faction="Team chính";
+      else if(/tướng|lính|phó tướng|boss|thủ lĩnh|phản diện|đối lập|sát thủ/.test(statusText))c.faction="Phe đối lập";
+      if(c.faction==="Khác"){c.faction="Nhân vật phụ";c.supportingVault=true;}
+    });
+    return added;
+  }
   (sheetRows||[]).forEach(function(r){
     /* v2.0.6 tong quat moi Phan: cot G-K Gioi Tinh/Tuoi/Ca Tinh/
        Prompt Avatar/Prompt Full Ba Goc doc theo tieu de, tu gan the. */
@@ -27772,7 +27901,7 @@ function filmGoldenRowsToScenes(rows,proj){
     var prompt=cell(r,12);if(!prompt)return;
     var dur=Math.max(1,Number(cell(r,4))||10);
     var dlg=cell(r,11);
-    var noDlg=/^\(?không thoại\)?$/i.test(dlg);
+    var noDlg=filmIsNoDialogueText(dlg);
     var speaker="";
     if(!noDlg){var sm=dlg.match(/^([^:：]{1,45})[:：]/);if(sm)speaker=sm[1].trim()}
     var refText=cell(r,9);
@@ -27870,7 +27999,7 @@ function filmGoldenImportData(sheetsOrRows,proj){
   var cand=Object.assign({},proj,{characters:built.characters});
   var intro=built.scenes.filter(function(s){return s.isFilmIntro}).length;
   var pf=filmAnalysisPreflight(built.scenes,cand,{
-    goldenStoryboard:true,clipDur:10,
+    goldenStoryboard:true,clipDur:10,floorPlanRows:floorPlanRows,
     expectedScenes:built.scenes.length-intro,
     totalSec:built.totalSec-intro*10,scriptText:""});
   return{preflight:pf,voices:voices,totalSec:built.totalSec,
@@ -28865,7 +28994,7 @@ function filmPreVideoQcHtml(){return ""; /* v2.8.40 lee: bỏ cổng QC luôn */
        ["lock","Khóa mặt đầy đủ","Full/khung cuối/nhiều ảnh — nhất quán mạnh nhất, rủi ro model bỏ tiếng nói"]]
       .map(function(o){return '<label style="display:inline-flex;gap:5px;align-items:center;margin:4px 10px 0 0;cursor:pointer" title="'+o[2]+'"><input type="radio" name="filmDialogueMode" data-act="film-dialogue-mode" data-mode="'+o[0]+'" '+(filmDialogueMode(song)===o[0]?"checked":"")+'> '+o[1]+'</label>'}).join("")
     +'<br><span class="note">Cổng ảnh tham chiếu v2.5.0: cảnh nối tiếp gửi IMAGE 1 anhcuoi_C{cảnh trước} + Avatar/Full từng nhân vật trong cảnh đúng tên/thứ tự; cảnh cắt cứng chỉ Avatar/Full, không khung cuối; Intro bối cảnh 0 ảnh. Thiếu Avatar/Full/khung cuối là chặn trước API, không bỏ qua lặng lẽ.</span></div>'
-    +'<br><label style="display:inline-flex;gap:6px;align-items:center;margin-top:8px;cursor:pointer" title="Chỉ tập 1 có đoạn dẫn giới thiệu dài; tập 2 trở đi chỉ thẻ Tập tiếp theo... Tập X rồi vào phim"><input type="checkbox" data-act="film-intro-toggle" '+(filmIntroEnabled(song)?"checked":"")+'> 🎬 <b>Giới thiệu đầu tập</b> '+(filmEpisodeNumber(song)===1?"(tập 1: 3 cảnh Người dẫn chuyện + thẻ tiêu đề trước cảnh 1, mặc định bật)":"(tập "+filmEpisodeNumber(song)+": mặc định tắt intro dài, chỉ thẻ “Tập tiếp theo... Tập "+filmEpisodeNumber(song)+"” rồi vào phim)")+'</label>'
+    +'<br><label style="display:inline-flex;gap:6px;align-items:center;margin-top:8px;cursor:pointer" title="Intro 3 cảnh Người dẫn chuyện là của riêng Thám tử Bùi Tịch; phim khác giữ đúng mở đầu theo kịch bản/Excel, không tự thêm cảnh giới thiệu"><input type="checkbox" data-act="film-intro-toggle" '+(filmIntroEnabled(song)?"checked":"")+(filmIsBuiTichProject(song)?"":" disabled")+'> 🎬 <b>Giới thiệu đầu tập</b> '+(!filmIsBuiTichProject(song)?"(chỉ dành cho Thám tử Bùi Tịch — phim này không tự thêm cảnh giới thiệu, giữ đúng mở đầu kịch bản/Excel)":filmEpisodeNumber(song)===1?"(tập 1: 3 cảnh Người dẫn chuyện + thẻ tiêu đề trước cảnh 1, mặc định bật)":"(tập "+filmEpisodeNumber(song)+": mặc định tắt intro dài, chỉ thẻ “Tập tiếp theo... Tập "+filmEpisodeNumber(song)+"” rồi vào phim)")+'</label>'
     /* Chi tiết dài thu gọn, bấm mới mở */
     +'<details style="margin-top:8px"><summary style="cursor:pointer"><b>Chi tiết checklist QC + ghi chú từng cảnh</b> (bấm để mở)</summary>'
     +'<div style="margin-top:6px">Checklist: '+checklist+'. Cảnh thiếu tool đã tự sửa prompt; không sửa được thì chặn tạo, Tạo all không chạy qua cảnh lỗi.</div>'
@@ -48044,7 +48173,8 @@ document.addEventListener("click",function(e){
           deletePersistedReuploadedVideo(song,ssc3).catch(function(){});
         clearSceneVideoFields(ssc3);saveSong();renderSong()}break}
     /* Tab 2: chuyển sang Tab 3 để biên tập + xuất */
-    case "film-intro-toggle":{song.filmIntroEnabled=!!el.checked;
+    case "film-intro-toggle":{song.filmIntroEnabled=!!el.checked&&filmIsBuiTichProject(song);
+      if(el.checked&&!filmIsBuiTichProject(song)){toast("Giới thiệu đầu tập 3 cảnh là của riêng Thám tử Bùi Tịch — phim này giữ đúng mở đầu theo kịch bản/Excel, không tự thêm cảnh.");saveSong();renderSong();break}
       if(song.filmIntroEnabled){var ir=filmEnsureEpisodeIntro(song,song.clipDuration);
         toast(ir.added?("🎬 Đã thêm "+ir.added+" cảnh giới thiệu đầu tập trước cảnh 1."):"🎬 Giới thiệu đầu tập đang bật.");}
       else{var rr=filmRemoveEpisodeIntro(song);
