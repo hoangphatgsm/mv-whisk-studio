@@ -1,3 +1,11 @@
+## v2.8.53 — Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu
+
+- Lee yêu cầu lưu toàn bộ quá trình đàm phán Lee ↔ AI trong ô Chat báo lỗi của từng cảnh phim: lỗi Lee báo, AI trả lời/khắc phục, prompt trước và sau mỗi vòng, cho đến khi prompt hoàn tất và video được chấp nhận thì cảnh đó coi như tối ưu thành công.
+- Mỗi vòng gửi AI rà prompt nay được ghi thành một vòng đàm phán (issue, promptBefore, report, promptAfter, applied) trong chính cảnh. Khi video đạt, Lee bấm **✅ Video đạt — lưu vào Kho tối ưu** trong ô Chat báo lỗi: toàn bộ quá trình của cảnh (dự án, cảnh, thoại, tham chiếu, prompt gốc, mọi vòng đàm phán, toàn bộ hội thoại, prompt cuối, link video đạt) được đưa vào **Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu**, lưu riêng trong IndexedDB của tool, không mất khi đổi/xóa dự án.
+- Nút **📚 Xuất Kho tối ưu (MD)** và **Xuất Kho (JSON)** xuất toàn bộ kho thành file để Lee gửi Đệ Lee đọc, tìm lỗi/lỗ hổng kịch bản hay gặp và chắt lọc tinh túy các bản vá thành công đưa vào skill viết kịch bản phim. Cảnh chưa có video hoặc chưa có quá trình chat sẽ được nhắc rõ, không lưu bản rỗng. Xóa log chat chỉ xóa hiển thị log, kho đã lưu không bị đụng.
+- Phân loại kỹ lưỡng khi đưa vào kho: mỗi cảnh và từng vòng đàm phán được gắn nhóm lỗi theo 14 nhóm (nhân vật/nhận diện, tay & đạo cụ, không gian/địa lý, continuity/khung cuối, camera, hành động, thoại/giọng, trang phục, phong cách/ánh sáng, âm thanh, nhịp/thời lượng, mô tả chưa rõ, thừa/mâu thuẫn, model tự bịa), kèm dấu hiệu nhận diện, lỗi do đâu/nguyên nhân, thiếu sót gì và đã khắc phục gì. File xuất MD mở đầu bằng bảng tổng hợp phân loại toàn kho xếp theo số cảnh gặp để Đệ Lee ưu tiên chắt lọc nhóm lỗi lặp lại nhiều nhất vào skill.
+- Phạm vi: thêm kho + nút chốt/xuất trong ô Chat báo lỗi cảnh phim; không đổi logic AI sửa prompt, Audit & Patch, tạo video, MV/thumbnail/editor/export. Backup trước khi sửa: mv-whisk-studio-v2.8.52-2026-12-30-174453.
+
 ## v2.8.52 — Kéo mở rộng/thu nhỏ ô Prompt video phim và Chat báo lỗi
 
 - Lee yêu cầu ô **Prompt video phim — sửa được** và ô nhập **💬 Chat báo lỗi** kéo mở rộng/thu nhỏ lại được để đọc và sửa prompt cho tiện. Trước đây hai ô này bị khóa chiều cao tối đa 96px trong tab LÀM PHIM nên kéo giãn không qua được mức đó.
