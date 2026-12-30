@@ -1,3 +1,8 @@
+## v2.8.52 — Kéo mở rộng/thu nhỏ ô Prompt video phim và Chat báo lỗi
+
+- Lee yêu cầu ô **Prompt video phim — sửa được** và ô nhập **💬 Chat báo lỗi** kéo mở rộng/thu nhỏ lại được để đọc và sửa prompt cho tiện. Trước đây hai ô này bị khóa chiều cao tối đa 96px trong tab LÀM PHIM nên kéo giãn không qua được mức đó.
+- Nay hai ô kéo giãn dọc tự do từ 56px tới tối đa 75% chiều cao màn hình bằng tay kéo ở góc dưới phải của ô; thu nhỏ lại cũng bằng tay kéo đó. Phạm vi cô lập đúng hai ô này bằng CSS riêng, không đụng logic prompt, chat báo lỗi, Audit & Patch, MV/thumbnail/editor/export hay các ô nhập khác. Backup trước khi sửa: mv-whisk-studio-v2.8.51-2026-12-30-160543.
+
 ## v2.8.51 — Audit & Patch bước 3 mở rộng prompt vá tối đa 6000 ký tự
 
 - Lee yêu cầu mở rộng giới hạn prompt vá ở Audit & Patch bước 3/4 khi tạo lại bám khung cuối từ tối đa 1500 ký tự lên **tối đa 6000 ký tự** để mô tả đầy đủ timed beats, khóa nhân vật, khóa tay/không gian, địa lý, đạo cụ, camera và trạng thái khung cuối. Bỏ yêu cầu cảnh hành động 600-1000 ký tự và mô tả 2-4 câu trong riêng bước vá này; chỉ xóa phần dư thừa thật sự hoặc mâu thuẫn với khung cuối thật.
