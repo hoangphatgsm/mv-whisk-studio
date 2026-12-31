@@ -1,3 +1,7 @@
+## v2.8.55
+
+- Thêm nút ☁ Đồng bộ Kho cho Đệ Lee trong ô Chat báo lỗi: đẩy toàn bộ Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu (MD + JSON) lên repo GitHub để Đệ Lee tự đọc và chắt lọc vào skill viết kịch bản, khỏi xuất file gửi tay. Token fine-grained chỉ repo này, dán một lần, chỉ lưu trên máy. Sau khi đã có token, mỗi lần bấm Video đạt — lưu vào Kho tối ưu, tool tự đồng bộ luôn.
+
 ## v2.8.54 — Chat báo lỗi hiện ngoài 1 log hỏi + 1 log AI trả lời
 
 - Lee yêu cầu ô Chat báo lỗi hiện ra ngoài **1 log Lee hỏi mới nhất** và **1 log AI trả lời mới nhất** để đọc ngay không cần mở log; các tin cũ còn lại mặc định ẩn bên trong mục **Tin cũ** như cũ, bấm vào mới xem.

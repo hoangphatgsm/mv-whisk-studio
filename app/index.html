@@ -22001,8 +22001,9 @@ function filmEditVaultAccept(sc){
   entry.classification=filmEditEntryClassify(entry);vault.entries.push(entry);filmEditVaultSave(vault);
   st.archivedAt=Date.now();saveSong();renderSong();
   toast("✅ Đã lưu Cảnh #"+sc.index+" vào Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu ("+vault.entries.length+" cảnh đạt).");
+  if(filmEditVaultSyncToken())filmEditVaultSync(true);
 }
-function filmEditVaultExport(kind){
+function filmEditVaultExport(kind,returnText){
   var vault=filmEditVaultLoad();
   if(!vault.entries.length){toast("Kho tối ưu chưa có cảnh đạt nào. Bấm Video đạt ở cảnh đã chốt để lưu vào kho.");return}
   var stamp=new Date().toISOString().slice(0,10);
@@ -22043,9 +22044,38 @@ function filmEditVaultExport(kind){
       lines.push("### Toàn bộ hội thoại");e.messages.forEach(function(m){
         lines.push("- "+(m.role==="user"?"Lee báo lỗi":"AI báo cáo")+": "+m.text)});lines.push("");}
     lines.push("### Prompt cuối cùng (video đạt)","",e.finalPrompt||"","","---","");});
+  if(returnText)return lines.join("\n");
   downloadBlob(new Blob([lines.join("\n")],{type:"text/markdown;charset=utf-8"}),
     "Kho-Toi-Uu-Edit-Canh-"+stamp+".md");
   toast("Đã xuất kho tối ưu ("+vault.entries.length+" cảnh đạt). Gửi file này cho Đệ Lee khi muốn chắt lọc vào skill.");
+}
+
+/* v2.8.55 lee: dong bo Kho toi uu len GitHub de De Lee tu doc, khoi xuat file tay.
+   Token fine-grained chi repo nay, Lee dan 1 lan, luu tren may Lee. */
+function filmEditVaultSyncToken(){return String(lsGet("mvs_github_sync_token","")||"")}
+async function filmEditVaultSync(silent){
+  var vault=filmEditVaultLoad();
+  if(!vault.entries.length){if(!silent)toast("Kho tối ưu chưa có cảnh đạt nào để đồng bộ.");return false}
+  var token=filmEditVaultSyncToken();
+  if(!token){
+    token=String(prompt("Dán token GitHub (fine-grained, chỉ repo mv-whisk-studio, Contents Read and write). Token chỉ lưu trên máy bạn, dùng để tool tự đẩy Kho tối ưu lên repo cho Đệ Lee đọc:","")||"").trim();
+    if(!token)return false;lsSet("mvs_github_sync_token",token);}
+  var files=[["vault/kho-toi-uu.md",filmEditVaultExport("md",true)],
+             ["vault/kho-toi-uu.json",JSON.stringify(vault,null,2)]];
+  try{
+    for(var i=0;i<files.length;i++){
+      var path=files[i][0],url="https://api.github.com/repos/hoangphatgsm/mv-whisk-studio/contents/"+path;
+      var head=await fetch(url,{headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json"}});
+      var sha=head.ok?(await head.json()).sha:undefined;
+      var body={message:"Đồng bộ Kho tối ưu edit cảnh ("+vault.entries.length+" cảnh đạt)",
+        content:btoa(unescape(encodeURIComponent(files[i][1])))};if(sha)body.sha=sha;
+      var res=await fetch(url,{method:"PUT",headers:{Authorization:"Bearer "+token,
+        Accept:"application/vnd.github+json","Content-Type":"application/json"},body:JSON.stringify(body)});
+      if(!res.ok)throw new Error("GitHub trả "+res.status+" khi đẩy "+path);}
+    lsSet("mvs_github_sync_at",Date.now());
+    toast("☁ Đã đồng bộ Kho tối ưu lên GitHub ("+vault.entries.length+" cảnh đạt). Đệ Lee đọc được rồi.");
+    return true;
+  }catch(e){toast("Đồng bộ Kho tối ưu lỗi: "+(e&&e.message||e)+". Kho trên máy vẫn nguyên, bấm ☁ Đồng bộ để thử lại.");return false}
 }
 function filmSceneChatHtml(sc){
   if(!isFilmMode())return "";
@@ -22072,7 +22102,8 @@ function filmSceneChatHtml(sc){
     +(st.busy?" disabled":"")+">"+(st.busy?"AI đang rà prompt…":"Gửi AI rà & sửa prompt "+label)+'</button>'
     +'<button type="button" class="btn small" data-act="film-edit-vault-accept" data-id="'+sc.id+'" title="Video cảnh này đã đạt: lưu toàn bộ quá trình đàm phán sửa prompt vào Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu">✅ Video đạt — lưu vào Kho tối ưu</button>'
     +'<button type="button" class="btn small" data-act="film-edit-vault-export-md" title="Xuất toàn bộ kho tối ưu thành file Markdown gửi Đệ Lee chắt lọc vào skill viết kịch bản">📚 Xuất Kho tối ưu (MD)</button>'
-    +'<button type="button" class="btn small" data-act="film-edit-vault-export-json" title="Xuất toàn bộ kho tối ưu thành JSON">Xuất Kho (JSON)</button></div>'
+    +'<button type="button" class="btn small" data-act="film-edit-vault-export-json" title="Xuất toàn bộ kho tối ưu thành JSON">Xuất Kho (JSON)</button>'
+    +'<button type="button" class="btn small emerald" data-act="film-edit-vault-sync" title="Đẩy toàn bộ Kho tối ưu lên GitHub để Đệ Lee tự đọc và chắt lọc vào skill, khỏi xuất file gửi tay. Token dán một lần, chỉ lưu trên máy bạn.">☁ Đồng bộ Kho cho Đệ Lee</button></div>'
     +(st.archivedAt?'<p class="note" style="margin:6px 0 0">✅ Cảnh này đã lưu vào Kho tối ưu lúc '+new Date(st.archivedAt).toLocaleString()+'. Đàm phán tiếp rồi bấm Video đạt lần nữa sẽ lưu thêm một bản chốt mới.</p>':"")
     +'<p class="note" style="margin:6px 0 0">AI chỉ sửa prompt '+label+', giữ nguyên thoại, Avatar/Full, anhcuoi và mọi cảnh khác. Prompt gốc được lưu để hoàn tác; lee tự bấm Tạo lại video khi ưng.</p></div>';
 }
@@ -48300,6 +48331,7 @@ document.addEventListener("click",function(e){
     case "film-edit-vault-accept":{var vsc=songScene(id);if(vsc)filmEditVaultAccept(vsc);break}
     case "film-edit-vault-export-md":filmEditVaultExport("md");break;
     case "film-edit-vault-export-json":filmEditVaultExport("json");break;
+    case "film-edit-vault-sync":filmEditVaultSync(false);break;
     case "film-scene-chat-undo":{var usc=songScene(id);if(usc)filmSceneChatUndo(usc);break}
     case "film-scene-chat-clear":{var clsc=songScene(id);if(clsc){filmSceneChatState(clsc).messages=[];saveSong();var _lw=el.closest(".film-scene-chat");if(_lw){var _lg=_lw.querySelector(".film-chat-logwrap");if(_lg)_lg.remove();el.remove()}toast("Đã xóa log chat báo lỗi Cảnh #"+clsc.index+".")}break}
     case "clear-video-log":{var vlsc=songScene(id)||(typeof vidScenes!=="undefined"?(vidScenes||[]).filter(function(s){return s.id===id})[0]:null);
