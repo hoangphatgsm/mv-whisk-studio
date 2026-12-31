@@ -1,0 +1,697 @@
+{
+  "entries": [
+    {
+      "id": "vault-1798672232279-sc_myajo9mwk77ck",
+      "acceptedAt": "2026-12-30T23:10:32.279Z",
+      "projectId": "song_my9fpvv0yd17h",
+      "projectName": "Bóng Kiếm Kazehara | Tập 1 - Mũi Tên Trên Mái Ngói",
+      "sceneId": "sc_myajo9mwk77ck",
+      "sceneIndex": 1,
+      "sceneCode": "T1_C01",
+      "dialogue": "",
+      "refs": "HARD CUT — KHÔNG anhcuoi; Refs: anhdaocu_C1_katana_shuriken.jpg (PROP only); Aya_Hayabusa_Avatar.jpg; Aya_Hayabusa_Full.jpg; Kenta_Mori_Avatar.jpg; Kenta_Mori_Full.jpg; Jiro_Haneda_Avatar.jpg; Jiro_Haneda_Full.jpg",
+      "originalPrompt": "Phong cách Grimdark Dark Fantasy Samurai điện ảnh tả thực (gritty live-action CGI realism, Unreal Engine 5 aesthetic), 2K sắc nét, bóng xám xanh bão tố tương phản ánh lửa cam hổ phách, điểm nhấn đỏ thẫm, da–tóc–vải–giáp ướt sũng viền sáng bóng, chất liệu bụi bùn thật, chiều sâu 3 lớp, cuối Muromachi đầu Sengoku, 16:9, 10 giây. HARD CUT, không anhcuoi. Refs: anhdaocu_C1_katana_shuriken.jpg, Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg, Kenta_Mori_Avatar.jpg, Kenta_Mori_Full.jpg, Jiro_Haneda_Avatar.jpg, Jiro_Haneda_Full.jpg. Bình minh mưa rào xám xanh xé nắng cam, ngói Kazehara bóng nước, cả 3 nhân vật ướt sũng mưa (tóc bết rỏ nước, mặt bóng giọt mưa lăn, vải thấm nước sẫm màu dính sát người). Trục tây(trái)↔đông(phải): (0–2.5s) Nửa trái, Aya Hayabusa (không nón, đuôi ngựa dây đỏ bết ướt, kimono trắng thấm mưa ngả xám dính vai, tay áo đỏ trái sũng nặng, tay phải giữ chặt katana rút trần suốt cảnh, đùi phải 6 shuriken) chạy lướt nhảy qua ống khói đất. (2.5–4.5s) Nửa phải mái thấp đông, Kenta Mori (tóc và áo xanh xám đẫm nước sẫm) hướng thân, mắt và cung tay trái sang trái bắn tên xé mưa cắm khe trước giáp vai phải Aya (đuôi lông hướng phải), cô khựng gối rỉ máu hòa nước mưa trên cổ áo trắng ướt. (4.5–7.5s) Mắt Aya khóa Kenta, tay trái rút tên vứt ngói rồi lấy 1 shuriken đùi phải (6→5) phóng sang phải vẽ vệt trắng bạc ghim vai trái Kenta; hắn rơi cung ngã ngửa phải/đông nằm gục tại mái dưới. (7.5–10s) Mép phải dưới, Jiro Haneda (khăn đầu và áo nâu xám sũng nước, ống tre thư sau lưng, đoản đao rút trần tay phải) lao chéo lên trái nhìn thẳng vào Aya Hayabusa. Không có lời thoại. Máy: one-take 24mm→50mm bám song hành Aya Hayabusa rồi mở cả hai phía, cận mặt ướt mưa khi rút tên/phóng shuriken, whip-track Kenta gục rồi bắt Jiro lao lên; nước văng từ tà áo sũng mưa. Khóa trục, tay, đạo cụ; không tự sinh người/vật/cửa/chữ.",
+      "finalPrompt": "Phong cách Grimdark Dark Fantasy Samurai điện ảnh tả thực (gritty live-action CGI realism, Unreal Engine 5 aesthetic), 2K sắc nét, bóng xám xanh bão tố tương phản ánh ráng cam hổ phách, điểm nhấn đỏ thẫm, da–tóc–vải–giáp ướt sũng viền sáng bóng, toàn bộ bối cảnh là mái ngói xám đen ướt mưa nối tiếp nhau trên cao giữa phố cổ cuối Muromachi đầu Sengoku, 16:9, 10 giây. HARD CUT, không anhcuoi. Refs: anhdaocu_C1_katana_shuriken.jpg (PROP only), Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg, Kenta_Mori_Avatar.jpg, Kenta_Mori_Full.jpg, Jiro_Haneda_Avatar.jpg, Jiro_Haneda_Full.jpg. Bình minh mưa rào xám xanh trút nặng hạt ngược nắng cam, cả ba nhân vật ướt sũng mưa thực sự (tóc và khăn bết nặng rỏ nước, mặt bóng giọt mưa lăn, vải áo thấm nước sẫm màu bám dính sát da). Khóa trục máy quay ngang sườn 2D tuyệt đối từ tây(trái)↔đông(phải), không xoay người về phía camera: (0–2.5s) 28mm ngang sườn, Aya Hayabusa ở nửa trái (không đội nón, đuôi ngựa dây đỏ bết ướt, kimono trắng ngà ngả xám ướt sũng dính vai, tay áo đỏ trái sũng nặng, giáp vai lamellar phải bóng nước, tay phải nắm chặt katana rút trần suốt toàn cảnh, bao da đùi phải 6 shuriken) chạy lướt trái sang phải nhảy qua ống khói đất thấp trên sống mái. (2.5–4.0s) Mở khung 24mm thấy cả hai đầu cách 10-12m: bên phải mái thấp hậu cảnh, Kenta Mori (tóc ngắn và áo xanh xám sẫm sũng nước, bao tên sau lưng) xoay ngang trái cầm cung tay trái bắn mũi tên xé mưa cắm khe trước giáp vai phải Aya (đuôi lông hướng phải), cô khựng gối, vệt máu đỏ thẫm chỉ rỉ ra đúng điểm đầu tên đâm xuyên vải ở khe trước giáp vai phải, ôm quanh thân tên rồi loang ướt xuống từ chính điểm trúng đó trên vai phải, không xuất hiện trên cổ áo hay vị trí khác. (4.0–6.2s) Giữ trung toàn 35mm thấy rõ từ đầu đến đùi phải Aya (không cận mặt): mắt khóa Kenta bên phải, tay trái giật mũi tên ra khỏi đúng điểm trúng ở khe trước giáp vai phải thả rơi xuống mặt ngói cạnh chân, vệt máu vẫn cố định tại lỗ trúng đó trên vai phải và chỉ rỉ thêm xuống từ lỗ ấy, không dịch lên cổ áo hay sang chỗ khác, tay trái lúc này trống, rồi với tay trái xuống bao da đùi phải rút–phóng phi tiêu shuriken là một động tác chớp nhoáng liền mạch dưới 0,6 giây, nhanh như gió, quyết đoán đúng chất ninja samurai, (6→5) phóng ngang sang phải xuyên mưa. (6.2–7.5s) Theo vệt bạc sang phải, phi tiêu shuriken ghim vào bắp vai trái Kenta (rách áo nhẹ rỉ máu hòa mưa); hắn rơi cung ngã ngửa trượt lùi nằm trên mái ngói thấp phía sau bên phải, chừa trống dải mái ngói phía trước. (7.5–10.0s) Lùi máy wide side-view two-shot 28mm giữ Aya đứng vững ở 1/3 trái nhìn sang phải và Kenta nằm xa ở mái sau bên phải; từ mép phải dải mái ngói xám ướt phía trước, Jiro Haneda (khăn đầu đen bết ướt, áo nâu xám sẫm sũng nước, sau lưng trơn gọn chỉ đeo duy nhất 1 ống tre vàng nâu rỗng buộc chéo, tay phải giơ kiếm thép sáng) giữ toàn bộ thân–ngực–mặt–mũi chân xoay ngang 90 độ sang trái, đạp mặt ngói chạy thẳng ngang từ phải sang trái lao trực diện về phía Aya, kết thúc khi hai đấu thủ mặt đối mặt cách nhau 3m. Không có lời thoại. Khóa góc máy ngang sườn suốt 10 giây, giữ nguyên mặt ngói ướt toàn khung, giữ khóa tay, đạo cụ và hướng chạy ngang trái–phải; không tự sinh đất bùn, bao tên trên lưng Jiro, người thừa hay chữ.",
+      "videoUrl": "http://127.0.0.1:18610/v1/media/1f2603578fea4764a50a6f2631e11b23.mp4",
+      "messages": [
+        {
+          "role": "user",
+          "text": "Jiro Haneda sao không chạy về phía Aya Hayabusa mà lại chạy đi đâu ấy ban",
+          "at": 1798660444262
+        },
+        {
+          "role": "ai",
+          "text": "Nguyên nhân: prompt cũ chỉ ghi Jiro “lao chéo lên trái, nhìn thẳng vào Aya” nhưng không neo vị trí Aya trong khung ở 7.5–10s, không khóa hướng thân/chân, lại whip-track từ Kenta sang Jiro làm mất mốc đích, nên model có thể hiểu là chạy lên dốc mái hoặc hướng khác dù mắt vẫn nhìn Aya. Đã thêm: Aya hiện rõ ở nửa trái/tây làm mốc đích suốt đoạn cuối; Jiro chạy thẳng từ mép phải dưới/đông lên-trái/tây tới đúng vị trí Aya, đầu-mắt-thân-chân-mũi đao cùng hướng về cô, khoảng cách khép dần; cấm chạy sang phải/đông, xuống dốc mái, về phía máy, ra khỏi khung hay quay lưng với Aya. Đã xóa: whip-track cuối cảnh và các khóa ướt/trang phục/style lặp mà Avatar/Full đã khóa. Đã sửa: máy cuối mở rộng giữ Aya trái và Jiro phải trong cùng khung thay vì bắt riêng Jiro. Cần kiểm tra khi tạo lại: tại 7.5s Aya còn thấy rõ ở trái, Jiro xuất phát từ phải-dưới, từng bước tiến gần Aya hơn và không đổi hướng, katana của Aya cùng đoản đao của Jiro vẫn ở tay phải, Kenta vẫn gục phía đông/phải, không thoại và không chữ.\nĐã áp prompt mới cho Cảnh #1. Lee kiểm tra rồi tự bấm Tạo lại video.",
+          "at": 1798660503665
+        },
+        {
+          "role": "user",
+          "text": "Cầm shuriken phóng mà khi tạo video lại thành cầm mũi tên bạn, cần mô tả kỹ hơn chỗ này",
+          "at": 1798661331078
+        },
+        {
+          "role": "ai",
+          "text": "Nguyên nhân: cùng tay trái vừa rút mũi tên vừa lấy shuriken, trong khi prompt cũ chỉ gọi tên shuriken mà không khóa hình dáng, cách cầm và nguồn lấy, nên model nối vật dài có đuôi lông thành vật được phóng. Đã thêm: mũi tên bị vứt tách hẳn lên ngói, tay trái trống rõ trước khi chéo xuống bao đùi phải, ngón cái–trỏ kẹp một cánh của shuriken phẳng hình sao 4 cánh có lỗ tâm tròn đúng PROP, cấm thân dài/đầu tên/đuôi lông và biến hình từ mũi tên, shuriken xoay phẳng khi bay, máy cận tay trái–bao đùi trong suốt nhịp rút tên/tay trống/lấy-phóng. Đã xóa: cụm mơ hồ “lấy 1 shuriken đùi phải” cùng một số chữ thừa không làm đổi khóa, giữ prompt 1479 ký tự, không dài hơn bản gốc. Đã sửa: tách mũi tên và shuriken thành hai vật, hai nguồn và hai nhịp tay hoàn toàn riêng biệt; giữ nguyên không thoại, toàn bộ tên ảnh tham chiếu, địa lý, nhân vật, tay cầm và kết quả hành động. Cần kiểm tra khi tạo lại: mũi tên nằm riêng trên ngói sau khi bị vứt; tay trái trống rõ trước khi chạm bao; shuriken được lấy từ bao đùi phải với số lượng 6→5, thấy rõ 4 cánh và lỗ tâm, không có thân dài hay đuôi lông trong tay, lúc bay và khi ghim vai trái Kenta Mori; katana vẫn ở tay phải Aya Hayabusa.\nĐã áp prompt mới cho Cảnh #1. Lee kiểm tra rồi tự bấm Tạo lại video.",
+          "at": 1798661431598
+        },
+        {
+          "role": "user",
+          "text": "1. Khi Aya_Hayabusa phóng shuriken qua nhân vật Kenta Mori tới gần nhân vật lại hiện lên mũi tên mà không phải shuriken\n2. Khoảng cách giữa Aya_Hayabusa và Kenta Mori quá gần, cần xa gấp 3 mực hiện tại\n3. Aya_Hayabusa rút shuriken quá chậm chạp, cần phải nhanh lẹ, đúng chất ninja samurai ra đòn phải quyết đoán nhanh như gió",
+          "at": 1798662122656
+        },
+        {
+          "role": "ai",
+          "text": "Nguyên nhân: prompt cũ chưa khóa cự ly cụ thể và khoảng mái trống nên hai nhân vật bị dựng quá gần; nhịp giật tên–rút–phóng bị trải dài trong 4.5–7.5s nên động tác chậm; khóa shuriken chủ yếu nằm ở lúc rút, chưa khóa liên tục trong lúc bay và sát đích nên vệt chuyển động bị đọc thành mũi tên. Đã thêm: cự ly 18–21m xa gấp ba, dải mái ngói trống dài giữa Aya và Kenta, khung mở rộng 24mm để thấy rõ khoảng cách, khóa hình sao phẳng 4 cánh lỗ tâm tròn từ lúc rời tay đến khi ghim, cấm mũi tên/thân dài/đuôi lông/biến hình/mờ thành đầu tên, và yêu cầu rút–phóng chớp nhoáng dưới 0,6 giây. Đã xóa: nhịp rút chậm, ngập ngừng trong khung 3 giây cũ. Đã sửa: chia lại nhịp thành 4.5–5.7s giật tên, lộ tay trống, rút và phóng liền mạch; 5.7–7.5s shuriken bay qua khoảng trống dài, ghim vai trái Kenta khoảng 6.4s rồi hắn ngã; camera lia phải bám shuriken tới đích. Cần kiểm tra khi tạo lại: khung đầu thấy Aya và Kenta cách xa gấp ba với mái trống dài ở giữa, tay trái trống rõ trước khi chạm bao đùi phải, số shuriken đổi 6→5, tốc độ rút–phóng nhanh quyết đoán, khung sát Kenta vẫn là sao 4 cánh lỗ tâm tròn chứ không phải mũi tên, katana luôn ở tay phải Aya và Jiro vẫn chạy chéo lên-trái/tây về phía Aya.\nĐã áp prompt mới cho Cảnh #1. Lee kiểm tra rồi tự bấm Tạo lại video.",
+          "at": 1798662161698
+        },
+        {
+          "role": "user",
+          "text": "Tên trúng vai phải thì vệt máu phải nằm đúng vị trí trúng tên chứ nhỉ",
+          "at": 1798666678686
+        },
+        {
+          "role": "ai",
+          "text": "Nguyên nhân: prompt cũ ghi máu loang trên cổ áo trắng trong khi tên cắm khe trước giáp vai phải, khiến vệt máu tách khỏi điểm trúng. Đã thêm: khóa máu chỉ rỉ quanh thân tên tại đúng lỗ đâm ở khe trước giáp vai phải, loang xuống từ điểm trúng đó và sau khi rút tên vẫn cố định tại lỗ ấy, chỉ rỉ thêm xuống từ lỗ. Đã xóa: cụm máu loang nước trên cổ áo trắng ướt. Đã sửa: vị trí vệt máu của Aya từ cổ áo về đúng điểm trúng tên trên vai phải, đồng thời giữ đủ tên ảnh tham chiếu Avatar/Full đã liệt kê; không đổi thoại (không thoại), địa lý, tay/đạo cụ, nhân vật hay diễn biến còn lại. Cần kiểm tra khi tạo lại: ở 2.5–4.0s đầu tên, lỗ đâm và vệt máu phải trùng nhau ở khe trước giáp vai phải; ở 4.0–6.2s sau khi rút tên máu vẫn ở nguyên lỗ đó, không nhảy lên cổ áo, ngực hay vai trái.\nĐã áp prompt mới cho Cảnh #1. Lee kiểm tra rồi tự bấm Tạo lại video.",
+          "at": 1798666714514
+        }
+      ],
+      "rounds": [],
+      "classification": {
+        "summary": [
+          {
+            "key": "identity",
+            "label": "Nhân vật / nhận diện (mặt, tóc, tuổi, giới tính, số người)",
+            "rounds": 0,
+            "evidence": [
+              "avatar"
+            ]
+          },
+          {
+            "key": "hands-props",
+            "label": "Tay, ngón tay & đạo cụ (cầm/nắm, số lượng, vị trí đạo cụ)",
+            "rounds": 0,
+            "evidence": [
+              "tay",
+              "ngón",
+              "cầm",
+              "đạo cụ",
+              "số lượng",
+              "prop"
+            ]
+          },
+          {
+            "key": "geography",
+            "label": "Không gian / địa lý cảnh (trái-phải, cửa, lối đi, vị trí đứng)",
+            "rounds": 0,
+            "evidence": [
+              "địa lý",
+              "trái",
+              "phải",
+              "vị trí"
+            ]
+          },
+          {
+            "key": "camera",
+            "label": "Camera / góc máy / tiêu cự / chuyển động máy",
+            "rounds": 0,
+            "evidence": [
+              "camera"
+            ]
+          },
+          {
+            "key": "action",
+            "label": "Hành động / choreography (đòn, quỹ đạo, va chạm, kết quả)",
+            "rounds": 0,
+            "evidence": [
+              "hành động",
+              "đòn",
+              "kết quả"
+            ]
+          },
+          {
+            "key": "dialogue",
+            "label": "Thoại / giọng / khẩu hình / ngôn ngữ",
+            "rounds": 0,
+            "evidence": [
+              "thoại"
+            ]
+          },
+          {
+            "key": "costume",
+            "label": "Trang phục / màu sắc / chất liệu",
+            "rounds": 0,
+            "evidence": [
+              "trang phục",
+              "áo"
+            ]
+          },
+          {
+            "key": "timing",
+            "label": "Nhịp / thời lượng / timed beats / thứ tự sự kiện",
+            "rounds": 0,
+            "evidence": [
+              "nhịp",
+              "giây",
+              "quá chậm"
+            ]
+          },
+          {
+            "key": "unclear",
+            "label": "Mô tả chưa rõ / thiếu chi tiết / mơ hồ",
+            "rounds": 0,
+            "evidence": [
+              "mơ hồ"
+            ]
+          },
+          {
+            "key": "contradiction",
+            "label": "Thừa / mâu thuẫn / khóa chồng chéo trong prompt",
+            "rounds": 0,
+            "evidence": [
+              "thừa"
+            ]
+          }
+        ],
+        "rounds": []
+      }
+    },
+    {
+      "id": "vault-1798674076383-sc_myajo9mxmj49u",
+      "acceptedAt": "2026-12-30T23:41:16.383Z",
+      "projectId": "song_my9fpvv0yd17h",
+      "projectName": "Bóng Kiếm Kazehara | Tập 1 - Mũi Tên Trên Mái Ngói",
+      "sceneId": "sc_myajo9mxmj49u",
+      "sceneIndex": 2,
+      "sceneCode": "T1_C02",
+      "dialogue": "Jiro Haneda: “Đứng lại! Đứa nào sai ngươi leo mái báo tin cho địch?!”",
+      "refs": "Kế thừa: anhcuoi_C1.jpg (EXACT FIRST FRAME); boicanhtruoc_C1.jpg; anhdaocu_C2_katana_doan_dao.jpg; Aya_Hayabusa_Avatar.jpg; Aya_Hayabusa_Full.jpg; Jiro_Haneda_Avatar.jpg; Jiro_Haneda_Full.jpg; Kenta_Mori_Avatar.jpg; Kenta_Mori_Full.jpg",
+      "originalPrompt": "Phong cách Grimdark Dark Fantasy Samurai điện ảnh tả thực (gritty live-action CGI realism, Unreal Engine 5 aesthetic), 2K sắc nét, bóng xám xanh bão tố tương phản ánh lửa cam hổ phách, điểm nhấn đỏ thẫm, da–tóc–vải–giáp ướt sũng viền sáng bóng, chất liệu bụi bùn thật, chiều sâu 3 lớp, cuối Muromachi đầu Sengoku, 16:9, 10 giây. Kế thừa anhcuoi_C1.jpg, boicanhtruoc_C1.jpg, anhdaocu_C2_katana_doan_dao.jpg, Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg, Jiro_Haneda_Avatar.jpg, Jiro_Haneda_Full.jpg, Kenta_Mori_Avatar.jpg, Kenta_Mori_Full.jpg. Mưa bão xám xanh trút nặng hạt ngược nắng cam trên sống mái ướt tây(trái)↔đông(phải); mọi nhân vật ướt sũng mưa (tóc/khăn bết rỏ nước, mặt bóng giọt mưa, kimono trắng ngả xám bám sát và tay áo đỏ sũng nặng, áo Jiro và Kenta sẫm nước). Aya (trái, không nón, vai phải rỉ máu loang mưa, còn 5 shuriken) trụ thấp cầm katana tay phải. (0–1.5s) Jiro Haneda (phải, ống tre sau lưng) lao bổ chéo đoản đao tay phải sang trái thẳng ngực Aya. (1.5–4.5s) Bứt tốc + micro-hitstop: Aya sụp gối né sát, vung katana vạch vệt lưỡi liềm trắng bạc gạt thép tóe tia lửa vàng trắng hất văng đoản đao xuống rãnh ngói đông. (4.5–6.5s) Slow-mo ngắn: giữ thế thấp, Aya chém ngang nông ngay dưới ống quyển chân phải Jiro (rách ống quần, vết rạch nông rỉ máu loang mưa, chân nguyên vẹn) khiến hắn khuỵu gối tung nước ngói. (6.5–10s) Jiro ngã trượt sang phải, hai tay ôm dưới ống quyển rên đau bất lực; Aya thở dốc hạ mũi katana chĩa chếch xuống mặt ngói ướt; xa mái dưới phải, Kenta ôm vai trái dính shuriken cạnh cung rơi. Jiro Haneda speaks in a tense, rough young male voice at a fast, nervous pace: “Đứng lại! Đứa nào sai ngươi leo mái báo tin cho địch?!” (nói 1 lần rồi im, người nghe im lặng). Máy: low-angle 40mm tracking sát ngói ướt đủ đầu–chân dọc trục tây–đông, nhấn tia lửa thép, cú chém nông dưới ống quyển và nước bắn từ quần áo sũng mưa. Khóa trục, tay, đạo cụ; không tự sinh người/vật/cửa/chữ.",
+      "finalPrompt": "Phong cách Grimdark Dark Fantasy Samurai điện ảnh tả thực, live-action photorealistic người thật, 2K sắc nét, bóng xám xanh bão tố tương phản lửa cam hổ phách, điểm nhấn đỏ thẫm, da–tóc–vải–giáp ướt sũng viền sáng bóng, chất liệu mưa–ngói–vải ướt thật, chiều sâu 3 lớp, cuối Muromachi đầu Sengoku, 16:9, 10 giây, không 3D/CGI/anime, không chữ/logo/watermark. Kế thừa trực tiếp anhcuoi_C1.jpg (EXACT FIRST FRAME) làm khung đầu đúng vị trí cuối Cảnh #1; boicanhtruoc_C1.jpg chỉ là LOCATION reference khóa địa lý mái ngói, không khóa tư thế, không phải khung đầu; anhdaocu_C2_katana_doan_dao.jpg chỉ là PROP reference khóa hình dạng, chất liệu, màu, kích thước, tay cầm và trạng thái katana–đoản đao, không phải khung đầu; Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg, Jiro_Haneda_Avatar.jpg, Jiro_Haneda_Full.jpg, Kenta_Mori_Avatar.jpg, Kenta_Mori_Full.jpg khóa ba gương mặt, vóc dáng, khí chất khác nhau, không hoán đổi màu áo, đạo cụ hay vị trí. Khóa hiện diện vật lý liên tục: katana, đoản đao, wakizashi, bao 5 shuriken, ống tre và cung của Kenta không tự biến mất, mờ dần, tan biến, đổi hình hay nhảy vị trí; chúng chỉ di chuyển khi tay, trọng lực hoặc va chạm nhìn thấy rõ tác động, vật đã rơi phải nằm yên và lộ rõ trong khung đến cuối cảnh. Địa lý không đổi: sống mái ngói xám đen ướt mưa trục tây/trái↔đông/phải, khóa máy ngang sườn suốt cảnh, không xoay nhân vật về camera; Aya Hayabusa ở 1/3 trái không đội nón, đuôi ngựa dây đỏ bết nước, kimono trắng ngà ngả xám bám người, tay áo đỏ trái sũng nặng, giáp lamellar vai phải bóng nước, đúng một vệt máu đỏ thẫm rỉ từ lỗ mũi tên ở khe trước giáp vai phải loang xuống theo mưa, không ở cổ áo hay nơi khác; tay phải nắm katana trần suốt cảnh, tay trái trống sau khi phóng shuriken ở Cảnh #1, wakizashi trong vỏ hông trái, bao da đùi phải còn đúng 5 shuriken. Jiro Haneda phía phải cách Aya 3m, khăn đầu đen bết ướt, áo lính nâu xám sẫm nước, giáp ngực da nhẹ, sau lưng chỉ duy nhất một ống tre vàng nâu rỗng buộc chéo, không bao tên, tay phải cầm đúng cây đoản đao thép sáng đã giơ cuối Cảnh #1, không đổi hình dạng/kích thước. Xa hơn trên mái thấp hậu cảnh phải, Kenta Mori áo xanh xám sũng nước nằm bất lực cạnh cung đã rơi ngoài tầm tay, bao tên sau lưng, bắp vai trái bị shuriken ghim rỉ máu hòa mưa; cung thủ đã bị vô hiệu hóa từ Cảnh #1 nên không tham chiến, Aya chỉ xử lý cận chiến Jiro. Tiền cảnh hạt mưa và mép ngói ướt mờ, trung cảnh hai đấu thủ nét căng, hậu cảnh mái phố cổ, khói và lửa hổ phách mờ sâu. Ngắm thẳng tâm mục tiêu, không lệch; hạ cung/súng trước kiếm/đao; máy xa vừa toàn thân 35–50mm ngang ngực/eo, dáng thon cao, không méo/cắt đầu chân. Đánh Dark Fantasy đúng tốc độ điện ảnh thật: speed ramping nén nhịp nhưng tuyệt đối không slow-motion kéo dài trong lúc Jiro chém và Aya né, hai chuyển động phải chớp nhoáng trong thời gian thực, vệt mờ chuyển động rõ trên lưỡi đao, cánh tay và thân người, tóc/vải ướt trễ nhịp văng theo quán tính, nước mưa và mảnh vụn bắn theo chuyển động, hitstop giật nảy cực ngắn chỉ xuất hiện đúng khoảnh khắc hai nhát chém của Aya chạm mục tiêu, vệt kiếm lưỡi liềm trắng bạc, cúi thấp–ngửa thân né đao theo vật lý thật–chém tay rớt đao–chém chân kết thúc, bứt tốc đòn kết, hạ nhiệt giữ thế thắng, whoosh/sub-bass đúng va chạm. 0–2,5s nén nhịp: giữ đúng vị trí cuối Cảnh #1, Jiro tiếp tục lao thật nhanh ngang phải sang trái trên sống mái, toàn thân–ngực–mặt–mũi chân xoay ngang 90 độ sang trái, mắt khóa thẳng tâm ngực Aya, mũi đoản đao và quỹ đạo chém hướng đúng tâm ngực cô, không lệch ngoài khung; khi áp sát, Jiro Haneda speaks in a tense, rough young male voice at a fast, nervous pace: “Đứng lại! Đứa nào sai ngươi leo mái báo tin cho địch?!” nói thành tiếng bình thường đúng một lần, khẩu hình khớp lời, Aya và Kenta im lặng, nhạc duck dưới thoại; Aya hạ trọng tâm, hai bàn chân bám chắc ngói trơn, gối hơi chùng, trụ hông/chân, mắt khóa vai phải và đoản đao của Jiro, katana tay phải hạ thấp sẵn sàng phản xạ né và phản công tức thì. 2,5–4,5s bùng nổ tốc độ thật: Jiro không dừng, không giơ đao lấy đà thêm, lập tức bứt tốc bổ chéo đoản đao tay phải từ cao xuống thẳng tâm ngực Aya bằng một cung chém duy nhất quét qua điểm ngắm trong khoảng 0,3 giây, vai–hông–cánh tay phải dồn lực cùng lúc, lưỡi đao thành vệt thép mờ chuyển động xé màn mưa rõ quỹ đạo; Aya phản xạ ngay khi vai phải Jiro bắt đầu xoay, không chờ lưỡi đao tới sát mới né, hoàn thành cú né thật nhanh trong khoảng 0,4 giây đồng thời với nhát bổ, tuyệt đối không diễn chậm từng khớp, không dịch chuyển tức thời, không lướt xuyên qua lưỡi đao: hai bàn chân vẫn bám nguyên vị trí trên ngói, cô sụp gối, gập hông, cúi đầu–vai xuống thấp đồng thời ngửa lưng và rút ngực về phía tây/trái, katana tay phải kéo thấp sát hông phải, không giơ lên đỡ, đuôi ngựa, tay áo đỏ trái và vạt kimono ướt văng trễ theo quán tính, hạt mưa quanh thân bị cắt và bắn tung; vì thân Aya đã hạ thấp và rút khỏi đường chém đúng lúc, lưỡi đoản đao vẫn nằm chắc trong tay phải Jiro và tiếp tục theo quán tính lướt qua rõ ràng ngay phía trước ngực, phía trên vai Aya, cách cơ thể khoảng 10–15cm, xé màn mưa nhưng không chạm tóc, áo hay katana, tuyệt đối không bị gạt; đà chém kéo vai và toàn bộ cánh tay phải Jiro duỗi hết về phía tây, để lộ cẳng tay phải ngay trước mặt Aya và khiến hắn không kịp thu đao; Aya bật gối đứng dậy ngay trong cùng nhịp, không có khoảng dừng, bước nửa bước về đông/phải để khép khoảng cách, vung katana tay phải thật nhanh thành vệt lưỡi liềm trắng bạc, chém đúng một nhát phản công thứ nhất, nông và dứt khoát ngang cẳng tay phải đang cầm đoản đao của Jiro, rách tay áo, rạch nông da rỉ máu loang mưa, hitstop cực ngắn tại điểm lưỡi katana chạm cẳng tay; vì đau và mất lực nắm, các ngón tay phải Jiro bật mở ngay trước ống kính, đoản đao rời tay do mất lực nắm, rơi thẳng xuống mặt ngói ướt phía đông/phải, nảy và trượt ngắn rồi kẹt lại ở mép ngói nhô, nằm phẳng lộ rõ toàn bộ lưỡi và chuôi trong trung cảnh, ngoài tầm với của Jiro, không rơi khỏi mái, không chui vào rãnh ngói, không bị thân người che khuất và không biến mất, tuyệt đối không phải bị katana gạt hay hất văng; một vệt máu đỏ thẫm mỏng chỉ bắt đầu bám dọc cạnh cắt katana sau nhát chém tay này, không xuất hiện trước đó. 4,5–6,5s phản công kết thúc thật nhanh: không slow-motion kéo dài, chỉ nén nhịp cực ngắn rồi snap finishing, mắt và mũi katana Aya khóa thẳng ống quyển chân phải đang trụ của Jiro, katana tay phải chém chớp nhoáng đúng một nhát thứ hai, ngang nông ngay dưới ống quyển phải đó, không thêm nhát chém nào khác; chân phải là chân trụ phía trước gần Aya hơn, ở lớp tiền cảnh hướng camera, lộ rõ toàn bộ ống quyển, không bị chân trái che; chân trái phía sau, xa camera hơn, nguyên vẹn, không rách ống quần, không máu, tuyệt đối không bị katana chạm; nhát chém chỉ rách ống quần phải và rạch nông da ống quyển phải rỉ máu loang mưa, vệt máu sẵn có từ nhát chém tay trên cạnh cắt katana đậm thêm ngay khi lưỡi vừa rời vết rạch chân, bám dọc phần thấp mặt lưỡi đã tiếp xúc da, vuốt mỏng theo chiều vung, vài hạt máu nhỏ đọng thành giọt trên thép ướt, mép vệt bị mưa làm loãng thành sắc đỏ hồng trong suốt nhưng lõi vẫn đỏ thẫm rõ trên nền thép sáng; máu không phun thành tia, không phủ kín toàn bộ lưỡi, không dính lên chuôi hay tay phải Aya; chân phải nguyên vẹn, không chặt đứt, không chém vào khoảng không; ngay khi bị chém chân, Jiro mất trụ tức thì, gối phải của chính chân vừa bị chém khuỵu xuống rồi toàn thân đổ ngửa lùi sang phải, lưng–vai–hông đáp thẳng xuống mặt ngói ướt tung nước, ống tre vẫn cố định sau lưng nhưng không nâng thân lên. 6,5–10s hạ nhiệt aftermath: Jiro nằm dài hoàn toàn trên mặt ngói theo trục tây–đông, đầu ở phía đông/phải xa Aya hơn, hai chân hướng tây/trái về phía Aya, lưng, vai và hông áp sát mặt ngói ướt; tuyệt đối không ngồi, không quỳ, không chống tay hay khuỷu tay nâng ngực/thân, không nửa nằm nửa ngồi và không ngồi dậy suốt đến khung cuối, chỉ cổ và đầu ngóc dậy khỏi mặt ngói để nhìn về Aya; hai tay trống ôm đúng dưới ống quyển phải, ngay tại cùng vết rách và vệt máu vừa bị chém trên chính chân phải đó, tay áo phải rách và vết rạch nông trên cẳng tay phải vẫn nhìn thấy rõ, gối phải co vừa đủ với bàn chân phải vẫn chạm ngói để hai tay với tới vết thương chân, không chạm/ôm chân trái, không hoán đổi trái–phải khi ngã; chân trái nguyên vẹn, không vết thương, duỗi dài áp mặt ngói ở phía sau xa camera hơn; mặt Jiro nhăn đau thở gấp, không nhặt lại đoản đao, không đứng dậy, đoản đao vẫn nằm phẳng nguyên vị trí trên mặt ngói phía đông/phải và nhìn thấy rõ trong khung; Aya lùi nửa bước về trái, thở dốc, hạ mũi katana chếch xuống ngói ướt nhưng tay phải vẫn nắm chắc chuôi, vệt máu từ hai nhát chém tay và chân vẫn bám dọc cạnh cắt và mặt lưỡi, mưa chỉ làm vệt mỏng dần, kéo thành dòng đỏ hồng loãng chảy chậm về phía mũi katana rồi nhỏ từng giọt xuống mặt ngói ướt, bắt viền sáng lửa hổ phách, không bị mưa rửa sạch tức thì và còn nhìn thấy rõ đến khung cuối, mắt giữ trên Jiro, tóc/vải ướt nhỏ nước, vệt máu vai phải cố định tại lỗ trúng; hậu cảnh phải Kenta vẫn nằm ôm vai trái cạnh cung rơi. Camera medium-wide toàn thân 40mm ngang ngực/eo, bắt đầu đúng trục ngang sườn và bố cục anhcuoi_C1.jpg, tracking mượt rất nhẹ theo Jiro phải sang trái, thêm một cú micro whip-pan cực ngắn bắt đúng nhát bổ của Jiro và cú né của Aya nhưng không phá trục tây–đông, rồi dừng hero shot thấp vừa phải ở thế thắng của Aya, luôn trọn đầu tới chân cả hai, trọn toàn bộ thân Jiro đang nằm dài trên ngói và giữ đoản đao đã rơi trong khung, chừa khoảng đầu/chân, dáng thon cao tự nhiên, đường thẳng đứng thẳng, không máy quá sát, không méo/lùn/bóp dáng, không cắt đầu/chân, không cận mặt phá địa lý. Âm thanh đồng bộ: mưa nặng hạt và ngói ướt, bước chân trượt nước, whoosh sắc và ngắn tăng tốc theo nhát chém chớp nhoáng của Jiro và khoảnh khắc lưỡi đao lướt qua trước ngực Aya, hai vệt katana nhanh của Aya, tiếng vải tay áo rách, hitstop khi katana chạm cẳng tay và ống quyển, đoản đao rơi leng keng trên ngói rồi nằm yên, sub-bass khi lưng Jiro đáp xuống mặt ngói, khoảng lặng căng rồi thở dốc cuối, nhạc nền và SFX giữ dưới thoại, không tiếng kim loại gạt nhau và không tia lửa gạt đao. Khóa trục tây–đông, tay, đạo cụ hiện diện liên tục không tự biến mất, số shuriken, vết thương, vệt máu bám trên lưỡi katana sau hai nhát chém và trạng thái khung cuối, đặc biệt đúng trình tự và tốc độ thật Jiro bổ đao chớp nhoáng–Aya phản xạ đồng thời, bám chân sụp gối, cúi đầu–vai và ngửa thân rút ngực thật nhanh để lưỡi đao lướt qua trước ngực–đà chém làm Jiro duỗi hết tay, lộ cẳng tay phải–Aya bật dậy ngay chém một nhát nhanh vào cẳng tay phải khiến Jiro đau, bật ngón tay và rớt đoản đao xuống ngói–Aya chém một nhát nhanh vào ống quyển phải, cùng một chân phải của Jiro từ nhát chém chân, lúc đổ xuống đến hai tay ôm chân ở khung cuối, với thân Jiro nằm dài áp mặt ngói, chỉ đầu ngóc dậy và đoản đao vẫn nằm rõ trên ngói; không tự sinh người, vật, cửa, đất bùn, bao tên trên lưng Jiro, chữ, logo hay watermark.",
+      "videoUrl": "http://127.0.0.1:18610/v1/media/a85b35355c034fc2855fc9e01b9b4999.mp4",
+      "messages": [
+        {
+          "role": "ai",
+          "text": "Audit & Patch Cảnh #2: Đã xóa: thoại đặt sau khi Jiro đã ngã, máy low-angle sát ngói dễ méo/cắt chân, mô tả chung chung thiếu khóa ngắm và thứ tự chiến thuật. Đã thêm: vai trò riêng của anhcuoi_C1.jpg, ba ảnh anhdaocu_C1, anhdaocu_C2_katana_doan_dao và ba ảnh boicanhtruoc_C1; trạng thái nối cảnh Aya còn 5 shuriken, máu cố định ở khe trước giáp vai phải, Kenta đã bị vô hiệu hóa cùng cung rơi, Jiro chỉ có một ống tre và không có bao tên; timed beats 0–2,5s, 2,5–4,5s, 4,5–6,5s, 6,5–10s, dàn trận 3 lớp, camera 40mm có chuyển động và điểm dừng, âm thanh đồng bộ. Đã sửa: Jiro nói nguyên văn trong lúc lao tới trước đòn bổ, ngắm thẳng tâm ngực Aya; Aya né–gạt–phản công đúng khóa Lee, đoản đao rơi cố định ở rãnh ngói đông, vết chém chỉ nông dưới ống quyển phải và chân nguyên vẹn; giữ nguyên thoại, mọi tên nhân vật và tên file tham chiếu. Khi tạo lại cần kiểm tra: khoảng cách đầu cảnh 3m, katana luôn ở tay phải Aya, đoản đao ban đầu ở tay phải Jiro, đúng 5 shuriken, Kenta không đứng dậy bắn tiếp và không xuất hiện thêm người hay đạo cụ.\nĐã thay prompt sẵn bằng prompt đã vá bám Cảnh #1 và anhcuoi_C1.jpg. Prompt gốc đã lưu, bấm Hoàn tác prompt gốc nếu cần quay lại. Thoại và tên nhân vật tham chiếu giữ nguyên.",
+          "at": 1798667268314
+        },
+        {
+          "role": "user",
+          "text": "sao Jiro bị chém ở chân trái mà lại ôm chân phải nhỉ",
+          "at": 1798667586742
+        },
+        {
+          "role": "ai",
+          "text": "Nguyên nhân: prompt cũ chỉ ghi chân phải ở nhát chém, lúc gối khuỵu và lúc ôm chân, nhưng không khóa chân phải là chân nào trong khung hình, thuộc lớp tiền cảnh hay hậu cảnh, gần Aya hay xa camera, đồng thời không cấm katana chạm chân trái, nên model đã chém chân trái đang lộ diện rồi lại diễn ôm chân phải theo chữ. Đã thêm: khóa chân phải là chân trụ phía trước gần Aya hơn, ở tiền cảnh hướng về camera, lộ rõ ống quyển và không bị chân trái che; khóa chân trái ở phía sau xa camera hơn, nguyên vẹn, không rách quần, không máu, không bị katana chạm; khóa hai tay ôm đúng vết rách trên chính chân phải vừa bị chém, không chạm hay ôm chân trái và không hoán đổi trái–phải khi ngã. Đã xóa: không xóa thoại, tên ảnh tham chiếu, địa lý, tay, đạo cụ, nhân vật hay nhịp cảnh nào. Đã sửa: làm rõ ống quần bị rách và da rỉ máu thuộc ống quyển phải, gối khuỵu thuộc chính chân phải bị thương, và bổ sung khóa liên tục cùng một chân phải từ nhát chém đến khung cuối. Cần kiểm tra khi tạo lại: tại frame katana chạm chân, vết rách phải nằm trên ống quyển phải ở tiền cảnh gần Aya; chân trái phía sau không có vết; sau đó gối phải khuỵu và cả hai tay ôm đúng vị trí vết thương đó đến hết cảnh, không đổi sang chân còn lại.\nĐã áp prompt mới cho Cảnh #2. Lee kiểm tra rồi tự bấm Tạo lại video.",
+          "at": 1798667632204
+        },
+        {
+          "role": "ai",
+          "text": "Audit & Patch Cảnh #2: Đã rút gọn dưới 6000 ký tự bằng cách nén cụm phong cách, mô tả reference/địa lý/nhân vật, camera và âm thanh, bỏ tính từ và lặp ý dư thừa; giữ nguyên thoại, mọi tên tham chiếu anhcuoi/anhdaocu/boicanhtruoc/Avatar/Full, timed beats 0–2,5/2,5–4,5/4,5–6,5/6,5–10s, khóa ngắm thẳng tâm, thứ tự chiến thuật hạ cung trước, camera toàn thân 35–50mm, FIGHT CHOREOGRAPHY, khóa tay/đạo cụ/5 shuriken, vết thương vai phải Aya, khóa cùng chân phải Jiro và trạng thái cuối cảnh.\nĐã thay prompt sẵn bằng prompt đã vá bám Cảnh #1 và anhcuoi_C1.jpg. Prompt gốc đã lưu, bấm Hoàn tác prompt gốc nếu cần quay lại. Thoại và tên nhân vật tham chiếu giữ nguyên.",
+          "at": 1798668024838
+        },
+        {
+          "role": "user",
+          "text": "sửa lại khi bị chém Jiro nằm xuống mặt ngói luôn, chỉ ngốc đầu dậy",
+          "at": 1798669248617
+        },
+        {
+          "role": "ai",
+          "text": "Nguyên nhân: prompt cũ chỉ ghi gối phải khuỵu, ngã trượt lùi và hai tay ôm chân, chưa khóa rõ thân Jiro phải nằm hẳn xuống mặt ngói nên mô hình dễ tạo tư thế ngồi hoặc quỳ ôm chân. Đã thêm: ngay khi bị chém Jiro đổ ngửa, lưng–vai–hông đáp thẳng xuống ngói, nằm dài theo trục tây–đông với đầu phía đông/phải, chân hướng tây/trái, chỉ cổ và đầu ngóc dậy nhìn Aya, đồng thời khóa không ngồi, không quỳ, không chống tay/khuỷu tay nâng thân và không nửa nằm nửa ngồi. Đã xóa: cách diễn đạt mơ hồ chỉ khuỵu gối rồi ngã trượt như tư thế cuối. Đã sửa: âm thanh sub-bass chuyển từ lúc gối đáp ngói sang lúc lưng đáp ngói, camera phải giữ trọn toàn bộ thân Jiro đang nằm dài; thoại nguyên văn, toàn bộ tên ảnh tham chiếu, địa lý, tay/đạo cụ, vết thương chân phải và các nhân vật được giữ nguyên. Cần kiểm tra khi tạo lại: Jiro nằm hẳn trên mặt ngói đến khung cuối, chỉ đầu rời mặt ngói, hai tay vẫn ôm đúng vết thương dưới ống quyển phải, chân trái nguyên vẹn và không xuất hiện tư thế ngồi/quỳ/chống tay nâng thân.\nĐã áp prompt mới cho Cảnh #2. Lee kiểm tra rồi tự bấm Tạo lại video.",
+          "at": 1798669286479
+        },
+        {
+          "role": "user",
+          "text": "Kiếm khi chém phải để lại vệt máu trên kiếm, cần chân thực chi tiết",
+          "at": 1798669840433
+        },
+        {
+          "role": "ai",
+          "text": "Nguyên nhân: prompt cũ chỉ khóa máu rỉ từ vết thương ở ống quyển phải, chưa khóa máu bám lại trên lưỡi katana sau khi cắt nên model dễ tạo kiếm sạch hoặc để mưa rửa mất máu ngay sau nhát chém. Đã thêm: tại beat 4,5–6,5s, vệt máu đỏ thẫm mỏng và không đều bám dọc cạnh cắt cùng phần thấp của mặt lưỡi vừa tiếp xúc da, đậm nhất ở đoạn lưỡi đã cắt qua ống quyển, vuốt mỏng theo chiều vung, có hạt máu đọng thành giọt trên thép ướt, mép vệt bị mưa loãng thành đỏ hồng trong suốt nhưng lõi vẫn đỏ thẫm; tại beat 6,5–10s, máu chảy chậm về mũi katana khi Aya hạ kiếm, nhỏ giọt xuống ngói, bắt sáng lửa và còn rõ đến khung cuối; đồng thời bổ sung vệt máu trên lưỡi vào khóa trạng thái cuối. Đã xóa: không xóa nội dung nào. Đã sửa: chỉ chèn khóa máu trên kiếm vào đúng thời điểm sau tiếp xúc và phần aftermath, không đổi thoại nguyên văn, tên ảnh tham chiếu, địa lý, tay, đạo cụ, nhân vật hay kết quả hành động. Cần kiểm tra khi tạo lại: máu chỉ xuất hiện sau khi lưỡi katana rời vết rạch ở ống quyển phải, không có trước lúc chém, không phủ kín toàn bộ lưỡi, không dính chuôi hoặc tay phải Aya, không phun thành tia, không biến mất vì mưa, giọt máu chảy đúng về phía mũi kiếm khi hạ xuống, chân trái của Jiro vẫn hoàn toàn sạch và nguyên vẹn.\nĐã áp prompt mới cho Cảnh #2. Lee kiểm tra rồi tự bấm Tạo lại video.",
+          "at": 1798669881588
+        },
+        {
+          "role": "user",
+          "text": "Đúng ra khi Jiro chém Aya né nhanh như gió, xong chém 1 cái bên cánh tay Jiro rớt kiếm, và chém 1 cái bên chân nữa là đẹp",
+          "at": 1798671282499
+        },
+        {
+          "role": "ai",
+          "text": "Nguyên nhân: prompt cũ cho Aya gạt đúng lưỡi đoản đao rồi hất đao khỏi tay Jiro, nên thiếu nhịp né nhanh như gió và thiếu nhát chém vào cánh tay làm Jiro rớt đao như LEE yêu cầu. Đã thêm: Aya sụp gối, trượt chân, xoay hông lướt sát ra ngoài đường chém của Jiro; ngay sau đó chém đúng một nhát nông vào cẳng tay phải đang cầm đoản đao khiến ngón tay Jiro bật mở và đoản đao tự rớt xuống rãnh ngói ngoài tầm với; khóa tổng cộng đúng hai nhát phản công của Aya theo trình tự chém tay rớt đao rồi chém ống quyển phải. Đã xóa: động tác katana gạt lưỡi đoản đao, micro-hitstop/recoil tại điểm hai lưỡi chạm nhau, tia lửa vàng trắng, tiếng kim loại va chạm và các tên ảnh nằm ngoài danh sách tham chiếu được chỉ định. Đã sửa: hitstop chuyển sang đúng hai điểm katana chạm cẳng tay và ống quyển; vệt máu trên katana bắt đầu sau nhát chém tay và đậm thêm sau nhát chém chân; âm thanh thay tiếng gạt kim loại bằng whoosh né, tiếng vải rách và tiếng đoản đao rơi trên ngói; giữ nguyên văn thoại, danh sách tham chiếu, địa lý tây–đông, tay/đạo cụ, Kenta bất lực ở hậu cảnh và trạng thái cuối Jiro nằm dài ôm ống quyển phải. Cần kiểm tra khi tạo lại: Jiro phải chém thẳng tâm ngực trước, Aya né khỏi đường đao mà không chạm lưỡi đao, nhát thứ nhất trúng cẳng tay phải cầm đao và là nguyên nhân duy nhất khiến đao rớt, nhát thứ hai trúng đúng ống quyển phải phía trước, không có nhát chém thừa, không gạt đao, không tia lửa, và đoản đao nằm yên ngoài tầm với đến khung cuối.\nĐã áp prompt mới cho Cảnh #2. Lee kiểm tra rồi tự bấm Tạo lại video.",
+          "at": 1798671334386
+        },
+        {
+          "role": "user",
+          "text": "sao Aya né kiếm gì lạ vậy, phải cuối xuống hoặc ngữa người ra và kiếm Jiro phải lướt qua người chứ, sao video tạo kiếm Jiro tự biến mất là sao ta, khóa không cho tự biến mất bất cứ đạo cụ nào, mà hãy mô tả rõ nguyên nhân lý do, phim chuẩn điện ảnh phải chuẩn, không được ảo.",
+          "at": 1798672000852
+        },
+        {
+          "role": "ai",
+          "text": "Nguyên nhân: prompt cũ chỉ ghi Aya né nhanh như gió bằng sụp gối, trượt chân, xoay hông và lướt ra ngoài đường đao, không khóa điểm bám chân, trục cúi/ngửa thân, khoảng cách giữa lưỡi đao với ngực/vai hay hệ quả quán tính của nhát chém, nên model dễ hiểu thành dịch chuyển ảo và không cho lưỡi đao lướt qua người rõ ràng; đoản đao lại chỉ được ghi rơi xuống rãnh ngói ngoài tầm với, không khóa hiện diện liên tục và vị trí cuối trong khung, nên sau khi rời tay model dễ bỏ mất đạo cụ. Đã thêm: khóa hiện diện vật lý liên tục cho katana, đoản đao, wakizashi, bao 5 shuriken, ống tre và cung của Kenta; Aya bám nguyên hai bàn chân, sụp gối, gập hông, cúi đầu–vai, ngửa lưng và rút ngực về tây/trái; lưỡi đoản đao vẫn trong tay phải Jiro, lướt qua trước ngực/trên vai Aya cách cơ thể 10–15cm; đà chém kéo Jiro duỗi hết tay, lộ cẳng tay và không kịp thu đao; Aya bật gối, bước nửa bước khép khoảng cách rồi mới chém tay; đoản đao chỉ rời tay khi ngón tay bật mở vì đau, rơi thẳng xuống ngói, nảy/trượt ngắn, kẹt mép ngói nhô và nằm phẳng lộ rõ lưỡi–chuôi trong trung cảnh đến khung cuối; camera luôn giữ đoản đao đã rơi trong khung. Đã xóa: các cụm né nhanh như gió, trượt chân/xoay hông lướt sát ra ngoài đường đao và lưỡi đao chỉ xé qua khoảng trống nơi ngực cô vừa ở; xóa vị trí rơi mơ hồ trong rãnh ngói phía đông. Đã sửa: trình tự nhân quả thành Jiro bổ đao, Aya cúi thấp–ngửa thân né thật, lưỡi đao lướt qua người, Jiro quá đà lộ cẳng tay, Aya phản công chém tay, Jiro mất lực nắm nên rớt đao, sau đó mới chém ống quyển phải; giữ nguyên văn thoại, toàn bộ tên ảnh tham chiếu, địa lý tây–đông, tay cầm đạo cụ, nhân vật và các khóa vết thương/trạng thái cuối cảnh. Cần kiểm tra khi tạo lại: hai bàn chân Aya không trượt hay dịch chuyển tức thời lúc né; đầu–vai cúi xuống, lưng ngửa và ngực rút khỏi đường chém; lưỡi đoản đao nhìn thấy liên tục trong tay Jiro và lướt qua trước ngực/trên vai Aya mà không chạm người hay katana; cánh tay phải Jiro duỗi hết đà trước nhát chém tay; ngón tay bật mở trước khi đoản đao rời tay; đoản đao rơi xuống ngói, dừng lại lộ rõ toàn bộ lưỡi–chuôi và vẫn còn nguyên vị trí trong mọi khung aftermath đến khung cuối, không mờ dần, không bị che khuất, không rơi khỏi mái.\nĐã áp prompt mới cho Cảnh #2. Lee kiểm tra rồi tự bấm Tạo lại video.",
+          "at": 1798672054812
+        },
+        {
+          "role": "user",
+          "text": "Phải cho Jiro chém thật nhanh Aya né thật nhanh đúng phim điện ảnh chứ bạn",
+          "at": 1798672852894
+        },
+        {
+          "role": "ai",
+          "text": "Nguyên nhân: prompt cũ mô tả cơ học cú né quá chi tiết theo từng bước, đồng thời chỉ nói bứt tốc và speed ramping chung chung nên model dễ diễn nhát bổ của Jiro và cú né của Aya chậm, rời rạc như đang trình diễn động tác thay vì giao đấu thật. Đã thêm: khóa tốc độ điện ảnh thật, cấm slow-motion kéo dài khi chém và né, quy định cung chém của Jiro quét qua điểm ngắm trong khoảng 0,3 giây, Aya phản xạ ngay khi vai phải Jiro bắt đầu xoay và hoàn thành cú né trong khoảng 0,4 giây đồng thời với nhát bổ, vệt mờ chuyển động trên lưỡi đao/cánh tay/thân người, tóc và vải ướt trễ nhịp theo quán tính, mưa bị cắt bắn tung, micro whip-pan cực ngắn bắt đúng hai chuyển động, whoosh sắc và ngắn. Đã xóa: cụm speed ramping chậm ngắn ở nhịp xoay người trước nhát chém chân vì dễ kéo chậm toàn bộ đoạn phản công. Đã sửa: Jiro lao và bổ đao không dừng lấy đà; Aya không chờ lưỡi đao tới sát mới né, bật dậy phản công ngay trong cùng nhịp không khoảng dừng; hai nhát katana của Aya đều chớp nhoáng, hitstop chỉ còn cực ngắn đúng lúc chạm mục tiêu. Không đổi thoại nguyên văn, tên anhcuoi_C1.jpg, boicanhtruoc_C1.jpg, anhdaocu_C2_katana_doan_dao.jpg, các ảnh Avatar/Full, địa lý tây–đông, tay cầm đạo cụ, nhân vật, vết thương và trạng thái khung cuối. Cần kiểm tra khi tạo lại: nhát bổ phải nhanh nhưng vẫn đọc rõ quỹ đạo vào tâm ngực, Aya né đồng thời chứ không dịch chuyển tức thời, hai bàn chân vẫn bám nguyên vị trí, lưỡi đao lướt qua trước ngực cách cơ thể 10–15cm mà không chạm tóc/áo/katana, đoản đao chỉ rơi vì Jiro đau bật ngón tay mất lực nắm chứ không bị gạt văng, và tốc độ nhanh không làm mất địa lý, đạo cụ hay khung cuối.\nĐã áp prompt mới cho Cảnh #2. Lee kiểm tra rồi tự bấm Tạo lại video.",
+          "at": 1798672897018
+        }
+      ],
+      "rounds": [
+        {
+          "at": 1798672054812,
+          "issue": "sao Aya né kiếm gì lạ vậy, phải cuối xuống hoặc ngữa người ra và kiếm Jiro phải lướt qua người chứ, sao video tạo kiếm Jiro tự biến mất là sao ta, khóa không cho tự biến mất bất cứ đạo cụ nào, mà hãy mô tả rõ nguyên nhân lý do, phim chuẩn điện ảnh phải chuẩn, không được ảo.",
+          "promptBefore": "Phong cách Grimdark Dark Fantasy Samurai điện ảnh tả thực, live-action photorealistic người thật, 2K sắc nét, bóng xám xanh bão tố tương phản lửa cam hổ phách, điểm nhấn đỏ thẫm, da–tóc–vải–giáp ướt sũng viền sáng bóng, chất liệu mưa–ngói–vải ướt thật, chiều sâu 3 lớp, cuối Muromachi đầu Sengoku, 16:9, 10 giây, không 3D/CGI/anime, không chữ/logo/watermark. Kế thừa trực tiếp anhcuoi_C1.jpg (EXACT FIRST FRAME) làm khung đầu đúng vị trí cuối Cảnh #1; boicanhtruoc_C1.jpg chỉ là LOCATION reference khóa địa lý mái ngói, không khóa tư thế, không phải khung đầu; anhdaocu_C2_katana_doan_dao.jpg chỉ là PROP reference khóa hình dạng, chất liệu, màu, kích thước, tay cầm và trạng thái katana–đoản đao, không phải khung đầu; Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg, Jiro_Haneda_Avatar.jpg, Jiro_Haneda_Full.jpg, Kenta_Mori_Avatar.jpg, Kenta_Mori_Full.jpg khóa ba gương mặt, vóc dáng, khí chất khác nhau, không hoán đổi màu áo, đạo cụ hay vị trí. Địa lý không đổi: sống mái ngói xám đen ướt mưa trục tây/trái↔đông/phải, khóa máy ngang sườn suốt cảnh, không xoay nhân vật về camera; Aya Hayabusa ở 1/3 trái không đội nón, đuôi ngựa dây đỏ bết nước, kimono trắng ngà ngả xám bám người, tay áo đỏ trái sũng nặng, giáp lamellar vai phải bóng nước, đúng một vệt máu đỏ thẫm rỉ từ lỗ mũi tên ở khe trước giáp vai phải loang xuống theo mưa, không ở cổ áo hay nơi khác; tay phải nắm katana trần suốt cảnh, tay trái trống sau khi phóng shuriken ở Cảnh #1, wakizashi trong vỏ hông trái, bao da đùi phải còn đúng 5 shuriken. Jiro Haneda phía phải cách Aya 3m, khăn đầu đen bết ướt, áo lính nâu xám sẫm nước, giáp ngực da nhẹ, sau lưng chỉ duy nhất một ống tre vàng nâu rỗng buộc chéo, không bao tên, tay phải cầm đúng cây đoản đao thép sáng đã giơ cuối Cảnh #1, không đổi hình dạng/kích thước. Xa hơn trên mái thấp hậu cảnh phải, Kenta Mori áo xanh xám sũng nước nằm bất lực cạnh cung đã rơi ngoài tầm tay, bao tên sau lưng, bắp vai trái bị shuriken ghim rỉ máu hòa mưa; cung thủ đã bị vô hiệu hóa từ Cảnh #1 nên không tham chiến, Aya chỉ xử lý cận chiến Jiro. Tiền cảnh hạt mưa và mép ngói ướt mờ, trung cảnh hai đấu thủ nét căng, hậu cảnh mái phố cổ, khói và lửa hổ phách mờ sâu. Ngắm thẳng tâm mục tiêu, không lệch; hạ cung/súng trước kiếm/đao; máy xa vừa toàn thân 35–50mm ngang ngực/eo, dáng thon cao, không méo/cắt đầu chân. Đánh Dark Fantasy: speed ramping nén nhịp, hitstop giật nảy đúng hai nhát chém của Aya, vệt kiếm lưỡi liềm trắng bạc, né nhanh như gió–chém tay rớt đao–chém chân kết thúc, bứt tốc đòn kết, hạ nhiệt giữ thế thắng, tóc/vải ướt bay, nước mưa và mảnh vụn bắn theo chuyển động, whoosh/sub-bass đúng va chạm. 0–2,5s nén nhịp: giữ đúng vị trí cuối Cảnh #1, Jiro tiếp tục lao ngang phải sang trái trên sống mái, toàn thân–ngực–mặt–mũi chân xoay ngang 90 độ sang trái, mắt khóa thẳng tâm ngực Aya, mũi đoản đao và quỹ đạo chém hướng đúng tâm ngực cô, không lệch ngoài khung; khi áp sát, Jiro Haneda speaks in a tense, rough young male voice at a fast, nervous pace: “Đứng lại! Đứa nào sai ngươi leo mái báo tin cho địch?!” nói thành tiếng bình thường đúng một lần, khẩu hình khớp lời, Aya và Kenta im lặng, nhạc duck dưới thoại; Aya hạ trọng tâm, trụ hông/chân trên ngói trơn, mắt khóa Jiro, katana tay phải hạ thấp sẵn sàng né và phản công. 2,5–4,5s bùng nổ: Jiro bứt tốc bổ chéo đoản đao tay phải từ cao xuống thẳng tâm ngực Aya, vệt thép xé mưa rõ quỹ đạo; đúng khoảnh khắc lưỡi đao sắp chạm ngực, Aya né nhanh như gió bằng một nhịp sụp gối, trượt chân và xoay hông lướt sát ra ngoài đường đao, đuôi ngựa và vạt áo ướt quất theo quán tính, lưỡi đoản đao chỉ xé qua khoảng trống nơi ngực cô vừa ở, tuyệt đối không chạm katana và không bị gạt; ngay khi cánh tay phải Jiro duỗi hết đà chém, Aya vung katana tay phải thành vệt lưỡi liềm trắng bạc, chém đúng một nhát phản công thứ nhất, nông và dứt khoát ngang cẳng tay phải đang cầm đoản đao của Jiro, rách tay áo, rạch nông da rỉ máu loang mưa, hitstop ngắn tại điểm lưỡi katana chạm cẳng tay; vì đau và mất lực nắm, các ngón tay phải Jiro bật mở, đoản đao rớt khỏi tay, xoay rơi xuống rãnh ngói phía đông bên phải, nằm yên ngoài tầm với, tuyệt đối không phải bị katana gạt hay hất văng; một vệt máu đỏ thẫm mỏng chỉ bắt đầu bám dọc cạnh cắt katana sau nhát chém tay này, không xuất hiện trước đó. 4,5–6,5s phản công kết thúc: speed ramping chậm ngắn ở nhịp xoay người rồi snap finishing, mắt và mũi katana Aya khóa thẳng ống quyển chân phải đang trụ của Jiro, katana tay phải chém đúng một nhát thứ hai, ngang nông ngay dưới ống quyển phải đó, không thêm nhát chém nào khác; chân phải là chân trụ phía trước gần Aya hơn, ở lớp tiền cảnh hướng camera, lộ rõ toàn bộ ống quyển, không bị chân trái che; chân trái phía sau, xa camera hơn, nguyên vẹn, không rách ống quần, không máu, tuyệt đối không bị katana chạm; nhát chém chỉ rách ống quần phải và rạch nông da ống quyển phải rỉ máu loang mưa, vệt máu sẵn có từ nhát chém tay trên cạnh cắt katana đậm thêm ngay khi lưỡi vừa rời vết rạch chân, bám dọc phần thấp mặt lưỡi đã tiếp xúc da, vuốt mỏng theo chiều vung, vài hạt máu nhỏ đọng thành giọt trên thép ướt, mép vệt bị mưa làm loãng thành sắc đỏ hồng trong suốt nhưng lõi vẫn đỏ thẫm rõ trên nền thép sáng; máu không phun thành tia, không phủ kín toàn bộ lưỡi, không dính lên chuôi hay tay phải Aya; chân phải nguyên vẹn, không chặt đứt, không chém vào khoảng không; ngay khi bị chém chân, Jiro mất trụ tức thì, gối phải của chính chân vừa bị chém khuỵu xuống rồi toàn thân đổ ngửa lùi sang phải, lưng–vai–hông đáp thẳng xuống mặt ngói ướt tung nước, ống tre vẫn cố định sau lưng nhưng không nâng thân lên. 6,5–10s hạ nhiệt aftermath: Jiro nằm dài hoàn toàn trên mặt ngói theo trục tây–đông, đầu ở phía đông/phải xa Aya hơn, hai chân hướng tây/trái về phía Aya, lưng, vai và hông áp sát mặt ngói ướt; tuyệt đối không ngồi, không quỳ, không chống tay hay khuỷu tay nâng ngực/thân, không nửa nằm nửa ngồi và không ngồi dậy suốt đến khung cuối, chỉ cổ và đầu ngóc dậy khỏi mặt ngói để nhìn về Aya; hai tay trống ôm đúng dưới ống quyển phải, ngay tại cùng vết rách và vệt máu vừa bị chém trên chính chân phải đó, tay áo phải rách và vết rạch nông trên cẳng tay phải vẫn nhìn thấy rõ, gối phải co vừa đủ với bàn chân phải vẫn chạm ngói để hai tay với tới vết thương chân, không chạm/ôm chân trái, không hoán đổi trái–phải khi ngã; chân trái nguyên vẹn, không vết thương, duỗi dài áp mặt ngói ở phía sau xa camera hơn; mặt Jiro nhăn đau thở gấp, không nhặt lại đoản đao, không đứng dậy; Aya lùi nửa bước về trái, thở dốc, hạ mũi katana chếch xuống ngói ướt nhưng tay phải vẫn nắm chắc chuôi, vệt máu từ hai nhát chém tay và chân vẫn bám dọc cạnh cắt và mặt lưỡi, mưa chỉ làm vệt mỏng dần, kéo thành dòng đỏ hồng loãng chảy chậm về phía mũi katana rồi nhỏ từng giọt xuống mặt ngói ướt, bắt viền sáng lửa hổ phách, không bị mưa rửa sạch tức thì và còn nhìn thấy rõ đến khung cuối, mắt giữ trên Jiro, tóc/vải ướt nhỏ nước, vệt máu vai phải cố định tại lỗ trúng; hậu cảnh phải Kenta vẫn nằm ôm vai trái cạnh cung rơi. Camera medium-wide toàn thân 40mm ngang ngực/eo, bắt đầu đúng trục ngang sườn và bố cục anhcuoi_C1.jpg, tracking mượt rất nhẹ theo Jiro phải sang trái rồi dừng hero shot thấp vừa phải ở thế thắng của Aya, luôn trọn đầu tới chân cả hai và trọn toàn bộ thân Jiro đang nằm dài trên ngói, chừa khoảng đầu/chân, dáng thon cao tự nhiên, đường thẳng đứng thẳng, không máy quá sát, không méo/lùn/bóp dáng, không cắt đầu/chân, không cận mặt phá địa lý. Âm thanh đồng bộ: mưa nặng hạt và ngói ướt, bước chân trượt nước, whoosh theo nhát chém của Jiro, nhịp né nhanh và hai vệt katana của Aya, tiếng vải tay áo rách, hitstop khi katana chạm cẳng tay và ống quyển, đoản đao rơi leng keng trên ngói rồi nằm yên, sub-bass khi lưng Jiro đáp xuống mặt ngói, khoảng lặng căng rồi thở dốc cuối, nhạc nền và SFX giữ dưới thoại, không tiếng kim loại gạt nhau và không tia lửa gạt đao. Khóa trục tây–đông, tay, đạo cụ, số shuriken, vết thương, vệt máu bám trên lưỡi katana sau hai nhát chém và trạng thái khung cuối, đặc biệt đúng trình tự Jiro chém–Aya né nhanh như gió–Aya chém một nhát vào cẳng tay phải khiến Jiro rớt đoản đao–Aya chém một nhát vào ống quyển phải, cùng một chân phải của Jiro từ nhát chém chân, lúc đổ xuống đến hai tay ôm chân ở khung cuối, với thân Jiro nằm dài áp mặt ngói và chỉ đầu ngóc dậy; không tự sinh người, vật, cửa, đất bùn, bao tên trên lưng Jiro, chữ, logo hay watermark.",
+          "report": "Nguyên nhân: prompt cũ chỉ ghi Aya né nhanh như gió bằng sụp gối, trượt chân, xoay hông và lướt ra ngoài đường đao, không khóa điểm bám chân, trục cúi/ngửa thân, khoảng cách giữa lưỡi đao với ngực/vai hay hệ quả quán tính của nhát chém, nên model dễ hiểu thành dịch chuyển ảo và không cho lưỡi đao lướt qua người rõ ràng; đoản đao lại chỉ được ghi rơi xuống rãnh ngói ngoài tầm với, không khóa hiện diện liên tục và vị trí cuối trong khung, nên sau khi rời tay model dễ bỏ mất đạo cụ. Đã thêm: khóa hiện diện vật lý liên tục cho katana, đoản đao, wakizashi, bao 5 shuriken, ống tre và cung của Kenta; Aya bám nguyên hai bàn chân, sụp gối, gập hông, cúi đầu–vai, ngửa lưng và rút ngực về tây/trái; lưỡi đoản đao vẫn trong tay phải Jiro, lướt qua trước ngực/trên vai Aya cách cơ thể 10–15cm; đà chém kéo Jiro duỗi hết tay, lộ cẳng tay và không kịp thu đao; Aya bật gối, bước nửa bước khép khoảng cách rồi mới chém tay; đoản đao chỉ rời tay khi ngón tay bật mở vì đau, rơi thẳng xuống ngói, nảy/trượt ngắn, kẹt mép ngói nhô và nằm phẳng lộ rõ lưỡi–chuôi trong trung cảnh đến khung cuối; camera luôn giữ đoản đao đã rơi trong khung. Đã xóa: các cụm né nhanh như gió, trượt chân/xoay hông lướt sát ra ngoài đường đao và lưỡi đao chỉ xé qua khoảng trống nơi ngực cô vừa ở; xóa vị trí rơi mơ hồ trong rãnh ngói phía đông. Đã sửa: trình tự nhân quả thành Jiro bổ đao, Aya cúi thấp–ngửa thân né thật, lưỡi đao lướt qua người, Jiro quá đà lộ cẳng tay, Aya phản công chém tay, Jiro mất lực nắm nên rớt đao, sau đó mới chém ống quyển phải; giữ nguyên văn thoại, toàn bộ tên ảnh tham chiếu, địa lý tây–đông, tay cầm đạo cụ, nhân vật và các khóa vết thương/trạng thái cuối cảnh. Cần kiểm tra khi tạo lại: hai bàn chân Aya không trượt hay dịch chuyển tức thời lúc né; đầu–vai cúi xuống, lưng ngửa và ngực rút khỏi đường chém; lưỡi đoản đao nhìn thấy liên tục trong tay Jiro và lướt qua trước ngực/trên vai Aya mà không chạm người hay katana; cánh tay phải Jiro duỗi hết đà trước nhát chém tay; ngón tay bật mở trước khi đoản đao rời tay; đoản đao rơi xuống ngói, dừng lại lộ rõ toàn bộ lưỡi–chuôi và vẫn còn nguyên vị trí trong mọi khung aftermath đến khung cuối, không mờ dần, không bị che khuất, không rơi khỏi mái.",
+          "promptAfter": "Phong cách Grimdark Dark Fantasy Samurai điện ảnh tả thực, live-action photorealistic người thật, 2K sắc nét, bóng xám xanh bão tố tương phản lửa cam hổ phách, điểm nhấn đỏ thẫm, da–tóc–vải–giáp ướt sũng viền sáng bóng, chất liệu mưa–ngói–vải ướt thật, chiều sâu 3 lớp, cuối Muromachi đầu Sengoku, 16:9, 10 giây, không 3D/CGI/anime, không chữ/logo/watermark. Kế thừa trực tiếp anhcuoi_C1.jpg (EXACT FIRST FRAME) làm khung đầu đúng vị trí cuối Cảnh #1; boicanhtruoc_C1.jpg chỉ là LOCATION reference khóa địa lý mái ngói, không khóa tư thế, không phải khung đầu; anhdaocu_C2_katana_doan_dao.jpg chỉ là PROP reference khóa hình dạng, chất liệu, màu, kích thước, tay cầm và trạng thái katana–đoản đao, không phải khung đầu; Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg, Jiro_Haneda_Avatar.jpg, Jiro_Haneda_Full.jpg, Kenta_Mori_Avatar.jpg, Kenta_Mori_Full.jpg khóa ba gương mặt, vóc dáng, khí chất khác nhau, không hoán đổi màu áo, đạo cụ hay vị trí. Khóa hiện diện vật lý liên tục: katana, đoản đao, wakizashi, bao 5 shuriken, ống tre và cung của Kenta không tự biến mất, mờ dần, tan biến, đổi hình hay nhảy vị trí; chúng chỉ di chuyển khi tay, trọng lực hoặc va chạm nhìn thấy rõ tác động, vật đã rơi phải nằm yên và lộ rõ trong khung đến cuối cảnh. Địa lý không đổi: sống mái ngói xám đen ướt mưa trục tây/trái↔đông/phải, khóa máy ngang sườn suốt cảnh, không xoay nhân vật về camera; Aya Hayabusa ở 1/3 trái không đội nón, đuôi ngựa dây đỏ bết nước, kimono trắng ngà ngả xám bám người, tay áo đỏ trái sũng nặng, giáp lamellar vai phải bóng nước, đúng một vệt máu đỏ thẫm rỉ từ lỗ mũi tên ở khe trước giáp vai phải loang xuống theo mưa, không ở cổ áo hay nơi khác; tay phải nắm katana trần suốt cảnh, tay trái trống sau khi phóng shuriken ở Cảnh #1, wakizashi trong vỏ hông trái, bao da đùi phải còn đúng 5 shuriken. Jiro Haneda phía phải cách Aya 3m, khăn đầu đen bết ướt, áo lính nâu xám sẫm nước, giáp ngực da nhẹ, sau lưng chỉ duy nhất một ống tre vàng nâu rỗng buộc chéo, không bao tên, tay phải cầm đúng cây đoản đao thép sáng đã giơ cuối Cảnh #1, không đổi hình dạng/kích thước. Xa hơn trên mái thấp hậu cảnh phải, Kenta Mori áo xanh xám sũng nước nằm bất lực cạnh cung đã rơi ngoài tầm tay, bao tên sau lưng, bắp vai trái bị shuriken ghim rỉ máu hòa mưa; cung thủ đã bị vô hiệu hóa từ Cảnh #1 nên không tham chiến, Aya chỉ xử lý cận chiến Jiro. Tiền cảnh hạt mưa và mép ngói ướt mờ, trung cảnh hai đấu thủ nét căng, hậu cảnh mái phố cổ, khói và lửa hổ phách mờ sâu. Ngắm thẳng tâm mục tiêu, không lệch; hạ cung/súng trước kiếm/đao; máy xa vừa toàn thân 35–50mm ngang ngực/eo, dáng thon cao, không méo/cắt đầu chân. Đánh Dark Fantasy: speed ramping nén nhịp, hitstop giật nảy đúng hai nhát chém của Aya, vệt kiếm lưỡi liềm trắng bạc, cúi thấp–ngửa thân né đao theo vật lý thật–chém tay rớt đao–chém chân kết thúc, bứt tốc đòn kết, hạ nhiệt giữ thế thắng, tóc/vải ướt bay, nước mưa và mảnh vụn bắn theo chuyển động, whoosh/sub-bass đúng va chạm. 0–2,5s nén nhịp: giữ đúng vị trí cuối Cảnh #1, Jiro tiếp tục lao ngang phải sang trái trên sống mái, toàn thân–ngực–mặt–mũi chân xoay ngang 90 độ sang trái, mắt khóa thẳng tâm ngực Aya, mũi đoản đao và quỹ đạo chém hướng đúng tâm ngực cô, không lệch ngoài khung; khi áp sát, Jiro Haneda speaks in a tense, rough young male voice at a fast, nervous pace: “Đứng lại! Đứa nào sai ngươi leo mái báo tin cho địch?!” nói thành tiếng bình thường đúng một lần, khẩu hình khớp lời, Aya và Kenta im lặng, nhạc duck dưới thoại; Aya hạ trọng tâm, hai bàn chân bám chắc ngói trơn, gối hơi chùng, trụ hông/chân, mắt khóa Jiro, katana tay phải hạ thấp sẵn sàng né và phản công. 2,5–4,5s bùng nổ: Jiro bứt tốc bổ chéo đoản đao tay phải từ cao xuống thẳng tâm ngực Aya, vệt thép xé mưa rõ quỹ đạo; Aya đọc vai phải và đường đao của Jiro rồi né bằng chuyển động cơ thể liên tục, tuyệt đối không dịch chuyển tức thời, không lướt xuyên qua lưỡi đao: hai bàn chân vẫn bám nguyên vị trí trên ngói, cô sụp gối, gập hông, cúi đầu–vai xuống thấp đồng thời ngửa lưng và rút ngực về phía tây/trái, katana tay phải kéo thấp sát hông phải, không giơ lên đỡ; vì thân Aya đã hạ thấp và rút khỏi đường chém, lưỡi đoản đao vẫn nằm chắc trong tay phải Jiro và tiếp tục theo quán tính lướt qua rõ ràng ngay phía trước ngực, phía trên vai Aya, cách cơ thể khoảng 10–15cm, xé màn mưa nhưng không chạm tóc, áo hay katana, tuyệt đối không bị gạt; đà chém kéo vai và toàn bộ cánh tay phải Jiro duỗi hết về phía tây, để lộ cẳng tay phải ngay trước mặt Aya và khiến hắn không kịp thu đao; Aya bật gối đứng dậy, bước nửa bước về đông/phải để khép khoảng cách, vung katana tay phải thành vệt lưỡi liềm trắng bạc, chém đúng một nhát phản công thứ nhất, nông và dứt khoát ngang cẳng tay phải đang cầm đoản đao của Jiro, rách tay áo, rạch nông da rỉ máu loang mưa, hitstop ngắn tại điểm lưỡi katana chạm cẳng tay; vì đau và mất lực nắm, các ngón tay phải Jiro bật mở ngay trước ống kính, đoản đao rời tay do mất lực nắm, rơi thẳng xuống mặt ngói ướt phía đông/phải, nảy và trượt ngắn rồi kẹt lại ở mép ngói nhô, nằm phẳng lộ rõ toàn bộ lưỡi và chuôi trong trung cảnh, ngoài tầm với của Jiro, không rơi khỏi mái, không chui vào rãnh ngói, không bị thân người che khuất và không biến mất, tuyệt đối không phải bị katana gạt hay hất văng; một vệt máu đỏ thẫm mỏng chỉ bắt đầu bám dọc cạnh cắt katana sau nhát chém tay này, không xuất hiện trước đó. 4,5–6,5s phản công kết thúc: speed ramping chậm ngắn ở nhịp xoay người rồi snap finishing, mắt và mũi katana Aya khóa thẳng ống quyển chân phải đang trụ của Jiro, katana tay phải chém đúng một nhát thứ hai, ngang nông ngay dưới ống quyển phải đó, không thêm nhát chém nào khác; chân phải là chân trụ phía trước gần Aya hơn, ở lớp tiền cảnh hướng camera, lộ rõ toàn bộ ống quyển, không bị chân trái che; chân trái phía sau, xa camera hơn, nguyên vẹn, không rách ống quần, không máu, tuyệt đối không bị katana chạm; nhát chém chỉ rách ống quần phải và rạch nông da ống quyển phải rỉ máu loang mưa, vệt máu sẵn có từ nhát chém tay trên cạnh cắt katana đậm thêm ngay khi lưỡi vừa rời vết rạch chân, bám dọc phần thấp mặt lưỡi đã tiếp xúc da, vuốt mỏng theo chiều vung, vài hạt máu nhỏ đọng thành giọt trên thép ướt, mép vệt bị mưa làm loãng thành sắc đỏ hồng trong suốt nhưng lõi vẫn đỏ thẫm rõ trên nền thép sáng; máu không phun thành tia, không phủ kín toàn bộ lưỡi, không dính lên chuôi hay tay phải Aya; chân phải nguyên vẹn, không chặt đứt, không chém vào khoảng không; ngay khi bị chém chân, Jiro mất trụ tức thì, gối phải của chính chân vừa bị chém khuỵu xuống rồi toàn thân đổ ngửa lùi sang phải, lưng–vai–hông đáp thẳng xuống mặt ngói ướt tung nước, ống tre vẫn cố định sau lưng nhưng không nâng thân lên. 6,5–10s hạ nhiệt aftermath: Jiro nằm dài hoàn toàn trên mặt ngói theo trục tây–đông, đầu ở phía đông/phải xa Aya hơn, hai chân hướng tây/trái về phía Aya, lưng, vai và hông áp sát mặt ngói ướt; tuyệt đối không ngồi, không quỳ, không chống tay hay khuỷu tay nâng ngực/thân, không nửa nằm nửa ngồi và không ngồi dậy suốt đến khung cuối, chỉ cổ và đầu ngóc dậy khỏi mặt ngói để nhìn về Aya; hai tay trống ôm đúng dưới ống quyển phải, ngay tại cùng vết rách và vệt máu vừa bị chém trên chính chân phải đó, tay áo phải rách và vết rạch nông trên cẳng tay phải vẫn nhìn thấy rõ, gối phải co vừa đủ với bàn chân phải vẫn chạm ngói để hai tay với tới vết thương chân, không chạm/ôm chân trái, không hoán đổi trái–phải khi ngã; chân trái nguyên vẹn, không vết thương, duỗi dài áp mặt ngói ở phía sau xa camera hơn; mặt Jiro nhăn đau thở gấp, không nhặt lại đoản đao, không đứng dậy, đoản đao vẫn nằm phẳng nguyên vị trí trên mặt ngói phía đông/phải và nhìn thấy rõ trong khung; Aya lùi nửa bước về trái, thở dốc, hạ mũi katana chếch xuống ngói ướt nhưng tay phải vẫn nắm chắc chuôi, vệt máu từ hai nhát chém tay và chân vẫn bám dọc cạnh cắt và mặt lưỡi, mưa chỉ làm vệt mỏng dần, kéo thành dòng đỏ hồng loãng chảy chậm về phía mũi katana rồi nhỏ từng giọt xuống mặt ngói ướt, bắt viền sáng lửa hổ phách, không bị mưa rửa sạch tức thì và còn nhìn thấy rõ đến khung cuối, mắt giữ trên Jiro, tóc/vải ướt nhỏ nước, vệt máu vai phải cố định tại lỗ trúng; hậu cảnh phải Kenta vẫn nằm ôm vai trái cạnh cung rơi. Camera medium-wide toàn thân 40mm ngang ngực/eo, bắt đầu đúng trục ngang sườn và bố cục anhcuoi_C1.jpg, tracking mượt rất nhẹ theo Jiro phải sang trái rồi dừng hero shot thấp vừa phải ở thế thắng của Aya, luôn trọn đầu tới chân cả hai, trọn toàn bộ thân Jiro đang nằm dài trên ngói và giữ đoản đao đã rơi trong khung, chừa khoảng đầu/chân, dáng thon cao tự nhiên, đường thẳng đứng thẳng, không máy quá sát, không méo/lùn/bóp dáng, không cắt đầu/chân, không cận mặt phá địa lý. Âm thanh đồng bộ: mưa nặng hạt và ngói ướt, bước chân trượt nước, whoosh theo nhát chém của Jiro và khoảnh khắc lưỡi đao lướt qua trước ngực Aya, hai vệt katana của Aya, tiếng vải tay áo rách, hitstop khi katana chạm cẳng tay và ống quyển, đoản đao rơi leng keng trên ngói rồi nằm yên, sub-bass khi lưng Jiro đáp xuống mặt ngói, khoảng lặng căng rồi thở dốc cuối, nhạc nền và SFX giữ dưới thoại, không tiếng kim loại gạt nhau và không tia lửa gạt đao. Khóa trục tây–đông, tay, đạo cụ hiện diện liên tục không tự biến mất, số shuriken, vết thương, vệt máu bám trên lưỡi katana sau hai nhát chém và trạng thái khung cuối, đặc biệt đúng trình tự Jiro bổ đao–Aya bám chân sụp gối, cúi đầu–vai và ngửa thân rút ngực để lưỡi đao lướt qua trước ngực–đà chém làm Jiro duỗi hết tay, lộ cẳng tay phải–Aya bật dậy chém một nhát vào cẳng tay phải khiến Jiro đau, bật ngón tay và rớt đoản đao xuống ngói–Aya chém một nhát vào ống quyển phải, cùng một chân phải của Jiro từ nhát chém chân, lúc đổ xuống đến hai tay ôm chân ở khung cuối, với thân Jiro nằm dài áp mặt ngói, chỉ đầu ngóc dậy và đoản đao vẫn nằm rõ trên ngói; không tự sinh người, vật, cửa, đất bùn, bao tên trên lưng Jiro, chữ, logo hay watermark.",
+          "applied": true
+        },
+        {
+          "at": 1798672897018,
+          "issue": "Phải cho Jiro chém thật nhanh Aya né thật nhanh đúng phim điện ảnh chứ bạn",
+          "promptBefore": "Phong cách Grimdark Dark Fantasy Samurai điện ảnh tả thực, live-action photorealistic người thật, 2K sắc nét, bóng xám xanh bão tố tương phản lửa cam hổ phách, điểm nhấn đỏ thẫm, da–tóc–vải–giáp ướt sũng viền sáng bóng, chất liệu mưa–ngói–vải ướt thật, chiều sâu 3 lớp, cuối Muromachi đầu Sengoku, 16:9, 10 giây, không 3D/CGI/anime, không chữ/logo/watermark. Kế thừa trực tiếp anhcuoi_C1.jpg (EXACT FIRST FRAME) làm khung đầu đúng vị trí cuối Cảnh #1; boicanhtruoc_C1.jpg chỉ là LOCATION reference khóa địa lý mái ngói, không khóa tư thế, không phải khung đầu; anhdaocu_C2_katana_doan_dao.jpg chỉ là PROP reference khóa hình dạng, chất liệu, màu, kích thước, tay cầm và trạng thái katana–đoản đao, không phải khung đầu; Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg, Jiro_Haneda_Avatar.jpg, Jiro_Haneda_Full.jpg, Kenta_Mori_Avatar.jpg, Kenta_Mori_Full.jpg khóa ba gương mặt, vóc dáng, khí chất khác nhau, không hoán đổi màu áo, đạo cụ hay vị trí. Khóa hiện diện vật lý liên tục: katana, đoản đao, wakizashi, bao 5 shuriken, ống tre và cung của Kenta không tự biến mất, mờ dần, tan biến, đổi hình hay nhảy vị trí; chúng chỉ di chuyển khi tay, trọng lực hoặc va chạm nhìn thấy rõ tác động, vật đã rơi phải nằm yên và lộ rõ trong khung đến cuối cảnh. Địa lý không đổi: sống mái ngói xám đen ướt mưa trục tây/trái↔đông/phải, khóa máy ngang sườn suốt cảnh, không xoay nhân vật về camera; Aya Hayabusa ở 1/3 trái không đội nón, đuôi ngựa dây đỏ bết nước, kimono trắng ngà ngả xám bám người, tay áo đỏ trái sũng nặng, giáp lamellar vai phải bóng nước, đúng một vệt máu đỏ thẫm rỉ từ lỗ mũi tên ở khe trước giáp vai phải loang xuống theo mưa, không ở cổ áo hay nơi khác; tay phải nắm katana trần suốt cảnh, tay trái trống sau khi phóng shuriken ở Cảnh #1, wakizashi trong vỏ hông trái, bao da đùi phải còn đúng 5 shuriken. Jiro Haneda phía phải cách Aya 3m, khăn đầu đen bết ướt, áo lính nâu xám sẫm nước, giáp ngực da nhẹ, sau lưng chỉ duy nhất một ống tre vàng nâu rỗng buộc chéo, không bao tên, tay phải cầm đúng cây đoản đao thép sáng đã giơ cuối Cảnh #1, không đổi hình dạng/kích thước. Xa hơn trên mái thấp hậu cảnh phải, Kenta Mori áo xanh xám sũng nước nằm bất lực cạnh cung đã rơi ngoài tầm tay, bao tên sau lưng, bắp vai trái bị shuriken ghim rỉ máu hòa mưa; cung thủ đã bị vô hiệu hóa từ Cảnh #1 nên không tham chiến, Aya chỉ xử lý cận chiến Jiro. Tiền cảnh hạt mưa và mép ngói ướt mờ, trung cảnh hai đấu thủ nét căng, hậu cảnh mái phố cổ, khói và lửa hổ phách mờ sâu. Ngắm thẳng tâm mục tiêu, không lệch; hạ cung/súng trước kiếm/đao; máy xa vừa toàn thân 35–50mm ngang ngực/eo, dáng thon cao, không méo/cắt đầu chân. Đánh Dark Fantasy: speed ramping nén nhịp, hitstop giật nảy đúng hai nhát chém của Aya, vệt kiếm lưỡi liềm trắng bạc, cúi thấp–ngửa thân né đao theo vật lý thật–chém tay rớt đao–chém chân kết thúc, bứt tốc đòn kết, hạ nhiệt giữ thế thắng, tóc/vải ướt bay, nước mưa và mảnh vụn bắn theo chuyển động, whoosh/sub-bass đúng va chạm. 0–2,5s nén nhịp: giữ đúng vị trí cuối Cảnh #1, Jiro tiếp tục lao ngang phải sang trái trên sống mái, toàn thân–ngực–mặt–mũi chân xoay ngang 90 độ sang trái, mắt khóa thẳng tâm ngực Aya, mũi đoản đao và quỹ đạo chém hướng đúng tâm ngực cô, không lệch ngoài khung; khi áp sát, Jiro Haneda speaks in a tense, rough young male voice at a fast, nervous pace: “Đứng lại! Đứa nào sai ngươi leo mái báo tin cho địch?!” nói thành tiếng bình thường đúng một lần, khẩu hình khớp lời, Aya và Kenta im lặng, nhạc duck dưới thoại; Aya hạ trọng tâm, hai bàn chân bám chắc ngói trơn, gối hơi chùng, trụ hông/chân, mắt khóa Jiro, katana tay phải hạ thấp sẵn sàng né và phản công. 2,5–4,5s bùng nổ: Jiro bứt tốc bổ chéo đoản đao tay phải từ cao xuống thẳng tâm ngực Aya, vệt thép xé mưa rõ quỹ đạo; Aya đọc vai phải và đường đao của Jiro rồi né bằng chuyển động cơ thể liên tục, tuyệt đối không dịch chuyển tức thời, không lướt xuyên qua lưỡi đao: hai bàn chân vẫn bám nguyên vị trí trên ngói, cô sụp gối, gập hông, cúi đầu–vai xuống thấp đồng thời ngửa lưng và rút ngực về phía tây/trái, katana tay phải kéo thấp sát hông phải, không giơ lên đỡ; vì thân Aya đã hạ thấp và rút khỏi đường chém, lưỡi đoản đao vẫn nằm chắc trong tay phải Jiro và tiếp tục theo quán tính lướt qua rõ ràng ngay phía trước ngực, phía trên vai Aya, cách cơ thể khoảng 10–15cm, xé màn mưa nhưng không chạm tóc, áo hay katana, tuyệt đối không bị gạt; đà chém kéo vai và toàn bộ cánh tay phải Jiro duỗi hết về phía tây, để lộ cẳng tay phải ngay trước mặt Aya và khiến hắn không kịp thu đao; Aya bật gối đứng dậy, bước nửa bước về đông/phải để khép khoảng cách, vung katana tay phải thành vệt lưỡi liềm trắng bạc, chém đúng một nhát phản công thứ nhất, nông và dứt khoát ngang cẳng tay phải đang cầm đoản đao của Jiro, rách tay áo, rạch nông da rỉ máu loang mưa, hitstop ngắn tại điểm lưỡi katana chạm cẳng tay; vì đau và mất lực nắm, các ngón tay phải Jiro bật mở ngay trước ống kính, đoản đao rời tay do mất lực nắm, rơi thẳng xuống mặt ngói ướt phía đông/phải, nảy và trượt ngắn rồi kẹt lại ở mép ngói nhô, nằm phẳng lộ rõ toàn bộ lưỡi và chuôi trong trung cảnh, ngoài tầm với của Jiro, không rơi khỏi mái, không chui vào rãnh ngói, không bị thân người che khuất và không biến mất, tuyệt đối không phải bị katana gạt hay hất văng; một vệt máu đỏ thẫm mỏng chỉ bắt đầu bám dọc cạnh cắt katana sau nhát chém tay này, không xuất hiện trước đó. 4,5–6,5s phản công kết thúc: speed ramping chậm ngắn ở nhịp xoay người rồi snap finishing, mắt và mũi katana Aya khóa thẳng ống quyển chân phải đang trụ của Jiro, katana tay phải chém đúng một nhát thứ hai, ngang nông ngay dưới ống quyển phải đó, không thêm nhát chém nào khác; chân phải là chân trụ phía trước gần Aya hơn, ở lớp tiền cảnh hướng camera, lộ rõ toàn bộ ống quyển, không bị chân trái che; chân trái phía sau, xa camera hơn, nguyên vẹn, không rách ống quần, không máu, tuyệt đối không bị katana chạm; nhát chém chỉ rách ống quần phải và rạch nông da ống quyển phải rỉ máu loang mưa, vệt máu sẵn có từ nhát chém tay trên cạnh cắt katana đậm thêm ngay khi lưỡi vừa rời vết rạch chân, bám dọc phần thấp mặt lưỡi đã tiếp xúc da, vuốt mỏng theo chiều vung, vài hạt máu nhỏ đọng thành giọt trên thép ướt, mép vệt bị mưa làm loãng thành sắc đỏ hồng trong suốt nhưng lõi vẫn đỏ thẫm rõ trên nền thép sáng; máu không phun thành tia, không phủ kín toàn bộ lưỡi, không dính lên chuôi hay tay phải Aya; chân phải nguyên vẹn, không chặt đứt, không chém vào khoảng không; ngay khi bị chém chân, Jiro mất trụ tức thì, gối phải của chính chân vừa bị chém khuỵu xuống rồi toàn thân đổ ngửa lùi sang phải, lưng–vai–hông đáp thẳng xuống mặt ngói ướt tung nước, ống tre vẫn cố định sau lưng nhưng không nâng thân lên. 6,5–10s hạ nhiệt aftermath: Jiro nằm dài hoàn toàn trên mặt ngói theo trục tây–đông, đầu ở phía đông/phải xa Aya hơn, hai chân hướng tây/trái về phía Aya, lưng, vai và hông áp sát mặt ngói ướt; tuyệt đối không ngồi, không quỳ, không chống tay hay khuỷu tay nâng ngực/thân, không nửa nằm nửa ngồi và không ngồi dậy suốt đến khung cuối, chỉ cổ và đầu ngóc dậy khỏi mặt ngói để nhìn về Aya; hai tay trống ôm đúng dưới ống quyển phải, ngay tại cùng vết rách và vệt máu vừa bị chém trên chính chân phải đó, tay áo phải rách và vết rạch nông trên cẳng tay phải vẫn nhìn thấy rõ, gối phải co vừa đủ với bàn chân phải vẫn chạm ngói để hai tay với tới vết thương chân, không chạm/ôm chân trái, không hoán đổi trái–phải khi ngã; chân trái nguyên vẹn, không vết thương, duỗi dài áp mặt ngói ở phía sau xa camera hơn; mặt Jiro nhăn đau thở gấp, không nhặt lại đoản đao, không đứng dậy, đoản đao vẫn nằm phẳng nguyên vị trí trên mặt ngói phía đông/phải và nhìn thấy rõ trong khung; Aya lùi nửa bước về trái, thở dốc, hạ mũi katana chếch xuống ngói ướt nhưng tay phải vẫn nắm chắc chuôi, vệt máu từ hai nhát chém tay và chân vẫn bám dọc cạnh cắt và mặt lưỡi, mưa chỉ làm vệt mỏng dần, kéo thành dòng đỏ hồng loãng chảy chậm về phía mũi katana rồi nhỏ từng giọt xuống mặt ngói ướt, bắt viền sáng lửa hổ phách, không bị mưa rửa sạch tức thì và còn nhìn thấy rõ đến khung cuối, mắt giữ trên Jiro, tóc/vải ướt nhỏ nước, vệt máu vai phải cố định tại lỗ trúng; hậu cảnh phải Kenta vẫn nằm ôm vai trái cạnh cung rơi. Camera medium-wide toàn thân 40mm ngang ngực/eo, bắt đầu đúng trục ngang sườn và bố cục anhcuoi_C1.jpg, tracking mượt rất nhẹ theo Jiro phải sang trái rồi dừng hero shot thấp vừa phải ở thế thắng của Aya, luôn trọn đầu tới chân cả hai, trọn toàn bộ thân Jiro đang nằm dài trên ngói và giữ đoản đao đã rơi trong khung, chừa khoảng đầu/chân, dáng thon cao tự nhiên, đường thẳng đứng thẳng, không máy quá sát, không méo/lùn/bóp dáng, không cắt đầu/chân, không cận mặt phá địa lý. Âm thanh đồng bộ: mưa nặng hạt và ngói ướt, bước chân trượt nước, whoosh theo nhát chém của Jiro và khoảnh khắc lưỡi đao lướt qua trước ngực Aya, hai vệt katana của Aya, tiếng vải tay áo rách, hitstop khi katana chạm cẳng tay và ống quyển, đoản đao rơi leng keng trên ngói rồi nằm yên, sub-bass khi lưng Jiro đáp xuống mặt ngói, khoảng lặng căng rồi thở dốc cuối, nhạc nền và SFX giữ dưới thoại, không tiếng kim loại gạt nhau và không tia lửa gạt đao. Khóa trục tây–đông, tay, đạo cụ hiện diện liên tục không tự biến mất, số shuriken, vết thương, vệt máu bám trên lưỡi katana sau hai nhát chém và trạng thái khung cuối, đặc biệt đúng trình tự Jiro bổ đao–Aya bám chân sụp gối, cúi đầu–vai và ngửa thân rút ngực để lưỡi đao lướt qua trước ngực–đà chém làm Jiro duỗi hết tay, lộ cẳng tay phải–Aya bật dậy chém một nhát vào cẳng tay phải khiến Jiro đau, bật ngón tay và rớt đoản đao xuống ngói–Aya chém một nhát vào ống quyển phải, cùng một chân phải của Jiro từ nhát chém chân, lúc đổ xuống đến hai tay ôm chân ở khung cuối, với thân Jiro nằm dài áp mặt ngói, chỉ đầu ngóc dậy và đoản đao vẫn nằm rõ trên ngói; không tự sinh người, vật, cửa, đất bùn, bao tên trên lưng Jiro, chữ, logo hay watermark.",
+          "report": "Nguyên nhân: prompt cũ mô tả cơ học cú né quá chi tiết theo từng bước, đồng thời chỉ nói bứt tốc và speed ramping chung chung nên model dễ diễn nhát bổ của Jiro và cú né của Aya chậm, rời rạc như đang trình diễn động tác thay vì giao đấu thật. Đã thêm: khóa tốc độ điện ảnh thật, cấm slow-motion kéo dài khi chém và né, quy định cung chém của Jiro quét qua điểm ngắm trong khoảng 0,3 giây, Aya phản xạ ngay khi vai phải Jiro bắt đầu xoay và hoàn thành cú né trong khoảng 0,4 giây đồng thời với nhát bổ, vệt mờ chuyển động trên lưỡi đao/cánh tay/thân người, tóc và vải ướt trễ nhịp theo quán tính, mưa bị cắt bắn tung, micro whip-pan cực ngắn bắt đúng hai chuyển động, whoosh sắc và ngắn. Đã xóa: cụm speed ramping chậm ngắn ở nhịp xoay người trước nhát chém chân vì dễ kéo chậm toàn bộ đoạn phản công. Đã sửa: Jiro lao và bổ đao không dừng lấy đà; Aya không chờ lưỡi đao tới sát mới né, bật dậy phản công ngay trong cùng nhịp không khoảng dừng; hai nhát katana của Aya đều chớp nhoáng, hitstop chỉ còn cực ngắn đúng lúc chạm mục tiêu. Không đổi thoại nguyên văn, tên anhcuoi_C1.jpg, boicanhtruoc_C1.jpg, anhdaocu_C2_katana_doan_dao.jpg, các ảnh Avatar/Full, địa lý tây–đông, tay cầm đạo cụ, nhân vật, vết thương và trạng thái khung cuối. Cần kiểm tra khi tạo lại: nhát bổ phải nhanh nhưng vẫn đọc rõ quỹ đạo vào tâm ngực, Aya né đồng thời chứ không dịch chuyển tức thời, hai bàn chân vẫn bám nguyên vị trí, lưỡi đao lướt qua trước ngực cách cơ thể 10–15cm mà không chạm tóc/áo/katana, đoản đao chỉ rơi vì Jiro đau bật ngón tay mất lực nắm chứ không bị gạt văng, và tốc độ nhanh không làm mất địa lý, đạo cụ hay khung cuối.",
+          "promptAfter": "Phong cách Grimdark Dark Fantasy Samurai điện ảnh tả thực, live-action photorealistic người thật, 2K sắc nét, bóng xám xanh bão tố tương phản lửa cam hổ phách, điểm nhấn đỏ thẫm, da–tóc–vải–giáp ướt sũng viền sáng bóng, chất liệu mưa–ngói–vải ướt thật, chiều sâu 3 lớp, cuối Muromachi đầu Sengoku, 16:9, 10 giây, không 3D/CGI/anime, không chữ/logo/watermark. Kế thừa trực tiếp anhcuoi_C1.jpg (EXACT FIRST FRAME) làm khung đầu đúng vị trí cuối Cảnh #1; boicanhtruoc_C1.jpg chỉ là LOCATION reference khóa địa lý mái ngói, không khóa tư thế, không phải khung đầu; anhdaocu_C2_katana_doan_dao.jpg chỉ là PROP reference khóa hình dạng, chất liệu, màu, kích thước, tay cầm và trạng thái katana–đoản đao, không phải khung đầu; Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg, Jiro_Haneda_Avatar.jpg, Jiro_Haneda_Full.jpg, Kenta_Mori_Avatar.jpg, Kenta_Mori_Full.jpg khóa ba gương mặt, vóc dáng, khí chất khác nhau, không hoán đổi màu áo, đạo cụ hay vị trí. Khóa hiện diện vật lý liên tục: katana, đoản đao, wakizashi, bao 5 shuriken, ống tre và cung của Kenta không tự biến mất, mờ dần, tan biến, đổi hình hay nhảy vị trí; chúng chỉ di chuyển khi tay, trọng lực hoặc va chạm nhìn thấy rõ tác động, vật đã rơi phải nằm yên và lộ rõ trong khung đến cuối cảnh. Địa lý không đổi: sống mái ngói xám đen ướt mưa trục tây/trái↔đông/phải, khóa máy ngang sườn suốt cảnh, không xoay nhân vật về camera; Aya Hayabusa ở 1/3 trái không đội nón, đuôi ngựa dây đỏ bết nước, kimono trắng ngà ngả xám bám người, tay áo đỏ trái sũng nặng, giáp lamellar vai phải bóng nước, đúng một vệt máu đỏ thẫm rỉ từ lỗ mũi tên ở khe trước giáp vai phải loang xuống theo mưa, không ở cổ áo hay nơi khác; tay phải nắm katana trần suốt cảnh, tay trái trống sau khi phóng shuriken ở Cảnh #1, wakizashi trong vỏ hông trái, bao da đùi phải còn đúng 5 shuriken. Jiro Haneda phía phải cách Aya 3m, khăn đầu đen bết ướt, áo lính nâu xám sẫm nước, giáp ngực da nhẹ, sau lưng chỉ duy nhất một ống tre vàng nâu rỗng buộc chéo, không bao tên, tay phải cầm đúng cây đoản đao thép sáng đã giơ cuối Cảnh #1, không đổi hình dạng/kích thước. Xa hơn trên mái thấp hậu cảnh phải, Kenta Mori áo xanh xám sũng nước nằm bất lực cạnh cung đã rơi ngoài tầm tay, bao tên sau lưng, bắp vai trái bị shuriken ghim rỉ máu hòa mưa; cung thủ đã bị vô hiệu hóa từ Cảnh #1 nên không tham chiến, Aya chỉ xử lý cận chiến Jiro. Tiền cảnh hạt mưa và mép ngói ướt mờ, trung cảnh hai đấu thủ nét căng, hậu cảnh mái phố cổ, khói và lửa hổ phách mờ sâu. Ngắm thẳng tâm mục tiêu, không lệch; hạ cung/súng trước kiếm/đao; máy xa vừa toàn thân 35–50mm ngang ngực/eo, dáng thon cao, không méo/cắt đầu chân. Đánh Dark Fantasy đúng tốc độ điện ảnh thật: speed ramping nén nhịp nhưng tuyệt đối không slow-motion kéo dài trong lúc Jiro chém và Aya né, hai chuyển động phải chớp nhoáng trong thời gian thực, vệt mờ chuyển động rõ trên lưỡi đao, cánh tay và thân người, tóc/vải ướt trễ nhịp văng theo quán tính, nước mưa và mảnh vụn bắn theo chuyển động, hitstop giật nảy cực ngắn chỉ xuất hiện đúng khoảnh khắc hai nhát chém của Aya chạm mục tiêu, vệt kiếm lưỡi liềm trắng bạc, cúi thấp–ngửa thân né đao theo vật lý thật–chém tay rớt đao–chém chân kết thúc, bứt tốc đòn kết, hạ nhiệt giữ thế thắng, whoosh/sub-bass đúng va chạm. 0–2,5s nén nhịp: giữ đúng vị trí cuối Cảnh #1, Jiro tiếp tục lao thật nhanh ngang phải sang trái trên sống mái, toàn thân–ngực–mặt–mũi chân xoay ngang 90 độ sang trái, mắt khóa thẳng tâm ngực Aya, mũi đoản đao và quỹ đạo chém hướng đúng tâm ngực cô, không lệch ngoài khung; khi áp sát, Jiro Haneda speaks in a tense, rough young male voice at a fast, nervous pace: “Đứng lại! Đứa nào sai ngươi leo mái báo tin cho địch?!” nói thành tiếng bình thường đúng một lần, khẩu hình khớp lời, Aya và Kenta im lặng, nhạc duck dưới thoại; Aya hạ trọng tâm, hai bàn chân bám chắc ngói trơn, gối hơi chùng, trụ hông/chân, mắt khóa vai phải và đoản đao của Jiro, katana tay phải hạ thấp sẵn sàng phản xạ né và phản công tức thì. 2,5–4,5s bùng nổ tốc độ thật: Jiro không dừng, không giơ đao lấy đà thêm, lập tức bứt tốc bổ chéo đoản đao tay phải từ cao xuống thẳng tâm ngực Aya bằng một cung chém duy nhất quét qua điểm ngắm trong khoảng 0,3 giây, vai–hông–cánh tay phải dồn lực cùng lúc, lưỡi đao thành vệt thép mờ chuyển động xé màn mưa rõ quỹ đạo; Aya phản xạ ngay khi vai phải Jiro bắt đầu xoay, không chờ lưỡi đao tới sát mới né, hoàn thành cú né thật nhanh trong khoảng 0,4 giây đồng thời với nhát bổ, tuyệt đối không diễn chậm từng khớp, không dịch chuyển tức thời, không lướt xuyên qua lưỡi đao: hai bàn chân vẫn bám nguyên vị trí trên ngói, cô sụp gối, gập hông, cúi đầu–vai xuống thấp đồng thời ngửa lưng và rút ngực về phía tây/trái, katana tay phải kéo thấp sát hông phải, không giơ lên đỡ, đuôi ngựa, tay áo đỏ trái và vạt kimono ướt văng trễ theo quán tính, hạt mưa quanh thân bị cắt và bắn tung; vì thân Aya đã hạ thấp và rút khỏi đường chém đúng lúc, lưỡi đoản đao vẫn nằm chắc trong tay phải Jiro và tiếp tục theo quán tính lướt qua rõ ràng ngay phía trước ngực, phía trên vai Aya, cách cơ thể khoảng 10–15cm, xé màn mưa nhưng không chạm tóc, áo hay katana, tuyệt đối không bị gạt; đà chém kéo vai và toàn bộ cánh tay phải Jiro duỗi hết về phía tây, để lộ cẳng tay phải ngay trước mặt Aya và khiến hắn không kịp thu đao; Aya bật gối đứng dậy ngay trong cùng nhịp, không có khoảng dừng, bước nửa bước về đông/phải để khép khoảng cách, vung katana tay phải thật nhanh thành vệt lưỡi liềm trắng bạc, chém đúng một nhát phản công thứ nhất, nông và dứt khoát ngang cẳng tay phải đang cầm đoản đao của Jiro, rách tay áo, rạch nông da rỉ máu loang mưa, hitstop cực ngắn tại điểm lưỡi katana chạm cẳng tay; vì đau và mất lực nắm, các ngón tay phải Jiro bật mở ngay trước ống kính, đoản đao rời tay do mất lực nắm, rơi thẳng xuống mặt ngói ướt phía đông/phải, nảy và trượt ngắn rồi kẹt lại ở mép ngói nhô, nằm phẳng lộ rõ toàn bộ lưỡi và chuôi trong trung cảnh, ngoài tầm với của Jiro, không rơi khỏi mái, không chui vào rãnh ngói, không bị thân người che khuất và không biến mất, tuyệt đối không phải bị katana gạt hay hất văng; một vệt máu đỏ thẫm mỏng chỉ bắt đầu bám dọc cạnh cắt katana sau nhát chém tay này, không xuất hiện trước đó. 4,5–6,5s phản công kết thúc thật nhanh: không slow-motion kéo dài, chỉ nén nhịp cực ngắn rồi snap finishing, mắt và mũi katana Aya khóa thẳng ống quyển chân phải đang trụ của Jiro, katana tay phải chém chớp nhoáng đúng một nhát thứ hai, ngang nông ngay dưới ống quyển phải đó, không thêm nhát chém nào khác; chân phải là chân trụ phía trước gần Aya hơn, ở lớp tiền cảnh hướng camera, lộ rõ toàn bộ ống quyển, không bị chân trái che; chân trái phía sau, xa camera hơn, nguyên vẹn, không rách ống quần, không máu, tuyệt đối không bị katana chạm; nhát chém chỉ rách ống quần phải và rạch nông da ống quyển phải rỉ máu loang mưa, vệt máu sẵn có từ nhát chém tay trên cạnh cắt katana đậm thêm ngay khi lưỡi vừa rời vết rạch chân, bám dọc phần thấp mặt lưỡi đã tiếp xúc da, vuốt mỏng theo chiều vung, vài hạt máu nhỏ đọng thành giọt trên thép ướt, mép vệt bị mưa làm loãng thành sắc đỏ hồng trong suốt nhưng lõi vẫn đỏ thẫm rõ trên nền thép sáng; máu không phun thành tia, không phủ kín toàn bộ lưỡi, không dính lên chuôi hay tay phải Aya; chân phải nguyên vẹn, không chặt đứt, không chém vào khoảng không; ngay khi bị chém chân, Jiro mất trụ tức thì, gối phải của chính chân vừa bị chém khuỵu xuống rồi toàn thân đổ ngửa lùi sang phải, lưng–vai–hông đáp thẳng xuống mặt ngói ướt tung nước, ống tre vẫn cố định sau lưng nhưng không nâng thân lên. 6,5–10s hạ nhiệt aftermath: Jiro nằm dài hoàn toàn trên mặt ngói theo trục tây–đông, đầu ở phía đông/phải xa Aya hơn, hai chân hướng tây/trái về phía Aya, lưng, vai và hông áp sát mặt ngói ướt; tuyệt đối không ngồi, không quỳ, không chống tay hay khuỷu tay nâng ngực/thân, không nửa nằm nửa ngồi và không ngồi dậy suốt đến khung cuối, chỉ cổ và đầu ngóc dậy khỏi mặt ngói để nhìn về Aya; hai tay trống ôm đúng dưới ống quyển phải, ngay tại cùng vết rách và vệt máu vừa bị chém trên chính chân phải đó, tay áo phải rách và vết rạch nông trên cẳng tay phải vẫn nhìn thấy rõ, gối phải co vừa đủ với bàn chân phải vẫn chạm ngói để hai tay với tới vết thương chân, không chạm/ôm chân trái, không hoán đổi trái–phải khi ngã; chân trái nguyên vẹn, không vết thương, duỗi dài áp mặt ngói ở phía sau xa camera hơn; mặt Jiro nhăn đau thở gấp, không nhặt lại đoản đao, không đứng dậy, đoản đao vẫn nằm phẳng nguyên vị trí trên mặt ngói phía đông/phải và nhìn thấy rõ trong khung; Aya lùi nửa bước về trái, thở dốc, hạ mũi katana chếch xuống ngói ướt nhưng tay phải vẫn nắm chắc chuôi, vệt máu từ hai nhát chém tay và chân vẫn bám dọc cạnh cắt và mặt lưỡi, mưa chỉ làm vệt mỏng dần, kéo thành dòng đỏ hồng loãng chảy chậm về phía mũi katana rồi nhỏ từng giọt xuống mặt ngói ướt, bắt viền sáng lửa hổ phách, không bị mưa rửa sạch tức thì và còn nhìn thấy rõ đến khung cuối, mắt giữ trên Jiro, tóc/vải ướt nhỏ nước, vệt máu vai phải cố định tại lỗ trúng; hậu cảnh phải Kenta vẫn nằm ôm vai trái cạnh cung rơi. Camera medium-wide toàn thân 40mm ngang ngực/eo, bắt đầu đúng trục ngang sườn và bố cục anhcuoi_C1.jpg, tracking mượt rất nhẹ theo Jiro phải sang trái, thêm một cú micro whip-pan cực ngắn bắt đúng nhát bổ của Jiro và cú né của Aya nhưng không phá trục tây–đông, rồi dừng hero shot thấp vừa phải ở thế thắng của Aya, luôn trọn đầu tới chân cả hai, trọn toàn bộ thân Jiro đang nằm dài trên ngói và giữ đoản đao đã rơi trong khung, chừa khoảng đầu/chân, dáng thon cao tự nhiên, đường thẳng đứng thẳng, không máy quá sát, không méo/lùn/bóp dáng, không cắt đầu/chân, không cận mặt phá địa lý. Âm thanh đồng bộ: mưa nặng hạt và ngói ướt, bước chân trượt nước, whoosh sắc và ngắn tăng tốc theo nhát chém chớp nhoáng của Jiro và khoảnh khắc lưỡi đao lướt qua trước ngực Aya, hai vệt katana nhanh của Aya, tiếng vải tay áo rách, hitstop khi katana chạm cẳng tay và ống quyển, đoản đao rơi leng keng trên ngói rồi nằm yên, sub-bass khi lưng Jiro đáp xuống mặt ngói, khoảng lặng căng rồi thở dốc cuối, nhạc nền và SFX giữ dưới thoại, không tiếng kim loại gạt nhau và không tia lửa gạt đao. Khóa trục tây–đông, tay, đạo cụ hiện diện liên tục không tự biến mất, số shuriken, vết thương, vệt máu bám trên lưỡi katana sau hai nhát chém và trạng thái khung cuối, đặc biệt đúng trình tự và tốc độ thật Jiro bổ đao chớp nhoáng–Aya phản xạ đồng thời, bám chân sụp gối, cúi đầu–vai và ngửa thân rút ngực thật nhanh để lưỡi đao lướt qua trước ngực–đà chém làm Jiro duỗi hết tay, lộ cẳng tay phải–Aya bật dậy ngay chém một nhát nhanh vào cẳng tay phải khiến Jiro đau, bật ngón tay và rớt đoản đao xuống ngói–Aya chém một nhát nhanh vào ống quyển phải, cùng một chân phải của Jiro từ nhát chém chân, lúc đổ xuống đến hai tay ôm chân ở khung cuối, với thân Jiro nằm dài áp mặt ngói, chỉ đầu ngóc dậy và đoản đao vẫn nằm rõ trên ngói; không tự sinh người, vật, cửa, đất bùn, bao tên trên lưng Jiro, chữ, logo hay watermark.",
+          "applied": true
+        }
+      ],
+      "classification": {
+        "summary": [
+          {
+            "key": "hands-props",
+            "label": "Tay, ngón tay & đạo cụ (cầm/nắm, số lượng, vị trí đạo cụ)",
+            "rounds": 2,
+            "evidence": [
+              "tay",
+              "ngón",
+              "cầm",
+              "nắm",
+              "đạo cụ",
+              "kiếm"
+            ]
+          },
+          {
+            "key": "geography",
+            "label": "Không gian / địa lý cảnh (trái-phải, cửa, lối đi, vị trí đứng)",
+            "rounds": 2,
+            "evidence": [
+              "địa lý",
+              "trái",
+              "phải",
+              "vị trí"
+            ]
+          },
+          {
+            "key": "continuity",
+            "label": "Continuity / nối cảnh / khung cuối (anhcuoi, trạng thái đầu-cuối)",
+            "rounds": 2,
+            "evidence": [
+              "khung cuối",
+              "trạng thái cuối",
+              "anhcuoi"
+            ]
+          },
+          {
+            "key": "camera",
+            "label": "Camera / góc máy / tiêu cự / chuyển động máy",
+            "rounds": 2,
+            "evidence": [
+              "camera",
+              "pan"
+            ]
+          },
+          {
+            "key": "action",
+            "label": "Hành động / choreography (đòn, quỹ đạo, va chạm, kết quả)",
+            "rounds": 2,
+            "evidence": [
+              "chém",
+              "né",
+              "trượt",
+              "quỹ đạo",
+              "hitstop",
+              "slow-motion"
+            ]
+          },
+          {
+            "key": "dialogue",
+            "label": "Thoại / giọng / khẩu hình / ngôn ngữ",
+            "rounds": 2,
+            "evidence": [
+              "thoại",
+              "nói"
+            ]
+          },
+          {
+            "key": "style-light",
+            "label": "Phong cách / ánh sáng / màu phim / chất điện ảnh",
+            "rounds": 2,
+            "evidence": [
+              "điện ảnh"
+            ]
+          },
+          {
+            "key": "unclear",
+            "label": "Mô tả chưa rõ / thiếu chi tiết / mơ hồ",
+            "rounds": 2,
+            "evidence": [
+              "mơ hồ",
+              "chung chung"
+            ]
+          },
+          {
+            "key": "identity",
+            "label": "Nhân vật / nhận diện (mặt, tóc, tuổi, giới tính, số người)",
+            "rounds": 1,
+            "evidence": [
+              "avatar",
+              "tóc"
+            ]
+          },
+          {
+            "key": "costume",
+            "label": "Trang phục / màu sắc / chất liệu",
+            "rounds": 1,
+            "evidence": [
+              "áo"
+            ]
+          },
+          {
+            "key": "timing",
+            "label": "Nhịp / thời lượng / timed beats / thứ tự sự kiện",
+            "rounds": 1,
+            "evidence": [
+              "nhịp",
+              "giây"
+            ]
+          }
+        ],
+        "rounds": [
+          {
+            "categories": [
+              {
+                "key": "hands-props",
+                "label": "Tay, ngón tay & đạo cụ (cầm/nắm, số lượng, vị trí đạo cụ)",
+                "evidence": [
+                  "tay",
+                  "ngón",
+                  "cầm",
+                  "nắm",
+                  "đạo cụ",
+                  "kiếm"
+                ]
+              },
+              {
+                "key": "geography",
+                "label": "Không gian / địa lý cảnh (trái-phải, cửa, lối đi, vị trí đứng)",
+                "evidence": [
+                  "địa lý",
+                  "trái",
+                  "phải",
+                  "vị trí"
+                ]
+              },
+              {
+                "key": "continuity",
+                "label": "Continuity / nối cảnh / khung cuối (anhcuoi, trạng thái đầu-cuối)",
+                "evidence": [
+                  "khung cuối",
+                  "trạng thái cuối"
+                ]
+              },
+              {
+                "key": "camera",
+                "label": "Camera / góc máy / tiêu cự / chuyển động máy",
+                "evidence": [
+                  "camera"
+                ]
+              },
+              {
+                "key": "action",
+                "label": "Hành động / choreography (đòn, quỹ đạo, va chạm, kết quả)",
+                "evidence": [
+                  "chém",
+                  "né",
+                  "trượt"
+                ]
+              },
+              {
+                "key": "dialogue",
+                "label": "Thoại / giọng / khẩu hình / ngôn ngữ",
+                "evidence": [
+                  "thoại"
+                ]
+              },
+              {
+                "key": "style-light",
+                "label": "Phong cách / ánh sáng / màu phim / chất điện ảnh",
+                "evidence": [
+                  "điện ảnh"
+                ]
+              },
+              {
+                "key": "unclear",
+                "label": "Mô tả chưa rõ / thiếu chi tiết / mơ hồ",
+                "evidence": [
+                  "mơ hồ"
+                ]
+              }
+            ],
+            "cause": "Nguyên nhân: prompt cũ chỉ ghi Aya né nhanh như gió bằng sụp gối, trượt chân, xoay hông và lướt ra ngoài đường đao, không khóa điểm bám chân, trục cúi/ngửa thân, khoảng cách giữa lưỡi đao với ngực/vai hay hệ quả quán tính của nhát chém, nên model dễ hiểu thành dịch chuyển ảo và không cho lưỡi đao lướt qua người rõ ràng; đoản đao lại chỉ được ghi rơi xuống rãnh ngói ngoài tầm với, không khóa hiện diện liên tục và vị trí cuối trong khung, nên sau khi rời tay model dễ bỏ mất đạo cụ",
+            "missing": "(không ghi thiếu sót riêng — xem lỗi Lee báo)",
+            "fix": "Đã thêm: khóa hiện diện vật lý liên tục cho katana, đoản đao, wakizashi, bao 5 shuriken, ống tre và cung của Kenta; Aya bám nguyên hai bàn chân, sụp gối, gập hông, cúi đầu–vai, ngửa lưng và rút ngực về tây/trái; lưỡi đoản đao vẫn trong tay phải Jiro, lướt qua trước ngực/trên vai Aya cách cơ thể 10–15cm; đà chém kéo Jiro duỗi hết tay, lộ cẳng tay và không kịp thu đao; Aya bật gối, bước nửa bước khép khoảng cách rồi mới chém tay; đoản đao chỉ rời tay khi ngón tay bật mở vì đau, rơi thẳng xuống ngói, nảy/trượt ngắn, kẹt mép ngói nhô và nằm phẳng lộ rõ lưỡi–chuôi trong trung cảnh đến khung cuối; camera luôn giữ đoản đao đã rơi trong khung"
+          },
+          {
+            "categories": [
+              {
+                "key": "identity",
+                "label": "Nhân vật / nhận diện (mặt, tóc, tuổi, giới tính, số người)",
+                "evidence": [
+                  "avatar",
+                  "tóc"
+                ]
+              },
+              {
+                "key": "hands-props",
+                "label": "Tay, ngón tay & đạo cụ (cầm/nắm, số lượng, vị trí đạo cụ)",
+                "evidence": [
+                  "tay",
+                  "ngón",
+                  "cầm",
+                  "nắm",
+                  "đạo cụ"
+                ]
+              },
+              {
+                "key": "geography",
+                "label": "Không gian / địa lý cảnh (trái-phải, cửa, lối đi, vị trí đứng)",
+                "evidence": [
+                  "địa lý",
+                  "phải",
+                  "vị trí"
+                ]
+              },
+              {
+                "key": "continuity",
+                "label": "Continuity / nối cảnh / khung cuối (anhcuoi, trạng thái đầu-cuối)",
+                "evidence": [
+                  "khung cuối",
+                  "anhcuoi"
+                ]
+              },
+              {
+                "key": "camera",
+                "label": "Camera / góc máy / tiêu cự / chuyển động máy",
+                "evidence": [
+                  "pan"
+                ]
+              },
+              {
+                "key": "action",
+                "label": "Hành động / choreography (đòn, quỹ đạo, va chạm, kết quả)",
+                "evidence": [
+                  "chém",
+                  "né",
+                  "quỹ đạo",
+                  "hitstop",
+                  "slow-motion"
+                ]
+              },
+              {
+                "key": "dialogue",
+                "label": "Thoại / giọng / khẩu hình / ngôn ngữ",
+                "evidence": [
+                  "thoại",
+                  "nói"
+                ]
+              },
+              {
+                "key": "costume",
+                "label": "Trang phục / màu sắc / chất liệu",
+                "evidence": [
+                  "áo"
+                ]
+              },
+              {
+                "key": "style-light",
+                "label": "Phong cách / ánh sáng / màu phim / chất điện ảnh",
+                "evidence": [
+                  "điện ảnh"
+                ]
+              },
+              {
+                "key": "timing",
+                "label": "Nhịp / thời lượng / timed beats / thứ tự sự kiện",
+                "evidence": [
+                  "nhịp",
+                  "giây"
+                ]
+              },
+              {
+                "key": "unclear",
+                "label": "Mô tả chưa rõ / thiếu chi tiết / mơ hồ",
+                "evidence": [
+                  "chung chung"
+                ]
+              }
+            ],
+            "cause": "Nguyên nhân: prompt cũ mô tả cơ học cú né quá chi tiết theo từng bước, đồng thời chỉ nói bứt tốc và speed ramping chung chung nên model dễ diễn nhát bổ của Jiro và cú né của Aya chậm, rời rạc như đang trình diễn động tác thay vì giao đấu thật",
+            "missing": "(không ghi thiếu sót riêng — xem lỗi Lee báo)",
+            "fix": "Đã thêm: khóa tốc độ điện ảnh thật, cấm slow-motion kéo dài khi chém và né, quy định cung chém của Jiro quét qua điểm ngắm trong khoảng 0,3 giây, Aya phản xạ ngay khi vai phải Jiro bắt đầu xoay và hoàn thành cú né trong khoảng 0,4 giây đồng thời với nhát bổ, vệt mờ chuyển động trên lưỡi đao/cánh tay/thân người, tóc và vải ướt trễ nhịp theo quán tính, mưa bị cắt bắn tung, micro whip-pan cực ngắn bắt đúng hai chuyển động, whoosh sắc và ngắn"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vault-1798674525311-sc_myajo9mz1nl3a",
+      "acceptedAt": "2026-12-30T23:48:45.311Z",
+      "projectId": "song_my9fpvv0yd17h",
+      "projectName": "Bóng Kiếm Kazehara | Tập 1 - Mũi Tên Trên Mái Ngói",
+      "sceneId": "sc_myajo9mz1nl3a",
+      "sceneIndex": 3,
+      "sceneCode": "T1_C03",
+      "dialogue": "Aya Hayabusa: “Lửa chưa tắt ở Aokawa... thì đất Kazehara này chưa thuộc về kẻ nào.”",
+      "refs": "Kế thừa: anhcuoi_C2.jpg (EXACT FIRST FRAME); boicanhtruoc_C1.jpg; Aya_Hayabusa_Avatar.jpg; Aya_Hayabusa_Full.jpg",
+      "originalPrompt": "Phong cách Grimdark Dark Fantasy Samurai điện ảnh tả thực (gritty live-action CGI realism, Unreal Engine 5 aesthetic), 2K sắc nét, bóng xám xanh bão tố tương phản ánh lửa cam hổ phách, điểm nhấn đỏ thẫm, da–tóc–vải–giáp ướt sũng viền sáng bóng, chất liệu bụi bùn thật, chiều sâu 3 lớp, cuối Muromachi đầu Sengoku, 16:9, 10 giây. Kế thừa anhcuoi_C2.jpg, boicanhtruoc_C1.jpg, Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg. Đỉnh sống mái tây giữa mưa phùn sau bão, mây giông xám xanh xé tia nắng cam hổ phách chiếu ngược. (0–3s) Aya Hayabusa (không đội nón, ướt sũng mưa: đuôi ngựa dây đỏ bết nặng rỏ nước, mặt bóng giọt mưa, kimono trắng ngà ngả xám bám sát vai, tay áo đỏ trái sũng nặng, vai phải rỉ máu loang mưa, 5 shuriken) nâng nhẹ katana từ thế hạ thấp, thở hơi trắng lạnh, tay phải vẩy chiburi hất nước mưa pha vệt đỏ mảnh rời lưỡi thép. (3–6.5s) Tay trái đỡ miệng vỏ hông trái, cô tra kiếm gọn *CẠCH*; gió lùa bay nặng đuôi ngựa bết ướt và tà áo đỏ sẫm sũng bùn văng hạt nước. (6.5–10s) Cô đứng thẳng xoay ba phần tư sang đông, mắt sắc buồn dõi dải khói doanh trại Aokawa xa chân trời. Aya Hayabusa speaks in a low, calm, steely young female alto voice at a slow, controlled pace: “Lửa chưa tắt ở Aokawa... thì đất Kazehara này chưa thuộc về kẻ nào.” (nói 1 lần rồi im, không người đáp). Máy: 50mm medium hero dolly vòng cung chậm từ vai phải sang chính diện chếch trái, nền thung lũng mờ sương có khói trại xa, viền nắng cam rọi bóng nước trên tóc, da và vải ướt sũng. Khóa trục, tay, đạo cụ; không tự sinh người/vật/cửa/chữ.",
+      "finalPrompt": "Phong cách Grimdark Dark Fantasy Samurai điện ảnh tả thực, live-action photorealistic người thật, 2K, 16:9, 10 giây, xám xanh bão tố tương phản lửa cam hổ phách, đỏ thẫm điểm nhấn, da-tóc-vải-giáp ướt viền sáng, chiều sâu 3 lớp, cuối Muromachi đầu Sengoku, không 3D/CGI/anime, không chữ/logo/watermark. Kế thừa trực tiếp anhcuoi_C2.jpg làm khung đầu đúng trạng thái cuối Cảnh #2; anhdaocu_C2.jpg, anhdaocu1_C2.jpg, anhdaocu2_C2.jpg chỉ là PROP reference khóa hình dạng/chất liệu/màu/kích thước/tay cầm/trạng thái katana-vỏ katana-wakizashi-shuriken-ống tre-đoản đao, không phải khung đầu; boicanhtruoc_C1.jpg, boicanhtruoc1_C1.jpg, boicanhtruoc2_C1.jpg chỉ là LOCATION reference khóa địa lý mái ngói, không khóa tư thế, không phải khung đầu; Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg khóa mặt, vóc dáng, đuôi ngựa dây đỏ, kimono trắng ngà ngả xám, tay áo đỏ trái, giáp lamellar vai phải, bao da đùi phải của Aya Hayabusa. Khóa hiện diện liên tục: katana, vỏ katana, wakizashi, đúng 5 shuriken trong bao da đùi phải, ống tre của Jiro, đoản đao đã rơi, cung và bao tên của Kenta không biến mất/mờ/đổi hình/nhảy vị trí; vật rơi nằm yên lộ rõ đến cuối. Địa lý: sống mái ngói xám đen ướt mưa trục tây/trái↔đông/phải, máy ngang sườn suốt cảnh, không xoay nhân vật về camera. Aya ở 1/3 trái, không nón, đuôi ngựa dây đỏ bết nước, kimono bám người, tay áo đỏ trái sũng nặng, giáp vai phải bóng nước, đúng một vệt máu đỏ thẫm rỉ từ lỗ mũi tên ở khe trước giáp vai phải loang theo mưa, không ở cổ áo/nơi khác; tay phải nắm katana trần mũi hạ chếch xuống ngói, vệt máu đỏ thẫm từ hai nhát Cảnh #2 bám dọc cạnh cắt/mặt lưỡi, mưa chỉ làm mỏng thành dòng đỏ hồng loãng chảy về mũi rồi nhỏ giọt, không rửa sạch tức thì; tay trái trống, vỏ katana và wakizashi nguyên trong hai vỏ riêng hông trái, bao đùi phải đúng 5 shuriken. Jiro Haneda nằm dài hoàn toàn trên ngói phía phải trục tây-đông, đầu đông/phải xa Aya, chân hướng tây/trái về Aya, lưng-vai-hông áp sát ngói; tuyệt đối không ngồi/quỳ/khuỵu nâng thân/chống tay-khuỷu/nửa nằm nửa ngồi/ngồi dậy, chỉ cổ-đầu ngóc nhìn Aya; khăn đầu đen bết ướt, áo lính nâu xám sẫm nước, tay áo phải rách, vết rạch nông cẳng tay phải rõ, sau lưng chỉ một ống tre vàng nâu rỗng buộc chéo, không bao tên, ống tre không nâng thân; hai tay trống ôm đúng dưới ống quyển chân phải tại ống quần rách và vệt máu loang mưa từ nhát chém nông Cảnh #2, chân phải nguyên vẹn, gối phải co vừa đủ, bàn chân phải chạm ngói, không ôm/chạm chân trái; chân trái xa camera nguyên vẹn, không máu, duỗi dài áp ngói. Đoản đao thép sáng nằm phẳng lộ toàn lưỡi-chuôi trên ngói đông/phải, kẹt mép ngói nhô, ngoài tầm Jiro, không trong rãnh, không bị che, không rơi khỏi mái; Jiro không nhặt, không đứng. Xa trên mái thấp hậu cảnh phải, Kenta Mori áo xanh xám sũng nước nằm bất lực cạnh cung rơi ngoài tầm tay, bao tên sau lưng, bắp vai trái bị shuriken ghim rỉ máu hòa mưa; cung thủ đã bị vô hiệu hóa Cảnh #1, không đe dọa tầm xa, không tham chiến, không giao đấu mới. Tiền cảnh mưa/tàn lửa ướt/mép ngói mờ; trung cảnh Aya-Jiro nét căng; hậu cảnh mái phố cổ, khói, lửa hổ phách, dải khói Aokawa mờ sâu phía đông. Ngắm thẳng tâm mục tiêu, không lệch; hạ cung/súng trước kiếm/đao; máy xa vừa toàn thân 35–50mm ngang ngực/eo, dáng thon cao, không méo/cắt đầu chân. Đánh Dark Fantasy: speed ramping nén nhịp, hitstop giật nảy, vệt kiếm lưỡi liềm trắng bạc, né–gạt–phản công, chậm treo đỉnh nhảy, bứt tốc đòn kết, hạ nhiệt giữ thế thắng, tóc/vải ướt bay, tia lửa/mảnh vụn, whoosh/sub-bass đúng va chạm — cảnh này chỉ aftermath, không tấn công/né-gạt/nhảy/tia lửa mới. 0–2,5s nén nhịp: giữ bố cục anhcuoi_C2.jpg, Aya đã lùi nửa bước cuối Cảnh #2 nên không lùi thêm, hạ trọng tâm, hai chân bám ngói trơn, thở dốc, mắt khóa Jiro, katana tay phải hạ thấp sẵn sàng; Jiro nằm dài, nhăn đau thở gấp, chỉ ngóc đầu nhìn Aya, hai tay ôm ống quyển phải; Kenta bất động mái thấp hậu cảnh phải; mưa đập ngói, nước nhỏ từ tóc/tay áo/mũi katana. 2,5–4,5s chiburi: Aya chuyển trọng lượng chân trụ, trụ hông/chân, mắt giữ Jiro, tay phải vẩy katana đúng một nhịp ngắn nhanh dứt khoát xuống-sang tây/trái tránh Jiro, nước mưa pha máu đỏ hồng rời cạnh cắt thành cung nhỏ rơi ngói trái, whoosh ngắn, lưỡi còn vệt đỏ thẫm mỏng, không sạch bóng; không chém thêm, không chĩa vào Jiro/khoảng không; Jiro giật mình ngóc đầu cao hơn chút, thân vẫn nằm dài, tay không rời ống quyển phải. 4,5–6,5s tra kiếm: tay trái đỡ miệng vỏ katana hông trái, wakizashi nguyên vỏ riêng, tay phải đưa lưỡi thẳng trục vào vỏ, mắt dõi Jiro đến tiếng CẠCH khi vào hết vỏ mới buông chuôi, tay phải trống hạ bên hông; gió mưa lùa đuôi ngựa và tà áo đỏ sũng, hạt nước văng mép vải. 6,5–10s hạ nhiệt: Aya đứng thẳng trục ngang sườn, đầu-mắt chuyển từ Jiro sang đông/phải dõi khói Aokawa, không xoay ba phần tư về camera; Aya Hayabusa speaks in a low, calm, steely young female alto voice at a slow, controlled pace: “Lửa chưa tắt ở Aokawa... thì đất Kazehara này chưa thuộc về kẻ nào.” nói thành tiếng bình thường đúng một lần, khẩu hình khớp lời, xong ngậm miệng giữ mắt đông đến cuối, Jiro-Kenta im lặng, nhạc duck dưới thoại; khung cuối Aya trái đã tra katana tay phải trống, Jiro phải nằm dài ôm ống quyển phải, Kenta mái thấp hậu cảnh phải, đoản đao phẳng lộ rõ ngói đông. Camera medium-wide toàn thân 40mm ngang ngực/eo, bắt đầu đúng trục ngang sườn/bố cục anhcuoi_C2.jpg, tracking mượt rất nhẹ sang trái theo trọng lượng Aya rồi dừng hero shot thấp vừa thế thắng, trọn đầu-chân Aya, trọn thân Jiro nằm dài và đoản đao, chừa khoảng đầu/chân, dáng thon cao, thẳng đứng thẳng, không vòng chính diện, không quá sát/méo/lùn/bóp dáng/cắt đầu chân/cận mặt phá địa lý. Âm thanh: mưa-ngói ướt, thở dốc, giọt nước mũi katana, whoosh chiburi, nước pha máu xuống ngói, CẠCH tra kiếm, lặng căng dưới thoại, nhạc/SFX dưới giọng. Khóa trục tây-đông, tay, đạo cụ liên tục, số shuriken, vết thương vai phải Aya, vệt máu lưỡi trước chiburi, cùng chân phải Jiro và khung cuối; không tự sinh người/vật/cửa/đất bùn/bao tên lưng Jiro/chữ/logo/watermark.",
+      "videoUrl": "http://127.0.0.1:18610/v1/media/5d4e71d638e946f09dbfed1971fb6592.mp4",
+      "messages": [
+        {
+          "role": "ai",
+          "text": "Audit & Patch Cảnh #3: Đã xóa: gritty live-action CGI realism/Unreal Engine 5 aesthetic mâu thuẫn khóa người thật không CGI; bụi bùn và tà áo sũng bùn vì cảnh diễn ra trên sống mái ngói; mưa phùn sau bão và tia nắng chiếu ngược làm đứt mạch mưa bão Cảnh #2; xoay ba phần tư sang đông và dolly vòng cung sang chính diện phá trục ngang sườn anhcuoi_C2.jpg. Đã thêm: toàn bộ tên tham chiếu bắt buộc anhcuoi_C2.jpg, anhdaocu_C2.jpg, anhdaocu1_C2.jpg, anhdaocu2_C2.jpg, boicanhtruoc_C1.jpg, boicanhtruoc1_C1.jpg, boicanhtruoc2_C1.jpg, Aya_Hayabusa_Avatar.jpg, Aya_Hayabusa_Full.jpg với đúng vai trò khung đầu/prop/location/identity; trạng thái nối cảnh của Jiro khuỵu ôm đúng ống quyển phải, chân trái nguyên vẹn, ống tre duy nhất sau lưng, đoản đao trong rãnh ngói đông ngoài tầm với; Kenta nằm mái thấp hậu cảnh phải với shuriken vai trái và cung rơi; khóa 5 shuriken, một vệt máu từ lỗ mũi tên khe trước giáp vai phải Aya, wakizashi nguyên vỏ hông trái; cụm khóa ngắm thẳng tâm mục tiêu, thứ tự chiến thuật, máy toàn thân 35–50mm và đánh Dark Fantasy theo chuẩn lee; dàn trận 3 lớp tiền–trung–hậu cảnh. Đã sửa: timed beats thành 0–2,5s giữ aftermath, 2,5–4,5s chiburi, 4,5–6,5s tra katana bằng tay phải trong khi tay trái đỡ miệng vỏ, 6,5–10s nói thoại nguyên văn một lần rồi giữ khung cuối; camera thành medium-wide toàn thân 40mm ngang ngực/eo tracking nhẹ sang trái, dừng hero shot thấp vừa phải, không méo/cắt đầu chân; thoại giữ nguyên văn, nói thành tiếng bình thường, khẩu hình khớp lời, nhạc duck dưới thoại. Cần kiểm tra khi tạo lại: Aya luôn ở trái và Jiro ở phải, Jiro chỉ ôm chân phải bị thương, katana chỉ tra vào vỏ sau chiburi, số shuriken vẫn là 5, Kenta không đứng dậy hay tham chiến.\nĐã thay prompt sẵn bằng prompt đã vá bám Cảnh #2 và anhcuoi_C2.jpg. Prompt gốc đã lưu, bấm Hoàn tác prompt gốc nếu cần quay lại. Thoại và tên nhân vật tham chiếu giữ nguyên.",
+          "at": 1798668489791
+        },
+        {
+          "role": "ai",
+          "text": "Audit & Patch Cảnh #3: Đã rút gọn các cụm lặp về phong cách, hiện diện đạo cụ, tư thế Jiro, camera và âm thanh thành dạng nén; giữ nguyên thoại, toàn bộ tên tham chiếu, timed beats 0–10s, khóa nhân vật/tay/không gian/địa lý/đạo cụ, khóa ngắm-thứ tự chiến thuật-camera toàn thân-FIGHT CHOREOGRAPHY và trạng thái khung cuối, dưới 6000 ký tự, một đoạn 0 xuống dòng.\nĐã thay prompt sẵn bằng prompt đã vá bám Cảnh #2 và anhcuoi_C2.jpg. Prompt gốc đã lưu, bấm Hoàn tác prompt gốc nếu cần quay lại. Thoại và tên nhân vật tham chiếu giữ nguyên.",
+          "at": 1798674225091
+        }
+      ],
+      "rounds": [],
+      "classification": {
+        "summary": [
+          {
+            "key": "identity",
+            "label": "Nhân vật / nhận diện (mặt, tóc, tuổi, giới tính, số người)",
+            "rounds": 0,
+            "evidence": [
+              "identity",
+              "avatar"
+            ]
+          },
+          {
+            "key": "hands-props",
+            "label": "Tay, ngón tay & đạo cụ (cầm/nắm, số lượng, vị trí đạo cụ)",
+            "rounds": 0,
+            "evidence": [
+              "tay",
+              "đạo cụ",
+              "prop"
+            ]
+          },
+          {
+            "key": "geography",
+            "label": "Không gian / địa lý cảnh (trái-phải, cửa, lối đi, vị trí đứng)",
+            "rounds": 0,
+            "evidence": [
+              "không gian",
+              "địa lý",
+              "trái",
+              "phải",
+              "đứng"
+            ]
+          },
+          {
+            "key": "continuity",
+            "label": "Continuity / nối cảnh / khung cuối (anhcuoi, trạng thái đầu-cuối)",
+            "rounds": 0,
+            "evidence": [
+              "nối cảnh",
+              "khung cuối",
+              "anhcuoi"
+            ]
+          },
+          {
+            "key": "camera",
+            "label": "Camera / góc máy / tiêu cự / chuyển động máy",
+            "rounds": 0,
+            "evidence": [
+              "camera",
+              "tracking",
+              "cắt đầu"
+            ]
+          },
+          {
+            "key": "action",
+            "label": "Hành động / choreography (đòn, quỹ đạo, va chạm, kết quả)",
+            "rounds": 0,
+            "evidence": [
+              "đánh",
+              "né",
+              "choreography"
+            ]
+          },
+          {
+            "key": "dialogue",
+            "label": "Thoại / giọng / khẩu hình / ngôn ngữ",
+            "rounds": 0,
+            "evidence": [
+              "thoại",
+              "khẩu hình",
+              "nói",
+              "lời"
+            ]
+          },
+          {
+            "key": "costume",
+            "label": "Trang phục / màu sắc / chất liệu",
+            "rounds": 0,
+            "evidence": [
+              "áo"
+            ]
+          },
+          {
+            "key": "style-light",
+            "label": "Phong cách / ánh sáng / màu phim / chất điện ảnh",
+            "rounds": 0,
+            "evidence": [
+              "phong cách",
+              "cgi"
+            ]
+          },
+          {
+            "key": "audio",
+            "label": "Âm thanh / SFX / nhạc nền",
+            "rounds": 0,
+            "evidence": [
+              "âm thanh",
+              "nhạc",
+              "tiếng"
+            ]
+          },
+          {
+            "key": "timing",
+            "label": "Nhịp / thời lượng / timed beats / thứ tự sự kiện",
+            "rounds": 0,
+            "evidence": [
+              "timed beat",
+              "thứ tự"
+            ]
+          },
+          {
+            "key": "contradiction",
+            "label": "Thừa / mâu thuẫn / khóa chồng chéo trong prompt",
+            "rounds": 0,
+            "evidence": [
+              "mâu thuẫn"
+            ]
+          }
+        ],
+        "rounds": []
+      }
+    }
+  ]
+}
