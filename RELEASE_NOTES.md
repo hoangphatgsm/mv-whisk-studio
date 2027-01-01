@@ -1,3 +1,10 @@
+## v2.8.56 — Nhân vật nhất quán thêm giai đoạn trung niên
+
+- Thẻ nhân vật phim nay có 3 giai đoạn tuổi: **Trẻ 20–39** (mốc 30), **Trung niên 40–59** (mốc 50), **Già 60+** (mốc 70). Thêm ô Avatar trung niên + Full trung niên cạnh trẻ/già, ô tuổi trung niên chỉnh được, slot tham chiếu ④ Trung niên (slot già thành ⑤).
+- Tạo Avatar/Full trung niên dùng Avatar trẻ làm tham chiếu identity, khóa AGE LOCK trung niên: tóc mai bạc, râu muối tiêu nếu nhân vật nam có râu, không già trắng tóc.
+- Kịch bản ghi tuổi 40–59 hoặc "trung niên/middle" sẽ tự gắn ảnh trung niên vào cảnh; chưa có ảnh trung niên thì fallback mặt trẻ/già gần nhất. Dự án cũ không phá: ảnh trẻ/già đã có giữ nguyên.
+- Tạo all ảnh nhân vật: tick "Kèm trung niên + tuổi già" sẽ tạo đủ 3 giai đoạn.
+
 ## v2.8.55
 
 - Thêm nút ☁ Đồng bộ Kho cho Đệ Lee trong ô Chat báo lỗi: đẩy toàn bộ Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu (MD + JSON) lên repo GitHub để Đệ Lee tự đọc và chắt lọc vào skill viết kịch bản, khỏi xuất file gửi tay. Token fine-grained chỉ repo này, dán một lần, chỉ lưu trên máy. Sau khi đã có token, mỗi lần bấm Video đạt — lưu vào Kho tối ưu, tool tự đồng bộ luôn.
