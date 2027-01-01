@@ -15241,6 +15241,39 @@ function extrasPlanText(plan,compact){
   }
   return parts.join("; ");
 }
+/* v2.8.72 CROWD DIVERSITY LOCK: dan lang/dam dong khac nhau tung nguoi,
+   tranh nhan ban mat/trang phuc, di dung rap khuon lo AI. */
+var CROWD_DIVERSITY_LOCK="CROWD DIVERSITY LOCK (cinematic crowd, mandatory whenever villagers, townspeople, "
+  +"merchants, market crowds, porters or soldiers appear): every background person is a distinct individual — "
+  +"different age, gender mix, height, build, face shape, skin tone, hairstyle, topknot or hat, and different "
+  +"worn, patched, faded clothing in varied muted era-true colours (indigo, grey, brown, undyed hemp, dull green), "
+  +"never matching uniforms outside a deliberate army formation and even then every soldier keeps a different face, "
+  +"age and build. Each carries a different load or prop: shoulder-pole baskets, bamboo baskets, firewood bundles, "
+  +"clay jars, folded cloth, chickens, fish, vegetables, grain sacks, tools, or empty hands — no two loads identical. "
+  +"Natural unsynchronised movement: staggered walking rhythms and stride lengths, uneven spacing and depth layers, "
+  +"varied directions and speeds, some pausing, haggling, turning their heads, stepping aside to let others pass, "
+  +"foreground figures sharper and background figures softer with real depth of field. Nobody looks at camera, "
+  +"nobody marches in step, no cloned faces, no cloned outfits, no identical poses, no robotic repeated gait, "
+  +"no symmetrical crowd pattern — a living, imperfect, real crowd.";
+function sceneHasCrowd(sc){
+  if(!sc)return false;
+  var hay=[sc.visualPrompt,sc.motionPrompt,sc.actionVi,sc.taskAssignment,sc.location,sc.geography,
+    sc.spatialAnchor,sc.goldenPrompt,sc.extrasPlan&&typeof sc.extrasPlan==="object"
+      ?[sc.extrasPlan.people,sc.extrasPlan.action,sc.extrasPlan.environment].join(" "):sc.extrasPlan]
+    .filter(Boolean).join(" ");
+  if(/ENVIRONMENT ONLY, NO PERSON|no person at all|không người|không một bóng người/i.test(hay)
+    &&!/dân làng|dân buôn|đám đông|villagers|crowd/i.test(hay))return false;
+  return /dân làng|dân buôn|dân chúng|đám đông|người dân|dân thường|quân lính|binh lính|lính canh|chợ|hàng quán|khu chợ|phố chợ|bến tàu|bến thuyền|villagers|townspeople|townsfolk|crowd|market crowd|merchants|porters|soldiers|background extras|extrasPlan/i.test(hay);
+}
+function crowdDiversityLockForScene(sc){
+  return sceneHasCrowd(sc)?CROWD_DIVERSITY_LOCK:"";
+}
+function appendCrowdDiversityLock(prompt,sc){
+  var out=String(prompt||"").trim();
+  var lock=crowdDiversityLockForScene(sc);
+  if(!lock||/CROWD DIVERSITY LOCK/i.test(out))return out;
+  return (out+" "+lock).trim();
+}
 function backgroundLifeText(sc,proj){
   var level=proj&&proj.extrasLevel?proj.extrasLevel:"medium";
   if(performanceActiveMode(proj)==="stage"){
@@ -15268,7 +15301,8 @@ function backgroundLifeText(sc,proj){
     +"faces stay small/soft focus and unlike the main characters, movement is continuous and physical "
     +"(already present from frame one or entering/leaving across frame edges, never pop-in)."
     +((proj&&proj.selectedStyle&&!isAnimatedStyle(proj.selectedStyle))
-      ?" Background extras are real human actors photographed live-action with natural skin and real fabric, never 3D, CGI, cartoon or anime figures.":"");
+      ?" Background extras are real human actors photographed live-action with natural skin and real fabric, never 3D, CGI, cartoon or anime figures.":"")
+    +(crowdDiversityLockForScene(sc)?" "+CROWD_DIVERSITY_LOCK:"");
 }
 function coatStateFromText(text){
   var t=String(text||"").toLowerCase();
@@ -17968,8 +18002,8 @@ function filmGoldenPromptForVideo(sc,proj,opts){
     }
     var legend=/\b[A-Z]+[123]F?\b/.test(verbatim)
       ?filmCodeLegendSentence(filmSceneRefEntries(sc,proj),proj):"";
-    return namedHead+(legend?legend+" ":"")+filmGoldenAudioHead(sc,proj,verbatim)
-      +filmEntranceProvenanceBeat(sc,proj,opts.prevScene)+verbatim;
+    return appendCrowdDiversityLock(namedHead+(legend?legend+" ":"")+filmGoldenAudioHead(sc,proj,verbatim)
+      +filmEntranceProvenanceBeat(sc,proj,opts.prevScene)+verbatim,sc);
   }
   var parts=null;
   try{parts=filmPropLedgerPartsForScene(sc,proj||song)}catch(e){}
@@ -18004,8 +18038,8 @@ function filmGoldenPromptForVideo(sc,proj,opts){
     var conciseLock="Continuity locks after the visual: keep the anchored geography, doors, paths and prop placement exactly as written, invent no door, path, prop or person.";
     /* v2.4.0: no prop-repair override on narrator intro; it reintroduced
        lantern pickup wording against the audited empty-hands visual. */
-    return singleParagraphVideoPrompt(cont+head+" "+visual+(locks?" "+locks:"")
-      +" "+conciseLock);
+    return appendCrowdDiversityLock(singleParagraphVideoPrompt(cont+head+" "+visual+(locks?" "+locks:"")
+      +" "+conciseLock),sc);
   }
   /* v2.4.0 lee: same lock-head root cause on EVERY golden scene, not only
      intro. Strip meta audit sentence, visual/dialogue first, locks after. */
@@ -18016,8 +18050,8 @@ function filmGoldenPromptForVideo(sc,proj,opts){
   var locksAll=keptAll.filter(isLockAll).join(" ");
   var legend2=/\b[A-Z]+[123]F?\b/.test(golden)
     ?filmCodeLegendSentence(filmSceneRefEntries(sc,proj),proj):"";
-  return singleParagraphVideoPrompt(cont+(legend2?legend2+" ":"")+(repair?repair+" ":"")+visualAll
-    +(locksAll?" "+locksAll:"")+(lock?" "+lock:""));
+  return appendCrowdDiversityLock(singleParagraphVideoPrompt(cont+(legend2?legend2+" ":"")+(repair?repair+" ":"")+visualAll
+    +(locksAll?" "+locksAll:"")+(lock?" "+lock:"")),sc);
 }
 function filmSimpleDialoguePrompt(sc,proj,opts){
   opts=opts||{};
@@ -18072,13 +18106,13 @@ function filmSimpleDialoguePrompt(sc,proj,opts){
     :"";
   /* v1.9.2 công thức thứ tự: Chủ thể (người nói) -> Thoại -> biểu cảm/
      chi tiết phụ (lip-sync, bối cảnh, ambience) -> Góc máy & Ánh sáng cuối. */
-  return orderVideoPrompt(spoken+" "+filmPropRepairForScene(sc,proj||song)+listenerText
+  return appendCrowdDiversityLock(orderVideoPrompt(spoken+" "+filmPropRepairForScene(sc,proj||song)+listenerText
     +" Consistent vocal timbre throughout, each voice stays with its own character. Subtle, natural lip-syncing, realistic blinking, gentle breathing, and slight head movements. "
     +(setting?("Setting: "+setting+". "):"")
     +"Maintaining exact character consistency and filmic realism. "
     +"Very soft location ambience only, the spoken voice is clear and dominant. "
     +"Cinematic natural lighting, shallow depth of field, background softly blurred.")
-    .replace(/\s+/g," ").slice(0,1500)+" "+filmMasterPromptLockText(sc);
+    .replace(/\s+/g," ").slice(0,1500)+" "+filmMasterPromptLockText(sc),sc);
 }
 function filmDialoguePayloadSummary(sc,proj,dur){
   var prompt=filmSimpleDialoguePrompt(sc,proj);
@@ -18143,8 +18177,8 @@ function continuityVideoText(sc,proj,bible,opts){
     shortParts.push("Camera trung cận ngang mặt người nói, thấy rõ miệng, đẩy vào rất chậm; người nghe phản ứng, nhìn đúng người nói. Người thật điện ảnh cổ phong, da thật, vải thật.");
     shortParts.push("Kết cảnh: "+trimPromptText(final,180));
     shortParts.push(audioFirst.tail);
-    return shortParts.filter(Boolean).join(" ").replace(/\s+/g," ").slice(0,1500)
-      +" "+filmMasterPromptLockText(sc);
+    return appendCrowdDiversityLock(shortParts.filter(Boolean).join(" ").replace(/\s+/g," ").slice(0,1500)
+      +" "+filmMasterPromptLockText(sc),sc);
   }
   if(audioFirst)parts.push(audioFirst.head);
   if(idRefs.length)parts.push(identityLockPrompt(idRefs,{
@@ -27069,7 +27103,7 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
   +"\nSTEP 1 — TWO-PASS ANALYSIS, PASS 1 (UNDERSTAND BEFORE WRITING): First read the WHOLE episode screenplay start to finish. Build internal tables before writing any scene: (a) CHARACTERS table — every character as Name (NN tuổi) with exact age, personality/style lock, costume, accessory (hồ lô gourd / ngọc bội jade pendant), weapon, and their task in this episode; (b) LOCATIONS table — each place with fixed geography (frame-left / frame-right / deep-background landmarks, entrances, light sources); (c) TIMELINE table — story order, flashbacks, time of day and weather per sequence; (d) CASE/EVIDENCE table — the crime, each trace, each piece of evidence, who discovers it and how it is proven; (e) EPISODE HOOK — the final beat that pulls viewers to the next episode. Put the distilled tables into continuityBible.world and continuityBible.motifs. NEVER write scene prompts before this whole-episode understanding is complete; a scene that contradicts the tables is a failed scene."
   +"\nSTEP 2 — TASK-ASSIGNMENT BACKBONE (every episode, no exceptions): Bùi Tịch is the leader who ASSIGNS tasks and makes the final decision. Cố Hành Chu = rescue, pursuit, scouting, breaking encirclements, protecting the team, strongest martial artist. Diệp Thanh Yến = forensic examination, poison identification, divine physician, herb gathering and cure research, saving people and the team. Hứa Nghiễn = records, handwriting, law, evidence board, turning intuition into courtroom proof. Bùi Tịch = sees traces with his sixth sense, reasons, sets traps, confronts, decides. Đường Minh Dạ only rescues when Hành Chu is absent and never solves the case. EVERY scene must fill taskAssignment stating exactly WHO does WHAT in this scene and WHY it serves the case; no character stands idle without a reason, nobody does another member's signature job without a scripted reason."
   +"\nSTEP 3 — SCENE GRID MATH (exact, do not improvise; standard episode is 10 minutes for cost control, finale may be longer only when the script/duration says so): total episode "+fmtMmSs(totalSec)+" ("+totalSec+"s), "+clipDur+"s per scene, exactly "+sceneCount+" scenes on the fixed grid, last scene may be shorter. One main action per scene — if a beat needs two actions, it belongs to two scenes. Dialogue must FIT the scene duration: natural Vietnamese speech is about 2.2 words/second, so dialogue in one "+clipDur+"s scene must stay under about "+dlgWords+" words / "+dlgChars+" characters including pauses; never cram a long speech into a short scene, split it across scenes with reaction shots. motionPrompt uses timed beats covering the WHOLE duration (start beat / middle development / late new beat / final 0.5-1s slow living settle with breathing, blinking, hair and cloth still moving); motion fills the full clip, never a frozen tail, never finishing early."
-  +"\nSTEP 4 — EVERY SCENE PROMPT SELF-CONTAINED (the video model sees one scene at a time): visualPrompt + motionPrompt together must state: character cited exactly as Name (NN tuổi) or by CHARACTER CODE (one fixed letter per person, number = life stage: A1 young 20-39, A2 middle-aged 40-59, A3 old 60+; reference files A1.jpg/A1F.jpg) matching the correct reference variant — YOUNG 20-39, MIDDLE-AGED 40-59 or OLD 60+, never mixing age versions unless the script explicitly shows both, Bùi Tịch origin starts at 20 never a 12-year-old child; personality/costume/accessory lock verbatim plus DISTINCT IDENTITY LOCK — no character may resemble another character in the roster, not even slightly (không ai được giống ai, kể cả na ná): each character keeps their unique face geometry (face shape, jaw, cheekbones, eye shape/spacing, brows, nose, lips, ears, hairline), own hairstyle, build, posture and aura from the roster lock; Bùi Tịch longer angular face deep-set sharp eyes half-up jade-pin hair must NEVER look like Hứa Nghiễn rounder softer scholar face grey-cloth topknot, Hành Chu broader square jaw high ponytail, Thanh Yến feminine oval face; never the same actor face with different costume/hair, and in multi-character scenes faces must be instantly distinguishable (one gufeng hairstyle, costume layers and DISTINCT colours per character — Bùi Tịch deep teal-blue xanh thẫm, Diệp Thanh Yến white-jade/pale-green trắng ngọc/xanh nhạt NEVER deep blue, Cố Hành Chu weathered faded indigo chàm bạc màu dusty NEVER clean white, Hứa Nghiễn grey-blue xám xanh scholar; moderate OPEN V-neck collar exposing neck and upper chest, NEVER a closed/high collar; NECKLACE RULE (lee chốt): ONLY Cố Hành Chu and Diệp Thanh Yến wear a necklace — a high antique choker snug at the base of the neck with a TINY pendant only 2-3 cm like a small ancient coin (Hành Chu hồ lô siêu nhỏ, Thanh Yến ngọc bội lá thuốc nhỏ) resting in the hollow of the throat, NEVER hanging down to the chest, NEVER a large pendant; Bùi Tịch, Hứa Nghiễn, Hồng Nương and every other character wear NO necklace; NO extra waist pendants, gourds or coins hanging in clusters, belt only minimal weapon/profession pouch; FEMALE characters (Thanh Yến, Hồng Nương) wear an elegant open V-neckline with a slight graceful hint of décolletage (hở nhẹ vòng 1 duyên dáng), tastefully alluring refined cổ phong cinema style, never vulgar, never excessive exposure or deep plunge; SIGNATURE MARKS (mandatory every scene): Bùi Tịch prominent vermilion-red flame third-eye mark at the exact center of the forehead, visible in close and medium shots, forehead never bare; any character whose personality/reference carries a scar (sẹo) or mask (mặt nạ) keeps that exact scar/mask same side, position and shape in every scene; signature props — Hành Chu dao sabre worn on his back, dark scabbard, green tassel, drawn over the shoulder, never a spear, Thanh Yến medicine pouch/needle case/herb basket, Bùi Tịch half coin + short sword) identical every scene; location with fixed geography; time of day, weather and light direction; blocking — who stands where, distance in steps/metres, body orientation; matched eyelines — each person looks AT the person or object they address, gaze targets named, reactions timed to the other person's action, never staring past each other or at camera; one clear physical action; every prop justified by place/weather/story with a real physical support and source, hand-prop contact shown as a full trajectory (reach, grip, move, place/insert, withdraw empty hand), object permanence — nothing floats, vanishes or passes through hands/clothing; background extras in public places alive in depth, moving in physically correct directions (porter pushes cart in front, travellers pull luggage behind, vehicles nose-first), never looking at camera, never stealing focus; camera shot size + angle + movement + lens feel named, never repeating the neighbouring scene's shot size and movement; exact dialogue with named speaker in dialogueSpeaker and lyricSegment; micro-expressions, blinking, breathing, weight shifts, hair/cloth movement — never stiff mannequin acting; ambientSound for the place (river, market, rain on tiles, night insects) AND audioDirection per STEP 10."
+  +"\nSTEP 4 — EVERY SCENE PROMPT SELF-CONTAINED (the video model sees one scene at a time): visualPrompt + motionPrompt together must state: character cited exactly as Name (NN tuổi) or by CHARACTER CODE (one fixed letter per person, number = life stage: A1 young 20-39, A2 middle-aged 40-59, A3 old 60+; reference files A1.jpg/A1F.jpg) matching the correct reference variant — YOUNG 20-39, MIDDLE-AGED 40-59 or OLD 60+, never mixing age versions unless the script explicitly shows both, Bùi Tịch origin starts at 20 never a 12-year-old child; personality/costume/accessory lock verbatim plus DISTINCT IDENTITY LOCK — no character may resemble another character in the roster, not even slightly (không ai được giống ai, kể cả na ná): each character keeps their unique face geometry (face shape, jaw, cheekbones, eye shape/spacing, brows, nose, lips, ears, hairline), own hairstyle, build, posture and aura from the roster lock; Bùi Tịch longer angular face deep-set sharp eyes half-up jade-pin hair must NEVER look like Hứa Nghiễn rounder softer scholar face grey-cloth topknot, Hành Chu broader square jaw high ponytail, Thanh Yến feminine oval face; never the same actor face with different costume/hair, and in multi-character scenes faces must be instantly distinguishable (one gufeng hairstyle, costume layers and DISTINCT colours per character — Bùi Tịch deep teal-blue xanh thẫm, Diệp Thanh Yến white-jade/pale-green trắng ngọc/xanh nhạt NEVER deep blue, Cố Hành Chu weathered faded indigo chàm bạc màu dusty NEVER clean white, Hứa Nghiễn grey-blue xám xanh scholar; moderate OPEN V-neck collar exposing neck and upper chest, NEVER a closed/high collar; NECKLACE RULE (lee chốt): ONLY Cố Hành Chu and Diệp Thanh Yến wear a necklace — a high antique choker snug at the base of the neck with a TINY pendant only 2-3 cm like a small ancient coin (Hành Chu hồ lô siêu nhỏ, Thanh Yến ngọc bội lá thuốc nhỏ) resting in the hollow of the throat, NEVER hanging down to the chest, NEVER a large pendant; Bùi Tịch, Hứa Nghiễn, Hồng Nương and every other character wear NO necklace; NO extra waist pendants, gourds or coins hanging in clusters, belt only minimal weapon/profession pouch; FEMALE characters (Thanh Yến, Hồng Nương) wear an elegant open V-neckline with a slight graceful hint of décolletage (hở nhẹ vòng 1 duyên dáng), tastefully alluring refined cổ phong cinema style, never vulgar, never excessive exposure or deep plunge; SIGNATURE MARKS (mandatory every scene): Bùi Tịch prominent vermilion-red flame third-eye mark at the exact center of the forehead, visible in close and medium shots, forehead never bare; any character whose personality/reference carries a scar (sẹo) or mask (mặt nạ) keeps that exact scar/mask same side, position and shape in every scene; signature props — Hành Chu dao sabre worn on his back, dark scabbard, green tassel, drawn over the shoulder, never a spear, Thanh Yến medicine pouch/needle case/herb basket, Bùi Tịch half coin + short sword) identical every scene; location with fixed geography; time of day, weather and light direction; blocking — who stands where, distance in steps/metres, body orientation; matched eyelines — each person looks AT the person or object they address, gaze targets named, reactions timed to the other person's action, never staring past each other or at camera; one clear physical action; every prop justified by place/weather/story with a real physical support and source, hand-prop contact shown as a full trajectory (reach, grip, move, place/insert, withdraw empty hand), object permanence — nothing floats, vanishes or passes through hands/clothing; background extras in public places alive in depth, moving in physically correct directions (porter pushes cart in front, travellers pull luggage behind, vehicles nose-first), never looking at camera, never stealing focus; CROWD DIVERSITY (mandatory for villagers/townspeople/merchants/market crowds/porters/soldiers): every background person distinct in age, gender, build, face, hairstyle/hat and worn era-true clothing colour, each carrying a different load (shoulder-pole baskets, bamboo baskets, firewood, clay jars, cloth, chickens, fish, vegetables, grain sacks or empty hands), staggered unsynchronised strides, uneven spacing and depth layers, small interactions (haggling, turning heads, stepping aside), never cloned faces/outfits, never marching in step or robotic repeated gait except a deliberate army formation which still keeps different faces; camera shot size + angle + movement + lens feel named, never repeating the neighbouring scene's shot size and movement; exact dialogue with named speaker in dialogueSpeaker and lyricSegment; micro-expressions, blinking, breathing, weight shifts, hair/cloth movement — never stiff mannequin acting; ambientSound for the place (river, market, rain on tiles, night insects) AND audioDirection per STEP 10."
   +"\nSTEP 5 — CONTINUITY AND ENTRANCES: continuing scenes start EXACTLY at the previous scene's final frame/state — same positions, wardrobe, prop state, geography, weather, extras directions — no replaying the entrance or action, no reset, seamless join with NO transition effect and no flash. Entrances are physical and readable: an arriving character is already visible as a small figure in deep background from frame one or crosses in from the frame edge, walking continuously and growing with perspective; NEVER pop in, fade in or materialize from mist/darkness; never use appears/emerges for people."
   +"\nSTEP 6 — SIXTH SENSE DISCIPLINE: Bùi Tịch's gift shows only FRAGMENTS of traces — a footprint's pressure, a torn sleeve, a smell, a half-heard sound — never the whole answer and never the future as certainty. Visualise it with trace close-ups, sound design, his eye reaction and reconstruction blocking, no cheap glowing effects; the vermilion-red flame mark at the center of Bùi Tịch forehead glows faintly with a soft sixth-sense chime (see STEP 10), forehead never bare. Seeing is not proving: the case is only solved when Thanh Yến's examination, Nghiễn's records and physical evidence confirm it in front of others; planted traces can mislead him and that fallibility is drama, not a bug."
   +"\nSTEP 7 — MARTIAL ARTS: short, readable exchanges, restrain and capture alive rather than slaughter; correct weapon per character (Hành Chu dao sabre worn on the back, drawn over the shoulder, Bùi Tịch short sword, Thanh Yến needles/lightness skill, Nghiễn iron ruler, Minh Dạ curved short sword); clear distance and contact, no extra limbs, no intersecting bodies, no impossible flips; Hành Chu rescues the team against master-level opponents, Bùi Tịch wins by precision, traps and evidence."
@@ -28188,6 +28222,7 @@ function filmEnsureMasterPromptLocks(prompt,sc){
   else if(filmSceneNeedsActionLocks(sc,out)
       &&!/FIGHT CHOREOGRAPHY LOCK|Đánh đẳng cấp điện ảnh|Đánh Dark Fantasy|speed ramping/i.test(out))
     out=(out+" "+filmFightChoreographyShortText()).trim();
+  out=appendCrowdDiversityLock(out,sc);
   return out;
 }
 function filmPeriodDialogueIssues(body){
