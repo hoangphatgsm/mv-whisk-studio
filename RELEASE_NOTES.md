@@ -1,4 +1,8 @@
-# MV Whisk Studio v2.8.61
+# MV Whisk Studio v2.8.62
+
+- **Khóa tỷ lệ ảnh Full sửa mạnh**: khóa cũ nối cuối prompt nên model xem nhẹ, ảnh vẫn lùn, áo dài tới mắt cá che hết chân, đai thắt cao làm thân trên ngắn. Nay khóa đặt ở **đầu prompt** với số đo cụ thể — cao đúng 8 đầu, đầu + búi tóc tối đa 1/8 chiều cao, vai 1/4, eo tự nhiên đúng 1/2, gối 3/4, chân từ hông tới giày dài bằng thân trên; **gấu áo tối đa tới giữa bắp chân**, lộ rõ ống quần và giày, **đai thắt ngang rốn** cấm đai cao sát ngực (màu/kiểu áo giữ nguyên); nhân vật chiếm khoảng **85% chiều cao khung**, camera xa hơn ngang tầm ngực, ống 85mm. Cấm áo dài che chân, đai cao, đầu to, thân ngắn, chân cụt, dáng lùn.
+
+## v2.8.61
 
 - **Khóa tỷ lệ vóc dáng chuẩn cho ảnh Full**: mọi prompt gửi tạo Full ba góc (mọi giai đoạn tuổi, Tạo all, Full suy từ Avatar, kể cả prompt Full viết sẵn) tự được nối khóa tỷ lệ cơ thể người lớn chuẩn — cao 7.5–8 đầu, đầu nhỏ đúng tỷ lệ, cổ/vai tự nhiên, eo ở khoảng giữa chiều cao, chân khoảng nửa chiều cao, hông-gối-cổ chân đúng vị trí, tay tới đùi, camera ngang tầm mắt ống 50–85mm không méo góc rộng; cấm chibi, đầu to, thân ngắn, chân ngắn, eo thấp, dáng lùn, tỷ lệ trẻ con. Ô prompt của lee không bị sửa, khóa chỉ nối khi gửi tạo.
 

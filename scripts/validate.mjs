@@ -2886,9 +2886,9 @@ ok("Nhan vat 3 giai doan tuoi tre/trung nien/gia, fallback mat gan nhat");
 for (const needle of ["filmStagePromptField","filmStagePromptNormalize","filmStagePromptOf","filmStagePromptSet","personalityYoung","personalityMiddle","personalityOld","avatarPromptYoung","avatarPromptMiddle","avatarPromptOld","fullPromptMiddle","fullPromptOld","film-stage-tab","film-stage-panel","song-film-stage-prompt","bindFilmStagePromptInputs","filmPromptStageView","chưa có giai đoạn này"])
   if (!html.includes(needle)) fail("thieu prompt rieng tung giai doan v2.8.59: "+needle);
 ok("Moi giai doan tuoi co bo prompt Ca tinh/Avatar/Full rieng, tab vien sang");
-for (const needle of ["BODY_PROPORTION_LOCK","7.5 to 8 head-lengths","waist at about the midpoint","legs about half of total height","eye-level camera","50-85mm","no chibi","no short torso","no short legs","no stocky or dwarf-like build","Khóa tỷ lệ vóc dáng chuẩn"])
-  if (!html.includes(needle)) fail("thieu khoa ty le voc dang v2.8.61: "+needle);
-ok("Anh Full khoa ty le voc dang chuan 7.5-8 dau, cam dang lun");
+for (const needle of ["BODY_PROPORTION_LOCK","highest priority, obey before every other description","total height exactly 8 head-lengths","head plus hair bun together no more than","one eighth (1/8)","shoulders at one quarter (1/4)","natural waist","exactly at one half (1/2)","knees at three quarters (3/4)","legs from hip to shoe as long as the whole upper body","GARMENT LENGTH LOCK","hem ends at mid-calf at the longest, never reaching the ankles","belt tied at the natural waist at","FRAMING LOCK","occupies about 85% of the frame height","at chest height of the figure, 85mm lens","no long robe to ankles hiding legs","no high waist belt","no large head","no short torso","no stubby legs","no dwarf proportions","prompt=BODY_PROPORTION_LOCK","Khóa tỷ lệ vóc dáng chuẩn đã đặt ở ĐẦU prompt Full"])
+  if (!html.includes(needle)) fail("thieu khoa ty le voc dang manh v2.8.62: "+needle);
+ok("Anh Full khoa ty le manh o dau prompt: 8 dau, gau ao giua bap chan, dai ngang ron, 85% khung");
 
 for (const needle of ["clear-video-log","film-scene-chat-clear","clear-all-scene-logs","Xóa log tất cả cảnh","Tin cũ (","film-scene-chat-log{max-height:160px;overflow:auto"])
   if (!html.includes(needle)) fail("thieu xoa/thu gon log v2.8.35: "+needle);

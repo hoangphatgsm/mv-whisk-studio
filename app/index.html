@@ -7890,20 +7890,33 @@ var FULL_THREE_VIEW_LOCK="Exactly three full-body views of the same one person s
   +"All three views show the identical person with the identical face, age, hairstyle, hairline, skin tone, "
   +"height, body proportions and build, wearing the identical outfit, footwear and worn accessories. "
   +"The three figures have equal scale and height, heads and feet aligned on the same baseline, "
-  +"each figure fully visible from head to shoes with comfortable margin above the head, below the feet "
-  +"and between the figures. Exactly three views only — no fourth figure, no extra person, no different model "
+  +"each figure fully visible from head to shoes occupying about 85% of the frame height with clear empty margin "
+  +"above the head, below the feet and between the figures. Exactly three views only — no fourth figure, no extra person, no different model "
   +"in any view, no text, no labels, no borders, no collage frames.";
-/* Khóa tỷ lệ vóc dáng chuẩn (lee chốt v2.8.61): ảnh Full hay bị lùn, thân
-   trên ngắn, eo-vai ngắn hơn eo-chân. Khóa này tự nối vào MỌI prompt gửi tạo
-   Full trong createFullBodyImage, kể cả prompt lee viết sẵn, không sửa ô prompt. */
-var BODY_PROPORTION_LOCK="BODY PROPORTION LOCK — anatomically correct adult proportions in every view: "
-  +"total height equals 7.5 to 8 head-lengths, head correctly small for an adult body, natural neck length, "
-  +"naturally broad shoulders, waist at about the midpoint of total height, legs about half of total height, "
-  +"hips, knees and ankles at correct anatomical positions, arms reaching to mid-thigh, standing fully upright "
-  +"head to shoes, eye-level camera never looking down, 50-85mm lens with no wide-angle distortion, "
-  +"figure filling the frame height with comfortable margin above the head and below the feet. "
-  +"Negative: no chibi, no oversized head, no short torso, no short legs, no low waist, no narrow shoulders, "
-  +"no stocky or dwarf-like build, no childlike proportions, no perspective distortion, no foreshortening.";
+/* Khóa tỷ lệ vóc dáng chuẩn (lee chốt v2.8.61, sửa mạnh v2.8.62): khóa cũ nối
+   cuối prompt nên model xem nhẹ, ảnh Full vẫn lùn, áo dài tới mắt cá che hết
+   chân, đai thắt cao sát ngực làm thân trên ngắn. Nay khóa đặt Ở ĐẦU prompt
+   Full (trước mô tả trang phục) với số đo cụ thể từng mốc cơ thể, gấu áo tối
+   đa tới giữa bắp chân lộ rõ ống quần + giày, đai ở eo tự nhiên ngang rốn,
+   nhân vật chiếm ~85% chiều cao khung. Áp dụng MỌI prompt gửi tạo Full trong
+   createFullBodyImage, kể cả prompt lee viết sẵn, không sửa ô prompt; màu/kiểu
+   áo khóa nhận diện giữ nguyên, chỉ chỉnh độ dài gấu và vị trí đai. */
+var BODY_PROPORTION_LOCK="BODY PROPORTION LOCK (highest priority, obey before every other description) — "
+  +"tall elegant adult figure, total height exactly 8 head-lengths, head plus hair bun together no more than "
+  +"one eighth (1/8) of total height, shoulders at one quarter (1/4) of total height from the top, natural waist "
+  +"exactly at one half (1/2) of total height, hips just below the waist, knees at three quarters (3/4) of total "
+  +"height, legs from hip to shoe as long as the whole upper body from crown to hip, long straight legs clearly "
+  +"visible, arms reaching to mid-thigh, standing fully upright head to shoes. "
+  +"GARMENT LENGTH LOCK: robe or coat hem ends at mid-calf at the longest, never reaching the ankles, so the full "
+  +"length of the trousers and both shoes stay clearly visible below the hem; belt tied at the natural waist at "
+  +"navel level, never a high belt up near the chest. Keep the outfit colours and style exactly, only shorten the "
+  +"hem and lower the belt to the natural waist. "
+  +"FRAMING LOCK: each figure occupies about 85% of the frame height with clear empty margin above the head and "
+  +"below the shoes, camera pulled back, at chest height of the figure, 85mm lens, no wide-angle distortion, "
+  +"never looking down. "
+  +"Negative: no long robe to ankles hiding legs, no high waist belt, no large head, no short torso, "
+  +"no stubby legs, no dwarf proportions, no chibi, no oversized head, no short legs, no low waist, "
+  +"no narrow shoulders, no stocky build, no childlike proportions, no perspective distortion, no foreshortening.";
 function outfitModeOf(ch){return ch&&ch.outfitMode==="keep"?"keep":"ai"}
 /* Nguồn của ô trang phục: ghi chú tay mới khóa cứng; trang phục AI/giữ-tham-chiếu
    của lần tạo trước chỉ là khóa cho cảnh quay, tạo lại Full vẫn tự thiết kế mới
@@ -8400,9 +8413,11 @@ async function createFullBodyImage(proj,ch0,lyricsText,log,opts){
      beautyMark:beautyMark,beautyMarkOff:beautyMarkOff});
   if(quality2kOn())log("Chuẩn Ảnh 2K siêu thực (Thumbnail + Workflow) đang bật: prompt Full đã chèn khối 2K (Canon EOS R5, da sáng mịn subsurface scattering, vóc dáng người mẫu "
     +(gender==="male"?"nam 180-183cm":"nữ 173-175cm")+", negative nhựa/uncanny/hoạt hình/CGI). API ảnh có thể trả thấp hơn 2K thật.");
+  /* v2.8.62: khóa tỷ lệ đặt Ở ĐẦU prompt (model ưu tiên đầu prompt), trước
+     mọi mô tả trang phục; ageSuffix/tóc vẫn nối cuối như cũ. */
+  prompt=BODY_PROPORTION_LOCK+" "+prompt+ageSuffix+(opts.filmHairText?" "+opts.filmHairText:"");
   log("Prompt Full 3 góc ("+prompt.length+" ký tự): "+prompt);
-  prompt+=" "+BODY_PROPORTION_LOCK+ageSuffix+(opts.filmHairText?" "+opts.filmHairText:"");
-  log("Khóa tỷ lệ vóc dáng chuẩn đã tự nối vào prompt Full: cao 7.5-8 đầu, eo giữa chiều cao, chân khoảng nửa chiều cao, camera ngang tầm mắt 50-85mm, cấm dáng lùn/đầu to/chân ngắn.");
+  log("Khóa tỷ lệ vóc dáng chuẩn đã đặt ở ĐẦU prompt Full: cao đúng 8 đầu, đầu+búi tóc tối đa 1/8 chiều cao, vai 1/4, eo tự nhiên đúng 1/2, gối 3/4, gấu áo tối đa giữa bắp chân lộ ống quần+giày, đai ngang rốn cấm đai cao, nhân vật ~85% chiều cao khung, camera ngang tầm ngực ống 85mm.");
   var genOpts={referenceImage:reference,referenceLabel:refLabel,onLog:log,result:{},signal:opts.signal||null,nodeId:opts.nodeId||"",timeoutMs:opts.timeoutMs||360000,deadlineAt:opts.deadlineAt||0,keepWrittenAge:!!opts.keepWrittenAge};
   var rawUrl=await genImage(prompt,"4:3",genOpts);
   var checked=await ensureImageDisplayable(rawUrl,{workflow:!!opts.signal,signal:opts.signal||null,deadlineAt:Date.now()+120000});
