@@ -30227,7 +30227,7 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
   pinScrollAnchorForScene(sc.id);
   sc.videoStatus="generating";sc.videoError="";sc.videoTextOnly=false;sc.note="";
   sc.videoLog=[];
-  sc.videoPoll=anchor?"Tạo lại bám khung cuối cảnh trước…"
+  sc.videoPoll=anchor?"AI phân tích bám khung cuối cảnh trước…"
     :(shortRetry?"Thử lại prompt rút gọn 8s…":"Đang chuẩn bị ảnh tham chiếu…");
   saveSong();renderSong();
   function logLine(line){pushVideoLog(sc,line,"data-songlog")}
@@ -30554,16 +30554,34 @@ async function genSongAll(mode){
   try{
     for(var i=0;i<list.length;i++){
       if(songStop)break;
-      setLive("song","Tab 2 tạo video tuần tự",i,list.length,"cảnh #"+list[i].index);
+      /* v2.8.71 lee: Tao all tu chon cach tao theo loai canh — boi canh moi/
+         Cat doc lap/Moi truong khong noi tiep thi Tao video 10s; canh noi
+         tiep thi AI phan tich bam khung cuoi. Tao Lai Bam KC Thu Cong la
+         lee tu chu dong cho video chua dat, Tao all khong dong den. */
+      var sceneIdx=song.scenes.indexOf(list[i]);
+      var contAll=sceneIsContinuationForButtons(list[i],sceneIdx);
+      var choiceLabel=contAll?"AI phân tích bám khung cuối":"Tạo video 10s";
+      setLive("song","Tab 2 tạo video tuần tự",i,list.length,"cảnh #"+list[i].index+" · "+choiceLabel);
+      pushVideoLog(list[i],"[Tạo all] Cảnh #"+list[i].index+": "+(contAll
+        ?"cảnh nối tiếp → tự chọn AI phân tích bám khung cuối."
+        :"bối cảnh mới/Cắt độc lập/Môi trường không nối tiếp → tự chọn Tạo video 10s.")
+        ,"data-songlog");
+      if(contAll&&!scenePrevHasLastFrame(song.scenes[sceneIdx-1])){
+        paused=true;songGenProgress.done=i;
+        songNotice="⏸ Cảnh #"+list[i].index+" là cảnh nối tiếp nhưng chưa có khung cuối cảnh trước — Tạo all dừng chờ, không fallback tạo độc lập. Tạo xong cảnh trước rồi bấm Tiếp tục.";
+        pushVideoLog(list[i],"[Tạo all] ⏳ Chờ khung cuối cảnh trước — dừng hàng đợi, không tạo độc lập thay thế.","data-songlog");
+        renderSong();break;
+      }
       /* Tuần tự tuyệt đối + nối tiếp bằng khung cuối: cảnh này xong và trích khung
          xong mới tới cảnh tiếp; thiếu khung cuối thì dừng hàng đợi tại cảnh đó. */
-      var ok=await genSongScene(list[i],false,owner);
+      var ok=await genSongScene(list[i],false,owner,contAll);
+      pushVideoLog(list[i],"[Tạo all] Cảnh #"+list[i].index+" đã chạy bằng: "+choiceLabel+(contAll?" (không dùng Tạo Lại Bám KC Thủ Công).":"."),"data-songlog");
       if(ok==="blocked"||ok==="blocked-ref"){paused=true;songGenProgress.done=i;break}
       if(ok==="blocked-qc"){songGenProgress.done=i+1;continue}
       if(!ok&&!songStop&&!list[i].videoTextOnly){
-        toast("Cảnh #"+list[i].index+" lỗi — tự thử lại 1 lần…");
+        toast("Cảnh #"+list[i].index+" lỗi — tự thử lại 1 lần ("+choiceLabel+")…");
         await sleep(Math.max(1000,settings.delayMs));
-        if(!songStop)ok=await genSongScene(list[i],false,owner);
+        if(!songStop)ok=await genSongScene(list[i],false,owner,contAll);
         if(ok==="blocked"||ok==="blocked-ref"){paused=true;songGenProgress.done=i;break}
       }
       songGenProgress.done=i+1;

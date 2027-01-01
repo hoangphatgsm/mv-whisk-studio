@@ -1,3 +1,6 @@
+## v2.8.71
+- Tạo all MV tự chọn cách tạo theo loại cảnh: bối cảnh mới / Cắt độc lập / Môi trường không nối tiếp tự chọn "Tạo video 10s"; cảnh nối tiếp tự chọn "AI phân tích bám khung cuối", tuần tự cảnh trước xong trích khung cuối rồi cảnh sau bám. Log ghi rõ từng cảnh chọn cách nào. Cảnh nối tiếp thiếu khung cuối thì dừng chờ báo rõ, không fallback tạo độc lập. "Tạo Lại Bám KC Thủ Công" là Lee tự chủ động cho video chưa đạt, Tạo all không động đến.
+
 ## v2.8.70
 - Nút tạo video theo loại cảnh: cảnh bối cảnh mới / Cắt độc lập / Môi trường không nối tiếp hiện "Tạo video 10s"; cảnh Nối tiếp ẩn "Tạo video 10s", chỉ hiện "AI phân tích bám khung cuối" và "Tạo Lại Bám KC Thủ Công", đỡ bấm lộn. Cảnh nối tiếp chưa có khung cuối cảnh trước hiện ghi chú chờ khung cuối.
 

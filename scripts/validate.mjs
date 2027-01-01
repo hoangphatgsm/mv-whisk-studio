@@ -2952,3 +2952,4 @@ ok("UI Tool Tao Video Master, duong dan du lieu cu giu nguyen");
 for (const needle of ["AI phân tích bám khung cuối","Tạo Lại Bám KC Thủ Công"]) if(!html.includes(needle)) fail("thieu nut tao video v2.8.69: "+needle);
 if (html.includes("Tạo lại thủ công</button>")) fail("con nut Tao lai thu cong");
 for (const needle of ["sceneIsContinuationForButtons","Chờ khung cuối cảnh trước"]) if(!html.includes(needle)) fail("thieu nut theo loai canh v2.8.70: "+needle);
+for (const needle of ["[Tạo all] Cảnh #","cảnh nối tiếp → tự chọn AI phân tích bám khung cuối","không fallback tạo độc lập","genSongScene(list[i],false,owner,contAll)"]) if(!html.includes(needle)) fail("thieu Tao all tu chon theo loai canh v2.8.71: "+needle);
