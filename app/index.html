@@ -8724,6 +8724,8 @@ function filmRefNormKey(value){
   }).filter(function(t){return t&&!drop[t]&&!/^\d+$/.test(t)}).join(" ");
 }
 function filmRefFileKind(value){
+  var pc=filmParseCharCode(String(value||"").split(/[\\/]/).pop());
+  if(pc)return pc.kind;
   var plain=filmRefNormKey(value)+" "+String(value||"").normalize("NFD")
     .replace(/[\u0300-\u036f]/g,"").toLowerCase();
   if(/full|turnaround/.test(plain))return "full";
@@ -8737,6 +8739,10 @@ function filmCharacterStoredNames(c){
     c.avatarSourceName,c.fullSourceName]).filter(Boolean);
 }
 function filmFindCharacterByRef(chars,ref){
+  var pc=filmParseCharCode(String(ref||"").trim().split(/[\\/]/).pop());
+  if(pc){filmEnsureCharCodes(chars,null);
+    var byCode=(chars||[]).filter(function(c){return c&&c.idCode===pc.letter})[0];
+    if(byCode)return byCode;}
   var key=filmRefNormKey(ref);if(!key)return null;
   return (chars||[]).filter(Boolean).filter(function(c){
     return filmCharacterStoredNames(c).some(function(n){return filmRefNormKey(n)===key});
@@ -8771,6 +8777,11 @@ function namedReferenceMappingSentence(names,curIndex){
     if(/^anhdaocu/i.test(nm))return "IMAGE "+(i+2)+" = "+nm
       +" is a prop keyframe captured from the previous scene at a different moment; use it only to recognize the exact shape, material, color, size and hand/prop state of the previous scene prop, together with "+startName
       +" (the previous scene last frame) for the closest possible continuity; it is never the first frame or scene composition";
+    var pcm=nm.match(/^([A-Z]+[123])(F)?\.jpe?g$/i);
+    if(pcm)return "IMAGE "+(i+2)+" = "+nm+" is the "
+      +(pcm[2]?"full-body costume and hairstyle reference":"close-up face identity reference")
+      +" for character code "+pcm[1].toUpperCase()
+      +" (see the character code legend), identity, face, hairstyle and costume only, never the first frame or scene composition";
     var kind=/_Full\./.test(nm)?"full-body costume and hairstyle reference"
       :/_Avatar\./.test(nm)?"close-up face identity reference":"character reference";
     return "IMAGE "+(i+2)+" = "+nm+" is the "+kind+" for "+person
@@ -10145,6 +10156,12 @@ function sceneCharacters(chars,sc){
     var key=filmRefNormKey(c.name);
     return key&&refHay.indexOf(" "+key+" ")>=0;});
   if(byFile.length)return byFile;
+  filmEnsureCharCodes(chars,null);
+  var codeHay=" "+String([sc.goldenRefText,sc.characterRef,sc.goldenPrompt,
+    sc.visualPrompt,sc.motionPrompt,sc.actionVi].join(" ")).toUpperCase()+" ";
+  var byCode=chars.filter(function(c){
+    return new RegExp("\\b"+c.idCode+"[123]F?\\b").test(codeHay);});
+  if(byCode.length)return byCode.slice(0,4);
   /* v2.3.5: goldenPrompt/actionVi chua ten khong dau (Bui Tich) — thieu
      chung thi named rong va fallback ca roster 15 nguoi gay sheet khong lo
      + do trang. Chi nhan vat THAT trong canh, toi da 4, nguoi noi truoc. */
@@ -10218,6 +10235,69 @@ function filmAgeStageMark(c,v){
   if(!c)return;
   if(!c.ageStages||typeof c.ageStages!=="object")c.ageStages={};
   c.ageStages[filmAgeVariantNorm(v)]=true;
+}
+
+/* v2.8.58 lee: ma nhan dang nhan vat A1/A2/A3 — 1 nguoi 1 chu cai
+   co dinh toan du an (A,B,C...AA,AB), so = giai doan tuoi doi
+   1 tre 20-39, 2 trung nien 40-59, 3 gia 60+. Chu cai luu tren the
+   (idCode) + bo dem du an charCodeNext nen them/xoa nhan vat khong
+   lam ma nguoi khac nhay; chu da dung khong cap lai cho nguoi moi. */
+function filmCharLetterAt(i){var n=Math.max(0,Math.round(Number(i))||0),out="";
+  do{out=String.fromCharCode(65+(n%26))+out;n=Math.floor(n/26)-1}while(n>=0);return out}
+function filmCharLetterIndex(letter){var t=String(letter||"").toUpperCase(),n=0;
+  if(!/^[A-Z]+$/.test(t))return -1;
+  for(var i=0;i<t.length;i++)n=n*26+(t.charCodeAt(i)-64);return n-1}
+function filmEnsureCharCodes(chars,proj){
+  chars=(chars||[]).filter(Boolean);
+  var used={},next=0;
+  if(proj&&Number(proj.charCodeNext)>0)next=Math.round(Number(proj.charCodeNext));
+  chars.forEach(function(c){
+    var l=String(c.idCode||"").toUpperCase();
+    if(/^[A-Z]+$/.test(l)&&!used[l]){c.idCode=l;used[l]=1;
+      next=Math.max(next,filmCharLetterIndex(l)+1)}
+    else c.idCode="";});
+  chars.forEach(function(c){
+    if(c.idCode)return;
+    var l=filmCharLetterAt(next);
+    while(used[l]){next++;l=filmCharLetterAt(next)}
+    c.idCode=l;used[l]=1;next++;});
+  if(proj)proj.charCodeNext=next;
+  return chars;
+}
+function filmCharCode(c,variant){
+  if(!c)return "";
+  if(!/^[A-Z]+$/.test(String(c.idCode||"")))
+    filmEnsureCharCodes((typeof song!=="undefined"&&song&&song.characters)||[c],
+      (typeof song!=="undefined")?song:null);
+  var n=variant==="old"?3:variant==="middle"?2:1;
+  return String(c.idCode||"A").toUpperCase()+n;
+}
+function filmCharCodesText(c){
+  return filmAgeStagesOf(c).map(function(v){return filmCharCode(c,v)}).join(" · ");
+}
+function filmCodeFileName(c,variant,kind){
+  return filmCharCode(c,variant)+(kind==="full"?"F":"")+".jpg";
+}
+function filmParseCharCode(value){
+  var m=String(value||"").trim().match(/^([A-Za-z]+)([123])(F)?(?:\.(?:jpe?g|png|webp))?$/);
+  if(!m)return null;
+  return{letter:m[1].toUpperCase(),
+    variant:m[2]==="3"?"old":m[2]==="2"?"middle":"young",
+    kind:m[3]?"full":"avatar"};
+}
+function filmCodeLegendSentence(entries,proj){
+  var chars=(proj&&proj.characters)||[];
+  filmEnsureCharCodes(chars,proj);
+  var seen={},parts=[];
+  (entries||[]).forEach(function(en){
+    var c=en&&en.char?en.char:filmFindCharacterByRef(chars,en&&(en.name||en.baseName));
+    if(!c||seen[c.idCode])return;seen[c.idCode]=1;
+    var codes=filmAgeStagesOf(c).map(function(v){return filmCharCode(c,v)}).join("/");
+    parts.push(c.idCode+"="+String(c.name||"").trim()
+      +(codes.indexOf("/")>=0?" (cùng một người, cùng khuôn mặt: "+codes+")":" "+codes));
+  });
+  return parts.length?"Mã nhân vật: "+parts.join("; ")
+    +". Số sau chữ cái là giai đoạn tuổi đời: 1 trẻ, 2 trung niên, 3 già.":"";
 }
 function filmAgeOf(c,v){v=filmAgeVariantNorm(v);
   return Number(v==="old"?(c&&c.ageOld):v==="middle"?(c&&c.ageMiddle):(c&&c.ageYoung))
@@ -10316,6 +10396,10 @@ function filmAgeVariantFor(c,sc,proj){
   normalizeFilmAgeChar(c);
   var text=filmSceneText(sc);
   var name=String(c.name||"").trim();
+  filmEnsureCharCodes((proj&&proj.characters)||[c],proj);
+  var codeM=text.toUpperCase().match(new RegExp("\\b"+c.idCode+"([123])F?\\b"));
+  if(codeM){var cv=codeM[1]==="3"?"old":codeM[1]==="2"?"middle":"young";
+    return{variant:cv,age:filmAgeOf(c,cv),explicit:true};}
   if(!name||text.toLowerCase().indexOf(name.toLowerCase())<0)return null;
   var escName=name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
   var m=text.match(new RegExp(escName+"\\s*\\(\\s*(\\d{1,3})\\s*(?:tuổi|tuoi|years? old|yo)\\s*\\)","i"))
@@ -11044,11 +11128,12 @@ function filmImgBtns(kind,ch,variant,img,busy){
 }
 function filmCharCardHtml(ch){
   normalizeFilmAgeChar(ch);cleanFilmCharacterIsolation(ch);
+  filmEnsureCharCodes((song&&song.characters)||[ch],song);
   var gender=ch.gender||detectGender(ch.name)||"";
   var pool=ch.refPool||[];
   var busyY=!!full3Busy[ch.id+":young"],busyM=!!full3Busy[ch.id+":middle"],busyO=!!full3Busy[ch.id+":old"];
   function fullFig(variant,img,busy){
-    var label="Full "+filmAgeLabel(variant)+" · "+filmAgeDisplay(ch,variant);
+    var label=filmCodeFileName(ch,variant,"full")+" · Full "+filmAgeLabel(variant)+" · "+filmAgeDisplay(ch,variant);
     return '<figure class="filmfull"><div class="imgbox">'
       +(img?'<img src="'+esc(img)+'" alt="'+esc(label)+'" data-act="song-film-zoom" data-id="'+ch.id+'" data-variant="'+variant+'" title="Bấm xem lớn">'
         :(busy?'<span class="spinner sm"></span> Đang tạo…':"Chưa có Full "+filmAgeLabel(variant)))
@@ -11061,7 +11146,7 @@ function filmCharCardHtml(ch){
   function avatarFig(variant){
     var img=variant==="old"?ch.avatarOld:variant==="middle"?ch.avatarMiddle:ch.avatarYoung;
     var busy=!!filmAvatarBusy[ch.id+":"+variant];
-    var label="Avatar "+filmAgeLabel(variant)+" · "+filmAgeDisplay(ch,variant);
+    var label=filmCodeFileName(ch,variant,"avatar")+" · Avatar "+filmAgeLabel(variant)+" · "+filmAgeDisplay(ch,variant);
     return '<figure class="filmfull"><div class="imgbox">'
       +(img?'<img src="'+esc(img)+'" alt="'+esc(label)+'" data-act="song-film-zoom-avatar" data-id="'+ch.id+'" data-variant="'+variant+'" title="Bấm xem lớn">'
         :(busy?'<span class="spinner sm"></span> Đang tạo…':"Chưa có Avatar "+filmAgeLabel(variant)))
@@ -11075,6 +11160,7 @@ function filmCharCardHtml(ch){
   ensureFilmPrompts(ch);
   return '<div class="charbox filmchar" style="border-top:3px solid '+accent+'"><div class="charhead">'
     +'<input class="txt song-char-name" data-id="'+ch.id+'" value="'+esc(ch.name)+'" placeholder="Tên nhân vật" aria-label="Tên nhân vật phim" style="color:'+accent+';font-weight:700;border-color:'+accent+'">'
+    +'<span class="badge" title="Mã nhận dạng nhân vật: chữ cái cố định toàn phim, số 1 trẻ · 2 trung niên · 3 già" style="border:1px solid var(--border,#8886);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700">'+esc(filmCharCodesText(ch))+'</span>'
     +'<span class="genderrow"><button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="male" class="'+(gender==="male"?"on":"")+'" style="color:#c9a86a" title="Nam (khóa vàng)">'+lockIcon("#c9a86a")+' Nam</button>'
     +'<button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="female" class="'+(gender==="female"?"on":"")+'" style="color:#d7a0b8" title="Nữ (khóa hồng)">'+lockIcon("#d7a0b8")+' Nữ</button></span>'
     +'<button type="button" class="btn small rose-soft" data-act="song-del-char" data-id="'+ch.id+'" title="Xóa nhân vật">'+ICON.trash+'</button></div>'
@@ -12025,7 +12111,8 @@ async function prepareReferenceForScene(opts){
               :"Full khóa tóc/trang phục/vóc dáng"});
         entries.forEach(function(en){
           if(filmRefs.indexOf(en.image)>=0)return;
-          var refName=characterRefFileName(r.baseName||r.name,en.kind);
+          var refName=r.char?filmCodeFileName(r.char,r.ageVariant||"young",en.kind)
+            :characterRefFileName(r.baseName||r.name,en.kind);
           if(filmNames.indexOf(refName)>=0)
             refName=refName.replace(/\.jpg$/,"_"+(filmNames.length+1)+".jpg");
           filmRefs.push(en.image);filmNames.push(refName);
@@ -12035,9 +12122,12 @@ async function prepareReferenceForScene(opts){
       });
       var skippedRefs=[];
       identityRefs.forEach(function(r){
-        var attached=filmNames.some(function(n){return n.indexOf(characterRefName(r.baseName||r.name)+"_")===0});
+        var codePrefix=r.char?filmCharCode(r.char,r.ageVariant||"young"):"";
+        var attached=filmNames.some(function(n){return n.indexOf(characterRefName(r.baseName||r.name)+"_")===0
+          ||(codePrefix&&new RegExp("^"+codePrefix+"F?\\.").test(n))});
         if(logFn)logFn("[tham chiếu v2.2.2] "+(r.baseName||r.name)+": "
-          +(attached?"ĐÃ GẮN "+filmNames.filter(function(n){return n.indexOf(characterRefName(r.baseName||r.name)+"_")===0}).join(", ")
+          +(attached?"ĐÃ GẮN "+filmNames.filter(function(n){return n.indexOf(characterRefName(r.baseName||r.name)+"_")===0
+            ||(codePrefix&&new RegExp("^"+codePrefix+"F?\\.").test(n))}).join(", ")
             :"BỎ QUA — thẻ nhân vật không có Avatar/Full dùng được (avatarYoung/fullYoung/refPool/front/faceAvatar đều trống)"));
         if(!attached)skippedRefs.push(r.baseName||r.name);
       });
@@ -16651,7 +16741,11 @@ function filmRefImagePair(c,av){
    Prompt chuan vang va moi canh khac giu nguyen tung chu. */
 function filmManualCharacters(sc){return Array.isArray(sc&&sc.manualCharacters)?sc.manualCharacters:[]}
 function filmManualActionText(name){return " Nhân vật gán thủ công: "+name+" xuất hiện trong cảnh này."}
-function filmManualRefText(name){return "; "+name+" ("+characterRefFileName(name,"avatar")+"; "+characterRefFileName(name,"full")+")"}
+function filmManualRefText(name,c,variant){
+  if(c&&(song&&song.characters||[]).indexOf(c)>=0){filmEnsureCharCodes(song.characters,song);
+    var v=variant||filmAgeStagesOf(c)[0]||"young";
+    return "; "+name+" "+filmCharCode(c,v)+" ("+filmCodeFileName(c,v,"avatar")+"; "+filmCodeFileName(c,v,"full")+")";}
+  return "; "+name+" ("+characterRefFileName(name,"avatar")+"; "+characterRefFileName(name,"full")+")";}
 function filmManualAssignCharacter(sc,c){
   if(!sc||!c||!c.name||filmIsNarratorName(c.name))return{ok:false,reason:"không có nhân vật hợp lệ"};
   if(typeof filmDeclaredEnvironmentOnlyScene==="function"&&filmDeclaredEnvironmentOnlyScene(sc)){
@@ -16661,15 +16755,17 @@ function filmManualAssignCharacter(sc,c){
     ||filmManualCharacters(sc).some(function(m){return filmRefNormKey(m.name)===key});
   if(already)return{ok:false,reason:name+" đã có trong cảnh #"+sc.index};
   if(typeof normalizeFilmAgeChar==="function")normalizeFilmAgeChar(c);
-  var age=c.ageYoung||c.age||28;
-  sc.manualCharacters=filmManualCharacters(sc).concat([{charId:c.id||"",name:name,age:age,variant:"young"}]);
-  sc.ageVariants=(sc.ageVariants||[]).concat([{charId:c.id||"",name:name,age:age,variant:"young",manual:true}]);
+  if((song&&song.characters||[]).indexOf(c)>=0)filmEnsureCharCodes(song.characters,song);
+  var mVariant=filmAgeStagesOf(c)[0]||"young";
+  var age=filmAgeOf(c,mVariant);
+  sc.manualCharacters=filmManualCharacters(sc).concat([{charId:c.id||"",name:name,age:age,variant:mVariant}]);
+  sc.ageVariants=(sc.ageVariants||[]).concat([{charId:c.id||"",name:name,age:age,variant:mVariant,manual:true}]);
   if(String(sc.actionVi||"").indexOf(name)<0)
     sc.actionVi=String(sc.actionVi||"").trim()+filmManualActionText(name);
   if(String(sc.goldenRefText||"").indexOf(name)<0)
-    sc.goldenRefText=String(sc.goldenRefText||"").trim()+filmManualRefText(name);
+    sc.goldenRefText=String(sc.goldenRefText||"").trim()+filmManualRefText(name,c,mVariant);
   if(String(sc.characterRef||"").indexOf(name)<0)
-    sc.characterRef=String(sc.characterRef||"").trim()+filmManualRefText(name);
+    sc.characterRef=String(sc.characterRef||"").trim()+filmManualRefText(name,c,mVariant);
   return{ok:true,name:name};
 }
 function filmManualRemoveCharacter(sc,charId,name){
@@ -16681,8 +16777,12 @@ function filmManualRemoveCharacter(sc,charId,name){
   sc.ageVariants=(sc.ageVariants||[]).filter(function(av){
     return !(av.manual&&((charId&&av.charId===charId)||filmRefNormKey(av.name)===filmRefNormKey(name)));});
   sc.actionVi=String(sc.actionVi||"").replace(filmManualActionText(name),"").trim();
-  sc.goldenRefText=String(sc.goldenRefText||"").replace(filmManualRefText(name),"").trim();
-  sc.characterRef=String(sc.characterRef||"").replace(filmManualRefText(name),"").trim();
+  var rc=filmFindCharacterByRef((song&&song.characters)||[],name);
+  ["young","middle","old"].forEach(function(v){
+    sc.goldenRefText=String(sc.goldenRefText||"").replace(filmManualRefText(name,rc,v),"").trim();
+    sc.characterRef=String(sc.characterRef||"").replace(filmManualRefText(name,rc,v),"").trim();});
+  sc.goldenRefText=sc.goldenRefText.replace(filmManualRefText(name),"").trim();
+  sc.characterRef=sc.characterRef.replace(filmManualRefText(name),"").trim();
   return{ok:true,name:name};
 }
 
@@ -16913,6 +17013,7 @@ function filmRefPayloadPlan(sc,proj,prev,opts){
     refs.push({name:r.label||r.fileName,fileName:r.fileName,kind:"custom-reference",
       image:r.image||"",role:filmCustomRefRole(r)});
   });
+  filmEnsureCharCodes((proj&&proj.characters)||[],proj);
   var entries=filmSceneRefEntries(sc,proj);
   if(!entries.length&&!/không nhân vật|không ảnh tham chiếu|insert|chi tiết|đạo cụ/i
       .test(String(sc.goldenRefText||sc.characterRef||sc.sceneType||"")))
@@ -16923,8 +17024,8 @@ function filmRefPayloadPlan(sc,proj,prev,opts){
     if(!c){blockers.push("cảnh "+sc.index+" nhân vật "+en.name
       +" chưa có thẻ nhân vật để lấy Avatar/Full — tạo thẻ + Avatar + Full trước khi tạo video");return;}
     var pair=filmRefImagePair(c,en);
-    var avName=characterRefFileName(en.name,"avatar"),
-        fuName=characterRefFileName(en.name,"full");
+    var avName=filmCodeFileName(c,en.variant,"avatar"),
+        fuName=filmCodeFileName(c,en.variant,"full");
     if(!pair.avatar)blockers.push("cảnh "+sc.index+" thiếu Avatar của "+en.name
       +" ("+avName+") — tạo/tải Avatar trước, tool không bỏ qua lặng lẽ");
     if(!pair.full)blockers.push("cảnh "+sc.index+" thiếu Full của "+en.name
@@ -16933,10 +17034,10 @@ function filmRefPayloadPlan(sc,proj,prev,opts){
       blockers.push("cảnh "+sc.index+" Avatar và Full của "+en.name
         +" đang trùng cùng một ảnh ("+avName+" = "+fuName+") — cần Avatar cận mặt và Full riêng biệt");
     if(pair.avatar)refs.push({name:en.name,fileName:avName,kind:"avatar",
-      image:pair.avatar,role:avName+" Avatar khóa mặt của "+en.name
+      image:pair.avatar,role:avName+" Avatar khóa mặt của "+filmCharCode(c,en.variant)+"="+en.name
         +(continuation?", không phải khung đầu":", chỉ khóa danh tính, cảnh cắt cứng không gửi khung cuối")});
     if(pair.full&&pair.full!==pair.avatar)refs.push({name:en.name,fileName:fuName,kind:"full",
-      image:pair.full,role:fuName+" Full khóa trang phục/vóc dáng của "+en.name
+      image:pair.full,role:fuName+" Full khóa trang phục/vóc dáng của "+filmCharCode(c,en.variant)+"="+en.name
         +(continuation?", không phải khung đầu":", chỉ khóa danh tính, cảnh cắt cứng không gửi khung cuối")});
   });
   var names=refs.map(function(r){return r.fileName});
@@ -16991,10 +17092,12 @@ function filmDialogueRefPlan(sc,proj){
     ((sc.ageVariants||[]).map(function(av){return av.name})).forEach(function(nm){
       var c=filmFindCharacterByRef((proj&&proj.characters)||[],nm);if(!c)return;
       var av=c.avatarYoung||c.faceAvatar||"",fu=c.fullYoung||c.fullBody||c.front||"";
-      if(av)refs.push({name:nm,image:av,faceAvatar:av,fileName:characterRefFileName(nm,"avatar"),
-        role:characterRefFileName(nm,"avatar")+" Avatar khóa mặt của "+nm+", chỉ khóa danh tính, KHÔNG phải khung đầu, cảnh cắt cứng không gửi khung cuối"});
-      if(fu&&fu!==av)refs.push({name:nm,image:fu,faceAvatar:av,fileName:characterRefFileName(nm,"full"),
-        role:characterRefFileName(nm,"full")+" Full khóa trang phục của "+nm+", chỉ khóa danh tính, KHÔNG phải khung đầu, cảnh cắt cứng không gửi khung cuối"});
+      var avVar=(sc.ageVariants||[]).filter(function(x){return x.name===nm})[0];
+      var vv=avVar?filmAgeVariantNorm(avVar.variant):"young";
+      if(av)refs.push({name:nm,image:av,faceAvatar:av,fileName:filmCodeFileName(c,vv,"avatar"),
+        role:filmCodeFileName(c,vv,"avatar")+" Avatar khóa mặt của "+filmCharCode(c,vv)+"="+nm+", chỉ khóa danh tính, KHÔNG phải khung đầu, cảnh cắt cứng không gửi khung cuối"});
+      if(fu&&fu!==av)refs.push({name:nm,image:fu,faceAvatar:av,fileName:filmCodeFileName(c,vv,"full"),
+        role:filmCodeFileName(c,vv,"full")+" Full khóa trang phục của "+filmCharCode(c,vv)+"="+nm+", chỉ khóa danh tính, KHÔNG phải khung đầu, cảnh cắt cứng không gửi khung cuối"});
     });
     return{mode:mode,speaker:spk,refs:refs,image:refs.length?refs[0].image:"",
       roles:refs.map(function(r){return r.role}),names:refs.map(function(r){return r.fileName}),
@@ -17387,12 +17490,15 @@ function filmGoldenPromptForVideo(sc,proj,opts){
         ?opts.referenceNames.slice()
         :[lastFrameRefName(opts.prevIndex)].concat((sc.ageVariants||[])
           .filter(function(av){return av&&av.name&&!filmIsNarratorName(av.name)})
-          .flatMap(function(av){return[characterRefFileName(av.name,"avatar"),
-            characterRefFileName(av.name,"full")]}));
+          .flatMap(function(av){var cc=filmFindCharacterByRef((proj&&proj.characters)||[],av.name);
+            return cc?[filmCodeFileName(cc,av.variant,"avatar"),filmCodeFileName(cc,av.variant,"full")]
+              :[characterRefFileName(av.name,"avatar"),characterRefFileName(av.name,"full")]}));
       if(!/^anhcuoi_/i.test(refNames[0]||""))refNames.unshift(lastFrameRefName(opts.prevIndex));
       namedHead=namedReferenceMappingSentence(refNames,sc.index)+" ";
     }
-    return namedHead+filmGoldenAudioHead(sc,proj,verbatim)
+    var legend=/\b[A-Z]+[123]F?\b/.test(verbatim)
+      ?filmCodeLegendSentence(filmSceneRefEntries(sc,proj),proj):"";
+    return namedHead+(legend?legend+" ":"")+filmGoldenAudioHead(sc,proj,verbatim)
       +filmEntranceProvenanceBeat(sc,proj,opts.prevScene)+verbatim;
   }
   var parts=null;
@@ -17438,7 +17544,9 @@ function filmGoldenPromptForVideo(sc,proj,opts){
   var isLockAll=function(sent){return /^(GEOGRAPHY LOCK|PROP ANCHOR|PROP PICKUP|PROP PLACEMENT|REFERENCE LOCK|HANDS|CONTINUITY|NARRATOR LOCK|COMBAT AND PROP|PROP BEAT)/i.test(sent.trim())};
   var visualAll=keptAll.filter(function(sent){return !isLockAll(sent)}).join(" ");
   var locksAll=keptAll.filter(isLockAll).join(" ");
-  return singleParagraphVideoPrompt(cont+(repair?repair+" ":"")+visualAll
+  var legend2=/\b[A-Z]+[123]F?\b/.test(golden)
+    ?filmCodeLegendSentence(filmSceneRefEntries(sc,proj),proj):"";
+  return singleParagraphVideoPrompt(cont+(legend2?legend2+" ":"")+(repair?repair+" ":"")+visualAll
     +(locksAll?" "+locksAll:"")+(lock?" "+lock:""));
 }
 function filmSimpleDialoguePrompt(sc,proj,opts){
@@ -26482,7 +26590,7 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
   +"\nSTEP 1 — TWO-PASS ANALYSIS, PASS 1 (UNDERSTAND BEFORE WRITING): First read the WHOLE episode screenplay start to finish. Build internal tables before writing any scene: (a) CHARACTERS table — every character as Name (NN tuổi) with exact age, personality/style lock, costume, accessory (hồ lô gourd / ngọc bội jade pendant), weapon, and their task in this episode; (b) LOCATIONS table — each place with fixed geography (frame-left / frame-right / deep-background landmarks, entrances, light sources); (c) TIMELINE table — story order, flashbacks, time of day and weather per sequence; (d) CASE/EVIDENCE table — the crime, each trace, each piece of evidence, who discovers it and how it is proven; (e) EPISODE HOOK — the final beat that pulls viewers to the next episode. Put the distilled tables into continuityBible.world and continuityBible.motifs. NEVER write scene prompts before this whole-episode understanding is complete; a scene that contradicts the tables is a failed scene."
   +"\nSTEP 2 — TASK-ASSIGNMENT BACKBONE (every episode, no exceptions): Bùi Tịch is the leader who ASSIGNS tasks and makes the final decision. Cố Hành Chu = rescue, pursuit, scouting, breaking encirclements, protecting the team, strongest martial artist. Diệp Thanh Yến = forensic examination, poison identification, divine physician, herb gathering and cure research, saving people and the team. Hứa Nghiễn = records, handwriting, law, evidence board, turning intuition into courtroom proof. Bùi Tịch = sees traces with his sixth sense, reasons, sets traps, confronts, decides. Đường Minh Dạ only rescues when Hành Chu is absent and never solves the case. EVERY scene must fill taskAssignment stating exactly WHO does WHAT in this scene and WHY it serves the case; no character stands idle without a reason, nobody does another member's signature job without a scripted reason."
   +"\nSTEP 3 — SCENE GRID MATH (exact, do not improvise; standard episode is 10 minutes for cost control, finale may be longer only when the script/duration says so): total episode "+fmtMmSs(totalSec)+" ("+totalSec+"s), "+clipDur+"s per scene, exactly "+sceneCount+" scenes on the fixed grid, last scene may be shorter. One main action per scene — if a beat needs two actions, it belongs to two scenes. Dialogue must FIT the scene duration: natural Vietnamese speech is about 2.2 words/second, so dialogue in one "+clipDur+"s scene must stay under about "+dlgWords+" words / "+dlgChars+" characters including pauses; never cram a long speech into a short scene, split it across scenes with reaction shots. motionPrompt uses timed beats covering the WHOLE duration (start beat / middle development / late new beat / final 0.5-1s slow living settle with breathing, blinking, hair and cloth still moving); motion fills the full clip, never a frozen tail, never finishing early."
-  +"\nSTEP 4 — EVERY SCENE PROMPT SELF-CONTAINED (the video model sees one scene at a time): visualPrompt + motionPrompt together must state: character cited exactly as Name (NN tuổi) matching the correct reference variant — YOUNG 20-39, MIDDLE-AGED 40-59 or OLD 60+, never mixing age versions unless the script explicitly shows both, Bùi Tịch origin starts at 20 never a 12-year-old child; personality/costume/accessory lock verbatim plus DISTINCT IDENTITY LOCK — no character may resemble another character in the roster, not even slightly (không ai được giống ai, kể cả na ná): each character keeps their unique face geometry (face shape, jaw, cheekbones, eye shape/spacing, brows, nose, lips, ears, hairline), own hairstyle, build, posture and aura from the roster lock; Bùi Tịch longer angular face deep-set sharp eyes half-up jade-pin hair must NEVER look like Hứa Nghiễn rounder softer scholar face grey-cloth topknot, Hành Chu broader square jaw high ponytail, Thanh Yến feminine oval face; never the same actor face with different costume/hair, and in multi-character scenes faces must be instantly distinguishable (one gufeng hairstyle, costume layers and DISTINCT colours per character — Bùi Tịch deep teal-blue xanh thẫm, Diệp Thanh Yến white-jade/pale-green trắng ngọc/xanh nhạt NEVER deep blue, Cố Hành Chu weathered faded indigo chàm bạc màu dusty NEVER clean white, Hứa Nghiễn grey-blue xám xanh scholar; moderate OPEN V-neck collar exposing neck and upper chest, NEVER a closed/high collar; NECKLACE RULE (lee chốt): ONLY Cố Hành Chu and Diệp Thanh Yến wear a necklace — a high antique choker snug at the base of the neck with a TINY pendant only 2-3 cm like a small ancient coin (Hành Chu hồ lô siêu nhỏ, Thanh Yến ngọc bội lá thuốc nhỏ) resting in the hollow of the throat, NEVER hanging down to the chest, NEVER a large pendant; Bùi Tịch, Hứa Nghiễn, Hồng Nương and every other character wear NO necklace; NO extra waist pendants, gourds or coins hanging in clusters, belt only minimal weapon/profession pouch; FEMALE characters (Thanh Yến, Hồng Nương) wear an elegant open V-neckline with a slight graceful hint of décolletage (hở nhẹ vòng 1 duyên dáng), tastefully alluring refined cổ phong cinema style, never vulgar, never excessive exposure or deep plunge; SIGNATURE MARKS (mandatory every scene): Bùi Tịch prominent vermilion-red flame third-eye mark at the exact center of the forehead, visible in close and medium shots, forehead never bare; any character whose personality/reference carries a scar (sẹo) or mask (mặt nạ) keeps that exact scar/mask same side, position and shape in every scene; signature props — Hành Chu dao sabre worn on his back, dark scabbard, green tassel, drawn over the shoulder, never a spear, Thanh Yến medicine pouch/needle case/herb basket, Bùi Tịch half coin + short sword) identical every scene; location with fixed geography; time of day, weather and light direction; blocking — who stands where, distance in steps/metres, body orientation; matched eyelines — each person looks AT the person or object they address, gaze targets named, reactions timed to the other person's action, never staring past each other or at camera; one clear physical action; every prop justified by place/weather/story with a real physical support and source, hand-prop contact shown as a full trajectory (reach, grip, move, place/insert, withdraw empty hand), object permanence — nothing floats, vanishes or passes through hands/clothing; background extras in public places alive in depth, moving in physically correct directions (porter pushes cart in front, travellers pull luggage behind, vehicles nose-first), never looking at camera, never stealing focus; camera shot size + angle + movement + lens feel named, never repeating the neighbouring scene's shot size and movement; exact dialogue with named speaker in dialogueSpeaker and lyricSegment; micro-expressions, blinking, breathing, weight shifts, hair/cloth movement — never stiff mannequin acting; ambientSound for the place (river, market, rain on tiles, night insects) AND audioDirection per STEP 10."
+  +"\nSTEP 4 — EVERY SCENE PROMPT SELF-CONTAINED (the video model sees one scene at a time): visualPrompt + motionPrompt together must state: character cited exactly as Name (NN tuổi) or by CHARACTER CODE (one fixed letter per person, number = life stage: A1 young 20-39, A2 middle-aged 40-59, A3 old 60+; reference files A1.jpg/A1F.jpg) matching the correct reference variant — YOUNG 20-39, MIDDLE-AGED 40-59 or OLD 60+, never mixing age versions unless the script explicitly shows both, Bùi Tịch origin starts at 20 never a 12-year-old child; personality/costume/accessory lock verbatim plus DISTINCT IDENTITY LOCK — no character may resemble another character in the roster, not even slightly (không ai được giống ai, kể cả na ná): each character keeps their unique face geometry (face shape, jaw, cheekbones, eye shape/spacing, brows, nose, lips, ears, hairline), own hairstyle, build, posture and aura from the roster lock; Bùi Tịch longer angular face deep-set sharp eyes half-up jade-pin hair must NEVER look like Hứa Nghiễn rounder softer scholar face grey-cloth topknot, Hành Chu broader square jaw high ponytail, Thanh Yến feminine oval face; never the same actor face with different costume/hair, and in multi-character scenes faces must be instantly distinguishable (one gufeng hairstyle, costume layers and DISTINCT colours per character — Bùi Tịch deep teal-blue xanh thẫm, Diệp Thanh Yến white-jade/pale-green trắng ngọc/xanh nhạt NEVER deep blue, Cố Hành Chu weathered faded indigo chàm bạc màu dusty NEVER clean white, Hứa Nghiễn grey-blue xám xanh scholar; moderate OPEN V-neck collar exposing neck and upper chest, NEVER a closed/high collar; NECKLACE RULE (lee chốt): ONLY Cố Hành Chu and Diệp Thanh Yến wear a necklace — a high antique choker snug at the base of the neck with a TINY pendant only 2-3 cm like a small ancient coin (Hành Chu hồ lô siêu nhỏ, Thanh Yến ngọc bội lá thuốc nhỏ) resting in the hollow of the throat, NEVER hanging down to the chest, NEVER a large pendant; Bùi Tịch, Hứa Nghiễn, Hồng Nương and every other character wear NO necklace; NO extra waist pendants, gourds or coins hanging in clusters, belt only minimal weapon/profession pouch; FEMALE characters (Thanh Yến, Hồng Nương) wear an elegant open V-neckline with a slight graceful hint of décolletage (hở nhẹ vòng 1 duyên dáng), tastefully alluring refined cổ phong cinema style, never vulgar, never excessive exposure or deep plunge; SIGNATURE MARKS (mandatory every scene): Bùi Tịch prominent vermilion-red flame third-eye mark at the exact center of the forehead, visible in close and medium shots, forehead never bare; any character whose personality/reference carries a scar (sẹo) or mask (mặt nạ) keeps that exact scar/mask same side, position and shape in every scene; signature props — Hành Chu dao sabre worn on his back, dark scabbard, green tassel, drawn over the shoulder, never a spear, Thanh Yến medicine pouch/needle case/herb basket, Bùi Tịch half coin + short sword) identical every scene; location with fixed geography; time of day, weather and light direction; blocking — who stands where, distance in steps/metres, body orientation; matched eyelines — each person looks AT the person or object they address, gaze targets named, reactions timed to the other person's action, never staring past each other or at camera; one clear physical action; every prop justified by place/weather/story with a real physical support and source, hand-prop contact shown as a full trajectory (reach, grip, move, place/insert, withdraw empty hand), object permanence — nothing floats, vanishes or passes through hands/clothing; background extras in public places alive in depth, moving in physically correct directions (porter pushes cart in front, travellers pull luggage behind, vehicles nose-first), never looking at camera, never stealing focus; camera shot size + angle + movement + lens feel named, never repeating the neighbouring scene's shot size and movement; exact dialogue with named speaker in dialogueSpeaker and lyricSegment; micro-expressions, blinking, breathing, weight shifts, hair/cloth movement — never stiff mannequin acting; ambientSound for the place (river, market, rain on tiles, night insects) AND audioDirection per STEP 10."
   +"\nSTEP 5 — CONTINUITY AND ENTRANCES: continuing scenes start EXACTLY at the previous scene's final frame/state — same positions, wardrobe, prop state, geography, weather, extras directions — no replaying the entrance or action, no reset, seamless join with NO transition effect and no flash. Entrances are physical and readable: an arriving character is already visible as a small figure in deep background from frame one or crosses in from the frame edge, walking continuously and growing with perspective; NEVER pop in, fade in or materialize from mist/darkness; never use appears/emerges for people."
   +"\nSTEP 6 — SIXTH SENSE DISCIPLINE: Bùi Tịch's gift shows only FRAGMENTS of traces — a footprint's pressure, a torn sleeve, a smell, a half-heard sound — never the whole answer and never the future as certainty. Visualise it with trace close-ups, sound design, his eye reaction and reconstruction blocking, no cheap glowing effects; the vermilion-red flame mark at the center of Bùi Tịch forehead glows faintly with a soft sixth-sense chime (see STEP 10), forehead never bare. Seeing is not proving: the case is only solved when Thanh Yến's examination, Nghiễn's records and physical evidence confirm it in front of others; planted traces can mislead him and that fallibility is drama, not a bug."
   +"\nSTEP 7 — MARTIAL ARTS: short, readable exchanges, restrain and capture alive rather than slaughter; correct weapon per character (Hành Chu dao sabre worn on the back, drawn over the shoulder, Bùi Tịch short sword, Thanh Yến needles/lightness skill, Nghiễn iron ruler, Minh Dạ curved short sword); clear distance and contact, no extra limbs, no intersecting bodies, no impossible flips; Hành Chu rescues the team against master-level opponents, Bùi Tịch wins by precision, traps and evidence."
@@ -26498,7 +26606,7 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
   +"\nSTEP 16 — CONVENTION HEADER IS NEVER DIALOGUE (CRITICAL): a script header starting 'Quy ước:' (style/aspect/red-mark/dialogue-verbatim instructions) is direction metadata only. NEVER copy it into lyricSegment/dialogue/dialogueText/subtitle or any dialogue field, and never treat it as a spoken line. The dialogue box holds ONLY exact speaker lines such as 'Bà Chu: Đại nhân, con gái tôi mất tích ba hôm rồi!'; scenes without speech leave dialogue empty."
   +"\nSTEP 18 — ANALYSIS PREFLIGHT (CRITICAL): narration lines belong ONLY to intro scenes 1-3, never repeat them in story scenes; episode title/title card is never dialogue or a speaker; never output placeholders like [Nhạc / lời đoạn này]; no duplicate dialogue lines; supporting speakers have proper names; dialogue exact from script. The tool validates and auto-repairs analysis before applying it, and retries AI with specific errors if unrepairable.\nSTEP 17 — EPISODE OPENING INTRODUCTION (mandatory, lee chốt): ONLY EPISODE 1 gets the long introduction — before story scene 1 the tool prepends 2-3 opening introduction scenes (20-30s total) with an impressive narrator/host voiceover that introduces the series and episode 1 stakes, then AFTER the narration ends a title card exactly \"Series | Tập 1 - Episode Title\" (e.g. \"Thám Tử Bùi Tịch | Tập 1 - Đêm Đi Lạc\"), then the film begins. EPISODE 2 ONWARD: NO long narrator introduction, only a short title card \"Tập tiếp theo... Tập X\" followed by \"Series | Tập X - Episode Title\" in auto-edit, then straight into the film. Put the episode hook, central mystery and stakes (NO culprit, NO ending, NO spoiler) into continuityBible.motifs so the narration is written from THIS script. Narration lines are exact, one per intro scene, spoken by Người dẫn chuyện in one consistent deep warm cinematic Vietnamese narrator voice across every episode; on-screen characters never lip-sync the narration. Intro visuals are a montage only: rain, ancient shrine or episode location, Bùi Tịch vermilion-red forehead mark, team silhouettes in depth, evidence traces without answers. In auto-edit the title card appears immediately AFTER the final narration scene ends, before story scene 1 dialogue. Story scenes in the grid start AFTER the introduction; never repeat the introduction inside story scene 1."
   +"\nSTEP 19 — GOLDEN STORYBOARD FORMAT (lee standard workbook, mandatory): structure analysis exactly like the golden 63-scene workbook columns: STT | Mã Cảnh | Hồi/Cụm gốc | Mốc thời gian | Giây | Loại cảnh | Góc máy/Ống kính & Chuyển cảnh | Nhân vật & Ảnh tham chiếu | Nội dung hình ảnh & Diễn xuất (Tiếng Việt) | Lời thoại gốc (Nguyên văn) | Prompt Tiếng Việt 1 dòng | Âm thanh (SFX) & Nhạc nền (Score) | Trạng thái Render. Intro voiceover scenes first, then story scenes; each Vietnamese prompt is ONE line containing subject+costume anchor, action/dialogue with fixed voice anchor verbatim and stop command, expression, camera movement, SFX, music score, lighting/grade last; supporting characters have proper names and appearance anchors; character sheet carries fixed voice anchors copied verbatim across episodes. FEW-SHOT PATTERNS (structure only, never copy episode 1 plot): intro voiceover pattern = aerial/location establishing, narrator voice-only exact line, unseen narrator, characters silent no lip-sync, then title card Series | Tap X - Title, then story; dialogue pattern = Unaccented Name, costume anchor, turns to listener and speaks in FIXED VOICE ANCHOR verbatim, saying ONLY once exact Vietnamese line, immediately closes mouth stays silent, listener reacts silent, consistent vocal timbre, natural lip-syncing, camera movement, lighting last; insert pattern = macro prop detail with physical support, hand contact beats, SFX, score; combat pattern = named opponents ages weapons distance, beats attack block counter result winner; continuing pattern = anhcuoi_C{prev} IMAGE 1 exact first frame plus named Avatar/Full references mapped by filename. Every character appearing gets character-sheet row gender age personality voice anchor Avatar prompt Full prompt; narrator voice-only no character row; supporting proper names detailed cinematic; age safety 18+ modest; no MV hairstyle lock in film; J-cut rain ambience Act 1. This workbook format is importable/exportable in the tool (XLSX/CSV) and preflight must pass it unchanged."
-  +"\nSTEP 20 — GOLDEN DIRECTOR WORKFLOW (dao-dien-kich-ban-excel skill, mandatory): (1) AUDIT MATH first: main_scenes=(target_minutes*60)/clip_duration, total=intro+main (e.g. 3 intro + 60 main = 63 scenes x 10s = 10:30); title card separate from scene count; inventory reference filenames unaccented (Bui_Tich_Avatar.jpg, Bui_Tich_Full.jpg, anhcuoi_C{prev}); note secondary characters lacking turnaround and give them full profiles with proper names. (2) LOCK ANCHORS verbatim, never synonyms: Character Anchor = Unaccented Name (age, exact garment and color, signature props/weapons, hairstyle/accessories, distinctive mark), separate young/old timeline anchors merged on one card; Voice Anchor = Name speaks in a [pitch/timbre] [age/gender] voice at a [pace] pace, copied character-for-character every scene. (3) EXPAND INTO CINEMATIC BEATS without inventing plot: establishing/atmosphere, movement/reveal with physical entrances, macro insert of evidence/hands/eyes/marks, ONE dialogue beat per clip (~22 words/10s), reaction/silence beat with matched eyelines and micro-expressions, action escalation split pre-tension/impact/grapple/aftermath with explicit combat result, hook/cliffhanger macro or silhouette. Expand pacing/camera/sensory detail only; never new subplots, characters or twist dialogue. (4) SINGLE-LINE ENGLISH PROMPTS, zero newline, blocks in order: format+length, subject, action/dialogue with stop command, expression/secondary detail, camera scale/lens/movement, SFX, music score, lighting/grade last; paste exact anchors for characters actually present; continuing scenes begin exactly from anhcuoi_C{prev} IMAGE 1 plus named Avatar/Full mapped by filename. (5) NO DIALOGUE HALLUCINATION: speaking clip = exact Voice Anchor + saying ONLY once + verbatim original-language line + immediately closes mouth, stops speaking completely, stays silent; listeners explicit silence order; two speakers only tightly bounded with full lock per speaker; silent/action/reaction clip MUST contain the exact sentence No spoken dialogue. Narration only in intro, never repeated; title card never dialogue; no placeholders. (6) VALIDATE before applying: scene count equals audited math, zero newline in every prompt, every original dialogue line verbatim in its prompt, anchors verbatim, preflight gate repairs first and only the perfect version loads. Export matches golden 3-sheet Excel: Tong_Quan_Dashboard KPI live formulas + bar/doughnut charts, Phan_Canh_Prompts 13 columns with timestamp formulas/status dropdown, Nhan_Vat_Ky_Thuat anchors/voice/post guide."
+  +"\nSTEP 20 — GOLDEN DIRECTOR WORKFLOW (dao-dien-kich-ban-excel skill, mandatory): (1) AUDIT MATH first: main_scenes=(target_minutes*60)/clip_duration, total=intro+main (e.g. 3 intro + 60 main = 63 scenes x 10s = 10:30); title card separate from scene count; inventory reference filenames by CHARACTER CODE (A1.jpg/A1F.jpg young, A2.jpg/A2F.jpg middle-aged, A3.jpg/A3F.jpg old; one fixed letter per person for the whole film, number = life stage 1 young 20-39, 2 middle 40-59, 3 old 60+; legacy Ten_Avatar.jpg/Ten_Full.jpg still accepted, anhcuoi_C{prev} unchanged); note secondary characters lacking turnaround and give them full profiles with proper names. (2) LOCK ANCHORS verbatim, never synonyms: Character Anchor = Unaccented Name (age, exact garment and color, signature props/weapons, hairstyle/accessories, distinctive mark), separate young/old timeline anchors merged on one card; Voice Anchor = Name speaks in a [pitch/timbre] [age/gender] voice at a [pace] pace, copied character-for-character every scene. (3) EXPAND INTO CINEMATIC BEATS without inventing plot: establishing/atmosphere, movement/reveal with physical entrances, macro insert of evidence/hands/eyes/marks, ONE dialogue beat per clip (~22 words/10s), reaction/silence beat with matched eyelines and micro-expressions, action escalation split pre-tension/impact/grapple/aftermath with explicit combat result, hook/cliffhanger macro or silhouette. Expand pacing/camera/sensory detail only; never new subplots, characters or twist dialogue. (4) SINGLE-LINE ENGLISH PROMPTS, zero newline, blocks in order: format+length, subject, action/dialogue with stop command, expression/secondary detail, camera scale/lens/movement, SFX, music score, lighting/grade last; paste exact anchors for characters actually present; continuing scenes begin exactly from anhcuoi_C{prev} IMAGE 1 plus named Avatar/Full mapped by filename. (5) NO DIALOGUE HALLUCINATION: speaking clip = exact Voice Anchor + saying ONLY once + verbatim original-language line + immediately closes mouth, stops speaking completely, stays silent; listeners explicit silence order; two speakers only tightly bounded with full lock per speaker; silent/action/reaction clip MUST contain the exact sentence No spoken dialogue. Narration only in intro, never repeated; title card never dialogue; no placeholders. (6) VALIDATE before applying: scene count equals audited math, zero newline in every prompt, every original dialogue line verbatim in its prompt, anchors verbatim, preflight gate repairs first and only the perfect version loads. Export matches golden 3-sheet Excel: Tong_Quan_Dashboard KPI live formulas + bar/doughnut charts, Phan_Canh_Prompts 13 columns with timestamp formulas/status dropdown, Nhan_Vat_Ky_Thuat anchors/voice/post guide."
   +"\nSTEP 21 — PROP PROVENANCE + CONTINUITY STATE LEDGER (lee, mandatory): before writing any next scene, review ALL previous scene prompts and content from the start and carry a ledger: left hand held prop or empty, right hand held prop or empty, nearby props and their exact origin/support, location geography, wardrobe. No handheld prop may first appear in a hand without origin: already held, already visible nearby on a support, handed over on camera, or the character walks to where it rests, reaches, grips and lifts it on camera; otherwise remove the prop or add that pickup beat. A cropped half-body last frame with hands unseen means assume the previous ledger hand state, never invent unseen hands holding a new prop (scene 13 sword left hand right empty must never become scene 14 lantern in hand without walking to the lantern and picking it up). Every continuing prompt states the ledger hand state and forbids invented props."
   +"\nSTEP 22 — PROP ANCHOR REGISTRY (lee, mandatory, no exceptions): before writing scene N, audit EVERY scene from scene 1 to scene N-1 plus the current draft: every object/prop/tool that can be held must be anchored in an earlier scene at an EXACT place and support (for example the lantern rests on the third stone step beside the shrine gate, the letter lies inside the wooden box on the desk, the medicine basket hangs on the hook by the door), with its state (lit/unlit, open/closed, full/empty) and who last touched it. A character may only hold it after travelling on camera to that exact anchored spot, stopping beside it, reaching, gripping with visible hand contact and lifting it; or after a visible hand-over from someone already holding it. Writing holding/carrying in a prompt NEVER creates the prop: if no earlier anchor + travel + pickup beat exists, rewrite the scene to add the anchor in an earlier scene and the walk-to-pickup beat, or remove the prop. Never teleport a prop into a hand, never let a cropped last frame invent unseen hand contents, and list propAnchors per scene (prop, exact location/support, placedScene, state) so the audit can verify scene 1 to current before applying the last frame."
   +"\nSTEP 23 — SPATIAL GEOGRAPHY ANCHOR REGISTRY (lee, mandatory, no exceptions): the script director must anchor every set BEFORE action: house/room orientation (which way the house faces), every wall, how many doors and windows and exactly which wall/direction each is on, the gate position if any, every path/route and where it leads, stairs, furniture and prop anchor spots. Output geographyAnchors per scene (set, orientation, walls, doors:[{count,direction,wall}], windows, gate, paths, furniture/prop spots). Before writing scene N audit EVERY scene 1 to N-1: a room with four walls and ONE south door has exactly one exit — characters must walk to that south door, open it and leave through it; NEVER invent a new door, gate, window, wall opening or path, never draw a door into a solid wall to escape, never change which wall a door is on. If the script needs another exit it must be established in an earlier establishing scene first. Every prompt states the geography lock at the head: orientation, door count/directions, gate, paths, solid walls with no opening."
@@ -29298,7 +29406,9 @@ async function doAnalyzeSong(totalSec,range){
       var gl=g==="male"?"Male":g==="female"?"Female":"Unspecified";
       var ageRoster="";
       if(filmMode){normalizeFilmAgeChar(c);cleanFilmCharacterIsolation(c);
-        ageRoster=" | AGE VARIANTS (cite name WITH age in every visualPrompt): "
+        filmEnsureCharCodes(song.characters,song);
+        ageRoster=" | CHARACTER CODE "+filmCharCodesText(c)+" (1=tre 20-39, 2=trung nien 40-59, 3=gia 60+; prompt may cite the short code e.g. "+filmCharCode(c,"middle")+" or the full name with age, both map to the same person and reference files "+filmCodeFileName(c,"middle","avatar")+"/"+filmCodeFileName(c,"middle","full")+"): "
+          +"AGE VARIANTS (cite name WITH age in every visualPrompt): "
           +filmAgeDisplay(c,"young")+" = YOUNG reference (20-39)"
           +(c.refYoung?" [young reference image loaded]":" [no young image yet, fallback allowed]")
           +"; "+filmAgeDisplay(c,"middle")+" = MIDDLE-AGED reference (40-59)"
@@ -48255,7 +48365,8 @@ document.addEventListener("click",function(e){
       var dv=filmAgeVariantNorm(el.dataset.variant);
       var dimg=el.dataset.kind==="avatar"?(dv==="old"?dc.avatarOld:dv==="middle"?dc.avatarMiddle:dc.avatarYoung)
         :(dv==="old"?dc.fullOld:dv==="middle"?dc.fullMiddle:dc.fullYoung);
-      if(dimg){var dbase=cleanName(dc.name,"Nhan_Vat")+"_"+(el.dataset.kind==="avatar"?"Avatar":"Full")+(dv==="old"?"Gia":dv==="middle"?"TrungNien":"Tre");
+      if(dimg){filmEnsureCharCodes((song&&song.characters)||[dc],song);
+        var dbase=filmCharCode(dc,dv)+(el.dataset.kind==="full"?"F":"");
         wfDownloadImage(dimg,dbase,"auto").then(function(out){
           toast("Đã tải về "+dbase+"."+out.ext+" ("+out.format.toUpperCase()+" thật) ✓");
         }).catch(function(e){toast("⚠ Không tải được ảnh: "+((e&&e.message)||e))});}}break}

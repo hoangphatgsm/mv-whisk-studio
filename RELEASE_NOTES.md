@@ -1,3 +1,9 @@
+## v2.8.58 — Mã nhận dạng nhân vật A1/A2/A3
+
+- Mỗi nhân vật một chữ cái cố định toàn phim theo thứ tự thẻ (A, B, C... quá Z thì AA, AB), số là giai đoạn tuổi đời: 1 trẻ 20–39, 2 trung niên 40–59, 3 già 60+. Ví dụ Phạm Lãi đủ 3 giai đoạn là A1 · A2 · A3, Câu Tiễn B1, ai chỉ già là D3. Mã hiện kế bên tên trên thẻ nhân vật; thêm/xóa nhân vật không làm mã người khác nhảy, chữ đã dùng không cấp lại.
+- Tên file ảnh gọn theo mã: Avatar A1.jpg/A2.jpg/A3.jpg, Full A1F.jpg... khi tải về và khi gửi tham chiếu tạo video. Ảnh khung cuối giữ anhcuoi_Cxx.jpg, đạo cụ/bối cảnh giữ quy ước cũ. Tên file cũ Ten_Avatar.jpg/Ten_Full.jpg vẫn nhận diện đúng.
+- Prompt cảnh viết gọn bằng mã (A2 bước vào, B đứng dậy) được tool nhận đúng nhân vật + giai đoạn; khi gửi tạo video tool tự chèn dòng chú giải mã ngắn. Prompt cũ ghi tên đầy đủ vẫn chạy như trước.
+
 ## v2.8.57 — Tạo all tự nhận dạng giai đoạn tuổi
 
 - Bấm **Tạo all ảnh nhân vật** nay tự nhận dạng từng nhân vật có giai đoạn nào thì tạo giai đoạn đó: đủ 3 tạo cả trẻ/trung niên/già, có 2 tạo 2, có 1 tạo 1. Ai không có giai đoạn trẻ thì bỏ qua trẻ, sang trung niên; trung cũng không có thì già. Không còn phải tick "Kèm trung niên + tuổi già".

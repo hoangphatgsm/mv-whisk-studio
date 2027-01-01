@@ -673,7 +673,7 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!gProm.includes("dataValidation")||!gProm.includes("Chưa render,Đang render,Hoàn thành,Cần sửa"))fail("status dropdown");
     if((gProm.match(/conditionalFormatting/g)||[]).length<5)fail("conditional formatting 5 rules");
     if(!gProm.includes("No spoken dialogue"))fail("silent prompt No spoken dialogue");
-    if(!gChar.includes("Bui_Tich_Full.jpg"))fail("character file unaccented");
+    if(!gChar.includes("Bui_Tich_Full.jpg")&&!gChar.includes("A1F.jpg"))fail("character file unaccented");
     if(!gChar.includes("Voice Anchor")||!gChar.includes("voice-only"))fail("voice table narrator voice-only");
     if(!gFiles["xl/styles.xml"].includes("[mm]:ss"))fail("styles mm:ss");
     const gParsed2=sandbox.filmGoldenSheetRows(gProm,[]);
@@ -2003,7 +2003,7 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!map215.includes("IMAGE 4 = Ba_Chu_Avatar.jpg"))
       fail("v2.1.5 mapping Ba Chu sai: "+map215);
     for(const needle of ["characterRefFileName(r.baseName||r.name,en.kind)",
-        "Bui_Tich_Avatar.jpg / Bui_Tich_Full.jpg"])
+        "A1.jpg/A1F.jpg"])
       if(!html.includes(needle))fail("v2.1.5 thieu "+needle);
     ok("v2.1.5 Avatar/Full ten file khong dau chuan, gui ca hai gan dung ten trong prompt");
 
@@ -2342,7 +2342,7 @@ else ok("index.html co nut Kiem tra nang cap");
       characters:[{id:"k",name:"Anh Kim",ageYoung:10,avatarYoung:"data:av",fullYoung:"data:full"}]};
     const plan228=sandbox.filmRefPayloadPlan(sc228,proj228,prev228);
     const order228=["anhcuoi_C11.jpg","anhdaocu_C11.jpg","boicanhtruoc_C10.jpg",
-      "vat_rieng.jpg","Anh_Kim_Avatar.jpg","Anh_Kim_Full.jpg"]
+      "vat_rieng.jpg","A1.jpg","A1F.jpg"]
       .map(n=>plan228.names.indexOf(n));
     if(order228.some(i=>i<0)||order228.some((v,i,a)=>i>0&&v<=a[i-1]))
       fail("v2.8.28 thu tu payload sai: "+JSON.stringify(plan228.names));
@@ -2458,7 +2458,7 @@ else ok("index.html co nut Kiem tra nang cap");
        lyricSegment:'Người dẫn chuyện: "'+introLine239+'"',
        goldenPrompt:"ENVIRONMENT ONLY, NO PERSON: rain over wet roofs, empty courtyard, lit square iron lantern rests on Step 3. An unseen male narrator speaks in a deep, resonant, calm cinematic male voiceover at a slow measured pace, saying ONLY once: \""+introLine239+"\" Immediately after, the narration stops completely; every visible mouth stays closed."},
       {id:"i2",index:2,introOrder:2,isFilmIntro:true,sceneCode:"Intro 2",dialogueSpeaker:"Người dẫn chuyện",
-       goldenRefText:"Bùi Tịch (Bui_Tich_Avatar.jpg + Bui_Tich_Full.jpg)",
+       goldenRefText:"Bùi Tịch (A1.jpg + A1F.jpg)",
        ageVariants:[{name:"Bùi Tịch",age:28,variant:"young"}],
        lyricSegment:'Người dẫn chuyện: "Bùi Tịch thề tìm chân tướng."',
        goldenPrompt:"Hard cut to courtyard. Bui Tich stands upright, both hands empty, mouth closed. An unseen male narrator speaks in a deep, resonant, calm cinematic male voiceover at a slow measured pace, saying ONLY once: \"Bùi Tịch thề tìm chân tướng.\" Immediately after, the narration stops completely; every visible mouth stays closed with no lip movement."}];
@@ -2559,13 +2559,13 @@ else ok("index.html co nut Kiem tra nang cap");
     const hard250=sandbox.filmRefPayloadPlan(
       {index:5,continuityType:"new-location",ageVariants:[{name:"Bùi Tịch",age:28},{name:"Bà Chu",age:45}]},
       mProj,{index:4,lastFrame:"data:image/jpeg;base64,LAST4"});
-    if(!hard250.ok||hard250.names.join(",")!=="Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg,Ba_Chu_Avatar.jpg,Ba_Chu_Full.jpg")
+    if(!hard250.ok||hard250.names.join(",")!=="A1.jpg,A1F.jpg,B1.jpg,B1F.jpg")
       fail("v2.5 hard-cut payload sai: "+JSON.stringify(hard250.names)+" "+hard250.blockers.join(";"));
     if(hard250.names.some(n=>/anhcuoi/.test(n)))fail("v2.5 hard-cut gui khung cuoi");
     const cont250=sandbox.filmRefPayloadPlan(
       {index:6,continuityType:"continuous",ageVariants:[{name:"Bùi Tịch",age:28}]},
       mProj,{index:5,lastFrame:"data:image/jpeg;base64,LAST5"});
-    if(!cont250.ok||cont250.names.join(",")!=="anhcuoi_C5.jpg,Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg")
+    if(!cont250.ok||cont250.names.join(",")!=="anhcuoi_C5.jpg,A1.jpg,A1F.jpg")
       fail("v2.5 continuing payload sai: "+JSON.stringify(cont250.names)+" "+cont250.blockers.join(";"));
     const contNoFrame=sandbox.filmRefPayloadPlan(
       {index:6,continuityType:"continuous",ageVariants:[{name:"Bùi Tịch",age:28}]},
@@ -2584,7 +2584,7 @@ else ok("index.html co nut Kiem tra nang cap");
     if(missFull.ok||!missFull.blockers.some(b=>/thiếu Full của Bùi Tịch/.test(b)))
       fail("v2.5 thieu Full phai chan ro: "+missFull.blockers.join(";"));
     const verifyBad=sandbox.filmVerifyRefPayload(hard250,
-      {referenceNames:["Bui_Tich_Avatar.jpg"],referenceImages:["x"]});
+      {referenceNames:["A1.jpg"],referenceImages:["x"]});
     if(verifyBad.ok)fail("v2.5 payload thieu anh van qua verify");
     for(const needle of ["filmRefPayloadPlan","filmVerifyRefPayload","blocked-ref",
         "FILM ISOLATION","MASTER SCHEMA PREFLIGHT","REF PAYLOAD GUARANTEE"])
@@ -2597,7 +2597,7 @@ else ok("index.html co nut Kiem tra nang cap");
       propFrames:[{url:"data:image/jpeg;base64,P1",captureAt:2.5},{url:"data:image/jpeg;base64,P2",captureAt:5},{url:"data:image/jpeg;base64,P3",captureAt:7.5},{url:"data:image/jpeg;base64,P4",captureAt:9}]};
     const propPlan=sandbox.filmRefPayloadPlan(
       {index:6,continuityType:"continuous",ageVariants:[{name:"Bùi Tịch",age:28}]},mProj,propPrev);
-    if(!propPlan.ok||propPlan.names.join(",")!=="anhcuoi_C5.jpg,anhdaocu_C5.jpg,anhdaocu1_C5.jpg,anhdaocu2_C5.jpg,Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg")
+    if(!propPlan.ok||propPlan.names.join(",")!=="anhcuoi_C5.jpg,anhdaocu_C5.jpg,anhdaocu1_C5.jpg,anhdaocu2_C5.jpg,A1.jpg,A1F.jpg")
       fail("v2.8 anhdaocu payload sai: "+JSON.stringify(propPlan.names));
     if(sandbox.filmPropKeyframeCount(propPrev)!==3)fail("v2.8 nhieu dao cu phai chup 3 anh chot");
     if(sandbox.filmPropKeyframeCount({handPropLock:"Tay phải cầm đèn lồng"})!==2)fail("v2.8 mot dao cu phai chup 2 anh chot");
@@ -2646,7 +2646,7 @@ else ok("index.html co nut Kiem tra nang cap");
       'Ba Chu saying ONLY once: "Dai nhan!" 2K ULTRA-REALISM QUALITY: Canon EOS R5 subsurface scattering. Medium shot.');
     if(/Canon EOS R5|2K ULTRA/.test(stripped252)||!/Dai nhan/.test(stripped252))
       fail("v2.5.2 strip 2K video sai: "+stripped252);
-    if(sandbox.goldenContinuingRef({goldenRefText:"Bui_Tich_Full.jpg",preSceneAudit:"Teaser doi chieu Intro 1"}))
+    if(sandbox.goldenContinuingRef({goldenRefText:"A1F.jpg",preSceneAudit:"Teaser doi chieu Intro 1"}))
       fail("v2.5.2 Intro2 cat cung bi coi noi tiep");
     if(!sandbox.goldenContinuingRef({goldenRefText:"anhcuoi_C1",preSceneAudit:"noi tiep khung cuoi canh truoc"}))
       fail("v2.5.2 canh noi tiep master khong nhan anhcuoi");
@@ -2688,15 +2688,15 @@ else ok("index.html co nut Kiem tra nang cap");
     const plan256=sandbox.filmRefPayloadPlan(scene3v4,mProj,
       {index:2,lastFrame:"data:image/jpeg;base64,LAST2"});
     if(!plan256.ok||!plan256.continuation
-      ||plan256.names.join(",")!=="anhcuoi_C2.jpg,Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg"
+      ||plan256.names.join(",")!=="anhcuoi_C2.jpg,A1.jpg,A1F.jpg"
       ||plan256.images[0]!=="data:image/jpeg;base64,LAST2")
       fail("v2.5.6 scene2->3 payload sai ten/thu tu: "+JSON.stringify(plan256));
     const prompt256=sandbox.filmGoldenPromptForVideo(scene3v4,mProj,
       {continuation:plan256.continuation,prevIndex:2,referenceNames:plan256.names,
        prevScene:{index:2,ageVariants:[{name:"Bùi Tịch",age:28}]}});
     if(!prompt256.startsWith("IMAGE 1 = anhcuoi_C2.jpg is the exact first frame of Scene 3")
-      ||prompt256.indexOf("IMAGE 2 = Bui_Tich_Avatar.jpg")<0
-      ||prompt256.indexOf("IMAGE 3 = Bui_Tich_Full.jpg")<0
+      ||prompt256.indexOf("IMAGE 2 = A1.jpg")<0
+      ||prompt256.indexOf("IMAGE 3 = A1F.jpg")<0
       ||prompt256.indexOf("anhcuoi_C2.jpg")>80)
       fail("v2.5.6 prompt head khong gan ten anh: "+prompt256.slice(0,400));
     const hard256=sandbox.filmRefPayloadPlan({...scene3v4,camera:"Hard cut / 35mm"},mProj,
@@ -2717,7 +2717,7 @@ else ok("index.html co nut Kiem tra nang cap");
       avatarYoung:"data:image/jpeg;base64,DTY_AVATAR",fullYoung:"data:image/jpeg;base64,DTY_FULL"});
     const mSceneA={index:2,id:"ma",startTime:10,endTime:20,sceneCode:"Intro 2",
       goldenPrompt:"Spatial lock. Bui Tich stands. Narrator saying ONLY once: \"Dan truyen.\"",
-      goldenRefText:"IMAGE 1 = anhcuoi_C1.jpg; IMAGE 2 = Bui_Tich_Avatar.jpg; IMAGE 3 = Bui_Tich_Full.jpg",
+      goldenRefText:"IMAGE 1 = anhcuoi_C1.jpg; IMAGE 2 = A1.jpg; IMAGE 3 = A1F.jpg",
       actionVi:"Bùi Tịch chạm sợi vải.",lyricSegment:"Người dẫn chuyện: Dan truyen.",
       spatialAnchor:"Cửa Nam",handPropLock:"Tay phải trống",preSceneAudit:"audit",
       ageVariants:[{charId:"c1",name:"Bùi Tịch",age:28}]};
@@ -2734,15 +2734,15 @@ else ok("index.html co nut Kiem tra nang cap");
     if(mSceneA.goldenPrompt!==beforePrompt||mSceneA.lyricSegment!==beforeDlg)
       fail("v2.5.7 prompt/thoai canh duoc gan bi sua");
     if(!mSceneA.actionVi.includes("Diệp Thanh Yến")||!mSceneA.goldenRefText.includes("Diệp Thanh Yến")
-      ||!mSceneA.goldenRefText.includes("Diep_Thanh_Yen_Avatar.jpg")
-      ||!mSceneA.goldenRefText.includes("Diep_Thanh_Yen_Full.jpg"))
+      ||!(mSceneA.goldenRefText.includes("C1.jpg")||mSceneA.goldenRefText.includes("Diep_Thanh_Yen_Avatar.jpg"))
+      ||!(mSceneA.goldenRefText.includes("C1F.jpg")||mSceneA.goldenRefText.includes("Diep_Thanh_Yen_Full.jpg")))
       fail("v2.5.7 ten/Avatar/Full chua vao script+refs: "+mSceneA.actionVi+" | "+mSceneA.goldenRefText);
     const manualPlan=sandbox.filmRefPayloadPlan(mSceneA,manualProj,manualProj.scenes[0]);
-    if(!manualPlan.ok||manualPlan.names.join(",")!=="anhcuoi_C1.jpg,Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg,Diep_Thanh_Yen_Avatar.jpg,Diep_Thanh_Yen_Full.jpg")
+    if(!manualPlan.ok||manualPlan.names.join(",")!=="anhcuoi_C1.jpg,A1.jpg,A1F.jpg,C1.jpg,C1F.jpg")
       fail("v2.5.7 payload manual sai: "+JSON.stringify(manualPlan));
     const rowsAfter=sandbox.filmGoldenRowsFromScenes(manualProj).map(r=>JSON.stringify(r));
     if(rowsAfter[2]!==rowsBefore[2])fail("v2.5.7 Excel canh khac bi sua");
-    if(!rowsAfter[1].includes("Diệp Thanh Yến")||!rowsAfter[1].includes("Diep_Thanh_Yen_Avatar.jpg"))
+    if(!rowsAfter[1].includes("Diệp Thanh Yến")||!(rowsAfter[1].includes("C1.jpg")||rowsAfter[1].includes("Diep_Thanh_Yen_Avatar.jpg")))
       fail("v2.5.7 Excel canh duoc gan thieu ten/ref");
     const csv257=sandbox.filmGoldenCsvText(manualProj);
     if(!csv257.includes("Diệp Thanh Yến"))fail("v2.5.7 CSV thieu ten manual");
@@ -2764,7 +2764,7 @@ else ok("index.html co nut Kiem tra nang cap");
       avatarYoung:"data:image/jpeg;base64,BC_AVATAR",fullYoung:"data:image/jpeg;base64,BC_FULL"});
     const baScene={index:2,id:"ba2",startTime:10,endTime:20,sceneCode:"Intro 2",
       goldenPrompt:"Spatial lock. Bui Tich stands.",
-      goldenRefText:"IMAGE 1 = anhcuoi_C1.jpg; IMAGE 2 = Bui_Tich_Avatar.jpg; IMAGE 3 = Bui_Tich_Full.jpg",
+      goldenRefText:"IMAGE 1 = anhcuoi_C1.jpg; IMAGE 2 = A1.jpg; IMAGE 3 = A1F.jpg",
       actionVi:"Bùi Tịch chạm sợi vải.",lyricSegment:"[Không thoại]",
       ageVariants:[{charId:"c1",name:"Bùi Tịch",age:28}]};
     const baOther=JSON.parse(JSON.stringify(mSceneB));
@@ -2774,10 +2774,10 @@ else ok("index.html co nut Kiem tra nang cap");
       baProj.characters.find(c=>c.name==="Bà Chu"));
     if(!baRes.ok)fail("v2.5.8 gan Ba Chu khong id fail "+JSON.stringify(baRes));
     const baPlan=sandbox.filmRefPayloadPlan(baScene,baProj,baProj.scenes[0]);
-    if(!baPlan.ok||baPlan.names.join(",")!=="anhcuoi_C1.jpg,Bui_Tich_Avatar.jpg,Bui_Tich_Full.jpg,Ba_Chu_Avatar.jpg,Ba_Chu_Full.jpg")
+    if(!baPlan.ok||baPlan.names.join(",")!=="anhcuoi_C1.jpg,A1.jpg,A1F.jpg,B1.jpg,B1F.jpg")
       fail("v2.5.8 payload Ba Chu sai: "+JSON.stringify(baPlan));
     const baRows=sandbox.filmGoldenRowsFromScenes(baProj).map(r=>JSON.stringify(r));
-    if(!baRows[1].includes("Bà Chu")||!baRows[1].includes("Ba_Chu_Avatar.jpg"))
+    if(!baRows[1].includes("Bà Chu")||!(baRows[1].includes("B1.jpg")||baRows[1].includes("Ba_Chu_Avatar.jpg")))
       fail("v2.5.8 Excel canh gan Ba Chu thieu ten/ref");
     if(JSON.stringify(baOther)!==baBeforeOther)fail("v2.5.8 canh khac bi sua");
   // v2.6.0: the canh phim co neo data-songscene, renderSong giu the dang thao tac
@@ -2880,7 +2880,7 @@ ok("Kho Luu Tru Qua Trinh Edit Cac Canh De Toi Uu: luu dam phan + xuat MD/JSON")
 for (const needle of ["msgsVisible","lastUser","lastAi","Tin cũ ("])
   if (!html.includes(needle)) fail("thieu hien 1 log hoi + 1 log AI: "+needle);
 ok("Chat bao loi hien ngoai 1 log Lee hoi + 1 log AI moi nhat, tin cu an trong");
-for (const needle of ["filmAgeStagesOf","ageStages","filmAgeStageMark","Tự nhận dạng giai đoạn tuổi","filmAgeVariantOfAge","ageMiddle","avatarMiddle","fullMiddle","refMiddle","MIDDLE-AGED version 40-59","filmAgeLabel","song-age-middle","trung niên 40–59"])
+for (const needle of ["filmAgeStagesOf","filmEnsureCharCodes","filmCharCode","filmCharCodesText","filmCodeFileName","filmParseCharCode","filmCodeLegendSentence","Mã nhân vật","idCode","charCodeNext","ageStages","filmAgeStageMark","Tự nhận dạng giai đoạn tuổi","filmAgeVariantOfAge","ageMiddle","avatarMiddle","fullMiddle","refMiddle","MIDDLE-AGED version 40-59","filmAgeLabel","song-age-middle","trung niên 40–59"])
   if (!html.includes(needle)) fail("thieu giai doan trung nien v2.8.56: "+needle);
 ok("Nhan vat 3 giai doan tuoi tre/trung nien/gia, fallback mat gan nhat");
 
