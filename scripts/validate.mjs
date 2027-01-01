@@ -2880,7 +2880,7 @@ ok("Kho Luu Tru Qua Trinh Edit Cac Canh De Toi Uu: luu dam phan + xuat MD/JSON")
 for (const needle of ["msgsVisible","lastUser","lastAi","Tin cũ ("])
   if (!html.includes(needle)) fail("thieu hien 1 log hoi + 1 log AI: "+needle);
 ok("Chat bao loi hien ngoai 1 log Lee hoi + 1 log AI moi nhat, tin cu an trong");
-for (const needle of ["filmAgeVariantOfAge","ageMiddle","avatarMiddle","fullMiddle","refMiddle","MIDDLE-AGED version 40-59","filmAgeLabel","song-age-middle","trung niên 40–59"])
+for (const needle of ["filmAgeStagesOf","ageStages","filmAgeStageMark","Tự nhận dạng giai đoạn tuổi","filmAgeVariantOfAge","ageMiddle","avatarMiddle","fullMiddle","refMiddle","MIDDLE-AGED version 40-59","filmAgeLabel","song-age-middle","trung niên 40–59"])
   if (!html.includes(needle)) fail("thieu giai doan trung nien v2.8.56: "+needle);
 ok("Nhan vat 3 giai doan tuoi tre/trung nien/gia, fallback mat gan nhat");
 

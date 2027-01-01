@@ -1,3 +1,9 @@
+## v2.8.57 — Tạo all tự nhận dạng giai đoạn tuổi
+
+- Bấm **Tạo all ảnh nhân vật** nay tự nhận dạng từng nhân vật có giai đoạn nào thì tạo giai đoạn đó: đủ 3 tạo cả trẻ/trung niên/già, có 2 tạo 2, có 1 tạo 1. Ai không có giai đoạn trẻ thì bỏ qua trẻ, sang trung niên; trung cũng không có thì già. Không còn phải tick "Kèm trung niên + tuổi già".
+- Giai đoạn được nhận diện từ prompt tổng bấm Gán và sheet nhân vật Excel (cờ `ageStages` lưu trên thẻ), hoặc từ ảnh Avatar/Full đã có. Thẻ cũ chưa có cờ thì suy từ ảnh sẵn có, không xác định được thì tạo trẻ như cũ để tương thích.
+- Nút Tạo Avatar + Full còn thiếu cũng tính theo đúng giai đoạn của từng nhân vật.
+
 ## v2.8.56 — Nhân vật nhất quán thêm giai đoạn trung niên
 
 - Thẻ nhân vật phim nay có 3 giai đoạn tuổi: **Trẻ 20–39** (mốc 30), **Trung niên 40–59** (mốc 50), **Già 60+** (mốc 70). Thêm ô Avatar trung niên + Full trung niên cạnh trẻ/già, ô tuổi trung niên chỉnh được, slot tham chiếu ④ Trung niên (slot già thành ⑤).

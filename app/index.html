@@ -10194,6 +10194,31 @@ function filmAgeVariantOfAge(age){var a=Number(age)||0;
   return a>=60?"old":a>=40?"middle":"young"}
 function filmAgeVariantNorm(v){return v==="old"?"old":v==="middle"?"middle":"young"}
 function filmAgeLabel(v){return v==="old"?"già":v==="middle"?"trung niên":"trẻ"}
+/* v2.8.57 lee: Tao all tu nhan dang giai doan tuoi cua tung nhan vat.
+   ageStages luu co hien dien that tu prompt tong Gan/Excel; the cu
+   chua co co thi suy tu anh Avatar/Full tung giai doan, roi tu
+   ageYoung nam ngoai khoang tre (the chi co tuoi 50/70), cuoi cung
+   mac dinh tre de tuong thich du an cu. */
+function filmAgeStagesOf(c){
+  if(!c)return["young"];
+  var st=(c.ageStages&&typeof c.ageStages==="object")?c.ageStages:{};
+  var has={young:!!st.young,middle:!!st.middle,old:!!st.old};
+  if(c.avatarYoung||c.fullYoung)has.young=true;
+  if(c.avatarMiddle||c.fullMiddle)has.middle=true;
+  if(c.avatarOld||c.fullOld)has.old=true;
+  if(!has.young&&!has.middle&&!has.old){
+    var ay=Number(c.ageYoung)||0;
+    if(ay>=60)has.old=true;
+    else if(ay>=40)has.middle=true;
+    else has.young=true;
+  }
+  return["young","middle","old"].filter(function(v){return has[v]});
+}
+function filmAgeStageMark(c,v){
+  if(!c)return;
+  if(!c.ageStages||typeof c.ageStages!=="object")c.ageStages={};
+  c.ageStages[filmAgeVariantNorm(v)]=true;
+}
 function filmAgeOf(c,v){v=filmAgeVariantNorm(v);
   return Number(v==="old"?(c&&c.ageOld):v==="middle"?(c&&c.ageMiddle):(c&&c.ageYoung))
     ||(v==="old"?70:v==="middle"?50:30)}
@@ -10270,6 +10295,8 @@ function normalizeFilmAgeChar(c){
     c.refPool.push(c.front);
   c.showRefs=!!c.showRefs;
   c.avatarYoung=c.avatarYoung||"";c.avatarMiddle=c.avatarMiddle||"";c.avatarOld=c.avatarOld||"";
+  if(c.ageStages&&typeof c.ageStages==="object")
+    c.ageStages={young:!!c.ageStages.young,middle:!!c.ageStages.middle,old:!!c.ageStages.old};
   c.faction=filmFactionOf(c);c.part=filmPartOf(c);
   ensureFilmPrompts(c);
   return c;
@@ -10839,10 +10866,11 @@ function parseMasterPrompt(text){
       entry={name:cn.name,gender:filmMasterGender(genderTxt+" "+avatar+" "+full+" "+bodyLines.join(" "),cn.name),
         faction:faction||FILM_FACTION_DEFAULT[cn.name]||"Khác",
         part:partM?("Phần "+partM[1]):(sec.part||"Phần 1"),
-        ageYoung:null,ageMiddle:null,ageOld:null,personality:"",avatarPrompt:"",fullPrompt:"",fullPromptYoung:""};
+        ageYoung:null,ageMiddle:null,ageOld:null,ageStages:{},personality:"",avatarPrompt:"",fullPrompt:"",fullPromptYoung:""};
       byName[cn.name.toLowerCase()]=entry;out.characters.push(entry);
     }
     if(age){
+      entry.ageStages[filmAgeVariantOfAge(age)]=true;
       if(age>=60)entry.ageOld=age;
       else if(age>=40){entry.ageMiddle=age;if(!entry.ageYoung)entry.ageYoung=age;}
       else if(!entry.ageYoung)entry.ageYoung=age;
@@ -10890,6 +10918,8 @@ function applyMasterPrompt(parsed){
     if(pc.ageYoung)ch.ageYoung=pc.ageYoung;
     if(pc.ageMiddle)ch.ageMiddle=pc.ageMiddle;
     if(pc.ageOld)ch.ageOld=pc.ageOld;
+    if(pc.ageStages&&(pc.ageStages.young||pc.ageStages.middle||pc.ageStages.old))
+      ch.ageStages={young:!!pc.ageStages.young,middle:!!pc.ageStages.middle,old:!!pc.ageStages.old};
     if(pc.personality)ch.personality=pc.personality;
     /* v1.5.9: gán prompt tổng cũng bổ sung hình học khuôn mặt riêng để
        không nhân vật nào giống nhân vật nào, kể cả na ná. */
@@ -22346,7 +22376,7 @@ function filmCreateAllBarHtml(){
     +' title="Dừng hàng đợi tạo all ảnh, ảnh đã tạo xong giữ nguyên">⏹ Dừng</button></div>'
     +'<div class="row"><button type="button" class="btn emerald" data-act="song-film-supporting-avatars" title="Chỉ tạo Avatar + Full cho nhân vật còn thiếu, mọi phe">🎨 Tạo Avatar + Full còn thiếu</button>'
     +'<button type="button" class="btn rose" data-act="song-film-supporting-avatars-stop" title="Dừng tạo Avatar + Full còn thiếu">⏹ Dừng</button></div>'
-    +'<div class="row"><label><input type="checkbox" id="filmCreateAllOld"'+(st.includeOld?" checked":"")+(st.running?" disabled":"")+'> Kèm trung niên + tuổi già</label>'
+    +'<div class="row"><span class="note">Tự nhận dạng giai đoạn tuổi từng nhân vật: có giai đoạn nào tạo giai đoạn đó (trẻ/trung niên/già), không có thì bỏ qua.</span>'
     +'<label><input type="checkbox" id="filmCreateAllRecreate"'+(st.recreate?" checked":"")+(st.running?" disabled":"")+'> Tạo lại cả ảnh đã có</label></div>'
     +((st.progress||st.summary)?'<div class="prog">'+esc(st.progress||st.summary)+'</div>':"")
     +'</div>';
@@ -22364,7 +22394,7 @@ async function filmCreateAllRun(){
   if(!requireKey())return;
   var ids=(song.characters||[]).map(function(c){return c.id});
   if(!ids.length){toast("Chưa có nhân vật nào — dán prompt tổng rồi bấm Gán trước nhé.");return}
-  var includeOld=!!filmCreateAll.includeOld,recreate=!!filmCreateAll.recreate;
+  var recreate=!!filmCreateAll.recreate;
   filmCreateAll.running=true;filmCreateAll.stop=false;filmCreateAll.summary="";
   filmCreateAll.ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
   var signal=filmCreateAll.ctrl?filmCreateAll.ctrl.signal:null;
@@ -22374,12 +22404,12 @@ async function filmCreateAllRun(){
       if(filmCreateAll.stop)break;
       var ch=songChar(ids[i]);if(!ch)continue;
       normalizeFilmAgeChar(ch);
-      var variants=includeOld?["young","middle","old"]:["young"];
+      var variants=filmAgeStagesOf(ch);
       var need=variants.some(function(v){
         var suf=v==="old"?"Old":v==="middle"?"Middle":"Young";
         return recreate||!ch["avatar"+suf]||!ch["full"+suf];});
       if(!need){skipped++;
-        filmCreateAll.progress="⏭ Bỏ qua "+ch.name+" (đã có Avatar + Full trẻ) · "+(i+1)+"/"+ids.length;
+        filmCreateAll.progress="⏭ Bỏ qua "+ch.name+" (đã đủ Avatar + Full "+variants.map(filmAgeLabel).join("/")+") · "+(i+1)+"/"+ids.length;
         renderSong();continue;}
       var charOk=true;
       for(var vi=0;vi<variants.length;vi++){
@@ -22421,7 +22451,7 @@ async function filmCreateAllRun(){
     filmCreateAll.summary=(stopped?"⏹ Đã dừng. ":"✅ Tạo all xong. ")
       +"Hoàn thành "+done+" · Bỏ qua (đã có ảnh) "+skipped
       +(failed.length?" · Lỗi: "+failed.join(", ")+" (xem lỗi trên thẻ, bấm Tạo all lại để thử tiếp phần còn thiếu)":"")
-      +(includeOld?"":" · Trung niên + tuổi già: bỏ qua (chưa cần).");
+      +" · Giai đoạn tuổi tự nhận dạng theo từng nhân vật.";
     saveSongProjects();renderSong();
     toast(filmCreateAll.summary);
   }
@@ -22516,8 +22546,6 @@ function bindFilmCharPane(){
   var fed=document.querySelector(root+" #filmEpDuration");
   if(fed){fed.addEventListener("input",function(){song.duration=fed.value;saveSong()});
     fed.addEventListener("change",function(){renderFilmChar()});}
-  var cao=document.querySelector(root+" #filmCreateAllOld");
-  if(cao)cao.addEventListener("change",function(){filmCreateAll.includeOld=cao.checked});
   var car=document.querySelector(root+" #filmCreateAllRecreate");
   if(car)car.addEventListener("change",function(){filmCreateAll.recreate=car.checked});
   var fp=document.querySelector(root+" #filmPartInput");
@@ -22547,7 +22575,7 @@ function bindFilmCharPane(){
       var c=songChar(inp.dataset.id);if(!c)return;
       normalizeFilmAgeChar(c);
       if(inp.classList.contains("song-age-young"))c.ageYoung=Math.max(1,Math.min(100,Math.round(Number(inp.value))||c.ageYoung));
-      else if(inp.classList.contains("song-age-middle"))c.ageMiddle=Math.max(40,Math.min(59,Math.round(Number(inp.value))||c.ageMiddle));
+      else if(inp.classList.contains("song-age-middle")){c.ageMiddle=Math.max(40,Math.min(59,Math.round(Number(inp.value))||c.ageMiddle));filmAgeStageMark(c,"middle")}
       else c.ageOld=Math.max(1,Math.min(120,Math.round(Number(inp.value))||c.ageOld));
       saveSong();renderFilmChar();
       toast("Đã đặt tuổi cho "+c.name+": "+filmAgeDisplay(c,"young")+" / "+filmAgeDisplay(c,"middle")+" / "+filmAgeDisplay(c,"old")+" — đồng bộ Tab 3.");
@@ -23097,7 +23125,7 @@ function bindSongPane(){
       var c=songChar(inp.dataset.id);if(!c)return;
       normalizeFilmAgeChar(c);
       if(inp.classList.contains("song-age-young"))c.ageYoung=Math.max(1,Math.min(100,Math.round(Number(inp.value))||c.ageYoung));
-      else if(inp.classList.contains("song-age-middle"))c.ageMiddle=Math.max(40,Math.min(59,Math.round(Number(inp.value))||c.ageMiddle));
+      else if(inp.classList.contains("song-age-middle")){c.ageMiddle=Math.max(40,Math.min(59,Math.round(Number(inp.value))||c.ageMiddle));filmAgeStageMark(c,"middle")}
       else c.ageOld=Math.max(1,Math.min(120,Math.round(Number(inp.value))||c.ageOld));
       saveSong();renderSong();
       toast("Đã đặt tham chiếu tuổi cho "+c.name+": "+filmAgeDisplay(c,"young")+" / "+filmAgeDisplay(c,"old")+".");
@@ -26049,7 +26077,7 @@ function filmAssignAvatar(ch,variant,url){
      (avatarYoung/avatarOld + faceAvatar tre), tuyet doi khong vao
      front/fullYoung/fullOld/refYoung/refOld/fullBody/refPool. */
   normalizeFilmAgeChar(ch);
-  variant=filmAgeVariantNorm(variant);
+  variant=filmAgeVariantNorm(variant);filmAgeStageMark(ch,variant);
   if(variant==="old")ch.avatarOld=url;
   else if(variant==="middle")ch.avatarMiddle=url;
   else{ch.avatarYoung=url;ch.faceAvatar=url;}
@@ -26061,7 +26089,7 @@ function filmAssignFull(ch,variant,url){
      bên Tab 3 tạo phim, đúng ô trẻ/già theo tuổi. */
   normalizeFilmAgeChar(ch);cleanFilmCharacterIsolation(ch);
   /* v2.8.6: Full chi vao dung o Full, khong dung o Avatar. */
-  variant=filmAgeVariantNorm(variant);
+  variant=filmAgeVariantNorm(variant);filmAgeStageMark(ch,variant);
   if(variant==="old"){ch.fullOld=url;ch.refOld=url}
   else if(variant==="middle"){ch.fullMiddle=url;ch.refMiddle=url}
   else{ch.fullYoung=url;ch.refYoung=url;}
@@ -28051,7 +28079,8 @@ function filmGoldenApplyCharacterSheet(chars,sheetRows){
       else if(/nam|male/i.test(ga))c.gender="male";
       var ageM=(ga+" "+cell("age")).match(/(\d{1,3})\s*tuổi/i)||cell("age").match(/(\d{1,3})/);
       if(ageM){var av=parseInt(ageM[1],10);
-        if(av>=1&&av<=120){c.ageYoung=av;if(av>=60)c.ageOld=av;else if(av>=40)c.ageMiddle=av;}}
+        if(av>=1&&av<=120){c.ageYoung=av;if(av>=60)c.ageOld=av;else if(av>=40)c.ageMiddle=av;
+          filmAgeStageMark(c,filmAgeVariantOfAge(av));}}
       if(role)c.roleDescriptor=role;
       var per=[cell("personality"),cell("face")].filter(Boolean).join("; ");
       if(per)c.personality=per;
@@ -28127,7 +28156,8 @@ function filmGoldenApplyCharacterSheet(chars,sheetRows){
       if(/nữ|female/i.test(gv))c.gender="female";
       else if(/nam|male/i.test(gv))c.gender="male";
       var av2=extraMap.age!=null?parseInt(String(r[extraMap.age]||"").replace(/\D/g,""),10):0;
-      if(av2>=1&&av2<=100){c.ageYoung=av2;c.ageOld=Math.min(100,Math.max(50,av2+22))}
+      if(av2>=1&&av2<=100){c.ageYoung=av2;c.ageOld=Math.min(100,Math.max(50,av2+22));
+        filmAgeStageMark(c,filmAgeVariantOfAge(av2))}
       var pv=extraMap.personality!=null?String(r[extraMap.personality]||"").trim():"";
       if(pv)c.personality=pv;
       var ap=extraMap.avatar!=null?String(r[extraMap.avatar]||"").trim():"";
@@ -39158,7 +39188,9 @@ function filmAllMissingAvatarFull(proj){
   return ((proj&&proj.characters)||[]).filter(function(c){
     if(!c||!c.name||filmIsNonCharacterName(c.name))return false;
     normalizeFilmAgeChar(c);
-    return !c.avatarYoung||!c.fullYoung||c.fullYoung===c.avatarYoung;});
+    return filmAgeStagesOf(c).some(function(v){
+      var suf=v==="old"?"Old":v==="middle"?"Middle":"Young";
+      return !c["avatar"+suf]||!c["full"+suf]||c["full"+suf]===c["avatar"+suf]});});
 }
 function filmSupportingMissingAvatar(proj){
   return (typeof filmAllMissingAvatarFull==="function")
@@ -39203,18 +39235,26 @@ async function filmSupportingAvatarsRun(){
       if(st.stop)break;
       var ch=songChar(ids[i]);if(!ch)continue;
       normalizeFilmAgeChar(ch);
-      if(ch.avatarYoung&&ch.fullYoung&&ch.fullYoung!==ch.avatarYoung)continue;
+      var _stages=filmAgeStagesOf(ch);
+      var _missing=_stages.some(function(v){var suf=v==="old"?"Old":v==="middle"?"Middle":"Young";
+        return !ch["avatar"+suf]||!ch["full"+suf]||ch["full"+suf]===ch["avatar"+suf]});
+      if(!_missing)continue;
       filmSupportingAutoFill(ch,song);
-      st.progress="🎨 "+(i+1)+"/"+ids.length+" · "+ch.name+" ("+(ch.gender==="female"?"Nữ":"Nam")+", "+ch.ageYoung+" tuổi) — đang tạo Avatar + Full…";
+      st.progress="🎨 "+(i+1)+"/"+ids.length+" · "+ch.name+" ("+(ch.gender==="female"?"Nữ":"Nam")+", giai đoạn "+_stages.map(filmAgeLabel).join("/")+") — đang tạo Avatar + Full…";
       renderSong();
       var ok=true;
-      if(!(ch.avatarYoung||ch.faceAvatar))
-        ok=await genFilmAvatar(ids[i],"young",{signal:st.ctrl?st.ctrl.signal:null});
+      for(var _vi=0;_vi<_stages.length&&ok&&!st.stop;_vi++){
+        var _v=_stages[_vi],_suf=_v==="old"?"Old":_v==="middle"?"Middle":"Young";
+        ch=songChar(ids[i]);if(!ch){ok=false;break}
+        if(!ch["avatar"+_suf])
+          ok=await genFilmAvatar(ids[i],_v,{signal:st.ctrl?st.ctrl.signal:null});
+        ch=songChar(ids[i]);
+        if(ok&&ch&&!st.stop&&(!ch["full"+_suf]||ch["full"+_suf]===ch["avatar"+_suf]))
+          ok=await genFilmFull(ids[i],_v,{signal:st.ctrl?st.ctrl.signal:null});
+      }
       ch=songChar(ids[i]);
-      if(ok&&ch&&!st.stop&&(!ch.fullYoung||ch.fullYoung===ch.avatarYoung))
-        ok=await genFilmFull(ids[i],"young",{signal:st.ctrl?st.ctrl.signal:null});
-      ch=songChar(ids[i]);
-      if(ok&&ch&&(ch.avatarYoung||ch.faceAvatar)&&ch.fullYoung){done++;
+      if(ok&&ch&&_stages.every(function(v){var suf=v==="old"?"Old":v==="middle"?"Middle":"Young";
+        return ch["avatar"+suf]&&ch["full"+suf]})){done++;
         (song.scenes||[]).forEach(function(sc){
           (sc.ageVariants||[]).forEach(function(av){if(av.name===ch.name)av.charId=ch.id})});
         saveSongProjects();
