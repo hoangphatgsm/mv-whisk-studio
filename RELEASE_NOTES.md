@@ -1,3 +1,11 @@
+## v2.8.68 — Nạp Excel không còn tạo thẻ Nguoi Ke / Dao Chu Cong
+
+- Nguyên nhân: "Nguoi Ke" chưa nằm trong danh sách người kể (chỉ nhận "Người dẫn chuyện" có dấu) và preflight khớp tên người nói nguyên văn nên "Dao Chu Cong" bị tạo thẻ riêng thay vì map biệt danh Phạm Lãi A3.
+- Nay "Nguoi Ke / Người Kể / Narrator" là người kể chuyện: không tạo thẻ, không cần Avatar/Full, nhãn cảnh ghi giọng người kể, thoại gán voice đã chọn.
+- Mọi đường nạp Excel resolve biệt danh/hậu tố giai đoạn trước khi tạo thẻ: Dao Chu Cong → Phạm Lãi A3.
+- Dự án đã lỡ có thẻ Nguoi Ke/Dao Chu Cong: mở Tab 2 hoặc nạp lại Excel là tự dọn — thẻ người kể xóa, thẻ biệt danh gộp vào Phạm Lãi, giữ ảnh A3 và dữ liệu cảnh.
+- Tên lạ thật sự chưa có thẻ: tool tạo thẻ nhân vật phụ có badge "⚠ tự tạo từ Excel" và ghi rõ trong báo cáo nạp, không im lặng.
+
 ## v2.8.67 — Giọng chủ đạo ăn thật khi tạo video + nhãn giọng từng cảnh
 
 - Sửa nguyên nhân chọn Giọng Tào Tháo mà không nghe giọng đã chọn: preset Tào Tháo trước đây consent=false nên bị chặn sinh thoại clone; nay Lee tự cấp file + chọn preset là đã xác nhận, không chặn nữa.

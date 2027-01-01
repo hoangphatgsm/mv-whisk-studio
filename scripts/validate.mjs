@@ -460,7 +460,7 @@ else ok("index.html co nut Kiem tra nang cap");
     const pv2=sandbox.filmSimpleDialoguePrompt({...scV,lyricSegment:'Bùi Tịch: "Câu thoại cảnh mới."',dialogueSpeaker:"Bùi Tịch"},projV);
     if(!pv2.includes("Bui Tich (speaking in a deep, warm, slightly raspy young male baritone voice, calm and measured pace)"))
       fail("canh sau phai be nguyen cum giong cu");
-    for(const needle of ["STEP 11B — VOICE LOCK","song-film-voice","khóa giọng cố định nguyên văn","ensureSceneVoiceForVideo","voiceSceneLabelHtml","Giọng chủ đạo cảnh","voiceChoiceName"])
+    for(const needle of ["STEP 11B — VOICE LOCK","song-film-voice","khóa giọng cố định nguyên văn","ensureSceneVoiceForVideo","voiceSceneLabelHtml","Giọng chủ đạo cảnh","voiceChoiceName","nguoi ke|nguoi ke chuyen","autoCreatedFromExcel","tự tạo từ Excel","resolve biet danh/hau to giai doan TRUOC"])
       if(!html.includes(needle))fail("thieu "+needle);
     ok("v2.0.0 khoa giong Bui Tich/Thanh Yen nguyen van, im lang nguoi khong noi, luu profile");
 

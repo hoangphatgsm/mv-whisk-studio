@@ -11582,6 +11582,7 @@ function filmCharCardHtml(ch){
     +esc(ch[filmStagePromptField("full",stageView)]||"")+"</textarea></label></div>";
   return '<div class="charbox filmchar" style="border-top:3px solid '+accent+'"><div class="charhead">'
     +'<input class="txt song-char-name" data-id="'+ch.id+'" value="'+esc(ch.name)+'" placeholder="Tên nhân vật" aria-label="Tên nhân vật phim" style="color:'+accent+';font-weight:700;border-color:'+accent+'">'
+    +(ch.autoCreatedFromExcel?'<span class="badge" title="Thẻ tool tự tạo từ Excel vì người nói chưa có thẻ — kiểm tra tên, gán Avatar+Full hoặc xóa nếu là biệt danh" style="border:1px solid #d97706;color:#d97706;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;white-space:nowrap">⚠ tự tạo từ Excel</span>':"")
     +'<span class="badge" title="Mã nhận dạng nhân vật: chữ cái cố định toàn phim, số 1 trẻ · 2 trung niên · 3 già" style="border:1px solid var(--border,#8886);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;white-space:nowrap">'+esc(filmCharCodesText(ch))+'</span>'
     +'<span class="genderrow"><button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="male" class="'+(gender==="male"?"on":"")+'" style="color:#c9a86a" title="Nam (khóa vàng)">'+lockIcon("#c9a86a")+' Nam</button>'
     +'<button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="female" class="'+(gender==="female"?"on":"")+'" style="color:#d7a0b8" title="Nữ (khóa hồng)">'+lockIcon("#d7a0b8")+' Nữ</button></span>'
@@ -17609,8 +17610,13 @@ function filmVoiceSeed(){return {
    khuon mat: khong the Tab 2, khong Avatar/Full, khong o tham chieu.
    Chi giu khoa giong toan cuc xuyen suot, khong lech giong. */
 function filmIsNarratorName(name){
-  return /^(người dẫn chuyện|người dẫn|dẫn chuyện|narrator|voiceover)$/i
-    .test(String(name||"").replace(/\s*\(\d+t.*$/,"").trim());
+  /* v2.8.68 lee: "Nguoi Ke" trong Excel dan chuyen la nguoi ke,
+     khong phai nhan vat — nhan moi dang co dau/khong dau. */
+  var plain=String(name||"").replace(/\s*\(\d+t.*$/,"").trim()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase()
+    .replace(/\s+/g," ");
+  return /^(nguoi ke|nguoi ke chuyen|ke chuyen|nguoi dan chuyen|nguoi dan|dan chuyen|narrator|voice ?over)$/.test(plain);
 }
 function filmNarratorVoiceProfile(proj){
   proj=proj||song;
@@ -28360,10 +28366,18 @@ function filmAnalysisPreflight(inputScenes,proj,opts){
         var explicitM=String(sc.lyricSegment||"").match(/^([^:：]{1,45})[:：]/);
         var explicitName=explicitM?filmCleanSpeakerName(explicitM[1],cand,sc):"";
         if(explicitName&&!filmIsGenericRoleName(explicitName)&&!filmIsNarratorName(explicitName)){
-          sc.dialogueSpeaker=explicitName;
-          if(!(cand.characters||[]).some(function(c){return c.name===explicitName}))
-            cand.characters.push({id:(typeof uid==="function"?uid("char"):"char"+sc.index),
-              name:explicitName,faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",ageYoung:25});
+          /* v2.8.68: resolve biet danh/hau to giai doan TRUOC khi tao the
+             (Dao Chu Cong -> Pham Lai A3), khong tao the trung. */
+          var expHit=filmResolveCharacterName(cand.characters||[],explicitName);
+          if(expHit){sc.dialogueSpeaker=expHit.char.name;}
+          else{
+            sc.dialogueSpeaker=explicitName;
+            if(!(cand.characters||[]).some(function(c){return filmRefNormKey(c.name)===filmRefNormKey(explicitName)})){
+              cand.characters.push({id:(typeof uid==="function"?uid("char"):"char"+sc.index),
+                name:explicitName,faction:"Nhân vật phụ",supportingVault:true,autoCreatedFromExcel:true,part:"Phần 1",ageYoung:25});
+              repairs.push("cảnh "+sc.index+" người nói \""+explicitName+"\" chưa có thẻ — tool tạo thẻ nhân vật phụ đánh dấu tự tạo từ Excel, kiểm tra/gán Avatar+Full ở Tab 2");
+            }
+          }
           parsed=filmParseDialogue(sc,cand,{scenes:scenes,index:i});
         }
       }
@@ -28783,7 +28797,7 @@ function filmGoldenRowsToScenes(rows,proj){
     });
     var rawSpk=speaker;
     if(speaker)speaker=filmIsNonCharacterName(speaker)?"":filmCanonicalCharacterName(speaker).base;
-    if(speaker&&speaker!=="Người dẫn chuyện"){
+    if(speaker&&!filmIsNarratorName(rawSpk)&&!filmIsNarratorName(speaker)){
       var spkHit=filmResolveCharacterName(chars,rawSpk)||filmResolveCharacterName(chars,speaker);
       if(spkHit){
         speaker=spkHit.char.name;
@@ -28794,7 +28808,7 @@ function filmGoldenRowsToScenes(rows,proj){
           age:filmAgeOf(spkHit.char,sv),variant:sv});
       }else if(!ageVariants.some(function(a){return a.name===speaker})){
         var sc2={id:(typeof uid==="function"?uid("char"):"char"+idx),name:speaker,
-          faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",ageYoung:25};
+          faction:"Nhân vật phụ",supportingVault:true,autoCreatedFromExcel:true,part:"Phần 1",ageYoung:25};
         chars.push(sc2);
         ageVariants.push({charId:sc2.id,name:speaker,age:25,variant:"young"});
       }
@@ -28878,6 +28892,14 @@ function filmGoldenImportData(sheetsOrRows,proj){
     goldenStoryboard:true,clipDur:10,floorPlanRows:floorPlanRows,
     expectedScenes:built.scenes.length-intro,
     totalSec:built.totalSec-intro*10,scriptText:""});
+  /* v2.8.68: don the thua sau preflight — Nguoi Ke xoa, the biet danh
+     Dao Chu Cong gop vao Pham Lai A3, giu anh A3, khong mat canh. */
+  if(pf&&pf.characters){
+    var pfProj=Object.assign({},proj,{characters:pf.characters,scenes:pf.scenes||built.scenes});
+    filmStripNarratorCharacter(pfProj);
+    pf.characters=filmCleanCharacterCards(pfProj).characters
+      .filter(function(c){return !filmIsNonCharacterName(c&&c.name)});
+  }
   return{preflight:pf,voices:voices,totalSec:built.totalSec,
     floorPlanRows:(floorPlanRows&&floorPlanRows.length)?floorPlanRows:pf.floorPlanRows};
 }
