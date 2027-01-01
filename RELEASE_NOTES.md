@@ -1,4 +1,8 @@
-# MV Whisk Studio v2.8.63
+# MV Whisk Studio v2.8.64
+
+- **Quần trong ảnh Full dài che tới chân, chỉ thấy mũi giày**: áo phủ mắt cá chân đã chuẩn cổ phong, nay khóa thêm quần trong dài tới mắt cá/gót, gấu quần chạm mu bàn chân, che kín cổ chân không lộ da chân, tất vải nếu có cũng che cổ chân, chỉ lộ mũi giày vải cổ phong dưới gấu áo. Cấm cổ chân trần, da lộ trên giày, quần ngắn, quần lửng. Giữ nguyên khóa tỷ lệ 8 đầu, áo phủ mắt cá, đai ngang rốn, khung 85%, camera 85mm.
+
+## v2.8.63
 
 - **Áo Full phủ tới mắt cá chân chuẩn cổ phong**: giữ nguyên toàn bộ khóa tỷ lệ cao ráo v2.8.62 (cao đúng 8 đầu, eo 1/2, đai ngang rốn, khung 85%, camera 85mm, cấm dáng lùn), chỉ đổi độ dài áo — gấu áo dài phủ tới mắt cá chân, chỉ lộ giày, đúng phong cách cổ phong Trung Quốc; vóc dáng bên trong vẫn cao 8 đầu, thân áo rủ thẳng một đường dọc dài, không phình ngang, không làm người lùn.
 
