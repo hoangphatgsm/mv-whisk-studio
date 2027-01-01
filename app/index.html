@@ -15778,6 +15778,22 @@ function isContinuation(sc){
   return !!sc&&(sc.continuityType==="continuous"||sc.continuityType==="continuation"
     ||sc.continuityType==="same-scene-new-angle");
 }
+/* v2.8.70 lee: nut tao video theo loai canh — canh noi tiep an "Tao video",
+   chi hien 2 nut bam khung cuoi; canh boi canh moi/cat doc lap/moi truong
+   hien "Tao video". Xac dinh tu continuityType, anhcuoi, HARD CUT, ENVIRONMENT. */
+function sceneIsContinuationForButtons(sc,idx){
+  if(!sc||!(idx>0))return false;
+  if(typeof filmDeclaredEnvironmentOnlyScene==="function"&&filmDeclaredEnvironmentOnlyScene(sc))return false;
+  var hay=[sc.goldenRefText,sc.characterRef,sc.sceneType,sc.sceneKind].join(" ");
+  if(/hard\s*cut|không anhcuoi|khong anhcuoi/i.test(hay))return false;
+  if(isContinuation(sc))return true;
+  if(sc.goldenLastFrameName)return true;
+  if(/anhcuoi_[A-Za-z0-9_]+\.jpe?g/i.test(hay))return true;
+  return false;
+}
+function scenePrevHasLastFrame(prev){
+  return !!(prev&&(prev.lastFrame||prev.videoUrl));
+}
 /* Điểm nối NỐI TIẾP LIỀN MẠCH (khóa cứng, tool tự tối ưu mượt nhất): cảnh vào là
    continuous / same-scene-new-angle, hoặc cùng sequenceId với cảnh trước mà
    không khai báo đứt mạch (new-location/flashback/dream/time-skip). Các điểm
@@ -22823,16 +22839,19 @@ function songSceneCard(sc,idx){
     +(isFilmMode()?filmScenePromptHtml(sc)+filmSceneChatHtml(sc):"")
     +(isFilmMode()?voiceSceneHtml(sc):"")
     +'<div class="sactions'+(isFilmMode()?' film-actions':'')+'">'
-    +'<button type="button" class="btn small amber" data-act="song-gen-one" data-id="'+sc.id+'" '
-    +(sc.videoStatus==="generating"||genBusy()?"disabled":"")+">"
-    +(sc.videoStatus==="generating"?'<span class="spinner sm"></span>Đang tạo…':ICON.vid+(sc.videoUrl?"Tạo lại video":"Tạo video "+song.clipDuration+"s"))+"</button>"
-    +(sc.videoStatus==="error"&&sc.videoTextOnly?'<button type="button" class="btn small" data-act="song-gen-short" data-id="'+sc.id+'" '+(genBusy()?"disabled":"")+">"+ICON.refresh+"Thử lại prompt rút gọn 8s</button>":"")
-    +(isContinuation(sc)&&idx>0
+    +(sceneIsContinuationForButtons(sc,idx)?""
+      :'<button type="button" class="btn small amber" data-act="song-gen-one" data-id="'+sc.id+'" '
+        +(sc.videoStatus==="generating"||genBusy()?"disabled":"")+">"
+        +(sc.videoStatus==="generating"?'<span class="spinner sm"></span>Đang tạo…':ICON.vid+(sc.videoUrl?"Tạo lại video":"Tạo video "+song.clipDuration+"s"))+"</button>")
+    +(sc.videoStatus==="error"&&sc.videoTextOnly&&!sceneIsContinuationForButtons(sc,idx)?'<button type="button" class="btn small" data-act="song-gen-short" data-id="'+sc.id+'" '+(genBusy()?"disabled":"")+">"+ICON.refresh+"Thử lại prompt rút gọn 8s</button>":"")
+    +(sceneIsContinuationForButtons(sc,idx)
       ?'<button type="button" class="btn small" data-act="song-gen-anchor" data-id="'+sc.id+'" '
         +(sc.videoStatus==="generating"||genBusy()?"disabled":"")
         +' title="Bắt buộc khung cuối thật của cảnh trước làm ảnh tham chiếu/khung đầu; thiếu khung thì dừng chờ upload thủ công">'
         +ICON.sync+"AI phân tích bám khung cuối</button>":"")
-    +(isFilmMode()&&isContinuation(sc)&&idx>0?'<button type="button" class="btn small manual-darkblue manual-under-anchor" data-act="song-gen-manual-anchor" data-id="'+sc.id+'" '+(sc.videoStatus==="generating"||genBusy()?"disabled":"")+' title="Gửi đúng prompt thủ công hiện tại bám khung cuối, AI không sửa lại">'+ICON.sync+'Tạo Lại Bám KC Thủ Công</button><span style="flex-basis:100%;height:0"></span>':"")
+    +(isFilmMode()&&sceneIsContinuationForButtons(sc,idx)?'<button type="button" class="btn small manual-darkblue manual-under-anchor" data-act="song-gen-manual-anchor" data-id="'+sc.id+'" '+(sc.videoStatus==="generating"||genBusy()?"disabled":"")+' title="Gửi đúng prompt thủ công hiện tại bám khung cuối, AI không sửa lại">'+ICON.sync+'Tạo Lại Bám KC Thủ Công</button><span style="flex-basis:100%;height:0"></span>':"")
+    +(sceneIsContinuationForButtons(sc,idx)&&!scenePrevHasLastFrame(song.scenes[idx-1])
+      ?'<span class="note" style="flex-basis:100%">⏳ Chờ khung cuối cảnh trước — tạo xong cảnh trước rồi bám khung cuối.</span>':"")
     +(sc.videoUrl&&(!sc.firstFrame||!sc.lastFrame)
       ?'<button type="button" class="btn small" data-act="song-extract-frames" data-id="'+sc.id+'">Trích khung đầu/cuối</button>':"")
     +(sc.videoUrl?'<button type="button" class="btn small" data-act="song-download" data-id="'+sc.id+'">'+ICON.dl+"Tải clip</button>":"")

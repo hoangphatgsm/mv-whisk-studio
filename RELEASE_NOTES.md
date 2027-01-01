@@ -1,3 +1,6 @@
+## v2.8.70
+- Nút tạo video theo loại cảnh: cảnh bối cảnh mới / Cắt độc lập / Môi trường không nối tiếp hiện "Tạo video 10s"; cảnh Nối tiếp ẩn "Tạo video 10s", chỉ hiện "AI phân tích bám khung cuối" và "Tạo Lại Bám KC Thủ Công", đỡ bấm lộn. Cảnh nối tiếp chưa có khung cuối cảnh trước hiện ghi chú chờ khung cuối.
+
 ## v2.8.69
 - Thẻ cảnh phim chỉ còn 3 nút tạo video một dòng gọn: Tạo video 10s, AI phân tích bám khung cuối, Tạo Lại Bám KC Thủ Công; xóa nút Tạo lại thủ công.
 
