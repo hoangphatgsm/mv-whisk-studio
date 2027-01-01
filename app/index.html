@@ -8766,7 +8766,7 @@ function filmRefNormKey(value){
   var plain=(typeof filmUnaccentedName==="function"?filmUnaccentedName(raw):raw)
     .normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D")
     .toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-  var drop={avatar:1,full:1,tre:1,gia:1,young:1,old:1,turnaround:1,ref:1,reference:1,anh:1,tuoi:1,yo:1};
+  var drop={avatar:1,full:1,tre:1,gia:1,trung:1,nien:1,trungnien:1,middle:1,aged:1,young:1,old:1,turnaround:1,ref:1,reference:1,anh:1,tuoi:1,yo:1};
   return plain.split(/\s+/).map(function(t){
     return t.replace(/^(avatar|full)(tre|gia|young|old)$/,"$1");
   }).filter(function(t){return t&&!drop[t]&&!/^\d+$/.test(t)}).join(" ");
@@ -8782,7 +8782,10 @@ function filmRefFileKind(value){
 }
 function filmCharacterStoredNames(c){
   if(!c)return[];
-  return [c.name].concat(c.aliases||[],[c.goldenFileName,c.avatarFileName,c.fullFileName,
+  return [c.name].concat(c.aliases||[],
+    (typeof filmStageAliasesOf==="function"
+      ?["young","middle","old"].reduce(function(a,v){return a.concat(filmStageAliasesOf(c,v))},[]):[]),
+    [c.goldenFileName,c.avatarFileName,c.fullFileName,
     c.sourceFileName,c.imageFileName,c.refFileName,c.storedAvatarName,c.storedFullName,
     c.avatarSourceName,c.fullSourceName]).filter(Boolean);
 }
@@ -8792,6 +8795,8 @@ function filmFindCharacterByRef(chars,ref){
     var byCode=(chars||[]).filter(function(c){return c&&c.idCode===pc.letter})[0];
     if(byCode)return byCode;}
   var key=filmRefNormKey(ref);if(!key)return null;
+  if(typeof filmResolveCharacterName==="function"){
+    var hit=filmResolveCharacterName(chars,ref);if(hit)return hit.char;}
   return (chars||[]).filter(Boolean).filter(function(c){
     return filmCharacterStoredNames(c).some(function(n){return filmRefNormKey(n)===key});
   })[0]||null;
@@ -10201,8 +10206,9 @@ function sceneCharacters(chars,sc){
      Bui_Tich_Full.jpg) deu nhan dien dung nhan vat da co anh. */
   var refHay=" "+filmRefNormKey([sc.goldenRefText,sc.characterRef].join(" "))+" ";
   var byFile=chars.filter(function(c){
-    var key=filmRefNormKey(c.name);
-    return key&&refHay.indexOf(" "+key+" ")>=0;});
+    return filmCharNameForms(c).some(function(f){
+      var key=filmRefNormKey(f.name);
+      return key&&refHay.indexOf(" "+key+" ")>=0;});});
   if(byFile.length)return byFile;
   filmEnsureCharCodes(chars,null);
   var codeHay=" "+String([sc.goldenRefText,sc.characterRef,sc.goldenPrompt,
@@ -10219,15 +10225,15 @@ function sceneCharacters(chars,sc){
   var text=rawText.toLowerCase();
   var normText=" "+filmRefNormKey(rawText)+" ";
   var named=chars.filter(function(c){
-    var name=String(c.name||"").trim().toLowerCase();
-    var key=filmRefNormKey(c.name);
-    return (name.length>=2&&text.indexOf(name)>=0)
-      ||(key&&normText.indexOf(" "+key+" ")>=0);
+    return filmCharNameForms(c).some(function(f){
+      var name=f.name.toLowerCase(),key=filmRefNormKey(f.name);
+      return (name.length>=2&&text.indexOf(name)>=0)
+        ||(key&&normText.indexOf(" "+key+" ")>=0);});
   });
   if(named.length){
-    var spk=filmRefNormKey(sc.dialogueSpeaker||"");
+    var spkHit=filmResolveCharacterName(chars,sc.dialogueSpeaker||"");
     named.sort(function(a,b){
-      return (filmRefNormKey(b.name)===spk?1:0)-(filmRefNormKey(a.name)===spk?1:0);});
+      return ((spkHit&&b===spkHit.char)?1:0)-((spkHit&&a===spkHit.char)?1:0);});
     return named.slice(0,4);
   }
   /* Canh phim/golden khong khop ten nao: tra rong, TUYET DOI khong ca roster */
@@ -10339,6 +10345,148 @@ function filmStagePromptSet(c,kind,variant,value){
     c[kind==="avatar"?"avatarPrompt":kind==="full"?"fullPrompt":"personality"]="";
   return c;
 }
+
+/* v2.8.66 lee: biet danh theo giai doan tuoi — cung mot nguoi doi ten
+   theo doi: Pham Lai A1/A2, giai doan gia A3 goi Dao Chu Cong. Excel/
+   prompt/thoai ghi biet danh hay "Pham Lai trung nien/tre/gia" deu map
+   dung the + dung giai doan, khong bao thieu nhan vat nhat quan. */
+function filmStageAliasField(v){return "alias"+filmStageSuffix(v)}
+function filmStageAliasesOf(c,v){
+  if(!c)return[];
+  return String(c[filmStageAliasField(v)]||"").split(/[,;]/)
+    .map(function(x){return x.trim()}).filter(Boolean);
+}
+function filmAliasAdd(c,v,alias){
+  alias=String(alias||"").replace(/\s+/g," ").trim();
+  if(!c||!alias||filmRefNormKey(alias)===filmRefNormKey(c.name))return false;
+  var list=filmStageAliasesOf(c,v);
+  var dup=list.filter(function(x){return filmRefNormKey(x)===filmRefNormKey(alias)})[0];
+  if(dup){/* Uu tien ban co dau dep hon: Dao Chu Cong -> Đào Chu Công. */
+    if(/[^\x00-\x7F]/.test(alias)&&!/[^\x00-\x7F]/.test(dup)){
+      c[filmStageAliasField(v)]=list.map(function(x){return x===dup?alias:x}).join(", ");
+      filmAliasSync(c);return true;}
+    return false;}
+  list.push(alias);c[filmStageAliasField(v)]=list.join(", ");
+  filmAliasSync(c);return true;
+}
+function filmAliasSync(c){
+  if(!c)return c;
+  var all=[];
+  ["young","middle","old"].forEach(function(v){
+    filmStageAliasesOf(c,v).forEach(function(a){
+      if(!all.some(function(x){return filmRefNormKey(x)===filmRefNormKey(a)}))all.push(a)});});
+  (Array.isArray(c.aliases)?c.aliases:[]).forEach(function(a){
+    if(a&&filmRefNormKey(a)!==filmRefNormKey(c.name)
+      &&!all.some(function(x){return filmRefNormKey(x)===filmRefNormKey(a)}))all.push(a)});
+  c.aliases=all;return c;
+}
+function filmAliasNormalize(c){
+  if(!c)return c;
+  ["young","middle","old"].forEach(function(v){
+    var f=filmStageAliasField(v);c[f]=String(c[f]||"").trim();});
+  /* Tu suy biet danh tu khoa giong trong prompt giai doan da Gan:
+     "Dao Chu Cong speaks in..." trong ca tinh A3 -> biet danh A3,
+     the cu cua lee chay ngay khong can Gan lai. */
+  var cand={};
+  ["young","middle","old"].forEach(function(v){
+    var hay=[c[filmStagePromptField("personality",v)],
+      c[filmStagePromptField("avatar",v)],c[filmStagePromptField("full",v)]].join(" ");
+    var m=hay.match(/khóa giọng\s*[:：]\s*([A-ZÀ-Ỹ][\wÀ-ỹ]*(?:\s+[A-ZÀ-Ỹ][\wÀ-ỹ]*){1,3})\s+speaks\b/i)
+      ||hay.match(/\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,3})\s+speaks in a\b/);
+    var dm=hay.match(/đổi tên\s+(?:thành\s+)?([A-ZÀ-Ỹ][\wÀ-ỹ]*(?:\s+[A-ZÀ-Ỹ][\wÀ-ỹ]*){1,3})/i);
+    [m&&m[1],dm&&dm[1]].forEach(function(a){
+      if(!a)return;
+      var k=filmRefNormKey(a);
+      /* Prompt giai doan chinh tu dong bo sang giai doan khac lam cung
+         mot khoa giong xuat hien nhieu o: chi gan dung mot giai doan
+         theo tuoi giong (elderly->gia, middle-aged->trung, young->tre). */
+      var byVoice=/elderly|old age|frail/.test(hay)?"old"
+        :/middle-aged|middle age/.test(hay)?"middle"
+        :/young|youthful/.test(hay)?"young":v;
+      if(!cand[k]||cand[k].stages.indexOf(v)<0)
+        cand[k]={alias:a,stages:(cand[k]?cand[k].stages:[]).concat([v]),byVoice:byVoice};
+    });
+  });
+  Object.keys(cand).forEach(function(k){
+    var cd=cand[k];
+    var v=cd.stages.length===1?cd.stages[0]:cd.byVoice;
+    filmAliasAdd(c,v,cd.alias);
+    /* Don biet danh trich nham o giai doan khac tu ban truoc. */
+    ["young","middle","old"].forEach(function(x){
+      if(x===v)return;
+      var list=filmStageAliasesOf(c,x).filter(function(a){
+        return filmRefNormKey(a)!==k});
+      if(list.length!==filmStageAliasesOf(c,x).length)
+        c[filmStageAliasField(x)]=list.join(", ");
+    });
+  });
+  /* Hat giong lich su da biet: Pham Lai gia la Dao Chu Cong,
+     trung nien doi ten Si Di Tu Bi. Chi dien o trong, khong ghi de. */
+  if(filmRefNormKey(c.name)==="pham lai"){
+    filmAliasAdd(c,"old","Đào Chu Công");
+    filmAliasAdd(c,"middle","Si Di Tử Bì");
+  }
+  filmAliasSync(c);return c;
+}
+function filmStageSuffixVariant(raw){
+  var plain=" "+filmRefNormKey(raw)+" ";
+  var rawPlain=String(raw||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase();
+  if(/\b(trung nien|trungnien|middle aged|middle age)\b/.test(rawPlain))return "middle";
+  if(/\b(luc gia|khi gia|ve gia|tuoi gia|gia|elderly|old age)\b/.test(rawPlain)
+    &&!/gia dinh|gia toc|gia san/.test(rawPlain))return "old";
+  if(/\b(luc tre|khi tre|tuoi tre|tre|young|youth)\b/.test(rawPlain))return "young";
+  return "";
+}
+function filmResolveCharacterName(chars,raw){
+  chars=(chars||[]).filter(Boolean);
+  var text=String(raw||"").trim();if(!text||!chars.length)return null;
+  var pc=filmParseCharCode(text.split(/[\\/]/).pop());
+  if(pc){filmEnsureCharCodes(chars,null);
+    var byCode=chars.filter(function(c){return c.idCode===pc.letter})[0];
+    if(byCode)return{char:byCode,variant:pc.variant,age:filmAgeOf(byCode,pc.variant),matched:text};}
+  var suffixVariant=filmStageSuffixVariant(text);
+  var key=filmRefNormKey(text);
+  var canon=(typeof filmCanonicalCharacterName==="function")
+    ?filmCanonicalCharacterName(text):{base:text,variant:"",age:0};
+  var baseKey=filmRefNormKey(canon.base);
+  var found=null;
+  chars.forEach(function(c){
+    if(found)return;filmAliasNormalize(c);
+    ["young","middle","old"].forEach(function(v){
+      if(found)return;
+      filmStageAliasesOf(c,v).forEach(function(a){
+        if(!found&&filmRefNormKey(a)===key)
+          found={char:c,variant:v,age:filmAgeOf(c,v),matched:a};});});
+  });
+  if(found)return found;
+  chars.forEach(function(c){
+    if(found)return;
+    if(filmRefNormKey(c.name)===key||filmRefNormKey(c.name)===baseKey){
+      var v=canon.variant||suffixVariant||filmStagePrimaryVariant(c);
+      found={char:c,variant:v,age:canon.age||filmAgeOf(c,v),matched:c.name};}
+  });
+  if(found)return found;
+  chars.forEach(function(c){
+    if(found)return;
+    if(filmCharacterStoredNames(c).some(function(n){return filmRefNormKey(n)===key})){
+      var v=suffixVariant||filmStagePrimaryVariant(c);
+      found={char:c,variant:v,age:filmAgeOf(c,v),matched:text};}
+  });
+  return found;
+}
+function filmCharNameForms(c){
+  /* Moi dang ten co the xuat hien trong Excel/prompt/thoai kem giai doan. */
+  if(!c)return[];
+  filmAliasNormalize(c);
+  var forms=[{name:String(c.name||"").trim(),variant:""}];
+  ["young","middle","old"].forEach(function(v){
+    forms.push({name:String(c.name||"").trim()+" "+filmAgeLabel(v),variant:v});
+    filmStageAliasesOf(c,v).forEach(function(a){forms.push({name:a,variant:v})});
+  });
+  return forms.filter(function(f){return f.name});
+}
+
 var filmPromptStageView={};
 
 /* v2.8.58 lee: ma nhan dang nhan vat A1/A2/A3 — 1 nguoi 1 chu cai
@@ -10413,8 +10561,14 @@ function filmCodeLegendSentence(entries,proj){
     var c=en&&en.char?en.char:filmFindCharacterByRef(chars,en&&(en.name||en.baseName));
     if(!c||seen[c.idCode])return;seen[c.idCode]=1;
     var codes=filmAgeStagesOf(c).map(function(v){return filmCharCode(c,v)}).join("/");
+    filmAliasNormalize(c);
+    var aliasTxt=["young","middle","old"].reduce(function(a,v){
+      return a.concat(filmStageAliasesOf(c,v).map(function(x){
+        return filmCharCode(c,v)+" "+x}))},[]).join(", ");
     parts.push(c.idCode+"="+String(c.name||"").trim()
-      +(codes.indexOf("/")>=0?" (cùng một người, cùng khuôn mặt: "+codes+")":" "+codes));
+      +(codes.indexOf("/")>=0?" (cùng một người, cùng khuôn mặt: "+codes
+        +(aliasTxt?"; biệt danh "+aliasTxt+" cùng một người":"")+")"
+        :" "+codes+(aliasTxt?" (biệt danh "+aliasTxt+")":"")));
   });
   return parts.length?"Mã nhân vật: "+parts.join("; ")
     +". Số sau chữ cái là giai đoạn tuổi đời: 1 trẻ, 2 trung niên, 3 già.":"";
@@ -10498,7 +10652,7 @@ function normalizeFilmAgeChar(c){
   if(c.ageStages&&typeof c.ageStages==="object")
     c.ageStages={young:!!c.ageStages.young,middle:!!c.ageStages.middle,old:!!c.ageStages.old};
   c.faction=filmFactionOf(c);c.part=filmPartOf(c);
-  filmStagePromptNormalize(c);
+  filmStagePromptNormalize(c);filmAliasNormalize(c);
   ensureFilmPrompts(c);
   return c;
 }
@@ -10521,7 +10675,20 @@ function filmAgeVariantFor(c,sc,proj){
   var codeM=text.toUpperCase().match(new RegExp("\\b"+c.idCode+"([123])F?\\b"));
   if(codeM){var cv=codeM[1]==="3"?"old":codeM[1]==="2"?"middle":"young";
     return{variant:cv,age:filmAgeOf(c,cv),explicit:true};}
-  if(!name||text.toLowerCase().indexOf(name.toLowerCase())<0)return null;
+  /* Biet danh/hau to giai doan trong canh: "Dao Chu Cong" -> A3,
+     "Pham Lai trung nien" -> A2, "Pham Lai tre" -> A1. */
+  var normScene=" "+filmRefNormKey(text)+" ";
+  var aliasHit=null;
+  filmCharNameForms(c).forEach(function(f){
+    if(aliasHit||!f.variant)return;
+    var k=filmRefNormKey(f.name);
+    if(k&&normScene.indexOf(" "+k+" ")>=0)aliasHit=f;});
+  var spkHit2=sc.dialogueSpeaker?filmResolveCharacterName([c],sc.dialogueSpeaker):null;
+  if(spkHit2&&spkHit2.variant)
+    return{variant:spkHit2.variant,age:filmAgeOf(c,spkHit2.variant),explicit:true};
+  if(aliasHit)return{variant:aliasHit.variant,age:filmAgeOf(c,aliasHit.variant),explicit:true};
+  if(!name||(text.toLowerCase().indexOf(name.toLowerCase())<0
+    &&normScene.indexOf(" "+filmRefNormKey(name)+" ")<0))return null;
   var escName=name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
   var m=text.match(new RegExp(escName+"\\s*\\(\\s*(\\d{1,3})\\s*(?:tuổi|tuoi|years? old|yo)\\s*\\)","i"))
     ||text.match(new RegExp(escName+"[^.\\n]{0,24}?(\\d{1,3})\\s*(?:tuổi|tuoi)\\b","i"));
@@ -11038,7 +11205,7 @@ function parseMasterPrompt(text){
     var bodyLines=lines.slice(k.at+1,end);
     var cn=filmMasterCleanName(k.head);
     if(!cn.name||cn.name.length>60)return;
-    var avatar="",full="",lock="",personality="",genderTxt="",ageTxt="",factionTxt="",partTxt="";
+    var avatar="",full="",lock="",personality="",genderTxt="",ageTxt="",factionTxt="",partTxt="",aliasTxt="";
     var mode="";
     bodyLines.forEach(function(l){
       var t=l.trim();if(!t)return; /* blank line: giữ mode, prompt sau fence/blank vẫn thuộc nhãn */
@@ -11054,6 +11221,8 @@ function parseMasterPrompt(text){
       if(lab){factionTxt=lab[2];mode="";return;}
       lab=t.match(/^(phần|mùa|part|season)\s*[:：]\s*(.*)$/i);
       if(lab){partTxt=lab[2];mode="";return;}
+      lab=t.match(/^(biệt danh|tên gọi khác|alias)\s*[:：]\s*(.*)$/i);
+      if(lab){aliasTxt=lab[2];mode="";return;}
       lab=t.match(/^giới tính\s*[:：]\s*(.*)$/i);
       if(lab){genderTxt=lab[1];mode="";return;}
       lab=t.match(/^(tuổi|age)\s*[:：]\s*(.*)$/i);
@@ -11080,7 +11249,30 @@ function parseMasterPrompt(text){
       });
     }
     var per=perParts.filter(function(x,i){return perParts.indexOf(x)===i}).join("; ");
-    var entry=byName[cn.name.toLowerCase()];
+    /* v2.8.66: biet danh giai doan — muc ten khac nhung ghi cung khuon
+       mat goc <ten cu> thi gop mot the, ten muc thanh biet danh giai
+       doan do (Pham Lai 30/50 + Dao Chu Cong 70 = 1 the A1/A2/A3). */
+    var stageOfAge=age?filmAgeVariantOfAge(age):"young";
+    var aliasCands=[];
+    if(aliasTxt)aliasTxt.split(/[,;]/).forEach(function(x){if(x.trim())aliasCands.push(x.trim())});
+    var descAlias=desc.match(/(?:già|trẻ|trung niên)\s+([A-ZÀ-Ỹ][\wÀ-ỹ]*(?:\s+[A-ZÀ-Ỹ][\wÀ-ỹ]*){1,3})/)
+      ||desc.match(/đổi tên\s+(?:thành\s+)?([A-ZÀ-Ỹ][\wÀ-ỹ]*(?:\s+[A-ZÀ-Ỹ][\wÀ-ỹ]*){1,3})/i);
+    if(descAlias)aliasCands.push(descAlias[1].trim());
+    var voiceAlias=(personality+" "+lock).match(/khóa giọng\s*[:：]\s*([A-ZÀ-Ỹ][\wÀ-ỹ]*(?:\s+[A-ZÀ-Ỹ][\wÀ-ỹ]*){1,3})\s+speaks\b/i);
+    if(voiceAlias)aliasCands.push(voiceAlias[1].trim());
+    var mergeTarget=null;
+    out.characters.forEach(function(ex){
+      if(mergeTarget)return;
+      if(filmRefNormKey(ex.name)===filmRefNormKey(cn.name))return;
+      var hay=desc+" "+personality+" "+lock+" "+avatar+" "+full;
+      var mention=new RegExp("cùng (?:một )?(?:khuôn mặt|người)[^.]{0,40}"+ex.name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i");
+      var mentionPlain=new RegExp("cung (?:mot )?(?:khuon mat|nguoi)[^.]{0,40}"+filmRefNormKey(ex.name).replace(/ /g,"\\s+"),"i");
+      if(mention.test(hay)||mentionPlain.test(filmRefNormKey(hay)))mergeTarget=ex;
+      else if(["young","middle","old"].some(function(v){
+        return filmStageAliasesOf(ex,v).some(function(a){
+          return filmRefNormKey(a)===filmRefNormKey(cn.name)});}))mergeTarget=ex;
+    });
+    var entry=mergeTarget||byName[filmRefNormKey(cn.name)];
     if(!entry){
       var sec=sectionAt[k.at]||{};
       var headLow=(k.head+" "+bodyLines.join(" ")).toLowerCase();
@@ -11094,8 +11286,8 @@ function parseMasterPrompt(text){
       entry={name:cn.name,gender:filmMasterGender(genderTxt+" "+avatar+" "+full+" "+bodyLines.join(" "),cn.name),
         faction:faction||FILM_FACTION_DEFAULT[cn.name]||"Khác",
         part:partM?("Phần "+partM[1]):(sec.part||"Phần 1"),
-        ageYoung:null,ageMiddle:null,ageOld:null,ageStages:{},personality:"",avatarPrompt:"",fullPrompt:"",personalityYoung:"",personalityMiddle:"",personalityOld:"",avatarPromptYoung:"",avatarPromptMiddle:"",avatarPromptOld:"",fullPromptYoung:"",fullPromptMiddle:"",fullPromptOld:""};
-      byName[cn.name.toLowerCase()]=entry;out.characters.push(entry);
+        ageYoung:null,ageMiddle:null,ageOld:null,ageStages:{},aliasYoung:"",aliasMiddle:"",aliasOld:"",aliases:[],personality:"",avatarPrompt:"",fullPrompt:"",personalityYoung:"",personalityMiddle:"",personalityOld:"",avatarPromptYoung:"",avatarPromptMiddle:"",avatarPromptOld:"",fullPromptYoung:"",fullPromptMiddle:"",fullPromptOld:""};
+      byName[filmRefNormKey(cn.name)]=entry;out.characters.push(entry);
     }
     if(age){
       entry.ageStages[filmAgeVariantOfAge(age)]=true;
@@ -11112,6 +11304,8 @@ function parseMasterPrompt(text){
     /* v2.8.59: prompt tung muc tuoi ghi vao dung o giai doan do,
        30/50/70 khong ghi de lan nhau. */
     var stageVariant=age?filmAgeVariantOfAge(age):"young";
+    if(mergeTarget)filmAliasAdd(entry,stageVariant,cn.name);
+    aliasCands.forEach(function(a){filmAliasAdd(entry,stageVariant,a)});
     if(per){
       var perField=filmStagePromptField("personality",stageVariant);
       if(entry[perField]&&entry[perField].indexOf(per)<0)
@@ -11151,7 +11345,8 @@ function applyMasterPrompt(parsed){
        moi "Pham Lai" khong dau la cung mot nguoi, cap nhat the cu giu
        anh/ma, khong tao the moi roi bi cap chu tiep theo thanh L. */
     var pcKey=filmRefNormKey(pc.name);
-    var ch=song.characters.filter(function(c){
+    var pcHit=filmResolveCharacterName(song.characters,pc.name);
+    var ch=(pcHit&&pcHit.char)||song.characters.filter(function(c){
       return filmRefNormKey(c.name)===pcKey})[0];
     if(!ch){
       ch={id:uid("song_char"),name:pc.name,gender:pc.gender,outfitNote:"",outfitNoteSource:"",
@@ -11167,6 +11362,8 @@ function applyMasterPrompt(parsed){
     if(pc.ageYoung)ch.ageYoung=pc.ageYoung;
     if(pc.ageMiddle)ch.ageMiddle=pc.ageMiddle;
     if(pc.ageOld)ch.ageOld=pc.ageOld;
+    ["young","middle","old"].forEach(function(v){
+      filmStageAliasesOf(pc,v).forEach(function(a){filmAliasAdd(ch,v,a)});});
     if(pc.ageStages&&(pc.ageStages.young||pc.ageStages.middle||pc.ageStages.old))
       ch.ageStages={young:!!pc.ageStages.young,middle:!!pc.ageStages.middle,old:!!pc.ageStages.old};
     /* v2.8.59: ghi prompt tung giai doan vao dung o, giai doan prompt
@@ -11368,6 +11565,8 @@ function filmCharCardHtml(ch){
   var stagePanelHtml='<div class="film-stage-panel" style="--stage-accent:'+accent+'">'
     +'<div class="stage-head"><span>'+esc(stageCode)+" · Giai đoạn "+filmAgeLabel(stageView)+" · "+filmAgeOf(ch,stageView)+" tuổi</span>"
     +(stageHas[stageView]?"":'<span class="note">chưa có giai đoạn này — nhập prompt bên dưới để thêm</span>')+"</div>"
+    +'<label class="note">Biệt danh giai đoạn này · '+esc(stageCode)
+    +'<input class="txt song-film-stage-alias" data-id="'+ch.id+'" data-variant="'+stageView+'" value="'+esc(ch[filmStageAliasField(stageView)]||"")+'" placeholder="Tên gọi khác ở giai đoạn này, vd Đào Chu Công — Excel/thoại ghi tên này tool tự map đúng thẻ" aria-label="Biệt danh giai đoạn '+filmAgeLabel(stageView)+' của '+esc(ch.name)+'" style="width:100%;margin-top:3px"></label>'
     +'<label class="note">Cá tính / phong cách · '+esc(stageCode)
     +'<textarea class="txt song-film-personality song-film-stage-prompt" data-id="'+ch.id+'" data-variant="'+stageView+'" data-kind="personality" rows="3" style="width:100%;margin-top:3px;resize:vertical" '
     +'placeholder="Cá tính riêng giai đoạn '+filmAgeLabel(stageView)+' — trống thì khi tạo ảnh tool dùng cá tính giai đoạn gần nhất" aria-label="Cá tính giai đoạn '+filmAgeLabel(stageView)+' của '+esc(ch.name)+'">'
@@ -16926,10 +17125,13 @@ function filmSpeakerReference(sc,proj){
   var parsed=null;try{parsed=filmParseDialogue(sc,proj)}catch(e){}
   if(!parsed||!parsed.lines.length)return null;
   var name=parsed.lines[0].speaker||parsed.speakers[0]||"";
-  var c=((proj&&proj.characters)||[]).filter(function(x){return x.name===name})[0];
-  if(!c)return{name:name,image:"",source:"chưa có nhân vật "+name+" trong roster"};
-  var av=(sc.ageVariants||[]).filter(function(x){return x.name===name})[0];
-  var variant=av?filmAgeVariantNorm(av.variant||filmAgeVariantOfAge(av.age)):"young";
+  var hit=filmResolveCharacterName((proj&&proj.characters)||[],name);
+  var c=hit?hit.char:null;
+  if(!c)return{name:name,image:"",source:"chưa có nhân vật "+name+" trong roster — nếu là biệt danh, thêm vào ô Biệt danh đúng giai đoạn trên thẻ nhân vật Tab 2"};
+  var av=(sc.ageVariants||[]).filter(function(x){
+    return x.charId===c.id||filmRefNormKey(x.name)===filmRefNormKey(name)
+      ||filmRefNormKey(x.name)===filmRefNormKey(c.name)})[0];
+  var variant=hit.variant||(av?filmAgeVariantNorm(av.variant||filmAgeVariantOfAge(av.age)):"young");
   var image=filmAgeAvatarOf(c,variant);
   var source=image?((c.supportingVault||/Nhân vật phụ/.test(String(c.faction||"")))
     ?"ảnh kho nhân vật phụ của "+name:"avatar cận mặt của "+name):"";
@@ -17137,25 +17339,36 @@ function filmLocationAssignHtml(sc){
 }
 function filmSceneRefEntries(sc,proj){
   if(filmEnvironmentOnlyScene(sc)&&!filmManualCharacters(sc).length)return[];
+  var chars=(proj&&proj.characters)||[];
   var entries=[],seen={};
+  function pushEntry(rawName,age,variant,charId,manual){
+    if(!rawName||filmIsNarratorName(rawName))return;
+    var hit=filmResolveCharacterName(chars,rawName)
+      ||(charId?{char:chars.filter(function(x){return x.id===charId})[0]}:null);
+    var c=hit&&hit.char;
+    var v=filmAgeVariantNorm(variant||(hit&&hit.variant)||filmAgeVariantOfAge(age));
+    /* Hau to/biet danh tuong minh thang variant cu luu young. */
+    if(hit&&hit.variant&&(filmStageSuffixVariant(rawName)
+      ||filmRefNormKey(rawName)!==filmRefNormKey(c?c.name:"")))v=hit.variant;
+    var key=(c?c.id:filmRefNormKey(rawName))+"|"+v;
+    if(seen[key])return;seen[key]=1;
+    entries.push({name:c?c.name:rawName,
+      age:(hit&&hit.variant&&c&&(filmStageSuffixVariant(rawName)
+        ||filmRefNormKey(rawName)!==filmRefNormKey(c.name)))?filmAgeOf(c,v)
+        :(age||(c?filmAgeOf(c,v):age)),
+      variant:v,charId:c?c.id:charId,manual:!!manual,matchedName:rawName});
+  }
   (sc.ageVariants||[]).forEach(function(av){
-    if(!av||!av.name||filmIsNarratorName(av.name))return;
-    var key=filmRefNormKey(av.name);
-    if(seen[key])return;seen[key]=1;
-    entries.push({name:av.name,age:av.age,variant:av.variant||"young",charId:av.charId});});
+    if(av)pushEntry(av.name,av.age,av.variant,av.charId,false);});
   filmManualCharacters(sc).forEach(function(m){
-    if(!m||!m.name||filmIsNarratorName(m.name))return;
-    var key=filmRefNormKey(m.name);
-    if(seen[key])return;seen[key]=1;
-    entries.push({name:m.name,age:m.age,variant:m.variant||"young",charId:m.charId,manual:true});});
+    if(m)pushEntry(m.name,m.age,m.variant,m.charId,true);});
   if(entries.length)return entries;
-  sceneCharacters((proj&&proj.characters)||[],sc).forEach(function(c){
+  sceneCharacters(chars,sc).forEach(function(c){
     if(!c||filmIsNarratorName(c.name))return;
-    var key=filmRefNormKey(c.name);
-    if(seen[key])return;seen[key]=1;
-    entries.push({name:c.name,variant:"young",charId:c.id});});
+    var av=filmAgeVariantFor(c,sc,proj);
+    pushEntry(c.name,av?av.age:null,av?av.variant:filmStagePrimaryVariant(c),c.id,false);});
   if(!entries.length&&sc.dialogueSpeaker&&!filmIsNarratorName(sc.dialogueSpeaker))
-    entries.push({name:String(sc.dialogueSpeaker).trim(),variant:"young"});
+    pushEntry(String(sc.dialogueSpeaker).trim(),null,null,null,false);
   return entries;
 }
 function filmRefPayloadPlan(sc,proj,prev,opts){
@@ -17240,7 +17453,7 @@ function filmRefPayloadPlan(sc,proj,prev,opts){
     var c=filmFindCharacterByRef((proj&&proj.characters)||[],en.name)
       ||((proj&&proj.characters)||[]).filter(function(x){return x.id===en.charId})[0]||null;
     if(!c){blockers.push("cảnh "+sc.index+" nhân vật "+en.name
-      +" chưa có thẻ nhân vật để lấy Avatar/Full — tạo thẻ + Avatar + Full trước khi tạo video");return;}
+      +" chưa có thẻ nhân vật để lấy Avatar/Full — tạo thẻ + Avatar + Full trước khi tạo video; nếu "+en.name+" là biệt danh/tên gọi khác của nhân vật đã có, mở thẻ nhân vật đó ở Tab 2, chọn đúng tab giai đoạn và điền vào ô Biệt danh giai đoạn này");return;}
     var pair=filmRefImagePair(c,en);
     var avName=filmCodeFileName(c,en.variant,"avatar"),
         fuName=filmCodeFileName(c,en.variant,"full");
@@ -17439,9 +17652,9 @@ function filmCanonicalCharacterName(name){
   var ageM=base.match(/\((\d{1,3})\s*(?:t|tuổi|yo)?(?:\s*\/\s*\d{1,3}\s*(?:t|tuổi|yo)?)?\)\s*$/i);
   if(ageM){age=Number(ageM[1]);base=base.slice(0,ageM.index).trim();
     variant=filmAgeVariantOfAge(age);}
-  var suf=base.match(/^(.*?)\s+(lúc trẻ|khi trẻ|trẻ|trung niên|lúc trung niên|middle[- ]aged|middle|lúc già|khi già|già|young|old|flashback)$/i);
+  var suf=base.match(/^(.*?)\s+(lúc trẻ|khi trẻ|trẻ|tre|trung niên|trung nien|lúc trung niên|luc trung nien|middle[- ]aged|middle|lúc già|luc gia|khi già|khi gia|già|gia|young|old|flashback)$/i);
   if(suf&&suf[1].trim().length>=2){base=suf[1].trim();
-    variant=/trung niên|middle/i.test(suf[2])?"middle":/già|old/i.test(suf[2])?"old":"young";}
+    variant=/trung|middle/i.test(suf[2])?"middle":/già|gia|old/i.test(suf[2])?"old":"young";}
   return{base:base,variant:variant,age:age,raw:raw};
 }
 function filmIsNonCharacterName(name){
@@ -17475,9 +17688,17 @@ function filmCharacterCardScore(c){
 function filmCleanCharacterCards(proj){
   proj=proj||song;if(!proj)return{removed:[],merged:[]};
   var removed=[],merged=[],byBase={},order=[];
+  ((proj.characters)||[]).forEach(function(c){filmAliasNormalize(c)});
   ((proj.characters)||[]).forEach(function(c){
     if(!c||filmIsNonCharacterName(c.name)){if(c&&c.name)removed.push(c.name);return}
     var canon=filmCanonicalCharacterName(c.name),key=filmRefNormKey(canon.base);
+    /* The biet danh trung ten giai doan cua the khac (Dao Chu Cong)
+       gop vao the goc Pham Lai, khong thanh nhan vat rieng. */
+    var owner=((proj.characters)||[]).filter(function(o){
+      return o&&o!==c&&["young","middle","old"].some(function(v){
+        return filmStageAliasesOf(o,v).some(function(a){
+          return filmRefNormKey(a)===key})});})[0];
+    if(owner)key=filmRefNormKey(filmCanonicalCharacterName(owner.name).base);
     c._canonVariant=canon.variant;c._canonAge=canon.age;
     if(!byBase[key]){byBase[key]=[];order.push(key)}
     byBase[key].push(c);
@@ -17533,19 +17754,27 @@ function filmCleanCharacterCards(proj){
       sc.ageVariants=sc.ageVariants.map(function(av){
         if(!av||filmIsNonCharacterName(av.name))return null;
         var canon=filmCanonicalCharacterName(av.name);
-        var keep=keepers[filmRefNormKey(canon.base)];
-        var age=Number(av.age)||canon.age||(keep&&keep.ageYoung)||25;
-        var variant=filmAgeVariantNorm(canon.variant||av.variant||filmAgeVariantOfAge(age));
-        var dedupe=filmRefNormKey(canon.base)+"|"+variant;
+        var hit=filmResolveCharacterName(Object.keys(keepers).map(function(k){return keepers[k]}),av.name);
+        var keep=(hit&&hit.char)||keepers[filmRefNormKey(canon.base)];
+        var age=Number(av.age)||canon.age||(keep?filmAgeOf(keep,hit&&hit.variant):25);
+        var variant=filmAgeVariantNorm((hit&&hit.variant)||canon.variant||av.variant||filmAgeVariantOfAge(age));
+        /* Tuoi tuong minh cua canh (Bui Tich tre 20) giu nguyen; chi khi
+           khop biet danh (Dao Chu Cong, tuoi cu mac dinh) moi lay tuoi
+           giai doan tren the. */
+        if(keep&&hit&&filmRefNormKey(av.name)!==filmRefNormKey(keep.name)
+          &&!filmStageSuffixVariant(av.name)&&!canon.age)age=filmAgeOf(keep,variant);
+        var dedupe=(keep?keep.id:filmRefNormKey(canon.base))+"|"+variant;
         if(seen[dedupe])return null;seen[dedupe]=1;
         return Object.assign({},av,{charId:keep?keep.id:av.charId,
-          name:canon.base,age:age,variant:variant});
+          name:keep?keep.name:canon.base,age:age,variant:variant});
       }).filter(Boolean);
       sc.characterRef=sc.ageVariants.map(function(av){return av.name}).join(", ");
     }
     if(sc.dialogueSpeaker){
       if(filmIsNonCharacterName(sc.dialogueSpeaker))sc.dialogueSpeaker="";
-      else sc.dialogueSpeaker=filmCanonicalCharacterName(sc.dialogueSpeaker).base;
+      else{var spkHit=filmResolveCharacterName(proj.characters,sc.dialogueSpeaker);
+        sc.dialogueSpeaker=spkHit?spkHit.char.name
+          :filmCanonicalCharacterName(sc.dialogueSpeaker).base;}
     }
   });
   return{removed:removed,merged:merged,characters:proj.characters};
@@ -22864,6 +23093,17 @@ function bindFilmStagePromptInputs(root,rerender){
   document.querySelectorAll(root+" .film-stage-tab").forEach(function(b){
     b.addEventListener("click",function(){
       filmPromptStageView[b.dataset.id]=filmAgeVariantNorm(b.dataset.variant);
+      rerender();});});
+  document.querySelectorAll(root+" .song-film-stage-alias").forEach(function(inp){
+    inp.addEventListener("input",function(){
+      var c=songChar(inp.dataset.id);if(!c)return;
+      c[filmStageAliasField(inp.dataset.variant)]=inp.value;
+      if(inp.value.trim())filmAgeStageMark(c,inp.dataset.variant);
+      filmAliasSync(c);saveSong();});
+    inp.addEventListener("change",function(){
+      var c=songChar(inp.dataset.id);if(!c)return;
+      toast("Đã lưu biệt danh giai đoạn "+filmAgeLabel(inp.dataset.variant)+" cho "+c.name
+        +" — Excel/prompt/thoại ghi tên này sẽ map đúng "+filmCharCode(c,inp.dataset.variant)+".");
       rerender();});});
   document.querySelectorAll(root+" .song-film-stage-prompt").forEach(function(ta){
     ta.addEventListener("input",function(){
@@ -28355,7 +28595,8 @@ function filmGoldenApplyVoiceAnchors(chars,sheetRows,proj){
         proj.narratorGoldenVoiceAnchor=anchor;proj.narratorVoiceOnly=true;}
       applied++;return;
     }
-    var c=filmFindCharacterByRef(chars,name)||filmFindCharacterByRef(chars,rawName);
+    var vHit=filmResolveCharacterName(chars,rawName);
+    var c=(vHit&&vHit.char)||filmFindCharacterByRef(chars,name)||filmFindCharacterByRef(chars,rawName);
     if(!c){c={id:(typeof uid==="function"?uid("char"):"char"+Math.random().toString(36).slice(2,8)),
       name:name,faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",ageYoung:25};
       chars.push(c);}
@@ -28392,7 +28633,8 @@ function filmGoldenApplyCharacterSheet(chars,sheetRows){
       if(!name||name.length>40||filmIsNonCharacterName(rawName)||filmIsNarratorName(name))return;
       if(/^(tên|nhân|hồ|\d)/i.test(name))return;
       var anchor=cell("anchor"),role=cell("role");
-      var c=filmFindCharacterByRef(chars,name)||filmFindCharacterByRef(chars,rawName);
+      var rowHit=filmResolveCharacterName(chars,rawName);
+      var c=(rowHit&&rowHit.char)||filmFindCharacterByRef(chars,name)||filmFindCharacterByRef(chars,rawName);
       if(!c){c={id:(typeof uid==="function"?uid("char"):"char"+added),name:name,
         faction:"Khác",part:"Phần 1",ageYoung:filmAgeDefaults(name)[0]};
         chars.push(c);added++;}
@@ -28406,6 +28648,9 @@ function filmGoldenApplyCharacterSheet(chars,sheetRows){
           stageVariant=filmAgeVariantOfAge(av);
           filmAgeStageMark(c,stageVariant);}}
       if(role)c.roleDescriptor=role;
+      if(filmRefNormKey(rawName)!==filmRefNormKey(c.name)
+        &&!filmStageSuffixVariant(rawName))
+        filmAliasAdd(c,stageVariant,filmCanonicalCharacterName(rawName).base);
       var per=[cell("personality"),cell("face")].filter(Boolean).join("; ");
       if(per)c[filmStagePromptField("personality",stageVariant)]=per;
       if(cell("costume")){c.outfitNote=cell("costume");c.outfitMode="keep";c.outfitNoteSource="keep";}
@@ -28520,20 +28765,38 @@ function filmGoldenRowsToScenes(rows,proj){
     var ageVariants=[];
     chars=chars.filter(function(c){return !filmIsNarratorName(c&&c.name)});
     var refNorm=" "+filmRefNormKey(refText)+" ";
+    filmEnsureCharCodes(chars,proj);
     chars.forEach(function(c){
-      var key=filmRefNormKey(c.name);
-      var hit=key&&refNorm.indexOf(" "+key+" ")>=0;
-      if(!hit)hit=filmCharacterStoredNames(c).some(function(n){
-        var k=filmRefNormKey(n);return k&&refNorm.indexOf(" "+k+" ")>=0;});
-      if(hit)ageVariants.push({charId:c.id,name:c.name,age:c.ageYoung||25,variant:"young"});
+      filmAliasNormalize(c);
+      var codeM=refText.toUpperCase().match(new RegExp("\\b"+c.idCode+"([123])F?(?:\\.jpe?g)?\\b"));
+      var formHit=null;
+      filmCharNameForms(c).forEach(function(f){
+        if(formHit)return;
+        var k=filmRefNormKey(f.name);
+        if(k&&refNorm.indexOf(" "+k+" ")>=0)formHit=f;});
+      if(codeM||formHit){
+        var vv=codeM?(codeM[1]==="3"?"old":codeM[1]==="2"?"middle":"young")
+          :(formHit.variant||filmStagePrimaryVariant(c));
+        ageVariants.push({charId:c.id,name:c.name,age:filmAgeOf(c,vv),variant:vv});
+      }
     });
+    var rawSpk=speaker;
     if(speaker)speaker=filmIsNonCharacterName(speaker)?"":filmCanonicalCharacterName(speaker).base;
-    if(speaker&&speaker!=="Người dẫn chuyện"&&!ageVariants.some(function(a){return a.name===speaker})){
-      var sc2=filmFindCharacterByRef(chars,speaker);
-      if(sc2)speaker=sc2.name;
-      if(!sc2){sc2={id:(typeof uid==="function"?uid("char"):"char"+idx),name:speaker,
-        faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",ageYoung:25};chars.push(sc2);}
-      ageVariants.push({charId:sc2.id,name:speaker,age:sc2.ageYoung||25,variant:"young"});
+    if(speaker&&speaker!=="Người dẫn chuyện"){
+      var spkHit=filmResolveCharacterName(chars,rawSpk)||filmResolveCharacterName(chars,speaker);
+      if(spkHit){
+        speaker=spkHit.char.name;
+        var sv=spkHit.variant||filmStagePrimaryVariant(spkHit.char);
+        var exist=ageVariants.filter(function(a){return a.charId===spkHit.char.id})[0];
+        if(exist){exist.variant=sv;exist.age=filmAgeOf(spkHit.char,sv);}
+        else ageVariants.push({charId:spkHit.char.id,name:speaker,
+          age:filmAgeOf(spkHit.char,sv),variant:sv});
+      }else if(!ageVariants.some(function(a){return a.name===speaker})){
+        var sc2={id:(typeof uid==="function"?uid("char"):"char"+idx),name:speaker,
+          faction:"Nhân vật phụ",supportingVault:true,part:"Phần 1",ageYoung:25};
+        chars.push(sc2);
+        ageVariants.push({charId:sc2.id,name:speaker,age:25,variant:"young"});
+      }
     }
     var code=cell(r,1),rawSpeaker=(dlg.match(/^([^:：]{1,45})[:：]/)||[])[1]||"";
     var isIntro=scenes.length<3&&(/\bintro\s*[123]\b/i.test(code+" "+cell(r,2))||rawSpeaker.trim()==="Người dẫn chuyện");
@@ -29234,13 +29497,16 @@ function filmPreVideoQC(scenes,proj,clipDur){
           notes.push("cảnh đặc tả/bối cảnh chuẩn vàng, không cần ảnh nhân vật");
         else blockers.push("chưa rõ nhân vật/tuổi trong cảnh chuẩn vàng");}
       (sc.ageVariants||[]).forEach(function(av){
-        var ch=(proj.characters||[]).filter(function(c){return c.id===av.charId||c.name===av.name})[0];
-        var ref=ch?(ch.refYoung||ch.fullYoung||ch.avatarYoung||ch.faceAvatar||ch.front||ch.fullBody):"";
+        var avHit=filmResolveCharacterName(proj.characters||[],av.name);
+        var ch=(proj.characters||[]).filter(function(c){return c.id===av.charId})[0]
+          ||(avHit&&avHit.char)||null;
+        var avVar=(avHit&&avHit.variant)||filmAgeVariantNorm(av.variant||filmAgeVariantOfAge(av.age));
+        var ref=ch?(filmAgeFullOf(ch,avVar)||filmAgeAvatarOf(ch,avVar)||ch.front||ch.fullBody):"";
         var isVault=ch&&(ch.supportingVault||filmFactionOf(ch)==="Nhân vật phụ");
         var contGolden=/continu|same-scene|nối tiếp/i.test(String(sc.continuityType||""))
           &&scenes.slice(0,i).some(function(prev){return (prev.ageVariants||[]).some(function(pav){return pav.name===av.name||(av.charId&&pav.charId===av.charId)})});
         if(!ref&&isVault&&!contGolden)notes.push(av.name+" nhân vật phụ chưa có ảnh kho — tạo xong cảnh đầu tool tự chụp vào Kho nhân vật phụ");
-        else if(!ref)blockers.push(av.name+" chưa có ảnh tham chiếu Avatar/Full gắn vào cảnh nối tiếp — sang Tab 2 tạo trước, tránh chỉ gửi khung cuối lệch mặt");
+        else if(!ref)blockers.push(av.name+(ch?" ("+filmCharCode(ch,avVar)+")":"")+" chưa có ảnh tham chiếu Avatar/Full gắn vào cảnh nối tiếp — sang Tab 2 tạo trước"+(ch?"":"; nếu là biệt danh, điền vào ô Biệt danh đúng giai đoạn trên thẻ nhân vật")+", tránh chỉ gửi khung cuối lệch mặt");
       });
       var gline=filmDialogueSource(sc);
       if(gline){var gparsed=filmParseDialogue(sc,proj,{scenes:scenes,index:i});

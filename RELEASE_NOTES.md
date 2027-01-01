@@ -1,4 +1,8 @@
-# MV Whisk Studio v2.8.65
+# MV Whisk Studio v2.8.66
+
+- **Biệt danh nhân vật theo giai đoạn tuổi**: thẻ nhân vật có ô **Biệt danh giai đoạn này** trong từng tab Trẻ/Trung niên/Già, sửa tay được. Excel/prompt/thoại/QC ghi biệt danh (Đào Chu Công) hoặc tên kèm giai đoạn ("Pham Lai trung niên", "Pham Lai trẻ", "Pham Lai già", có dấu hay không dấu) đều tự map đúng thẻ + đúng giai đoạn A3/A2/A1, gắn Avatar/Full đúng ô, không báo thiếu nhân vật nhất quán nữa. Gán prompt tổng tự trích biệt danh từ vai trò/cá tính/khóa giọng và gộp mục cùng người khác tên thành một thẻ; thẻ Phạm Lãi đã có sẵn tự nhận Đào Chu Công là biệt danh A3 không cần Gán lại. Chú giải mã khi gửi video ghi cả biệt danh. Tên lạ chưa rõ, tool báo rõ cách điền biệt danh vào thẻ thay vì báo thiếu chung chung.
+
+## v2.8.65
 
 - **Gọn thanh Tạo all + hệ Voice mẫu mới**: thanh nhân vật chỉ còn một dòng **▶ Tạo all ảnh nhân vật** + **Dừng**, tiến trình hiện ngắn gọn khi chạy. Voice mẫu thiết kế lại: **I. Chọn kiểu kịch bản** — 2 giọng song song (Nam và Nữ) / Chỉ Nam / Chỉ Nữ; **II. Chọn Giọng Mẫu** dạng xổ xuống gồm **Giọng Tào Tháo** (nhúng sẵn file 8,6 giây), Voice mẫu Nam, Voice mẫu Nữ và các giọng tải lên. Tải MP3 8-10 giây để clone giọng, lưu vĩnh viễn vào thư viện (IndexedDB + metadata), xóa được khi không thích. Tạo thoại các cảnh tự gán đúng giọng đã chọn xuyên suốt toàn phim: kiểu 2 giọng tự nhận dạng nam/nữ, kiểu Chỉ Nam/Chỉ Nữ mọi cảnh đúng một giọng.
 
