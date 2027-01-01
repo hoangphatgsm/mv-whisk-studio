@@ -1,4 +1,8 @@
-# MV Whisk Studio v2.8.62
+# MV Whisk Studio v2.8.63
+
+- **Áo Full phủ tới mắt cá chân chuẩn cổ phong**: giữ nguyên toàn bộ khóa tỷ lệ cao ráo v2.8.62 (cao đúng 8 đầu, eo 1/2, đai ngang rốn, khung 85%, camera 85mm, cấm dáng lùn), chỉ đổi độ dài áo — gấu áo dài phủ tới mắt cá chân, chỉ lộ giày, đúng phong cách cổ phong Trung Quốc; vóc dáng bên trong vẫn cao 8 đầu, thân áo rủ thẳng một đường dọc dài, không phình ngang, không làm người lùn.
+
+## v2.8.62
 
 - **Khóa tỷ lệ ảnh Full sửa mạnh**: khóa cũ nối cuối prompt nên model xem nhẹ, ảnh vẫn lùn, áo dài tới mắt cá che hết chân, đai thắt cao làm thân trên ngắn. Nay khóa đặt ở **đầu prompt** với số đo cụ thể — cao đúng 8 đầu, đầu + búi tóc tối đa 1/8 chiều cao, vai 1/4, eo tự nhiên đúng 1/2, gối 3/4, chân từ hông tới giày dài bằng thân trên; **gấu áo tối đa tới giữa bắp chân**, lộ rõ ống quần và giày, **đai thắt ngang rốn** cấm đai cao sát ngực (màu/kiểu áo giữ nguyên); nhân vật chiếm khoảng **85% chiều cao khung**, camera xa hơn ngang tầm ngực, ống 85mm. Cấm áo dài che chân, đai cao, đầu to, thân ngắn, chân cụt, dáng lùn.
 
