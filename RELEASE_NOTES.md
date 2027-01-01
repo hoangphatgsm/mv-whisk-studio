@@ -1,4 +1,8 @@
-# MV Whisk Studio v2.8.60
+# MV Whisk Studio v2.8.61
+
+- **Khóa tỷ lệ vóc dáng chuẩn cho ảnh Full**: mọi prompt gửi tạo Full ba góc (mọi giai đoạn tuổi, Tạo all, Full suy từ Avatar, kể cả prompt Full viết sẵn) tự được nối khóa tỷ lệ cơ thể người lớn chuẩn — cao 7.5–8 đầu, đầu nhỏ đúng tỷ lệ, cổ/vai tự nhiên, eo ở khoảng giữa chiều cao, chân khoảng nửa chiều cao, hông-gối-cổ chân đúng vị trí, tay tới đùi, camera ngang tầm mắt ống 50–85mm không méo góc rộng; cấm chibi, đầu to, thân ngắn, chân ngắn, eo thấp, dáng lùn, tỷ lệ trẻ con. Ô prompt của lee không bị sửa, khóa chỉ nối khi gửi tạo.
+
+## v2.8.60
 
 - **Nhân vật chính luôn giữ mã A**: Gán prompt tổng nay khớp tên không dấu (thẻ cũ "Phạm Lãi" và prompt "Pham Lai" là cùng một người, cập nhật thẻ cũ giữ ảnh) và sắp lại mã theo thứ tự mục trong prompt tổng — mục 1 là A1·A2·A3, mục 2 là B... không còn bị đẩy thành L khi dự án đã có thẻ cũ.
 - Thêm nút **🔤 Sắp lại mã A→** cạnh ô Prompt tổng để dự án đang lệch mã quay về A theo thứ tự thẻ.

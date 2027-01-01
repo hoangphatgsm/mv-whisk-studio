@@ -2886,6 +2886,9 @@ ok("Nhan vat 3 giai doan tuoi tre/trung nien/gia, fallback mat gan nhat");
 for (const needle of ["filmStagePromptField","filmStagePromptNormalize","filmStagePromptOf","filmStagePromptSet","personalityYoung","personalityMiddle","personalityOld","avatarPromptYoung","avatarPromptMiddle","avatarPromptOld","fullPromptMiddle","fullPromptOld","film-stage-tab","film-stage-panel","song-film-stage-prompt","bindFilmStagePromptInputs","filmPromptStageView","chưa có giai đoạn này"])
   if (!html.includes(needle)) fail("thieu prompt rieng tung giai doan v2.8.59: "+needle);
 ok("Moi giai doan tuoi co bo prompt Ca tinh/Avatar/Full rieng, tab vien sang");
+for (const needle of ["BODY_PROPORTION_LOCK","7.5 to 8 head-lengths","waist at about the midpoint","legs about half of total height","eye-level camera","50-85mm","no chibi","no short torso","no short legs","no stocky or dwarf-like build","Khóa tỷ lệ vóc dáng chuẩn"])
+  if (!html.includes(needle)) fail("thieu khoa ty le voc dang v2.8.61: "+needle);
+ok("Anh Full khoa ty le voc dang chuan 7.5-8 dau, cam dang lun");
 
 for (const needle of ["clear-video-log","film-scene-chat-clear","clear-all-scene-logs","Xóa log tất cả cảnh","Tin cũ (","film-scene-chat-log{max-height:160px;overflow:auto"])
   if (!html.includes(needle)) fail("thieu xoa/thu gon log v2.8.35: "+needle);

@@ -7893,6 +7893,17 @@ var FULL_THREE_VIEW_LOCK="Exactly three full-body views of the same one person s
   +"each figure fully visible from head to shoes with comfortable margin above the head, below the feet "
   +"and between the figures. Exactly three views only — no fourth figure, no extra person, no different model "
   +"in any view, no text, no labels, no borders, no collage frames.";
+/* Khóa tỷ lệ vóc dáng chuẩn (lee chốt v2.8.61): ảnh Full hay bị lùn, thân
+   trên ngắn, eo-vai ngắn hơn eo-chân. Khóa này tự nối vào MỌI prompt gửi tạo
+   Full trong createFullBodyImage, kể cả prompt lee viết sẵn, không sửa ô prompt. */
+var BODY_PROPORTION_LOCK="BODY PROPORTION LOCK — anatomically correct adult proportions in every view: "
+  +"total height equals 7.5 to 8 head-lengths, head correctly small for an adult body, natural neck length, "
+  +"naturally broad shoulders, waist at about the midpoint of total height, legs about half of total height, "
+  +"hips, knees and ankles at correct anatomical positions, arms reaching to mid-thigh, standing fully upright "
+  +"head to shoes, eye-level camera never looking down, 50-85mm lens with no wide-angle distortion, "
+  +"figure filling the frame height with comfortable margin above the head and below the feet. "
+  +"Negative: no chibi, no oversized head, no short torso, no short legs, no low waist, no narrow shoulders, "
+  +"no stocky or dwarf-like build, no childlike proportions, no perspective distortion, no foreshortening.";
 function outfitModeOf(ch){return ch&&ch.outfitMode==="keep"?"keep":"ai"}
 /* Nguồn của ô trang phục: ghi chú tay mới khóa cứng; trang phục AI/giữ-tham-chiếu
    của lần tạo trước chỉ là khóa cho cảnh quay, tạo lại Full vẫn tự thiết kế mới
@@ -8390,7 +8401,8 @@ async function createFullBodyImage(proj,ch0,lyricsText,log,opts){
   if(quality2kOn())log("Chuẩn Ảnh 2K siêu thực (Thumbnail + Workflow) đang bật: prompt Full đã chèn khối 2K (Canon EOS R5, da sáng mịn subsurface scattering, vóc dáng người mẫu "
     +(gender==="male"?"nam 180-183cm":"nữ 173-175cm")+", negative nhựa/uncanny/hoạt hình/CGI). API ảnh có thể trả thấp hơn 2K thật.");
   log("Prompt Full 3 góc ("+prompt.length+" ký tự): "+prompt);
-  prompt+=ageSuffix+(opts.filmHairText?" "+opts.filmHairText:"");
+  prompt+=" "+BODY_PROPORTION_LOCK+ageSuffix+(opts.filmHairText?" "+opts.filmHairText:"");
+  log("Khóa tỷ lệ vóc dáng chuẩn đã tự nối vào prompt Full: cao 7.5-8 đầu, eo giữa chiều cao, chân khoảng nửa chiều cao, camera ngang tầm mắt 50-85mm, cấm dáng lùn/đầu to/chân ngắn.");
   var genOpts={referenceImage:reference,referenceLabel:refLabel,onLog:log,result:{},signal:opts.signal||null,nodeId:opts.nodeId||"",timeoutMs:opts.timeoutMs||360000,deadlineAt:opts.deadlineAt||0,keepWrittenAge:!!opts.keepWrittenAge};
   var rawUrl=await genImage(prompt,"4:3",genOpts);
   var checked=await ensureImageDisplayable(rawUrl,{workflow:!!opts.signal,signal:opts.signal||null,deadlineAt:Date.now()+120000});
