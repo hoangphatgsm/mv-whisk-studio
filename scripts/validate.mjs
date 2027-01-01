@@ -2883,6 +2883,9 @@ ok("Chat bao loi hien ngoai 1 log Lee hoi + 1 log AI moi nhat, tin cu an trong")
 for (const needle of ["filmAgeStagesOf","filmEnsureCharCodes","filmCharCode","filmCharCodesText","filmCodeFileName","filmParseCharCode","filmCodeLegendSentence","Mã nhân vật","idCode","charCodeNext","ageStages","filmAgeStageMark","Tự nhận dạng giai đoạn tuổi","filmAgeVariantOfAge","ageMiddle","avatarMiddle","fullMiddle","refMiddle","MIDDLE-AGED version 40-59","filmAgeLabel","song-age-middle","trung niên 40–59"])
   if (!html.includes(needle)) fail("thieu giai doan trung nien v2.8.56: "+needle);
 ok("Nhan vat 3 giai doan tuoi tre/trung nien/gia, fallback mat gan nhat");
+for (const needle of ["filmStagePromptField","filmStagePromptNormalize","filmStagePromptOf","filmStagePromptSet","personalityYoung","personalityMiddle","personalityOld","avatarPromptYoung","avatarPromptMiddle","avatarPromptOld","fullPromptMiddle","fullPromptOld","film-stage-tab","film-stage-panel","song-film-stage-prompt","bindFilmStagePromptInputs","filmPromptStageView","chưa có giai đoạn này"])
+  if (!html.includes(needle)) fail("thieu prompt rieng tung giai doan v2.8.59: "+needle);
+ok("Moi giai doan tuoi co bo prompt Ca tinh/Avatar/Full rieng, tab vien sang");
 
 for (const needle of ["clear-video-log","film-scene-chat-clear","clear-all-scene-logs","Xóa log tất cả cảnh","Tin cũ (","film-scene-chat-log{max-height:160px;overflow:auto"])
   if (!html.includes(needle)) fail("thieu xoa/thu gon log v2.8.35: "+needle);

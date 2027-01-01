@@ -1,3 +1,10 @@
+## v2.8.59 — Mỗi giai đoạn tuổi có bộ prompt riêng
+
+- Thẻ nhân vật Tab 2 nay có 3 tab giai đoạn **Trẻ (x1) · Trung niên (x2) · Già (x3)**. Bấm giai đoạn nào hiện đúng bộ prompt của giai đoạn đó: **Cá tính, Prompt Avatar, Prompt Full** riêng từng giai đoạn, sửa thủ công được và lưu ngay. Tab đang chọn có viền sáng nhẹ bao quanh, panel prompt cũng viền sáng theo màu thẻ.
+- Prompt tổng bấm Gán và sheet nhân vật Excel: mục tuổi 30/50/70 ghi vào đúng ô giai đoạn tương ứng, không ghi đè lẫn nhau nữa. Phạm Lãi A1/A2/A3 mỗi giai đoạn giữ nguyên prompt riêng.
+- Tạo Avatar/Full giai đoạn nào dùng prompt + cá tính giai đoạn đó; giai đoạn chưa có prompt riêng thì fallback prompt giai đoạn gần nhất, không lỗi.
+- Giai đoạn nhân vật chưa có vẫn hiện tab mờ ghi "chưa có", bấm vào nhập prompt là thêm giai đoạn. Thẻ cũ một bộ prompt tự coi là giai đoạn chính, không mất dữ liệu.
+
 ## v2.8.58 — Mã nhận dạng nhân vật A1/A2/A3
 
 - Mỗi nhân vật một chữ cái cố định toàn phim theo thứ tự thẻ (A, B, C... quá Z thì AA, AB), số là giai đoạn tuổi đời: 1 trẻ 20–39, 2 trung niên 40–59, 3 già 60+. Ví dụ Phạm Lãi đủ 3 giai đoạn là A1 · A2 · A3, Câu Tiễn B1, ai chỉ già là D3. Mã hiện kế bên tên trên thẻ nhân vật; thêm/xóa nhân vật không làm mã người khác nhảy, chữ đã dùng không cấp lại.
