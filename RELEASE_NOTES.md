@@ -1,3 +1,6 @@
+## v2.8.74
+- Sửa lỗi Tạo all dừng rồi bấm Tiếp tục nhảy sang nhóm Tạo MV bên nhạc: hàng đợi nay gắn cứng mã dự án, loại dự án và nhóm lúc bấm Tạo all. Dự án phim dừng còn bao nhiêu cảnh thì thanh dưới ghi rõ "Còn N cảnh phim", bấm Chi tiết thấy đúng tên dự án phim và danh sách cảnh còn thiếu; bấm Tiếp tục quay đúng LÀM PHIM Tab 3 của dự án đó chạy tiếp, không chuyển sang Tạo MV từ Lời/SRT, không tạo MV nhạc. Đang Tạo all phim cũng không nhảy sang nhóm nhạc được nữa (bấm DỪNG trước), đổi/xóa dự án phim đang chạy bị chặn. Hàng đợi dừng cũ không rõ dự án/nhóm hoặc sai nhóm tự dọn khi mở tool, không đoán sang MV nhạc; hàng đợi đúng dự án được giữ qua lần mở lại tool.
+
 ## v2.8.73
 - Khóa đa dạng dân làng bổ sung nam nữ và trẻ em: đám đông dân làng/chợ/bến thuyền luôn có cả nam và nữ, người già, trung niên, thanh niên; nữ khác nam rõ về tóc và trang phục. Trẻ em chỉ xuất hiện khi bối cảnh đời thường cần thiết (chợ, làng, nhận của, bến thuyền) đi cạnh người lớn, tỷ lệ trẻ em tự nhiên; không dùng trẻ em trong cảnh quân đội/chiến trận/triều đình trang nghiêm trừ kịch bản ghi rõ. Hướng dẫn phân tích kịch bản cũng nhắc chuẩn này.
 

@@ -2921,6 +2921,10 @@ for (const needle of ["VOICE_PRESET_TAO_THAO","Giọng Tào Tháo","voiceScriptM
   if (!html.includes(needle)) fail("thieu voice mau v2.8.65: "+needle);
 if (html.includes('id="filmCreateAllRecreate"')) fail("thanh Tao all con checkbox Tao lai");
 ok("gon thanh Tao all mot dong + voice mau Tao Thao, kieu kich ban, thu vien voice luu vinh vien");
+
+for (const needle of ["makeStoppedSongJob","resumeStoppedSongJob","cleanupStoppedJob","restoreStoppedJobOnOpen","queueProject=song","projectId:queueProject.id","songGenProgress.projectId===song.id","Còn \"+lastStoppedJob.remaining+\" cảnh","Cảnh còn thiếu:","không tự chuyển sang MV nhạc","Đang Tạo all phim ở LÀM PHIM"]) if(!html.includes(needle)) fail("thieu resume dung du an phim v2.8.74: "+needle);
+if (html.includes('if(job.kind==="song"){switchTab("song");genSongAll("missing")}')) fail("con duong resume cu nhay sang MV nhac");
+ok("Tao all dung roi Tiep tuc quay dung du an/nhom phim, khong nhay MV nhac, chi tiet dung canh con thieu");
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 

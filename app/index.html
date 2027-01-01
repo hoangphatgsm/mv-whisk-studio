@@ -3482,7 +3482,120 @@ function zipEntryName(order,startTime,endTime,ext){
    nút tạo lẻ khi khóa đang bận sẽ bị từ chối rõ ràng thay vì chạy song song. */
 var genLockOwner=null,genLockLabel="";
 var liveInfo={kind:"",label:"",done:0,total:0,current:"",startedAt:0};
-var lastStoppedJob=null; /* {kind:"mv"|"vid"|"song",label,remaining} để hiện nút Tiếp tục */
+var lastStoppedJob=null; /* {kind,projectId,projectKind,tab,label,remaining,sceneIndexes} để hiện nút Tiếp tục đúng dự án/nhóm */
+function setLastStoppedJob(job){
+  lastStoppedJob=job||null;
+  try{
+    if(typeof LS!=="undefined"&&LS.lastStoppedJob){
+      if(lastStoppedJob)lsSet(LS.lastStoppedJob,lastStoppedJob);
+      else localStorage.removeItem(LS.lastStoppedJob);
+    }
+  }catch(e){}
+  return lastStoppedJob;
+}
+function songQueueProjectKind(proj){return proj&&proj.projectKind==="film"?"film":"mv"}
+function songQueueTabForKind(kind){return kind==="film"?"film":"song"}
+function songQueueMissingScenes(proj){
+  return ((proj&&proj.scenes)||[]).filter(function(sc){return sc&&!sc.videoUrl});
+}
+function songQueueProjectTitle(proj){
+  var title=String((proj&&(proj.songTitle||proj.name))||"").trim();
+  return title||(songQueueProjectKind(proj)==="film"?"chưa đặt tên tập phim":"chưa đặt tên bài hát");
+}
+function makeStoppedSongJob(proj,paused){
+  if(!proj||!proj.id)return null;
+  var kind=songQueueProjectKind(proj),missing=songQueueMissingScenes(proj);
+  if(!missing.length)return null;
+  return {kind:"song",projectId:proj.id,projectKind:kind,tab:songQueueTabForKind(kind),
+    paused:!!paused,projectTitle:songQueueProjectTitle(proj),
+    label:(kind==="film"?"tạo video LÀM PHIM Tab 3":"tạo video Tạo MV từ Lời/SRT")
+      +(paused?" (đang chờ ảnh tham chiếu)":"")+" · "+songQueueProjectTitle(proj),
+    remaining:missing.length,
+    sceneIndexes:missing.map(function(sc){return sc.index})};
+}
+function refreshStoppedJob(job,definitive){
+  if(!job)return null;
+  if(job.kind!=="song")return job;
+  /* Việc dừng cũ không có danh tính dự án/nhóm là trạng thái kẹt của bản cũ:
+     bỏ hẳn, tuyệt đối không đoán sang MV nhạc. */
+  if(!job.projectId||(job.projectKind!=="film"&&job.projectKind!=="mv")
+      ||job.tab!==songQueueTabForKind(job.projectKind))return null;
+  if(typeof songProjects==="undefined"||!Array.isArray(songProjects))return job;
+  var proj=songProjects.filter(function(pr){return pr&&pr.id===job.projectId})[0];
+  if(!proj){
+    /* Dự án có thể còn nằm trong IndexedDB chưa nạp xong lúc mở tool. */
+    if(!definitive&&typeof bigHydrated!=="undefined"&&!bigHydrated)return job;
+    return null;
+  }
+  if(songQueueProjectKind(proj)!==job.projectKind)return null;
+  var fresh=makeStoppedSongJob(proj,job.paused);
+  if(!fresh)return null;
+  job.projectTitle=fresh.projectTitle;job.label=fresh.label;
+  job.remaining=fresh.remaining;job.sceneIndexes=fresh.sceneIndexes;
+  job.tab=fresh.tab;
+  return job;
+}
+function cleanupStoppedJob(definitive){
+  if(!lastStoppedJob)return null;
+  var job=refreshStoppedJob(lastStoppedJob,definitive);
+  if(!job){setLastStoppedJob(null);return null}
+  lastStoppedJob=job;
+  try{if(typeof LS!=="undefined"&&LS.lastStoppedJob)lsSet(LS.lastStoppedJob,job)}catch(e){}
+  return job;
+}
+function restoreStoppedJobOnOpen(){
+  try{
+    if(typeof LS==="undefined"||!LS.lastStoppedJob)return null;
+    var saved=lsGet(LS.lastStoppedJob,null);
+    if(!saved)return null;
+    if(saved.kind!=="song"){setLastStoppedJob(null);return null}
+    lastStoppedJob=saved;
+    return cleanupStoppedJob(false);
+  }catch(e){return null}
+}
+function resumeStoppedSongJob(job){
+  job=refreshStoppedJob(job,typeof bigHydrated!=="undefined"&&bigHydrated);
+  if(!job||job.kind!=="song"){
+    setLastStoppedJob(null);
+    toast("Đã dọn hàng đợi dừng cũ không rõ dự án/nhóm — không tự chuyển sang MV nhạc. Mở đúng dự án phim rồi bấm Tạo all MV để chạy tiếp các cảnh còn thiếu.");
+    if(typeof renderLiveBar==="function")renderLiveBar();
+    return false;
+  }
+  var proj=(typeof songProjects!=="undefined"?songProjects:[])
+    .filter(function(pr){return pr&&pr.id===job.projectId})[0];
+  if(!proj){
+    toast("Đang nạp dữ liệu dự án — chờ tool nạp xong rồi bấm Tiếp tục, hàng đợi vẫn giữ đúng dự án cũ.");
+    setLastStoppedJob(job);
+    if(typeof renderLiveBar==="function")renderLiveBar();
+    return false;
+  }
+  if(typeof genBusy==="function"&&genBusy()){
+    setLastStoppedJob(job);genBusyToast();
+    if(typeof renderLiveBar==="function")renderLiveBar();
+    return false;
+  }
+  if(typeof requireKey==="function"&&!requireKey()){
+    setLastStoppedJob(job);
+    if(typeof renderLiveBar==="function")renderLiveBar();
+    return false;
+  }
+  if(job.projectKind==="film")activeFilmProjectId=proj.id;
+  else activeSongProjectId=proj.id;
+  setLastStoppedJob(null);
+  switchTab(job.tab);
+  if(typeof song==="undefined"||!song||song.id!==proj.id){
+    bindSongProject(job.projectKind==="film"?"film":"mv");
+    if(typeof renderSong==="function")renderSong();
+  }
+  if(!song||song.id!==proj.id||songQueueProjectKind(song)!==job.projectKind){
+    setLastStoppedJob(job);
+    toast("Không mở được đúng dự án của hàng đợi đã dừng — đã giữ nguyên thanh Tiếp tục, không chạy sang dự án/nhóm khác.");
+    if(typeof renderLiveBar==="function")renderLiveBar();
+    return false;
+  }
+  genSongAll("missing");
+  return true;
+}
 function genBusy(){return !!genLockOwner}
 function tryAcquireGen(owner,label){
   if(genLockOwner&&genLockOwner!==owner)return false;
@@ -3738,7 +3851,7 @@ var LS={settings:"bws_settings_v1",api:"bws_api_v1",key:"bws_api_key",tab:"bws_t
   editorActiveProj:"mvs_editor_active_proj",editorDirName:"mvs_editor_dir_name",
   editorDirPath:"mvs_editor_dir_path",
   projects:"mvs_projects_v1",activeProject:"mvs_active_project",video:"mvs_video_v1",
-  songProjects:"mvs_song_projects_v1",activeSongProject:"mvs_active_song_project",activeFilmProject:"mvs_active_film_project",
+  songProjects:"mvs_song_projects_v1",activeSongProject:"mvs_active_song_project",activeFilmProject:"mvs_active_film_project",lastStoppedJob:"mvs_last_stopped_job_v1",
   songRootName:"mvs_song_root_name",filmStyleLockBackup:"mvs_film_style_lock_backup_v1",
   clipDurMig:"mvs_clipdur_default8_v1",clipDurRestore:"mvs_clipdur_restore10_v1",side:"mvs_sidebar_v1",gpm:"mvs_gpm_v1",
   oldMv:"bws_mv_v2",oldSrt:"bws_srt_v1",autoFloat:"mvs_auto_float_v1",workflow:"mvs_workflow_v1",
@@ -4098,9 +4211,15 @@ function applyBigState(data){
         if(keep&&pr.projectKind==="film"&&!String(pr.filmStyleLock||"").trim()){
           pr.filmStyleLock=keep.lock;if(keep.style)pr.selectedStyle=keep.style;}});
       if(data[LS.activeSongProject])activeSongProjectId=data[LS.activeSongProject];
-      if(!songProjects.some(function(p){return p.id===activeSongProjectId}))
-        activeSongProjectId=songProjects[0].id;
+      if(!songProjects.some(function(p){return p.id===activeSongProjectId&&p.projectKind!=="film"}))
+        activeSongProjectId=(songProjects.filter(function(p){return p.projectKind!=="film"})[0]||songProjects[0]).id;
+      if(data[LS.activeFilmProject])activeFilmProjectId=data[LS.activeFilmProject];
+      if(!songProjects.some(function(p){return p.id===activeFilmProjectId&&p.projectKind==="film"}))
+        activeFilmProjectId=(songProjects.filter(function(p){return p.projectKind==="film"})[0]||songProjects[0]).id;
       bindSongProject();
+      if(typeof restoreStoppedJobOnOpen==="function")restoreStoppedJobOnOpen();
+      if(typeof cleanupStoppedJob==="function")cleanupStoppedJob(true);
+      if(typeof renderLiveBar==="function")renderLiveBar();
     }
     if(data[LS.editor]&&typeof data[LS.editor]==="object"
         &&!Array.isArray(data[LS.editor])){
@@ -12784,11 +12903,12 @@ function handleReferenceBypass(tab,curId,prevId){
   toast("Đã chọn tạo cảnh này không ảnh tham chiếu — chỉ khóa mặt bằng text, mặt dễ sai khỏi ảnh Full và trang phục có thể đổi.");
   if(tab==="song"){
     songStop=false;
-    if(lastStoppedJob&&lastStoppedJob.kind==="song"){lastStoppedJob=null;genSongAll("missing")}
+    if(lastStoppedJob&&lastStoppedJob.kind==="song"&&lastStoppedJob.projectId===(song&&song.id)
+        &&lastStoppedJob.projectKind===songQueueProjectKind(song)){setLastStoppedJob(null);genSongAll("missing")}
     else genSongScene(ctx.cur,false,null,true);
   }else{
     vidStop=false;
-    if(lastStoppedJob&&lastStoppedJob.kind==="vid"){lastStoppedJob=null;genAllVidItems(false)}
+    if(lastStoppedJob&&lastStoppedJob.kind==="vid"){setLastStoppedJob(null);genAllVidItems(false)}
     else genVidItem(ctx.cur,false,null,true);
   }
 }
@@ -14221,6 +14341,7 @@ function liveMetaText(){
 }
 function renderLiveBar(){
   var bar=$("liveBar");if(!bar)return;
+  if(lastStoppedJob&&typeof cleanupStoppedJob==="function")cleanupStoppedJob(false);
   /* Tab 4 chỉ dùng wfRunPill gọn góc trên phải. Thanh live cũ giữa-dưới là
      của Tab1/2/ZIP; liveInfo.kind=workflow từng làm hiện 2 thanh cùng lúc. */
   if(liveInfo.kind==="workflow"&&!zipState.running){
@@ -14270,10 +14391,12 @@ function renderLiveBar(){
     },1000);
   }else if(lastStoppedJob){
     bar.className="livebar show"+(liveExpanded?" expanded":"");
-    bar.innerHTML='<span class="livecompact">'
+    var stoppedDetail=(lastStoppedJob.sceneIndexes&&lastStoppedJob.sceneIndexes.length)
+      ?" Cảnh còn thiếu: "+lastStoppedJob.sceneIndexes.map(function(n){return "#"+n}).join(", ")+".":"";
+    bar.innerHTML='<span class="livecompact" title="'+esc(lastStoppedJob.label+stoppedDetail)+'">'
       +(liveExpanded?"⏸ Đã dừng "+esc(lastStoppedJob.label)+" — còn "+lastStoppedJob.remaining
-          +" cảnh chưa tạo. Cảnh đã xong giữ nguyên."
-        :"⏸ Còn "+lastStoppedJob.remaining+" cảnh")
+          +" cảnh chưa tạo."+esc(stoppedDetail)+" Cảnh đã xong giữ nguyên."
+        :"⏸ Còn "+lastStoppedJob.remaining+" cảnh"+(lastStoppedJob.projectKind==="film"?" phim":lastStoppedJob.projectKind==="mv"?" MV":""))
       +"</span>"+expandBtn
       +'<button type="button" class="btn emerald resumebig" data-act="resume-gen">'+ICON.play+"Tiếp tục</button>"
       +'<button type="button" class="btn small" data-act="dismiss-resume" title="Đóng thanh điều khiển">Đóng</button>';
@@ -18492,7 +18615,7 @@ function doClearAll(tab,deleteScenes,opts){
     song.scenes.forEach(clearSceneVideoFields);
     clearMergedState(merge3State);
     songGenProgress={done:0,total:0};
-    if(lastStoppedJob&&lastStoppedJob.kind==="song")lastStoppedJob=null;
+    if(lastStoppedJob&&lastStoppedJob.kind==="song"&&lastStoppedJob.projectId===(song&&song.id))setLastStoppedJob(null);
     if(deleteScenes){
       scenesDeleted=song.scenes.length;
       song.scenes=[];song.shortAnalyzed=null;song.continuityBible=null;
@@ -18502,7 +18625,7 @@ function doClearAll(tab,deleteScenes,opts){
   }else if(tab==="vid"){
     vid.scenes.concat(vid.uploads).forEach(clearSceneVideoFields);
     clearMergedState(mergeState);
-    if(lastStoppedJob&&lastStoppedJob.kind==="vid")lastStoppedJob=null;
+    if(lastStoppedJob&&lastStoppedJob.kind==="vid")setLastStoppedJob(null);
     if(deleteScenes){
       scenesDeleted=vid.scenes.length;
       vid.scenes=[];vid.mvRange=null;vid.continuityBible=null;
@@ -18515,7 +18638,7 @@ function doClearAll(tab,deleteScenes,opts){
     if(vid.projectId===mv.id){
       vid.scenes.forEach(clearSceneVideoFields);
       clearMergedState(mergeState);
-      if(lastStoppedJob&&lastStoppedJob.kind==="vid")lastStoppedJob=null;
+      if(lastStoppedJob&&lastStoppedJob.kind==="vid")setLastStoppedJob(null);
     }
     if(deleteScenes){
       scenesDeleted=mv.scenes.length;
@@ -19439,7 +19562,7 @@ async function genSceneImage(sc,extra,owner){
   if(!owner){
     owner=uid("gen");
     if(!tryAcquireGen(owner,"Tab 1 đang tạo ảnh cảnh #"+sc.index)){genBusyToast();return false}
-    ownLock=true;lastStoppedJob=null;
+    ownLock=true;setLastStoppedJob(null);
     setLive("mv","Tab 1 đang tạo ảnh cảnh #"+sc.index,0,0,"cảnh #"+sc.index);
   }
   sc.status="generating";sc.error="";saveMv();renderMv();
@@ -19501,7 +19624,7 @@ async function genAllSceneImages(){
   if(!pending.length){toast("Không còn cảnh nào chờ tạo ảnh.");return}
   var owner=uid("genall");
   if(!tryAcquireGen(owner,"Tab 1 đang tạo ảnh MV tuần tự")){genBusyToast();return}
-  lastStoppedJob=null;
+  setLastStoppedJob(null);
   mvGenAll=true;mvStop=false;renderMv();
   try{
     for(var i=0;i<pending.length;i++){
@@ -19517,7 +19640,7 @@ async function genAllSceneImages(){
     releaseGen(owner);
     var done=mv.scenes.filter(function(s){return s.url}).length;
     var remaining=mv.scenes.filter(function(s){return !s.url}).length;
-    if(stopped&&remaining)lastStoppedJob={kind:"mv",label:"tạo ảnh Tab 1",remaining:remaining};
+    if(stopped&&remaining)setLastStoppedJob({kind:"mv",label:"tạo ảnh Tab 1",remaining:remaining});
     renderMv();
     toast(stopped
       ?"Đã dừng tạo ảnh MV: "+done+"/"+mv.scenes.length+" cảnh có ảnh. Bấm Tiếp tục ở pill góc phải bên dưới để chạy tiếp."
@@ -20270,7 +20393,7 @@ async function genVidItem(it,shortRetry,owner,anchor){
   if(!owner){
     owner=uid("gen");
     if(!tryAcquireGen(owner,"Tab 2 đang tạo video cảnh")){genBusyToast();return false}
-    ownLock=true;lastStoppedJob=null;
+    ownLock=true;setLastStoppedJob(null);
     setLive("vid","Tab 2 đang tạo video",0,0,"cảnh "+(it.index?"#"+it.index:"tải lên"));
   }
   it.videoStatus="generating";it.videoError="";it.videoTextOnly=false;it.videoNote="";
@@ -20377,8 +20500,8 @@ async function genAllVidItems(redoAll){
   var list=vidItems().filter(function(it){return redoAll||!it.videoUrl});
   if(!list.length){toast("Không còn cảnh nào thiếu video.");return}
   var owner=uid("genall");
-  if(!tryAcquireGen(owner,"Tab 2 đang tạo video tuần tự")){genBusyToast();return}
-  lastStoppedJob=null;
+  if(!tryAcquireGen(owner,queueLabel)){genBusyToast();return}
+  setLastStoppedJob(null);
   vidReferenceFallbackDecision="";
   vidGenAll=true;vidStop=false;renderVideo();
   var stopped=false,paused=false;
@@ -20400,7 +20523,7 @@ async function genAllVidItems(redoAll){
     releaseGen(owner);
     var st=vidStats();
     if((stopped||paused)&&st.missingVideo.length)
-      lastStoppedJob={kind:"vid",label:paused?"tạo video Tab 2 (đang chờ ảnh tham chiếu)":"tạo video Tab 2",remaining:st.missingVideo.length};
+      setLastStoppedJob({kind:"vid",label:paused?"tạo video Tab 2 (đang chờ ảnh tham chiếu)":"tạo video Tab 2",remaining:st.missingVideo.length});
     renderVideo();
     toast(paused
       ?"⏸ Hàng đợi Tab 2 đã dừng chờ ảnh tham chiếu nối tiếp: "+st.withVideo+"/"+st.list.length+" cảnh có video. Xử lý khung đỏ trên card cảnh bị dừng rồi bấm Tiếp tục."
@@ -21897,6 +22020,7 @@ function bindSongProject(kind){
   else activeSongProjectId=song.id;
 }
 bindSongProject();
+restoreStoppedJobOnOpen();
 function saveSongProjects(){var ok=lsSet(LS.songProjects,songProjects);
   lsSet(LS.activeSongProject,activeSongProjectId);lsSet(LS.activeFilmProject,activeFilmProjectId);return ok}
 var _saveSongTimer=0,_saveSongPending=false;
@@ -21957,6 +22081,10 @@ function filmProjectSelectorHtml(compact){
 function switchFilmProject(id){
   var target=filmProjects().filter(function(p){return p.id===id})[0];
   if(!target||id===activeFilmProjectId)return false;
+  if(typeof songGenAll!=="undefined"&&songGenAll&&songGenProgress.projectId&&songGenProgress.projectId!==id){
+    toast("Đang Tạo all cho dự án phim hiện tại — bấm DỪNG trước khi đổi dự án để hàng đợi không nhảy dự án.");
+    renderSong();return false;
+  }
   saveSongProjects(); /* lưu dự án đang mở trước, không ghi đè dự án đích */
   activeFilmProjectId=target.id;
   bindSongProject("film");
@@ -21983,6 +22111,10 @@ function bindFilmProjectSelectors(root){
 async function deleteFilmProject(id){
   var target=filmProjects().filter(function(p){return p.id===id})[0];
   if(!target)return false;
+  if(typeof songGenAll!=="undefined"&&songGenAll&&songGenProgress.projectId===id){
+    toast("Đang Tạo all cho dự án phim này — bấm DỪNG trước khi xóa dự án.");
+    return false;
+  }
   var title=String(target.songTitle||"").trim()||"chưa đặt tên tập phim";
   var msg="Xóa sạch dự án phim “"+title+"”?\n\n"
     +((target.characters||[]).length)+" nhân vật · "+filmProjectRefCount(target)
@@ -22005,6 +22137,7 @@ async function deleteFilmProject(id){
   }catch(e){}
   if(!filmProjects().length)songProjects.push(normalizeSongProject(blankFilmProject()));
   if(wasActive){activeFilmProjectId=filmProjects()[0].id;bindSongProject("film");songDirHandles=null;songError="";}
+  if(lastStoppedJob&&lastStoppedJob.kind==="song"&&lastStoppedJob.projectId===id)setLastStoppedJob(null);
   saveSongProjects();
   if(typeof activeTab!=="undefined"&&activeTab==="filmchar")renderFilmChar();else renderSong();
   renderHeader();
@@ -23620,7 +23753,7 @@ function renderSong(){
     +(st.withVideo?'<p class="note" style="margin:10px 0 0">ZIP đóng gói tuần tự theo thứ tự 001, 002… kèm mốc thời gian trong tên file và file 000_thong-tin-MV.txt (tên bài, timeline, prompt từng cảnh). Clip nào lỗi tải/CORS sẽ được báo rõ và kèm link dự phòng trong file thông tin.</p>':"")
     +(film?filmPreVideoQcHtml():"")
     +(genReasons.length&&st.total?'<p class="lockreason">ℹ '+esc(genReasons.join(", "))+".</p>":"")
-    +(songGenAll||songGenProgress.total
+    +((songGenAll&&songGenProgress.projectId===song.id)||(songGenProgress.total&&songGenProgress.projectId===song.id)
       ?'<div style="margin-top:14px"><p class="note" style="margin:0 0 7px"><b>Tiến trình tạo video: '
         +songGenProgress.done+"/"+songGenProgress.total+" cảnh</b> · đã xong "+st.withVideo+"/"+st.total
         +(st.errors.length?" · lỗi "+st.errors.length+" cảnh ("+st.errors.map(function(s){return "#"+s.index}).join(", ")+")":"")
@@ -30255,7 +30388,7 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
   if(!owner){
     owner=uid("gen");
     if(!tryAcquireGen(owner,"Tab 2 đang tạo video cảnh #"+sc.index)){genBusyToast();return false}
-    ownLock=true;lastStoppedJob=null;
+    ownLock=true;setLastStoppedJob(null);
     setLive("song","Tab 2 đang tạo video",0,0,"cảnh #"+sc.index);
   }
   if(!filmGen)ensureHairAssignments(song);
@@ -30566,6 +30699,12 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
 }
 async function genSongAll(mode){
   if(!requireKey())return;
+  /* v2.8.74 lee: hàng đợi gắn cứng dự án + nhóm lúc bấm Tạo all. Dừng rồi
+     Tiếp tục phải quay đúng dự án đó (phim thì LÀM PHIM Tab 3), không bao
+     giờ nhảy sang Tạo MV bên nhạc như đường resume cũ. */
+  var queueProject=song,queueKind=songQueueProjectKind(queueProject),
+    queueTab=songQueueTabForKind(queueKind),
+    queueLabel=queueKind==="film"?"LÀM PHIM Tab 3 tạo video tuần tự":"Tạo MV từ Lời/SRT tạo video tuần tự";
   if(shortMvStale(song,songTotalSec())||performanceStale(song)){
     toast("Đã đổi cấu hình/MV Thể Hiện sau khi phân tích — bấm Phân tích lại ở bước 3 trước khi Tạo all MV.");return}
   var list=song.scenes.filter(function(s){
@@ -30577,7 +30716,7 @@ async function genSongAll(mode){
   /* v2.8.40 lee: bỏ cổng QC Tạo all */
   var owner=uid("genall");
   if(!tryAcquireGen(owner,"Tab 2 đang tạo video tuần tự")){genBusyToast();return}
-  lastStoppedJob=null;
+  setLastStoppedJob(null);
   songReferenceFallbackDecision="";
   if(song.projectKind!=="film"&&!isFilmMode())ensureHairAssignments(song);
   var hairAutoAll=(song.projectKind==="film"||isFilmMode())?[]:ensureHairLock(song);
@@ -30588,25 +30727,26 @@ async function genSongAll(mode){
     toast(songNotice);saveSong();
   }
   songGenAll=true;songStop=false;
-  songGenProgress={done:0,total:list.length};
+  songGenProgress={done:0,total:list.length,projectId:queueProject.id,projectKind:queueKind,tab:queueTab};
   songNotice="";renderSong();
-  var stopped=false,paused=false;
+  var stopped=false,paused=false,projectSwitched=false;
   try{
     for(var i=0;i<list.length;i++){
       if(songStop)break;
+      if(song!==queueProject){projectSwitched=true;paused=true;songGenProgress.done=i;break}
       /* v2.8.71 lee: Tao all tu chon cach tao theo loai canh — boi canh moi/
          Cat doc lap/Moi truong khong noi tiep thi Tao video 10s; canh noi
          tiep thi AI phan tich bam khung cuoi. Tao Lai Bam KC Thu Cong la
          lee tu chu dong cho video chua dat, Tao all khong dong den. */
-      var sceneIdx=song.scenes.indexOf(list[i]);
+      var sceneIdx=queueProject.scenes.indexOf(list[i]);
       var contAll=sceneIsContinuationForButtons(list[i],sceneIdx);
       var choiceLabel=contAll?"AI phân tích bám khung cuối":"Tạo video 10s";
-      setLive("song","Tab 2 tạo video tuần tự",i,list.length,"cảnh #"+list[i].index+" · "+choiceLabel);
+      setLive("song",queueLabel,i,list.length,"cảnh #"+list[i].index+" · "+choiceLabel);
       pushVideoLog(list[i],"[Tạo all] Cảnh #"+list[i].index+": "+(contAll
         ?"cảnh nối tiếp → tự chọn AI phân tích bám khung cuối."
         :"bối cảnh mới/Cắt độc lập/Môi trường không nối tiếp → tự chọn Tạo video 10s.")
         ,"data-songlog");
-      if(contAll&&!scenePrevHasLastFrame(song.scenes[sceneIdx-1])){
+      if(contAll&&!scenePrevHasLastFrame(queueProject.scenes[sceneIdx-1])){
         paused=true;songGenProgress.done=i;
         songNotice="⏸ Cảnh #"+list[i].index+" là cảnh nối tiếp nhưng chưa có khung cuối cảnh trước — Tạo all dừng chờ, không fallback tạo độc lập. Tạo xong cảnh trước rồi bấm Tiếp tục.";
         pushVideoLog(list[i],"[Tạo all] ⏳ Chờ khung cuối cảnh trước — dừng hàng đợi, không tạo độc lập thay thế.","data-songlog");
@@ -30616,6 +30756,7 @@ async function genSongAll(mode){
          xong mới tới cảnh tiếp; thiếu khung cuối thì dừng hàng đợi tại cảnh đó. */
       var ok=await genSongScene(list[i],false,owner,contAll);
       pushVideoLog(list[i],"[Tạo all] Cảnh #"+list[i].index+" đã chạy bằng: "+choiceLabel+(contAll?" (không dùng Tạo Lại Bám KC Thủ Công).":"."),"data-songlog");
+      if(song!==queueProject){projectSwitched=true;paused=true;songGenProgress.done=i+1;break}
       if(ok==="blocked"||ok==="blocked-ref"){paused=true;songGenProgress.done=i;break}
       if(ok==="blocked-qc"){songGenProgress.done=i+1;continue}
       if(!ok&&!songStop&&!list[i].videoTextOnly){
@@ -30625,7 +30766,7 @@ async function genSongAll(mode){
         if(ok==="blocked"||ok==="blocked-ref"){paused=true;songGenProgress.done=i;break}
       }
       songGenProgress.done=i+1;
-      setLive("song","Tab 2 tạo video tuần tự",i+1,list.length,"cảnh #"+list[i].index);
+      setLive("song",queueLabel,i+1,list.length,"cảnh #"+list[i].index);
       renderSong();
       if(!songStop&&i<list.length-1)await sleep(Math.max(1000,settings.delayMs));
     }
@@ -30633,21 +30774,31 @@ async function genSongAll(mode){
   }finally{
     songGenAll=false;songStop=false;
     releaseGen(owner);
-    var st=songStats();
+    var st={total:queueProject.scenes.length,
+      withVideo:queueProject.scenes.filter(function(sc){return sc.videoUrl}).length,
+      missing:songQueueMissingScenes(queueProject),
+      errors:queueProject.scenes.filter(function(sc){return !sc.videoUrl&&sc.videoStatus==="error"})};
     if((stopped||paused)&&st.missing.length)
-      lastStoppedJob={kind:"song",label:paused?"tạo video Tab 2 (đang chờ ảnh tham chiếu)":"tạo video Tab 2",remaining:st.missing.length};
-    renderSong();
-    if(paused){
-      songNotice="⏸ Hàng đợi đã dừng chờ ảnh tham chiếu nối tiếp. Xử lý khung đỏ trên card cảnh bị dừng (tải ảnh khung cuối/clip cảnh trước, thử trích lại, hoặc chủ động tạo không ảnh tham chiếu), rồi bấm Tiếp tục.";
-      renderSong();
-      toast("⏸ Hàng đợi Tab 2 đã dừng chờ ảnh tham chiếu nối tiếp: "+st.withVideo+"/"+st.total+" cảnh có video.");
+      setLastStoppedJob(makeStoppedSongJob(queueProject,paused));
+    if(song===queueProject)renderSong();else renderLiveBar();
+    if(projectSwitched){
+      toast("⏸ Hàng đợi "+(queueKind==="film"?"phim":"MV")+" đã dừng vì đã đổi dự án/nhóm — bấm Tiếp tục ở thanh dưới để quay đúng dự án “"
+        +songQueueProjectTitle(queueProject)+"” chạy "+st.missing.length+" cảnh còn thiếu, không chạy sang dự án đang mở.");
+    }else if(paused){
+      if(song===queueProject){
+        songNotice="⏸ Hàng đợi đã dừng chờ ảnh tham chiếu nối tiếp. Xử lý khung đỏ trên card cảnh bị dừng (tải ảnh khung cuối/clip cảnh trước, thử trích lại, hoặc chủ động tạo không ảnh tham chiếu), rồi bấm Tiếp tục.";
+        renderSong();
+      }
+      toast("⏸ Hàng đợi "+(queueKind==="film"?"LÀM PHIM Tab 3":"Tạo MV")+" đã dừng chờ ảnh tham chiếu nối tiếp: "+st.withVideo+"/"+st.total+" cảnh có video.");
     }else if(stopped){
-      toast("Đã dừng tạo video: "+st.withVideo+"/"+st.total+" cảnh có video. Bấm Tiếp tục ở pill góc phải bên dưới để chạy tiếp.");
+      toast("Đã dừng tạo video "+(queueKind==="film"?"phim":"MV")+": "+st.withVideo+"/"+st.total+" cảnh có video. Bấm Tiếp tục ở pill góc phải bên dưới để chạy tiếp đúng dự án này.");
     }else if(st.errors.length){
-      songNotice="Tạo xong lượt này nhưng còn "+st.errors.length+" cảnh lỗi: "
-        +st.errors.map(function(s){return "#"+s.index}).join(", ")
-        +". Bấm “Tạo lại các cảnh lỗi” ở bước 4 hoặc Tạo all MV ở khung phân tích.";
-      renderSong();
+      if(song===queueProject){
+        songNotice="Tạo xong lượt này nhưng còn "+st.errors.length+" cảnh lỗi: "
+          +st.errors.map(function(s){return "#"+s.index}).join(", ")
+          +". Bấm “Tạo lại các cảnh lỗi” ở bước 4 hoặc Tạo all MV ở khung phân tích.";
+        renderSong();
+      }
       toast("Còn "+st.errors.length+" cảnh lỗi — xem danh sách ở bước 4.");
     }else{
       toast("Đã đủ video "+st.withVideo+"/"+st.total+" cảnh.");
@@ -48483,6 +48634,17 @@ function applyTheme(){document.body.classList.toggle("dark",!!settings.isDark)}
 function switchTab(name){
   if(name==="mv"||name==="video"||name==="batch")name="thumb";
   if(["api","gpm","thumb","song","editor","workflow","research","filmchar","film"].indexOf(name)<0)name="thumb";
+  /* v2.8.74: đang Tạo all thì không nhảy nhóm phim <-> MV nhạc, tránh
+     hàng đợi bị bind sang dự án nhóm kia. Bấm DỪNG rồi Tiếp tục sẽ quay
+     đúng dự án/nhóm của hàng đợi. */
+  if(typeof songGenAll!=="undefined"&&songGenAll&&songGenProgress.projectKind
+      &&((songGenProgress.projectKind==="film"&&name==="song")
+        ||(songGenProgress.projectKind==="mv"&&(name==="film"||name==="filmchar")))){
+    toast(songGenProgress.projectKind==="film"
+      ?"Đang Tạo all phim ở LÀM PHIM — bấm DỪNG trước khi sang Tạo MV bên nhạc để hàng đợi không nhảy nhóm."
+      :"Đang Tạo all MV bên nhạc — bấm DỪNG trước khi sang LÀM PHIM để hàng đợi không nhảy nhóm.");
+    return;
+  }
   /* Bước phụ của tab cũ lỗi không được chặn chuyển tab (màn đen):
      pane đích luôn được kích hoạt, lỗi hiện panel nguyên văn. */
   if(activeTab==="editor"&&name!=="editor"&&typeof edPause==="function")
@@ -48671,11 +48833,13 @@ document.addEventListener("click",function(e){
       if(mergeState.running)cancelMerge();
       break;
     case "resume-gen":{
-      var job=lastStoppedJob;lastStoppedJob=null;renderLiveBar();
+      var job=lastStoppedJob;
       if(!job)break;
-      if(job.kind==="song"){switchTab("song");genSongAll("missing")}
+      if(job.kind==="song")resumeStoppedSongJob(job);
+      else{setLastStoppedJob(null);renderLiveBar();
+        toast("Đã dọn hàng đợi dừng cũ không còn đường tiếp tục an toàn — mở đúng dự án rồi bấm Tạo all để chạy các cảnh còn thiếu.")}
       break}
-    case "dismiss-resume":lastStoppedJob=null;renderLiveBar();break;
+    case "dismiss-resume":setLastStoppedJob(null);renderLiveBar();break;
     case "live-toggle":liveExpanded=!liveExpanded;renderLiveBar();break;
     /* thanh công cụ nổi trên đầu trang */
     case "top-export-csv":exportSongCsv();break;
