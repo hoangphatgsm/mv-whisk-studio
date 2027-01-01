@@ -1,3 +1,6 @@
+## v2.8.69
+- Thẻ cảnh phim chỉ còn 3 nút tạo video một dòng gọn: Tạo video 10s, AI phân tích bám khung cuối, Tạo Lại Bám KC Thủ Công; xóa nút Tạo lại thủ công.
+
 ## v2.8.68 — Nạp Excel không còn tạo thẻ Nguoi Ke / Dao Chu Cong
 
 - Nguyên nhân: "Nguoi Ke" chưa nằm trong danh sách người kể (chỉ nhận "Người dẫn chuyện" có dấu) và preflight khớp tên người nói nguyên văn nên "Dao Chu Cong" bị tạo thẻ riêng thay vì map biệt danh Phạm Lãi A3.
