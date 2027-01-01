@@ -829,10 +829,11 @@ else ok("index.html co nut Kiem tra nang cap");
     sandbox.song={projectKind:"film",characters:[{id:"m1",name:"Bà Chu",gender:"female",ageYoung:45}],scenes:[]};
     sandbox.filmCreateAll={running:false,progress:"",summary:"",includeOld:false,recreate:false};
     const bar=sandbox.filmCreateAllBarHtml(),tool=sandbox.filmCreateAllToolbarHtml();
-    for(const h of [bar,tool])
-      if(!h.includes("▶ Tạo all ảnh nhân vật")||!h.includes("⏹ Dừng")
-        ||!h.includes("Tạo Avatar + Full còn thiếu"))
-        fail("v2.1.0 bar/toolbar thieu nut: "+h.slice(0,200));
+    if(!bar.includes("▶ Tạo all ảnh nhân vật")||!bar.includes("⏹ Dừng")
+        ||bar.includes("Tạo Avatar + Full còn thiếu")||bar.includes("Tạo lại cả ảnh đã có"))
+        fail("v2.8.65 bar Tao all phai gon mot dong: "+bar.slice(0,200));
+    if(!tool.includes("▶ Tạo all ảnh nhân vật")||!tool.includes("⏹ Dừng"))
+        fail("v2.1.0 toolbar thieu nut: "+tool.slice(0,200));
     ok("v2.1.0 khoi phuc Tao all anh nhan vat + Dung noi bat toolbar+floating Tab2, tao con thieu luon hien");
 
     // v2.1.1 J-cut mua Hoi 1 + anh Chu Linh 17t bi safety chan
@@ -2916,6 +2917,10 @@ ok("Audit Patch purge nhép miệng câm/Chỉ SFX tu prompt truoc, thoai noi bi
 for (const needle of ["_saveSongTimer","setTimeout(saveSongNow,450)","loading=\"lazy\" decoding=\"async\"","<video preload=\"none\""])
   if (!html.includes(needle)) fail("thieu perf Tab3 v2.8.42: "+needle);
 ok("perf phim Tab3: debounce save 450ms flush unload/hidden, anh lazy, video preload none, card content-visibility");
+for (const needle of ["VOICE_PRESET_TAO_THAO","Giọng Tào Tháo","voiceScriptMode","2 giọng song song (Nam và Nữ)","Chỉ Nam","Chỉ Nữ","voiceLibraryMeta","mvs_voice_library::","voiceApplyChoice","Tải MP3 8-10s · lưu vĩnh viễn"])
+  if (!html.includes(needle)) fail("thieu voice mau v2.8.65: "+needle);
+if (html.includes('id="filmCreateAllRecreate"')) fail("thanh Tao all con checkbox Tao lai");
+ok("gon thanh Tao all mot dong + voice mau Tao Thao, kieu kich ban, thu vien voice luu vinh vien");
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 

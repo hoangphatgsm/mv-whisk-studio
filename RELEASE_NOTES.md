@@ -1,4 +1,8 @@
-# MV Whisk Studio v2.8.64
+# MV Whisk Studio v2.8.65
+
+- **Gọn thanh Tạo all + hệ Voice mẫu mới**: thanh nhân vật chỉ còn một dòng **▶ Tạo all ảnh nhân vật** + **Dừng**, tiến trình hiện ngắn gọn khi chạy. Voice mẫu thiết kế lại: **I. Chọn kiểu kịch bản** — 2 giọng song song (Nam và Nữ) / Chỉ Nam / Chỉ Nữ; **II. Chọn Giọng Mẫu** dạng xổ xuống gồm **Giọng Tào Tháo** (nhúng sẵn file 8,6 giây), Voice mẫu Nam, Voice mẫu Nữ và các giọng tải lên. Tải MP3 8-10 giây để clone giọng, lưu vĩnh viễn vào thư viện (IndexedDB + metadata), xóa được khi không thích. Tạo thoại các cảnh tự gán đúng giọng đã chọn xuyên suốt toàn phim: kiểu 2 giọng tự nhận dạng nam/nữ, kiểu Chỉ Nam/Chỉ Nữ mọi cảnh đúng một giọng.
+
+## v2.8.64
 
 - **Quần trong ảnh Full dài che tới chân, chỉ thấy mũi giày**: áo phủ mắt cá chân đã chuẩn cổ phong, nay khóa thêm quần trong dài tới mắt cá/gót, gấu quần chạm mu bàn chân, che kín cổ chân không lộ da chân, tất vải nếu có cũng che cổ chân, chỉ lộ mũi giày vải cổ phong dưới gấu áo. Cấm cổ chân trần, da lộ trên giày, quần ngắn, quần lửng. Giữ nguyên khóa tỷ lệ 8 đầu, áo phủ mắt cá, đai ngang rốn, khung 85%, camera 85mm.
 
