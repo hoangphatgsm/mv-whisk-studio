@@ -1,3 +1,10 @@
+## v2.8.67 — Giọng chủ đạo ăn thật khi tạo video + nhãn giọng từng cảnh
+
+- Sửa nguyên nhân chọn Giọng Tào Tháo mà không nghe giọng đã chọn: preset Tào Tháo trước đây consent=false nên bị chặn sinh thoại clone; nay Lee tự cấp file + chọn preset là đã xác nhận, không chặn nữa.
+- Tạo video cảnh phim khi Voice mẫu bật: tool tự sinh + ghép thoại clone đúng giọng đã chọn trước khi tạo video, audio gốc mute khi biên tập/xuất; lỗi sinh thoại thì log rõ fallback giọng model.
+- Mỗi thẻ cảnh hiện rõ giọng chủ đạo: 🎙 Giọng Tào Tháo · người kể / 🎙 Giọng Tào Tháo · A3 Đào Chu Công; cảnh không thoại ghi Không thoại. Đổi giọng/kiểu kịch bản nhãn cập nhật ngay.
+- Hash thoại gồm kiểu kịch bản + giọng đã chọn: đổi giọng là sinh lại, không dùng cache giọng cũ.
+
 # MV Whisk Studio v2.8.66
 
 - **Biệt danh nhân vật theo giai đoạn tuổi**: thẻ nhân vật có ô **Biệt danh giai đoạn này** trong từng tab Trẻ/Trung niên/Già, sửa tay được. Excel/prompt/thoại/QC ghi biệt danh (Đào Chu Công) hoặc tên kèm giai đoạn ("Pham Lai trung niên", "Pham Lai trẻ", "Pham Lai già", có dấu hay không dấu) đều tự map đúng thẻ + đúng giai đoạn A3/A2/A1, gắn Avatar/Full đúng ô, không báo thiếu nhân vật nhất quán nữa. Gán prompt tổng tự trích biệt danh từ vai trò/cá tính/khóa giọng và gộp mục cùng người khác tên thành một thẻ; thẻ Phạm Lãi đã có sẵn tự nhận Đào Chu Công là biệt danh A3 không cần Gán lại. Chú giải mã khi gửi video ghi cả biệt danh. Tên lạ chưa rõ, tool báo rõ cách điền biệt danh vào thẻ thay vì báo thiếu chung chung.
