@@ -1,3 +1,6 @@
+## v2.8.73
+- Khóa đa dạng dân làng bổ sung nam nữ và trẻ em: đám đông dân làng/chợ/bến thuyền luôn có cả nam và nữ, người già, trung niên, thanh niên; nữ khác nam rõ về tóc và trang phục. Trẻ em chỉ xuất hiện khi bối cảnh đời thường cần thiết (chợ, làng, nhận của, bến thuyền) đi cạnh người lớn, tỷ lệ trẻ em tự nhiên; không dùng trẻ em trong cảnh quân đội/chiến trận/triều đình trang nghiêm trừ kịch bản ghi rõ. Hướng dẫn phân tích kịch bản cũng nhắc chuẩn này.
+
 ## v2.8.72
 - Khóa đa dạng dân làng/đám đông chuẩn điện ảnh: cảnh có dân làng, dân buôn, chợ, quân lính tự nối CROWD DIVERSITY LOCK khi gửi tạo video (Tạo video 10s, Tạo all, AI phân tích bám khung cuối, thủ công) — mỗi người khác tuổi, giới, vóc dáng, khuôn mặt, tóc/nón, màu và độ sờn trang phục, gánh đồ khác nhau (thúng, quang gánh, giỏ tre, bó củi, chum, vải, gà, cá, rau), nhịp bước lệch nhau, khoảng cách không đều, tương tác nhỏ, không nhìn camera, không nhân bản mặt/trang phục, không đi đứng rập khuôn. Prompt trong ô của Lee không bị sửa. Hướng dẫn phân tích kịch bản cũng nhắc khóa này khi viết cảnh dân làng.
 
