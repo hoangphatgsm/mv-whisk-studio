@@ -1,3 +1,9 @@
+# MV Whisk Studio v2.8.60
+
+- **Nhân vật chính luôn giữ mã A**: Gán prompt tổng nay khớp tên không dấu (thẻ cũ "Phạm Lãi" và prompt "Pham Lai" là cùng một người, cập nhật thẻ cũ giữ ảnh) và sắp lại mã theo thứ tự mục trong prompt tổng — mục 1 là A1·A2·A3, mục 2 là B... không còn bị đẩy thành L khi dự án đã có thẻ cũ.
+- Thêm nút **🔤 Sắp lại mã A→** cạnh ô Prompt tổng để dự án đang lệch mã quay về A theo thứ tự thẻ.
+- Nhãn dưới ảnh Avatar/Full nhỏ gọn vừa vặn, không cắt chữ, căn giữa đều ba giai đoạn; badge mã trên thẻ gọn hơn.
+
 ## v2.8.59 — Mỗi giai đoạn tuổi có bộ prompt riêng
 
 - Thẻ nhân vật Tab 2 nay có 3 tab giai đoạn **Trẻ (x1) · Trung niên (x2) · Già (x3)**. Bấm giai đoạn nào hiện đúng bộ prompt của giai đoạn đó: **Cá tính, Prompt Avatar, Prompt Full** riêng từng giai đoạn, sửa thủ công được và lưu ngay. Tab đang chọn có viền sáng nhẹ bao quanh, panel prompt cũng viền sáng theo màu thẻ.

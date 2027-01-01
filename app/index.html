@@ -257,8 +257,9 @@ body.tab-filmchar main,body.tab-film main{max-width:none;width:100%;margin:0;pad
 .filmfull{margin:0;min-width:0}
 .filmfull .imgbox{aspect-ratio:4/3;border-radius:9px;overflow:hidden;background:rgba(127,127,127,.14);display:flex;align-items:center;justify-content:center;font-size:11px;opacity:.85;text-align:center;padding:4px}
 .filmfull img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
-.filmfull figcaption{font-size:11px;font-weight:600;margin-top:4px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
-.filmfull button{width:100%;margin-top:4px}
+.filmfull figcaption{font-size:10px;font-weight:600;margin-top:4px;white-space:normal;overflow-wrap:break-word;line-height:1.3;text-align:center;min-height:26px;display:flex;align-items:center;justify-content:center}
+.filmfull button{width:100%;margin-top:4px;font-size:11px;padding:5px 4px;line-height:1.25}
+.filmfull .btn.small{font-size:10.5px}
 .film-stage-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px}
 .film-stage-tab{border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.07);color:inherit;border-radius:11px;padding:7px 6px;cursor:pointer;font-size:12px;font-weight:650;line-height:1.3;text-align:center;transition:border-color .15s,box-shadow .15s,background .15s,opacity .15s}
 .film-stage-tab small{display:block;font-size:10.5px;font-weight:500;opacity:.72;margin-top:1px}
@@ -10330,6 +10331,22 @@ function filmEnsureCharCodes(chars,proj){
   if(proj)proj.charCodeNext=next;
   return chars;
 }
+function filmReassignCharCodes(chars,orderedFirst,proj){
+  /* v2.8.60 lee: Gan prompt tong la moc chuan — muc 1 = A, muc 2 = B...
+     Nhan vat trong prompt tong nhan ma theo dung thu tu muc, the cu
+     khong co trong prompt giu thu tu hien tai va nhan chu tiep theo.
+     Nho vay nhan vat chinh dau tien luon la A, khong bi day thanh L
+     khi du an da co the cu chiem A-K. Them/xoa le van dung bo dem
+     charCodeNext nhu cu, ma khong nhay loan. */
+  chars=(chars||[]).filter(Boolean);
+  var seen={},order=[];
+  (orderedFirst||[]).forEach(function(c){
+    if(c&&chars.indexOf(c)>=0&&!seen[c.id]){seen[c.id]=1;order.push(c)}});
+  chars.forEach(function(c){if(!seen[c.id]){seen[c.id]=1;order.push(c)}});
+  order.forEach(function(c,i){c.idCode=filmCharLetterAt(i)});
+  if(proj)proj.charCodeNext=order.length;
+  return order;
+}
 function filmCharCode(c,variant){
   if(!c)return "";
   if(!/^[A-Z]+$/.test(String(c.idCode||"")))
@@ -11091,9 +11108,14 @@ function applyMasterPrompt(parsed){
     if(filmStyleLockIsSamurai(parsed.styleLock))song.selectedStyle=FILM_SAMURAI_STYLE_NAME;
     else if(filmStyleLockIs2D(parsed.styleLock))song.selectedStyle=FILM_2D_STYLE_NAME;
     filmStyleLockBackupWrite();}
+  var assignedInOrder=[];
   parsed.characters.forEach(function(pc){
+    /* v2.8.60: khop ten khong dau — the cu "Pham Lai" co dau va prompt
+       moi "Pham Lai" khong dau la cung mot nguoi, cap nhat the cu giu
+       anh/ma, khong tao the moi roi bi cap chu tiep theo thanh L. */
+    var pcKey=filmRefNormKey(pc.name);
     var ch=song.characters.filter(function(c){
-      return String(c.name||"").trim().toLowerCase()===pc.name.toLowerCase()})[0];
+      return filmRefNormKey(c.name)===pcKey})[0];
     if(!ch){
       ch={id:uid("song_char"),name:pc.name,gender:pc.gender,outfitNote:"",outfitNoteSource:"",
         outfitMode:"ai",front:"",faceAvatar:"",fullBody:"",ageYoung:pc.ageYoung||25,
@@ -11141,7 +11163,10 @@ function applyMasterPrompt(parsed){
     filmStagePromptNormalize(ch);
     normalizeFilmAgeChar(ch);
     ensureFilmPrompts(ch); /* v1.6.3: thẻ cũ trống Avatar/Full tự suy khi Gán */
+    assignedInOrder.push(ch);
   });
+  /* v2.8.60: sap lai ma theo thu tu prompt tong, muc 1 luon la A. */
+  filmReassignCharCodes(song.characters,assignedInOrder,song);
   return{added:added,updated:updated};
 }
 function filmNecklaceLockText(ch){
@@ -11258,7 +11283,7 @@ function filmCharCardHtml(ch){
   var pool=ch.refPool||[];
   var busyY=!!full3Busy[ch.id+":young"],busyM=!!full3Busy[ch.id+":middle"],busyO=!!full3Busy[ch.id+":old"];
   function fullFig(variant,img,busy){
-    var label=filmCodeFileName(ch,variant,"full")+" · Full "+filmAgeLabel(variant)+" · "+filmAgeDisplay(ch,variant);
+    var label=filmCodeFileName(ch,variant,"full")+" · Full "+filmAgeLabel(variant)+" · "+filmAgeOf(ch,variant)+" tuổi";
     return '<figure class="filmfull"><div class="imgbox">'
       +(img?'<img src="'+esc(img)+'" alt="'+esc(label)+'" data-act="song-film-zoom" data-id="'+ch.id+'" data-variant="'+variant+'" title="Bấm xem lớn">'
         :(busy?'<span class="spinner sm"></span> Đang tạo…':"Chưa có Full "+filmAgeLabel(variant)))
@@ -11271,7 +11296,7 @@ function filmCharCardHtml(ch){
   function avatarFig(variant){
     var img=variant==="old"?ch.avatarOld:variant==="middle"?ch.avatarMiddle:ch.avatarYoung;
     var busy=!!filmAvatarBusy[ch.id+":"+variant];
-    var label=filmCodeFileName(ch,variant,"avatar")+" · Avatar "+filmAgeLabel(variant)+" · "+filmAgeDisplay(ch,variant);
+    var label=filmCodeFileName(ch,variant,"avatar")+" · Avatar "+filmAgeLabel(variant)+" · "+filmAgeOf(ch,variant)+" tuổi";
     return '<figure class="filmfull"><div class="imgbox">'
       +(img?'<img src="'+esc(img)+'" alt="'+esc(label)+'" data-act="song-film-zoom-avatar" data-id="'+ch.id+'" data-variant="'+variant+'" title="Bấm xem lớn">'
         :(busy?'<span class="spinner sm"></span> Đang tạo…':"Chưa có Avatar "+filmAgeLabel(variant)))
@@ -11320,7 +11345,7 @@ function filmCharCardHtml(ch){
     +esc(ch[filmStagePromptField("full",stageView)]||"")+"</textarea></label></div>";
   return '<div class="charbox filmchar" style="border-top:3px solid '+accent+'"><div class="charhead">'
     +'<input class="txt song-char-name" data-id="'+ch.id+'" value="'+esc(ch.name)+'" placeholder="Tên nhân vật" aria-label="Tên nhân vật phim" style="color:'+accent+';font-weight:700;border-color:'+accent+'">'
-    +'<span class="badge" title="Mã nhận dạng nhân vật: chữ cái cố định toàn phim, số 1 trẻ · 2 trung niên · 3 già" style="border:1px solid var(--border,#8886);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700">'+esc(filmCharCodesText(ch))+'</span>'
+    +'<span class="badge" title="Mã nhận dạng nhân vật: chữ cái cố định toàn phim, số 1 trẻ · 2 trung niên · 3 già" style="border:1px solid var(--border,#8886);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;white-space:nowrap">'+esc(filmCharCodesText(ch))+'</span>'
     +'<span class="genderrow"><button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="male" class="'+(gender==="male"?"on":"")+'" style="color:#c9a86a" title="Nam (khóa vàng)">'+lockIcon("#c9a86a")+' Nam</button>'
     +'<button type="button" data-act="song-gender" data-id="'+ch.id+'" data-g="female" class="'+(gender==="female"?"on":"")+'" style="color:#d7a0b8" title="Nữ (khóa hồng)">'+lockIcon("#d7a0b8")+' Nữ</button></span>'
     +'<button type="button" class="btn small rose-soft" data-act="song-del-char" data-id="'+ch.id+'" title="Xóa nhân vật">'+ICON.trash+'</button></div>'
@@ -22784,7 +22809,8 @@ function renderFilmChar(){
     +'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">'
     +'<button type="button" class="btn amber" data-act="song-film-master-assign">📌 Gán</button>'
     +'<button type="button" class="btn" data-act="song-film-master-upload">⬆ Tải file prompt .txt/.md</button>'
-    +'<button type="button" class="btn rose-soft" data-act="song-film-del-all-chars" title="Dọn sạch nhân vật cũ trước khi nhập prompt mới, tránh xung đột giảm chất lượng">🗑 Xóa nhanh nhân vật</button></div>'
+    +'<button type="button" class="btn rose-soft" data-act="song-film-del-all-chars" title="Dọn sạch nhân vật cũ trước khi nhập prompt mới, tránh xung đột giảm chất lượng">🗑 Xóa nhanh nhân vật</button>'
+    +'<button type="button" class="btn" data-act="song-film-recode" title="Sắp lại mã định danh theo thứ tự thẻ hiện tại: thẻ đầu tiên là A1/A2/A3, tiếp theo B, C...">🔤 Sắp lại mã A→</button></div>'
     +(filmMasterPreview?filmMasterPreviewHtml():"")
     +'</div>'
     +'<label class="note" style="display:block;margin:0 0 12px"><b>Prompt khóa phong cách chung</b> ('+filmStyleLockOf().length+' ký tự)'
@@ -48532,6 +48558,11 @@ document.addEventListener("click",function(e){
         toast("Đã gán prompt tổng: thêm "+res.added+" thẻ mới, cập nhật "+res.updated+" thẻ cũ. Bấm Tạo Avatar cho từng nhân vật nhé.");
       }break}
     case "song-film-master-cancel":filmMasterPreview=null;renderSong();break;
+    case "song-film-recode":{
+      filmReassignCharCodes(song.characters,song.characters,song);
+      saveSongProjects();renderSong();
+      toast("🔤 Đã sắp lại mã theo thứ tự thẻ: thẻ đầu tiên là A, tiếp theo B, C... Tên file ảnh và prompt mã cập nhật theo.");
+      break}
     case "song-film-gen-full":genFilmFull(id,el.dataset.variant);break;
     case "song-film-gen-avatar":genFilmAvatar(id,el.dataset.variant);break;
     case "song-film-zoom-avatar":{var za=songChar(id);if(za){normalizeFilmAgeChar(za);
