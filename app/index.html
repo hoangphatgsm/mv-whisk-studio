@@ -4497,6 +4497,12 @@ var FILM_HISTORY_WARM_STYLE_NAME="Lịch sử triết lý cổ phong · Ấm sá
 var FILM_HISTORY_COMMON_LOCK="HISTORY PHILOSOPHY ILLUSTRATION LOCK (Lịch sử triết lý cổ phong, channel signature style): semi-realistic ancient-history AI illustration painting, oil-painting and ink-wash influence, heroic adult historical figures large in the foreground with grave expressive faces, detailed period costume, armour, wood, cloth, bronze and bamboo textures, layered cinematic depth, storytelling props enlarged and readable (bamboo slips, letter, seal, scale, sword, bronze ding), ancient setting told clearly in every frame, dignified philosophical mood, never flat cartoon, never chibi, never modern objects, never neon, never plastic AI faces, consistent character design across scenes";
 var FILM_HISTORY_COLD_STYLE_LOCK=FILM_HISTORY_COMMON_LOCK+"; COLD TRAGIC TONE (Bi tráng lạnh): blue-grey, earth brown and black palette with deep red and fire-orange sunset accents, snow, smoke, dust and ember particles, strong chiaroscuro, vast city gates, battlefields, mountains and court halls, tragic heroic atmosphere";
 var FILM_HISTORY_WARM_STYLE_LOCK=FILM_HISTORY_COMMON_LOCK+"; WARM BRIGHT HISTORY-COMIC TONE (Ấm sáng truyện tranh lịch sử): clear ink outlines, clean colour shapes, wood brown, sand yellow, brick red and leaf green palette, warm interior light, readable faces and costumes, court yards, gardens, river landings and daily-life storytelling, gentle sepia ink-wash softness";
+/* v2.8.81 lee: phong cach thu 6 cho phim giao dau hoanh trang
+   (Tam Anh chien Lu Bo, Lam Xung, Vo Tong): 3D fantasy sieu thuc
+   dien anh, nguoi that + CGI cao cap, khong hoat hinh phang. */
+var FILM_FANTASY3D_STYLE_NAME="3D Fantasy siêu thực điện ảnh";
+var FILM_FANTASY3D_STYLE_LOCK="3D FANTASY PHOTOREALISTIC CINEMATIC LOCK (3D Fantasy siêu thực điện ảnh): a photorealistic cinematic fantasy blockbuster film still, live-action fantasy movie aesthetic with high-end photorealistic 3D CGI visual effects, 35mm cinematic film grain, gritty epic action cinema, naturalistic cinematic lighting, volumetric god rays, smoky dramatic atmosphere, warm rim lighting, golden-hour sunset mixed with dark storm clouds, filmic color grading, deep cinematic contrast, ultra-detailed textures, weathered metal and battle-worn armor, scratched iron and bronze, realistic skin pores, sweat, dirt and battle grit, frayed cloth and tattered silk, dust motes and flying debris, sparks and motion blur on fast-moving weapons, realistic horse anatomy with sweating coats and kicked-up mud when horses appear, consistent character identity across scenes, never flat cartoon, never chibi, never anime, never plastic or doll faces, never modern objects, no text, no logo, no watermark";
+var FILM_FANTASY3D_SCENE_LOCK="3D FANTASY ACTION SCENE LOCK: dynamic low-angle wide-angle action shot when the scene is combat or heroic confrontation, epic scale, cinematic depth of field, readable weapon trajectories and contact physics, sparks only at real blade contact, dust and debris reacting to hooves, feet and impacts, cloaks, hair, banners and smoke moving with the same wind and body motion; calm dialogue or narrator scenes keep the same photorealistic fantasy grade and materials with a steadier cinematic frame instead of forced battle chaos; crowds and soldiers follow the crowd diversity lock with both men and women where the setting is civilian life, elderly, middle-aged and young adults, children only in everyday-life scenes beside an adult, every background face, outfit and load different, never cloned or marching robotically outside a deliberate formation";
 var FILM_HISTORY_SCENE_LOCK="HISTORY CHANNEL SCENE LOCK: when a map appears use an ancient leather or silk map with ink place names, a clear glowing route from the named origin to the named destination and direction arrows, no modern map, no game icons; storytelling props stay large, readable and physically anchored; exactly ONE subtitle layer at the bottom, white text with black outline, never double subtitles; a small source label at the top-left corner only, in the form [Chính sử · source name] or [Truyền thuyết] when the script marks the source, no other on-screen text, no logo, no watermark; villagers and crowds follow the crowd diversity lock with both men and women, elderly, middle-aged and young adults, children only in everyday-life scenes beside an adult";
 var NARRATOR_ONLY_MOUTH_LOCK="NARRATOR-ONLY MOUTH LOCK (mandatory, overrides any earlier wording that "
   +"makes a visible character speak): only the unseen narrator voiceover speaks in this scene; the narrator "
@@ -4507,7 +4513,7 @@ var NARRATOR_ONLY_MOUTH_LOCK="NARRATOR-ONLY MOUTH LOCK (mandatory, overrides any
   +"No speech bubbles, no character dialogue subtitles, no on-screen text attributing the narration to any "
   +"visible character. If any earlier sentence says a character speaks, says the line, or lip-syncs, ignore "
   +"that sentence — mouths stay closed from the first frame to the last frame.";
-var FILM_STYLE_NAMES=[FILM_STYLE_NAME,FILM_2D_STYLE_NAME,FILM_SAMURAI_STYLE_NAME,FILM_HISTORY_COLD_STYLE_NAME,FILM_HISTORY_WARM_STYLE_NAME];
+var FILM_STYLE_NAMES=[FILM_STYLE_NAME,FILM_2D_STYLE_NAME,FILM_SAMURAI_STYLE_NAME,FILM_HISTORY_COLD_STYLE_NAME,FILM_HISTORY_WARM_STYLE_NAME,FILM_FANTASY3D_STYLE_NAME];
 /* v2.8.78: re chuot giu 5 giay tren phong cach phim thi hien chu thich
    phong cach do hop the loai nao, de lee de chon. Dropdown tuy chinh vi
    native <select> khong bat duoc hover tung <option>. */
@@ -4518,6 +4524,7 @@ FILM_STYLE_TOOLTIPS[FILM_2D_STYLE_NAME]={desc:"Hoạt hình 2D cel quốc phong:
 FILM_STYLE_TOOLTIPS[FILM_SAMURAI_STYLE_NAME]={desc:"Samurai Nhật Bản tả thực grimdark hoài niệm: xám xanh mưa bão đối lửa hổ phách, đỏ sẫm điểm nhấn, viền sáng ướt, bùn mưa máu khô vải ướt thật, cuối Muromachi đầu Sengoku.",fit:"Phim samurai, chiến đấu, báo thù, bi kịch võ sĩ đạo Nhật Bản.",example:"Ví dụ: lãng khách báo thù, quyết đấu katana dưới mưa, Bóng Kiếm Kazehara."};
 FILM_STYLE_TOOLTIPS[FILM_HISTORY_COLD_STYLE_NAME]={desc:"Tranh minh họa AI cổ phong tông lạnh bi tráng: xám xanh, nâu đất, đen, đỏ lửa cam hoàng hôn, tuyết khói bụi, tương phản mạnh, thành trì chiến trường hoành tráng.",fit:"Lịch sử chiến tranh, bi kịch anh hùng, nhân vật chết oan, triết lý quyền lực và số phận.",example:"Ví dụ: Bạch Khởi, Hạng Vũ, Nhạc Phi, tướng lĩnh bất bại bị vua ban kiếm."};
 FILM_STYLE_TOOLTIPS[FILM_HISTORY_WARM_STYLE_NAME]={desc:"Tranh minh họa AI cổ phong tông ấm sáng truyện tranh lịch sử: nét viền rõ, nâu gỗ, vàng cát, đỏ gạch, xanh cây, ánh sáng nội thất ấm, sepia thủy mặc mềm.",fit:"Lịch sử mưu lược, đời sống, kinh doanh, triết lý nhân sinh biết đủ biết dừng.",example:"Ví dụ: Phạm Lãi, Gia Cát Lượng, Trương Lương, mưu thần rút lui đúng lúc."};
+FILM_STYLE_TOOLTIPS[FILM_FANTASY3D_STYLE_NAME]={desc:"3D fantasy siêu thực điện ảnh: người thật kết hợp CGI cao cấp, giáp kim loại xước mòn, da mồ hôi bụi chiến trường, tia nắng xuyên mây bão, khói bụi tia lửa, ngựa và vũ khí chuyển động thật, góc thấp hoành tráng.",fit:"Phim giao đấu, kiếm hiệp hành động hoành tráng, anh hùng chiến trận, Tam Quốc, Thủy Hử.",example:"Ví dụ: Tam Anh chiến Lữ Bố, Lâm Xung đấu giáo, Võ Tòng đả hổ, Triệu Vân phá vòng vây."};
 function filmStyleTooltipHtml(style){
   var t=FILM_STYLE_TOOLTIPS[style];if(!t)return "";
   return "<b>"+esc(style)+"</b>"+esc(t.desc)
@@ -4571,6 +4578,7 @@ function isFilmStyleName(style){
 }
 function filmStyleNameFromLock(text){
   var t=String(text||"");
+  if(filmStyleLockIsFantasy3D(t))return FILM_FANTASY3D_STYLE_NAME;
   if(filmStyleLockIsHistory(t))return /WARM BRIGHT HISTORY-COMIC TONE|Ấm sáng/i.test(t)?FILM_HISTORY_WARM_STYLE_NAME:FILM_HISTORY_COLD_STYLE_NAME;
   if(filmStyleLockIsSamurai(t))return FILM_SAMURAI_STYLE_NAME;
   if(filmStyleLockIs2D(t))return FILM_2D_STYLE_NAME;
@@ -4667,6 +4675,16 @@ function appendHistoryPhilosophyLock(prompt,sc,proj){
   if(!isFilmHistoryPhilosophyStyle(style))return out;
   if(!/HISTORY PHILOSOPHY ILLUSTRATION LOCK/i.test(out))out=(out+" "+filmHistoryStyleLockOf(style)+".").trim();
   if(!/HISTORY CHANNEL SCENE LOCK/i.test(out))out=(out+" "+FILM_HISTORY_SCENE_LOCK+".").trim();
+  return out;
+}
+function isFilmFantasy3DStyle(style){return String(style||"").trim().toLowerCase()===FILM_FANTASY3D_STYLE_NAME.toLowerCase()}
+function filmStyleLockIsFantasy3D(text){return /3D FANTASY PHOTOREALISTIC CINEMATIC LOCK|3D Fantasy siêu thực điện ảnh|photorealistic cinematic fantasy blockbuster/i.test(String(text||""))}
+function appendFantasy3DLock(prompt,sc,proj){
+  var out=String(prompt||"").trim();
+  var style=(proj&&proj.selectedStyle)||(typeof song!=="undefined"&&song&&song.projectKind==="film"?song.selectedStyle:"");
+  if(!isFilmFantasy3DStyle(style))return out;
+  if(!/3D FANTASY PHOTOREALISTIC CINEMATIC LOCK/i.test(out))out=(out+" "+FILM_FANTASY3D_STYLE_LOCK+".").trim();
+  if(!/3D FANTASY ACTION SCENE LOCK/i.test(out))out=(out+" "+FILM_FANTASY3D_SCENE_LOCK+".").trim();
   return out;
 }
 function filmStyleLockIsSamurai(text){var t=String(text||"").toLowerCase();return t.indexOf(FILM_SAMURAI_STYLE_NAME.toLowerCase())>=0||t.indexOf("dark fantasy samurai")>=0||t.indexOf("grimdark")>=0&&t.indexOf("samurai")>=0}
@@ -8115,6 +8133,8 @@ function isAnimatedStyle(style){
 }
 function styleKindBadgeHtml(style){
   if(!String(style||"").trim())return "";
+  if(isFilmFantasy3DStyle(style))
+    return '<span class="stylekindbadge anim">⚔ 3D Fantasy siêu thực điện ảnh — người thật kết hợp CGI cao cấp cho giao đấu hoành tráng, giáp mòn, bụi khói, tia lửa</span>';
   if(isFilmHistoryPhilosophyStyle(style))
     return '<span class="stylekindbadge anim">📜 Minh họa lịch sử triết lý cổ phong — nhân vật và cảnh tạo theo preset kênh, hai tông bi tráng lạnh / ấm sáng</span>';
   if(isAnimatedStyle(style))
@@ -8731,6 +8751,7 @@ async function createFullBodyImage(proj,ch0,lyricsText,log,opts){
 }
 function shortStyleLock(style){
   var s=String(style||"").toLowerCase();
+  if(isFilmFantasy3DStyle(style))return FILM_FANTASY3D_STYLE_LOCK+". "+FILM_FANTASY3D_SCENE_LOCK+".";
   if(isFilmHistoryPhilosophyStyle(style))return filmHistoryStyleLockOf(style)+". "+FILM_HISTORY_SCENE_LOCK+".";
   if(isFilmSamuraiStyle(style))return FILM_SAMURAI_STYLE_LOCK+".";
   if(isFilm2DStyle(style))return FILM_2D_STYLE_PROMPT+"; negative: "+FILM_2D_STYLE_NEGATIVE+".";
@@ -11199,11 +11220,13 @@ function filmStyleLockIs2D(text){
   return /Hoạt hình 2D dân gian|2D cel animation|no photorealism/i.test(String(text||""));
 }
 function filmCanonicalStyleLock(style){
+  if(isFilmFantasy3DStyle(style))return FILM_FANTASY3D_STYLE_LOCK;
   if(isFilmHistoryPhilosophyStyle(style))return filmHistoryStyleLockOf(style);
   if(isFilmSamuraiStyle(style))return FILM_SAMURAI_STYLE_LOCK;
   return isFilm2DStyle(style)?FILM_2D_STYLE_LOCK:FILM_STYLE_LOCK_DEFAULT;
 }
 function filmCanonicalStyleName(style){
+  if(isFilmFantasy3DStyle(style))return FILM_FANTASY3D_STYLE_NAME;
   if(isFilmHistoryColdStyle(style))return FILM_HISTORY_COLD_STYLE_NAME;
   if(isFilmHistoryWarmStyle(style))return FILM_HISTORY_WARM_STYLE_NAME;
   if(isFilmSamuraiStyle(style))return FILM_SAMURAI_STYLE_NAME;
@@ -11248,9 +11271,11 @@ function filmStyleLockOf(){
         if(bak.style)song.selectedStyle=bak.style;}
       else song.filmStyleLock=filmCanonicalStyleLock(song.selectedStyle);
     }
-    else if((cur===FILM_STYLE_LOCK_DEFAULT||cur===FILM_2D_STYLE_LOCK||cur===FILM_SAMURAI_STYLE_LOCK||cur===FILM_HISTORY_COLD_STYLE_LOCK||cur===FILM_HISTORY_WARM_STYLE_LOCK)
+    else if((cur===FILM_STYLE_LOCK_DEFAULT||cur===FILM_2D_STYLE_LOCK||cur===FILM_SAMURAI_STYLE_LOCK||cur===FILM_HISTORY_COLD_STYLE_LOCK||cur===FILM_HISTORY_WARM_STYLE_LOCK||cur===FILM_FANTASY3D_STYLE_LOCK)
       &&cur!==filmCanonicalStyleLock(song.selectedStyle))
       song.filmStyleLock=filmCanonicalStyleLock(song.selectedStyle);
+    else if(filmStyleLockIsFantasy3D(cur)&&!isFilmFantasy3DStyle(song.selectedStyle))
+      song.selectedStyle=FILM_FANTASY3D_STYLE_NAME;
     else if(filmStyleLockIsHistory(cur)&&!isFilmHistoryPhilosophyStyle(song.selectedStyle))
       song.selectedStyle=/WARM BRIGHT HISTORY-COMIC TONE|Ấm sáng/i.test(cur)?FILM_HISTORY_WARM_STYLE_NAME:FILM_HISTORY_COLD_STYLE_NAME;
     else if(filmStyleLockIsSamurai(cur)&&!isFilmSamuraiStyle(song.selectedStyle))
@@ -11266,6 +11291,11 @@ function filmStyleLockOf(){
 /* Phong cách phim ba lựa chọn: Cổ phong, 2D cel quốc phong, Samurai hoài niệm. */
 function filmStyleModuleText(){
   var distinct=" DISTINCT IDENTITY LOCK: no character may resemble another character, not even slightly — unique face geometry, hairstyle, build, posture and aura; never the same actor/design with different costume.";
+  if(isFilmFantasy3DStyle(song&&song.selectedStyle))
+    return "\nFILM STYLE MODULE — "+FILM_FANTASY3D_STYLE_NAME+": "+FILM_FANTASY3D_STYLE_LOCK
+      +".\n- ACTION PRESENTATION: "+FILM_FANTASY3D_SCENE_LOCK
+      +".\n- COMBAT GRAMMAR: heroic readable exchanges for duels and battlefield confrontations (Tam Anh chien Lu Bo, Lam Xung, Vo Tong): named fighters, correct signature weapons, starting distance and frame positions, timed strike-block-dodge-counter beats, sparks only at real contact, dust/debris/hooves reacting physically, outcome held readable; never weightless game animation."
+      +"\n- NEGATIVE LOCKS: no flat cartoon/chibi/anime, no plastic or doll faces, no modern objects/clothing, no neon, no text/logo/watermark, no face or age drift, no extra hands, no floating props, no cloned crowd faces or outfits."+distinct;
   if(isFilmHistoryPhilosophyStyle(song&&song.selectedStyle))
     return "\nFILM STYLE MODULE — "+song.selectedStyle+": "+filmHistoryStyleLockOf(song.selectedStyle)
       +".\n- CHANNEL PRESENTATION: "+FILM_HISTORY_SCENE_LOCK
@@ -15267,6 +15297,9 @@ function styleEraBase(style){
   if(s.indexOf("lê")>=0)return{
     era:"100% authentic historical Vietnamese Le dynasty era: traditional Vietnamese Áo Giao Lĩnh / Áo Viên Lĩnh, ancient Thăng Long / Đông Kinh wooden architecture, tiled roofs, stone bridges, lanterns, horses or wooden boats.",
     neg:"STRICTLY FORBIDDEN: NO motorbikes, NO cars, NO modern bicycles, NO smartphones, NO modern buildings, NO modern clothing or accessories."};
+  if(isFilmFantasy3DStyle(style))return{
+    era:"100% "+FILM_FANTASY3D_STYLE_LOCK+": ancient Chinese heroic battlefield and wuxia world, fortress gates, war banners, battle-worn armour, signature long weapons, realistic warhorses, smoke, dust and storm-golden light.",
+    neg:"STRICTLY FORBIDDEN: NO flat cartoon, NO chibi, NO anime, NO plastic or doll faces, NO modern objects or clothing, NO neon, NO weightless game animation, NO cloned crowd faces or outfits."};
   if(isFilmSamuraiStyle(style))return{
     era:"100% "+FILM_SAMURAI_STYLE_LOCK+": Japanese castle towns, wooden machiya, tiled roofs, bamboo groves, misty mountains, paper lanterns, kimono/hakama, lamellar armour, katana and wakizashi, photographed real life.",
     neg:"STRICTLY FORBIDDEN: NO Chinese gufeng/Hanfu styling, NO modern objects or clothing, NO gaudy saturated or neon colours, NO 3D render/CGI/anime/doll or plastic skin."};
@@ -15313,6 +15346,7 @@ function styleEra(style){
 }
 function styleVisualLock(style){
   var s=String(style||"").toLowerCase();
+  if(isFilmFantasy3DStyle(style))return "Style lock: "+FILM_FANTASY3D_STYLE_LOCK+".";
   if(isFilmSamuraiStyle(style))return "Style lock: "+FILM_SAMURAI_STYLE_LOCK+".";
   if(isFilm2DStyle(style))return "Style lock: "+FILM_2D_STYLE_PROMPT+". Negative: "+FILM_2D_STYLE_NEGATIVE+".";
   if(s.indexOf("hoạt hình 3d")>=0||s.indexOf("3d")>=0)
@@ -15657,7 +15691,7 @@ function appendCrowdDiversityLock(prompt,sc,proj){
   var out=String(prompt||"").trim();
   var lock=crowdDiversityLockForScene(sc);
   if(lock&&!/CROWD DIVERSITY LOCK/i.test(out))out=(out+" "+lock).trim();
-  return appendNarratorMouthLock(appendHistoryPhilosophyLock(out,sc,proj),sc,proj);
+  return appendNarratorMouthLock(appendFantasy3DLock(appendHistoryPhilosophyLock(out,sc,proj),sc,proj),sc,proj);
 }
 function backgroundLifeText(sc,proj){
   var level=proj&&proj.extrasLevel?proj.extrasLevel:"medium";
@@ -23813,7 +23847,7 @@ function renderSong(){
     :(songStale?["đã đổi cấu hình/thể hiện sau khi phân tích — bấm Phân tích lại trước"]
     :(!st.missing.length?["đã đủ video mọi cảnh"]:[]));
   var film=isFilmMode();
-  if(film&&song.selectedStyle&&!isFilmStyleName(song.selectedStyle))song.selectedStyle=FILM_STYLE_NAME; /* v2.8.80: du 5 phong cach, 2 tong lich su triet ly khong bi reset o Tab 3 */
+  if(film&&song.selectedStyle&&!isFilmStyleName(song.selectedStyle))song.selectedStyle=FILM_STYLE_NAME; /* v2.8.80/v2.8.81: du 6 phong cach, 2 tong lich su triet ly va 3D Fantasy khong bi reset o Tab 3 */
   var styles=film?FILM_STYLE_NAMES:BUILTIN_STYLES.concat([SMOOTH_STYLE_NAME,TRAVEL_STYLE_NAME],(song.customStyles||[]).filter(function(x){return !isSmoothStyle(x)&&!isFilmStyle(x)}));
   var mp3Locked=film?false:!music3.file;
   var lockAttrs=mp3Locked?' class="song-lockzone locked" inert title="Nạp MP3 trước đã"':' class="song-lockzone"';
@@ -23929,6 +23963,7 @@ function renderSong(){
       +filmStyleSelectHtml("filmStyleSelect")
       +'<p class="note" style="margin:6px 0 0">Rê chuột giữ 5 giây trên một phong cách để xem chú thích hợp thể loại nào.</p>'
       +(isFilmHistoryPhilosophyStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">📜 <b>'+esc(song.selectedStyle)+'</b>: đồng bộ y chang Tab 2 nhân vật — '+(isFilmHistoryWarmStyle(song.selectedStyle)?'tranh minh họa cổ phong ấm sáng truyện tranh lịch sử, hợp mưu lược đời sống triết lý nhân sinh.':'tranh minh họa cổ phong bi tráng lạnh, hợp lịch sử chiến tranh bi kịch anh hùng.')+'</p>':"")
+      +(isFilmFantasy3DStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">⚔ <b>'+FILM_FANTASY3D_STYLE_NAME+'</b>: đồng bộ y chang Tab 2 nhân vật — người thật kết hợp CGI cao cấp, giáp mòn xước, da mồ hôi bụi chiến trường, tia nắng xuyên mây bão, khói bụi tia lửa, góc thấp hoành tráng; hợp Tam Anh chiến Lữ Bố, Lâm Xung, Võ Tòng và phim giao đấu kiếm hiệp hành động.</p>':"")
       +(isFilmSamuraiStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">⚔ <b>'+FILM_SAMURAI_STYLE_NAME+'</b>: Dark Fantasy Samurai tả thực grimdark điện ảnh hoài niệm, người thật 2K sắc nét, màu dịu giảm bão hòa, xám xanh mưa bão đối lập lửa hổ phách, đỏ sẫm điểm nhấn, viền sáng ướt, chiều sâu 3 lớp, bùn/mưa/máu khô/vải ướt thật — không sặc sỡ, không neon, không 3D/CGI/anime; bối cảnh Nhật Bản thời samurai cuối Muromachi đầu Sengoku.</p>':"")
       +'</div>':"")
     +"</div></div>";
@@ -27686,6 +27721,9 @@ function filmDirectorProtocol(totalSec,clipDur,sceneCount){
   +(isFilmHistoryPhilosophyStyle(typeof song!=="undefined"&&song?song.selectedStyle:"")
     ?"\nSTEP 26 — HISTORY PHILOSOPHY CHANNEL PRESET (Lịch sử triết lý cổ phong, overrides STEP 8 live-action wording): structure = paradox question, open on the tragic ending or warning letter, flash back, chapters, closing human-philosophy lesson. ONE narrator voice only, no character dialogue mixing; every visible character keeps lips firmly closed for the entire scene, never opens the mouth, never speaks or lip-syncs the narration, no jaw movement of talking, emotion through eyes/brows/gaze/posture/hands, no speech bubbles or character dialogue subtitles (NARRATOR-ONLY MOUTH LOCK); narration 15-17 words per 10s scene, one two-part sentence, 0.6s head silence and about 1.4s tail silence, never cram. Map scenes: narration states clearly from where to where and the human journey, never technical words like glowing trail or map drawing in the narration; the image shows an ancient leather/silk map with ink place names, glowing route and direction arrows. Storytelling props enlarged and readable; exactly one subtitle layer; small source label top-left [Chính sử · source] or [Truyền thuyết]; separate recorded history from legend; crowds diverse with men and women, elderly/middle-aged/young, children only in everyday-life scenes beside an adult. Visual lock: "+filmHistoryStyleLockOf(song.selectedStyle)+". "+FILM_HISTORY_SCENE_LOCK+"."
     :"")
+  +(isFilmFantasy3DStyle(typeof song!=="undefined"&&song?song.selectedStyle:"")
+    ?"\nSTEP 26 — 3D FANTASY PHOTOREALISTIC CINEMATIC PRESET (3D Fantasy siêu thực điện ảnh, overrides STEP 8 no-CGI wording): photorealistic cinematic fantasy blockbuster, live-action fantasy with high-end photorealistic 3D CGI, 35mm film grain, volumetric god rays, smoky atmosphere, warm rim light, golden-hour storm clouds, weathered scratched armour, realistic skin pores, sweat, dirt and battle grit, dust, sparks and weapon motion blur, realistic horse anatomy and kicked-up mud when horses appear. Combat scenes use a dynamic low-angle wide-angle heroic frame with readable named fighters, signature weapons, distance, timed strike-block-dodge-counter beats, contact-only sparks and a held outcome (Tam Anh chien Lu Bo, Lam Xung, Vo Tong); calm scenes keep the same grade and materials without forced chaos. Avatar stays face-only on pure white background and Avatar+Full remain the same one person; narrator scenes keep every visible mouth firmly closed with no lip-syncing (NARRATOR-ONLY MOUTH LOCK); crowds stay diverse with men and women in civilian life, elderly/middle-aged/young, children only in everyday-life scenes beside an adult, never cloned faces/outfits. Visual lock: "+FILM_FANTASY3D_STYLE_LOCK+". "+FILM_FANTASY3D_SCENE_LOCK+"."
+    :"")
   +"\nSTEP 9 — SELF-QC BEFORE OUTPUT (mandatory, silent): verify (1) exactly "+sceneCount+" scenes, durations sum to the grid; (2) every scene has character Name (NN tuổi), location, camera, one main action, taskAssignment; (3) dialogue fits duration, dialogueSpeaker names the speaker, and motionPrompt contains speaker + verbatim line + speaking seconds + Vietnamese lip-sync + listener reaction (STEP 11); (4) eyelines match, entrances physical, props supported with hand contact; (5) continuing scenes start at previous end state; (6) no adjacent camera repeat; (7) age variant correct young/old; (8) accessory/costume locks unchanged and SIGNATURE MARKS present in every scene prompt — Bùi Tịch vermilion-red flame forehead mark written explicitly (never a bare forehead), scar/mask characters keep their exact scar/mask; (9) ANTAGONIST FACTION CONSISTENCY: opposing gangs/factions and their key figures keep identical Avatar/Full faces, hairstyles, costumes and signature props across every episode of their part/season, same standard as the main team; DISTINCT IDENTITY across ALL factions: no two characters in any scene resemble each other, each face/hairstyle/build matches only their own roster lock; (10) SOUND: every scene has audioDirection + musicMood + timed sfxCues + soundContinuity, same key/tempo bed across continuing scenes, crossfade 0.5-1s only at independent changes, dialogue ducking -12dB stated, sixth-sense chime synced to Bùi Tịch red mark glow; (11) COMBAT: every fight scene names fighters Name (NN tuổi), weapons, distance/positions, timed strike-block-dodge-counter beats, who gains advantage and who wins/restrains/cliffhanger outcome, readable wide/medium camera, contact physics, synced hit SFX; (12) PHYSICAL REALISM: every object/action has visible cause and trajectory held readable (leaf seen falling from above for seconds before the hand catches it), nothing conjured/appearing/vanishing, no fake effects except Bùi Tịch red mark faint glow; (13) SUPPORTING PROMPTS: every named supporting character has a detailed identity prompt (face/costume/skin/acting realism) at main-cast quality in the scene prompt; (17) PROPER NAMES + SCENE REFS: every speaking/named supporting character has a proper personal name (Bà Chu, not Mẹ/Bà lão/Người phụ nữ), role only as descriptor, dialogueSpeaker/lyricSegment use the proper name, and each scene lists ONLY characters actually present in that scene as references, never the full roster; (14) SINGLE PARAGRAPH: visualPrompt and motionPrompt contain zero line breaks, no bullets/headings; (16) PROMPT ORDER: subject first, action/dialogue next, expression/secondary details after, camera and lighting last in every prompt; (18) OPENING INTRODUCTION: episode 1 only — continuityBible.motifs carries the hook/stakes without spoilers for the 2-3 scene narrator introduction and title card before story scene 1; episode 2 onward has no long intro, only \"Tập tiếp theo... Tập X\" then \"Series | Tập X - Episode Title\"; episode 1 title card is \"Series | Tập 1 - Episode Title\" after narration; (15) SIGNATURE MARKS: every Bùi Tịch scene prompt states the prominent vermilion-red flame third-eye mark center forehead, forehead never bare, negative bare forehead. If any check fails, REPAIR that scene yourself and re-check before outputting. Never silently output a broken, empty or placeholder prompt. lyricSegment holds the exact dialogue/narration line (never invented song lyrics, never lip-sync singing).";
 }
 
@@ -30771,7 +30809,9 @@ async function auditPatchFilmScene(sc,prevSc,ref,plan,onPoll,logLine){
   var narratorMouthNote=sceneNarrationOnly(sc,song)
     ?(" CẢNH NGƯỜI KỂ DẪN CHUYỆN (bắt buộc, thắng quy tắc thoại nói bình thường ở trên): chỉ giọng người kể ngoài hình nói, mọi nhân vật trên hình môi khép kín tự nhiên suốt cảnh, tuyệt đối không mở miệng, không nói, không nhép môi theo lời dẫn, không cử động hàm nói chuyện; biểu cảm bằng mắt, mày, hướng nhìn, tư thế và tay; cấm bong bóng thoại và phụ đề thoại nhân vật. Giữ nguyên văn khóa \"NARRATOR-ONLY MOUTH LOCK\" trong prompt vá nếu đã có, thiếu thì thêm nguyên văn: "+NARRATOR_ONLY_MOUTH_LOCK+" Không được viết nhân vật nói/đọc lời dẫn, không khẩu hình khớp lời dẫn.")
     :"";
-  var samuraiStyleNote=historyStyleNote||((typeof song!=="undefined"&&song&&isFilmSamuraiStyle(song.selectedStyle))
+  var fantasy3dStyleNote=(typeof song!=="undefined"&&song&&isFilmFantasy3DStyle(song.selectedStyle))
+    ?(" PHONG CÁCH PHIM: "+FILM_FANTASY3D_STYLE_LOCK+". "+FILM_FANTASY3D_SCENE_LOCK+". Chỉ giữ khóa 3D Fantasy siêu thực điện ảnh này một lần trong prompt vá, không chèn trùng, không thêm khóa hoạt hình phẳng hay negative cấm CGI; giữ nhân vật nhất quán, Avatar face nền trắng cùng một người với Full, khóa miệng cảnh người kể và dân làng đa dạng."):"";
+  var samuraiStyleNote=fantasy3dStyleNote||historyStyleNote||((typeof song!=="undefined"&&song&&isFilmSamuraiStyle(song.selectedStyle))
     ?(" PHONG CÁCH PHIM: "+FILM_SAMURAI_STYLE_LOCK+". Chỉ giữ cụm phong cách ngắn này một lần trong prompt vá; nếu prompt gốc đã có tên phong cách Samurai hoặc Dark Fantasy Samurai thì không chèn trùng, không thêm khóa Cổ phong Trung Hoa hay negative chống người thật của 2D."):"");
   var system="Bạn là đạo diễn kiểm tra nối cảnh điện ảnh. Ảnh đạo cụ anhdaocu của cảnh trước (nếu có) cùng khung cuối anhcuoi giúp nhận biết thật sát đạo cụ để nối cảnh chuẩn chỉ. Ghi nhớ dữ liệu được gửi theo từng bước và xác nhận ngắn gọn khi được yêu cầu. Khi vá prompt: KHÔNG sửa thoại, giữ nguyên văn mọi câu thoại trong ngoặc kép; KHÔNG xóa tên nhân vật tham chiếu và tên file ảnh tham chiếu nào; chỉ xóa phần dư thừa/mâu thuẫn với cảnh trước và khung cuối thật, thiếu thì bổ sung, bám đúng anhcuoi. Prompt vá một đoạn liền mạch, 0 xuống dòng. THOẠI NÓI BÌNH THƯỜNG BẮT BUỘC: tính năng tắt giọng/Chỉ SFX đã bị xóa; nếu prompt cảnh trước hoặc prompt cần vá còn khóa nhép miệng câm, khẩu miệng câm, không giọng người, âm thanh chỉ SFX hay tắt vocal thì XÓA HẾT các khóa đó, thay bằng thoại nói thành tiếng bình thường, giọng nhân vật nhất quán, khẩu hình khớp lời, giữ nhạc nền và SFX. Tuyệt đối không báo cáo xóa thoại nói bình thường vì trái chế độ chỉ SFX. PROMPT VÁ ĐẦY ĐỦ (lee): tối đa 6000 ký tự để mô tả đầy đủ, cảnh hành động mô tả đủ timed beats từng mốc giây rõ ai đánh ai, quỹ đạo, camera, môi trường và kết quả cuối cảnh trong 10 giây. Giữ đầy đủ khóa nhân vật, khóa tay/không gian, địa lý, đạo cụ và trạng thái khung cuối cần thiết, chỉ xóa phần dư thừa thật sự hoặc mâu thuẫn với khung cuối thật, không cắt mất mô tả quan trọng chỉ để ngắn. Viết đủ ý trong giới hạn 6000 ký tự, không viết dài hơn mức cần thiết. "+filmDirectorActionLocksText()+narratorMouthNote+" Audit & Patch bước 3 phải kiểm tra bốn khóa này trong prompt cần vá: thiếu hoặc lệch thì vá ngắn gọn bằng cụm \""+filmDirectorActionLocksShortText()+"\" và sửa hành động cho đúng thứ tự chiến thuật, nhưng không đổi thoại, không xóa/đổi tên tham chiếu, không phá trạng thái khung cuối anhcuoi."+samuraiStyleNote;
   await auditPatchStep(sc,"Bước 1/4: Gửi prompt Cảnh #"+prevSc.index+" cho AI xem và ghi nhớ…",onPoll,logLine,async function(){

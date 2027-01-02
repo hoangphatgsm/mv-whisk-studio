@@ -894,8 +894,8 @@ else ok("index.html co nut Kiem tra nang cap");
     // v2.8.43 lee: them phong cach Samurai hoai niem, giu nguyen 2 phong cach cu.
     {
       const _samurai="Samurai điện ảnh Nhật Bản hoài niệm";
-      if(JSON.stringify(sandbox.FILM_STYLE_NAMES)!==JSON.stringify(["Cổ phong điện ảnh Trung Hoa","Hoạt hình 2D dân gian cel quốc phong",_samurai,"Lịch sử triết lý cổ phong · Bi tráng lạnh","Lịch sử triết lý cổ phong · Ấm sáng truyện tranh lịch sử"]))
-        fail("FILM_STYLE_NAMES phai du 5 phong cach dung thu tu: "+JSON.stringify(sandbox.FILM_STYLE_NAMES));
+      if(JSON.stringify(sandbox.FILM_STYLE_NAMES)!==JSON.stringify(["Cổ phong điện ảnh Trung Hoa","Hoạt hình 2D dân gian cel quốc phong",_samurai,"Lịch sử triết lý cổ phong · Bi tráng lạnh","Lịch sử triết lý cổ phong · Ấm sáng truyện tranh lịch sử","3D Fantasy siêu thực điện ảnh"]))
+        fail("FILM_STYLE_NAMES phai du 6 phong cach dung thu tu: "+JSON.stringify(sandbox.FILM_STYLE_NAMES));
       sandbox.song={id:"film-samurai",projectKind:"film",selectedStyle:"Cổ phong điện ảnh Trung Hoa",
         filmStyleLock:"custom lock lee dan giu nguyen",characters:[],scenes:[]};
       sandbox.songProjects=[sandbox.song];
@@ -951,6 +951,38 @@ else ok("index.html co nut Kiem tra nang cap");
       const _proto=sandbox.filmDirectorProtocol(900,10,90);
       if(!_proto.includes("STEP 26 — HISTORY PHILOSOPHY CHANNEL PRESET")||!_proto.includes("15-17 words per 10s scene"))
         fail("v2.8.76 STEP phan tich thieu chuan lich su triet ly");
+      // v2.8.81 lee: phong cach thu 6 3D Fantasy sieu thuc dien anh
+      // cho phim giao dau; Tab2/Tab3 dong bo, khoa tu noi, khong trung.
+      {
+        const _fantasy=sandbox.FILM_FANTASY3D_STYLE_NAME;
+        if(_fantasy!=="3D Fantasy siêu thực điện ảnh"||!sandbox.isFilmStyleName(_fantasy)||!sandbox.isFilmFantasy3DStyle(_fantasy))
+          fail("v2.8.81 thieu ten/nhan dien phong cach 3D Fantasy");
+        if(!sandbox.FILM_STYLE_TOOLTIPS[_fantasy]||!/Tam Anh chiến Lữ Bố.*Lâm Xung.*Võ Tòng/.test(sandbox.FILM_STYLE_TOOLTIPS[_fantasy].example))
+          fail("v2.8.81 tooltip 3D Fantasy thieu vi du giao dau");
+        sandbox.setFilmStyleExplicit(_fantasy);
+        if(sandbox.song.selectedStyle!==_fantasy||sandbox.song.filmStyleLock!==sandbox.FILM_FANTASY3D_STYLE_LOCK)
+          fail("v2.8.81 chon 3D Fantasy khong luu dung khoa chuan");
+        for(const needle of ["photorealistic cinematic fantasy blockbuster film still","live-action fantasy movie aesthetic with high-end photorealistic 3D CGI","35mm cinematic film grain","volumetric god rays","smoky dramatic atmosphere","warm rim lighting","golden-hour sunset mixed with dark storm clouds","weathered metal and battle-worn armor","realistic skin pores, sweat, dirt and battle grit","sparks and motion blur on fast-moving weapons","realistic horse anatomy"])
+          if(!sandbox.FILM_FANTASY3D_STYLE_LOCK.includes(needle))fail("v2.8.81 khoa 3D Fantasy thieu: "+needle);
+        if(sandbox.filmStyleNameFromLock(sandbox.FILM_FANTASY3D_STYLE_LOCK)!==_fantasy)
+          fail("v2.8.81 dan khoa 3D Fantasy khong nhan dung phong cach");
+        if(sandbox.shortStyleLock(_fantasy)!==sandbox.FILM_FANTASY3D_STYLE_LOCK+". "+sandbox.FILM_FANTASY3D_SCENE_LOCK+".")
+          fail("v2.8.81 shortStyleLock 3D Fantasy sai");
+        const _fprompt=sandbox.appendCrowdDiversityLock("Tam Anh giao dau truoc cua thanh, dan lang o cho gan do.",
+          {visualPrompt:"dân làng ở chợ, giao đấu trước cổng thành"},sandbox.song);
+        if(!sandbox.sceneHasCrowd({visualPrompt:"dân làng ở chợ"}))fail("v2.8.81 sceneHasCrowd khong nhan dan lang");
+        for(const needle of ["3D FANTASY PHOTOREALISTIC CINEMATIC LOCK","3D FANTASY ACTION SCENE LOCK","dynamic low-angle wide-angle action shot","crowds and soldiers follow the crowd diversity lock with both men and women","children only in everyday-life scenes beside an adult","never cloned or marching robotically"])
+          if(!_fprompt.includes(needle))fail("v2.8.81 prompt video thieu khoa: "+needle);
+        if(sandbox.appendFantasy3DLock(_fprompt,{},sandbox.song)!==_fprompt)
+          fail("v2.8.81 khoa 3D Fantasy bi noi trung");
+        const _fproto=sandbox.filmDirectorProtocol(900,10,90);
+        if(!_fproto.includes("STEP 26 — 3D FANTASY PHOTOREALISTIC CINEMATIC PRESET")||!_fproto.includes("Tam Anh chien Lu Bo, Lam Xung, Vo Tong"))
+          fail("v2.8.81 STEP phan tich thieu preset 3D Fantasy");
+        const _fmod=sandbox.filmStyleModuleText();
+        if(!_fmod.includes(_fantasy)||!_fmod.includes("COMBAT GRAMMAR"))
+          fail("v2.8.81 module 3D Fantasy thieu");
+        sandbox.setFilmStyleExplicit(sandbox.FILM_HISTORY_WARM_STYLE_NAME);
+      }
       // v2.8.77 lee: canh nguoi ke / Chi Nam / Chi Nu chi giong ke ngoai
       // hinh noi, nhan vat khong mo mieng; thoai nhan vat that khong khoa.
       {
@@ -3016,6 +3048,8 @@ ok("Avatar chi khuon mat nen trang khong phu kien/dao cu/trang phuc, Avatar+Full
 for (const needle of ["isFilmStyleName","filmStyleNameFromLock","filmStyleSelectSyncAll",'filmStyleSelectSync("filmStyleSelectChar",value)','filmStyleSelectSync("filmStyleSelect",value)',"!isFilmStyleName(song.selectedStyle)","đồng bộ y chang Tab 2 nhân vật"]) if(!html.includes(needle)) fail("thieu dong bo phong cach Tab2/Tab3 v2.8.80: "+needle);
 if (html.includes("!isFilmStyle(song.selectedStyle)&&!isFilm2DStyle(song.selectedStyle)&&!isFilmSamuraiStyle(song.selectedStyle)")) fail("con whitelist cu 3 phong cach reset 2 tong lich su o Tab3");
 ok("Phong cach phim Tab2/Tab3 dong nhat du 5, chon am sang/bi trang khong bi reset, khoa chung nhan dung tong");
+for (const needle of ["3D Fantasy siêu thực điện ảnh","FILM_FANTASY3D_STYLE_NAME","FILM_FANTASY3D_STYLE_LOCK","FILM_FANTASY3D_SCENE_LOCK","3D FANTASY PHOTOREALISTIC CINEMATIC LOCK","3D FANTASY ACTION SCENE LOCK","appendFantasy3DLock","isFilmFantasy3DStyle","filmStyleLockIsFantasy3D","photorealistic cinematic fantasy blockbuster film still","high-end photorealistic 3D CGI","35mm cinematic film grain","volumetric god rays","weathered metal and battle-worn armor","realistic horse anatomy","dynamic low-angle wide-angle action shot","Tam Anh chiến Lữ Bố, Lâm Xung, Võ Tòng","STEP 26 — 3D FANTASY PHOTOREALISTIC CINEMATIC PRESET","fantasy3dStyleNote"]) if(!html.includes(needle)) fail("thieu phong cach 3D Fantasy v2.8.81: "+needle);
+ok("phong cach thu 6 3D Fantasy sieu thuc dien anh Tab2/Tab3 dong bo, tooltip giao dau, khoa Avatar/Full/video/Audit, giu khoa mieng + dan lang da dang");
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 
