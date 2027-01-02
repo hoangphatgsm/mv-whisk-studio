@@ -3103,3 +3103,8 @@ for (const needle of ["CROWD DIVERSITY LOCK","sceneHasCrowd","appendCrowdDiversi
 for (const needle of ["stylized photorealistic 3D CGI fantasy hero","handsome heroic idealized features","smooth clean skin","chiseled jaw","high-end game cinematic","never ugly","never rough skin","never ordinary real person","never uncanny","light sweat and dust only in combat"]) if(!html.includes(needle)) fail("thieu 3D Fantasy dep v2.8.83: "+needle);
 if (html.includes("realistic skin pores, sweat, dirt and battle grit")) fail("con da tho nguoi that trong khoa 3D Fantasy");
 ok("3D Fantasy anh hung dep ly tuong hoa v2.8.83");
+
+// v2.8.84 dong trang thai Tao all khong bi che
+for (const needle of [".film-createall-bar .createall-status","height:auto","min-height:20px","overflow:visible","line-height:1.5",'class="createall-status"']) if(!html.includes(needle)) fail("thieu sua dong trang thai Tao all v2.8.84: "+needle);
+ok("dong trang thai Tao all hien du khong bi che v2.8.84");
+if (html.includes("film-createall-bar .prog")) fail("con CSS prog cat chu trang thai Tao all");

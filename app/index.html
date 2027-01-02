@@ -281,7 +281,7 @@ body.tab-filmchar main,body.tab-film main{max-width:none;width:100%;margin:0;pad
 .filmchar .genderrow button[data-g="female"].on{background:rgba(183,121,150,.34);color:#f3cfdd;border-color:rgba(215,160,184,.7)}
 .film-createall-bar{position:fixed;right:18px;bottom:18px;z-index:1400;display:flex;flex-direction:column;gap:7px;align-items:stretch;max-width:min(420px,calc(100vw - 36px));padding:12px 14px;border-radius:16px;background:rgba(24,24,32,.94);border:1px solid rgba(201,168,106,.55);box-shadow:0 14px 44px rgba(0,0,0,.55);backdrop-filter:blur(8px)}
 .film-createall-bar .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.film-createall-bar .prog{font-size:13px;line-height:1.45;color:#f0e6cf}
+.film-createall-bar .createall-status{font-size:13px;line-height:1.5;color:#f0e6cf;height:auto;min-height:20px;overflow:visible;padding:2px 2px 1px;white-space:normal;word-break:break-word}
 .film-createall-bar label{font-size:12.5px;display:flex;gap:5px;align-items:center;cursor:pointer;color:#d8d2c4}
 .formgrid{display:grid;grid-template-columns:1fr;gap:14px}
 @media(min-width:800px){.formgrid{grid-template-columns:2fr 1fr 1.4fr}}
@@ -23665,7 +23665,7 @@ function filmCreateAllBarHtml(){
     +(st.running?" disabled":"")+' title="Tự nhận dạng giai đoạn tuổi từng nhân vật, chỉ tạo Avatar + Full còn thiếu">▶ Tạo all ảnh nhân vật</button>'
     +'<button type="button" class="btn rose" data-act="song-film-create-all-stop"'
     +' title="Dừng hàng đợi tạo all ảnh, ảnh đã tạo xong giữ nguyên">⏹ Dừng</button></div>'
-    +((st.progress||st.summary)?'<div class="prog">'+esc(st.progress||st.summary)+'</div>':"")
+    +((st.progress||st.summary)?'<div class="createall-status">'+esc(st.progress||st.summary)+'</div>':"")
     +'</div>';
 }
 function filmCreateAllStop(){

@@ -1,3 +1,7 @@
+## v2.8.84
+
+- Sửa dòng trạng thái thanh Tạo all ảnh nhân vật bị che một nửa: dòng chữ trạng thái trước đây dùng chung class thanh tiến trình toàn cục cao 12px và overflow hidden nên chữ bị cắt. Nay dòng trạng thái dùng class riêng, chiều cao tự động, line-height 1.5, padding rõ ràng, không cắt chữ, hiện đủ một dòng trạng thái tiến trình.
+
 ## v2.8.83
 
 - 3D Fantasy siêu thực điện ảnh đổi thành anh hùng 3D CGI đẹp lý tưởng hóa như game cinematic cao cấp: mặt đẹp, da sạch mịn, hàm sắc, mày mắt anh hùng; bỏ da thô lỗ chân lông mồ hôi bụi trên Avatar và chân dung nhân vật, bụi mồ hôi chỉ nhẹ trong cảnh chiến đấu.
