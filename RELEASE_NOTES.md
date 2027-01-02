@@ -1,3 +1,7 @@
+## v2.8.94
+
+- Khóa SRT tuyệt đối cho MV: cảnh intro/outro/giang tấu không có lời trong SRT thì nhân vật cấm hát, cấm nhép môi, môi khép kín toàn cảnh, chỉ đàn và biểu cảm; cảnh có lời chỉ hát đúng cửa sổ giây SRT, ngoài cửa sổ miệng khép. Khóa này ghi đè mọi chỉ dẫn hát chung và được chốt ở cuối prompt gửi tạo video.
+
 ## v2.8.93
 
 - Giao diện Nhóm Tạo MV mở rộng full chiều ngang như bên Làm phim (bỏ khóa 1480px), thẻ cảnh có thêm không gian hiển thị trên màn hình rộng.

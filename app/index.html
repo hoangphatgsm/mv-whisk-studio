@@ -7369,11 +7369,25 @@ function stageAudiencePlan(level){
    guitar hat nhep moi dung loi, flycam dien anh, touch grass chuan. */
 function guitarPerformanceOverrideText(){
   return "\nMV PERFORMANCE MODE — GUITAR PERFORMANCE (OVERRIDE on top of SCENIC CHAIN JOURNEY, wins over scenic action/vehicle rules):\n"
-    +"- Keep ALL scenic chain locations, chain grouping, outfit-by-chain, hairstyle-by-chain and flycam grammar above, but the ONE core action of every chain is: the main character SITTING and playing an acoustic guitar while singing lip-sync to the lyric of this scene. Rotate the sitting spot to fit each place: stone bench, park grass in a true touch-grass moment, riverbank, lakeshore, beach sand, under a big tree, wooden pier, cafe terrace, village porch, rice-field edge, mountain viewpoint bench, temple garden steps. Never repeat the same sitting spot in two neighbouring chains.\n"
+    +"- Keep ALL scenic chain locations, chain grouping, outfit-by-chain, hairstyle-by-chain and flycam grammar above, but the ONE core action of every chain is: the main character SITTING and playing an acoustic guitar, singing lip-sync ONLY in scenes/windows where the SRT actually has lyric; intro/outro/interlude scenes with no SRT lyric are INSTRUMENTAL — mouth closed the whole scene, never invent singing. Rotate the sitting spot to fit each place: stone bench, park grass in a true touch-grass moment, riverbank, lakeshore, beach sand, under a big tree, wooden pier, cafe terrace, village porch, rice-field edge, mountain viewpoint bench, temple garden steps. Never repeat the same sitting spot in two neighbouring chains.\n"
     +"- NO vehicle driving, NO running, NO lying down, NO standing performance: seated guitar playing is the performance in every clip. The same acoustic guitar (natural light wood body, dark fretboard) stays in the character's hands the whole MV: right hand strumming/fingerpicking over the sound hole, left hand forming real chords on the neck, guitar body resting on the thigh, neck angled up. Hands never leave the guitar except a scripted emotional beat (hand to chest on a held note) that returns to the strings inside the same clip.\n"
     +"- LIP-SYNC IS MANDATORY: the character sings the exact lyricSegment of this scene with mouth shapes matching the Vietnamese words, expression following the lyric emotion; during instrumental gaps the mouth closes naturally and only the guitar plays. This MV is assembled against the song audio, so singing must start and stop with the lyric timing of the scene.\n"
     +"- FLYCAM CINEMATIC: chain-opening clips are premium drone/flycam establishing shots sweeping over the landmark and descending toward the seated guitarist; following clips are medium and close shots where face, mouth, both hands and the guitar are clearly readable for lip-sync. Professional touch-grass cinematography: real grass/leaf/water contact, golden-hour or soft daylight, shallow depth of field, gentle wind in hair and leaves.\n"
     +"- performanceAction = seated acoustic-guitar singing at this chain's sitting spot (identical inside the chain); performanceActionLabel = short Vietnamese label like 'Ngồi ghế đá đàn hát', 'Ngồi bãi cỏ đàn hát', 'Ngồi mé sông đàn hát'.\n";
+}
+function sceneSrtLyricSegs(sc,proj){
+  var entries=(proj&&proj.srtEntries)||[];
+  if(!entries.length||!sc)return null;
+  var t0=sc.startSec!=null?Number(sc.startSec):mmssToSec(sc.startTime);
+  var t1=sc.endSec!=null?Number(sc.endSec):mmssToSec(sc.endTime);
+  if(!(t1>t0))return null;
+  var segs=[];
+  entries.forEach(function(e){
+    var a=e.startSec!=null?Number(e.startSec):mmssToSec(e.startTime);
+    var b=e.endSec!=null?Number(e.endSec):mmssToSec(e.endTime);
+    if(b>t0&&a<t1)segs.push([Math.max(a,t0)-t0,Math.min(b,t1)-t0]);
+  });
+  return segs;
 }
 function srtLipSyncLockText(sc,proj){
   var entries=(proj&&proj.srtEntries)||[];
@@ -7389,7 +7403,7 @@ function srtLipSyncLockText(sc,proj){
   });
   var dur=t1-t0;
   if(!segs.length)
-    return "SRT LIP-SYNC TIMING LOCK: this scene is instrumental (no lyric) — mouth stays naturally closed the whole clip, only guitar playing and expression; do not sing or mouth any words.";
+    return "SRT LIP-SYNC TIMING LOCK (ABSOLUTE, overrides every singing instruction above): this scene is INSTRUMENTAL intro/outro/interlude with NO lyric in the SRT — the character must NOT sing, must NOT lip-sync, must NOT mouth any words; lips stay naturally closed the whole clip, only guitar playing, breathing and expression. Any earlier wording about singing does not apply to this scene.";
   var parts=[],cur=0;
   segs.forEach(function(sg){
     if(sg[0]>cur+0.05)parts.push(cur.toFixed(1)+"-"+sg[0].toFixed(1)+"s mouth closed, guitar only");
@@ -7400,8 +7414,13 @@ function srtLipSyncLockText(sc,proj){
   return "SRT LIP-SYNC TIMING LOCK (match the song audio when assembled): "+parts.join("; ")+".";
 }
 function guitarCompilerLockText(sc,proj){
-  return "GUITAR PERFORMANCE LOCK (overrides any conflicting action, vehicle or no-lip-sync instruction): "
-    +"the main character is SEATED playing the same acoustic guitar (natural light wood body, dark fretboard, no text or logo on the guitar) and singing lip-sync to this scene's exact lyric, mouth shapes matching the Vietnamese words, expression following the lyric emotion; "
+  var segs=sceneSrtLyricSegs(sc,proj);
+  var instrumental=segs&&!segs.length;
+  return "GUITAR PERFORMANCE LOCK (overrides any conflicting action or vehicle instruction): "
+    +"the main character is SEATED playing the same acoustic guitar (natural light wood body, dark fretboard, no text or logo on the guitar) "
+    +(instrumental
+      ?"as an INSTRUMENTAL moment: lips naturally closed the whole clip, absolutely no singing and no lip-sync because the SRT has no lyric in this scene, expression quiet and absorbed in the music; "
+      :"and singing lip-sync ONLY during the exact SRT lyric windows below, mouth shapes matching the Vietnamese words, lips closed outside those windows, expression following the lyric emotion; ")
     +"right hand strums/fingerpicks over the sound hole, left hand forms real chords on the neck, guitar resting on the thigh with the neck angled up, seated spot fits this scenic location (stone bench, grass, riverbank, shore, tree shade, pier or porch) with real contact shadow; "
     +"never standing, never driving, never running, hands stay on the guitar except one scripted emotional beat that returns to the strings; "
     +"premium touch-grass cinematography with flycam/drone establishing energy on chain openings and readable face-mouth-hands-guitar framing on medium/close clips. "
@@ -7437,7 +7456,7 @@ function performanceCompactText(mode,registry){
   if(mode==="stage")return " PERFORMANCE MODE STAGE SINGING (overrides metaphor/wardrobe/no-lip-sync rules): singer holds a handheld microphone with real grip and lip-syncs on ONE fixed concert stage, seated audience below listening and swaying (extrasPlan=audience), vary wide/medium/close/audience shot plans (high crane from the audience, low-angle close-up, side tracking, over-the-shoulder audience pan; never the same angle+movement twice in a row), same stage+performance outfit+microphone+ONE locked hairstyle every scene, stage lighting follows the MV style/era, continuityType stage-angle or continuous, never another location. ";
   if(isScenicLikeMode(mode))return " PERFORMANCE MODE SCENIC CHAIN JOURNEY (overrides one-setting/wardrobe-lock rules): group scenes into 2-3 clip location CHAINS; inside a chain location+core action+vehicle+outfit+hairstyle+light stay identical, clip 2/3 is continuous with same sequenceId, startState = previous endState word for word, generated from the previous last-frame reference, NO transition inside a chain; only chain boundaries change location+action+outfit+hairstyle and may use a cinematic transition. Chain grammar flycam/wide establishing -> medium performance -> close emotion; about 1/3 of clips are FLYCAM/DRONE (top-down, pull-back reveal, orbit, low skim over water/fields, FPV canyon/gate, aerial motorcycle/convertible chase, crane face-to-wide) with altitude, flight direction, recognizable character, smooth motion and parallax, no repeated flycam type in neighbouring chains. GLOBAL named locations per chain across Vietnam, many places in China (Zhangjiajie, Guilin, West Lake, Fenghuang, Jiuzhaigou, Huangshan, Leshan Buddha, Temple of Heaven, Shanghai night), Japan, Korea, Thailand, Bali, Europe, America, Dubai, Maldives, Iceland, countryside and cities, day/night alternating. DIVERSE ACTIONS never only walking: touch-grass sitting arms wide, bench, lying on grass, stand-and-walk, run, spin, railing sunset, landmark steps, palms together before a Buddha statue, bicycle, premium motorcycle highway/coastal pass, convertible beach road, boat/bow, horse, ski, neon night, night market, Paris cafe, picnic, kite, flower fields; no neighbouring chains share an action. OUTFIT BY ACTION: bike/motorcycle form-fitting sporty/jean/leather body outfit + sunglasses + boots/sneakers + secured hair; convertible flowing resort/dress + sunglasses + silk scarf; Buddha modest elegant; grass soft muse outfit; night glamorous. OUTFIT IN REFERENCE MUST BE REPLACED, outfit identical inside a chain and different next chain, wardrobeStart=wardrobeEnd=performanceOutfit, hair variant assigned per chain balanced and different next chain, face/build locked. VEHICLE PHYSICS: hands on handlebars/wheel, feet on pedals/pegs, wheels forward correct lane, lean/steering matched to curves, seatbelt in convertible, wind hair/scarf, parallax, distant extras/traffic fit the place; motorcycle helmet visor raised on fast highway or hair flowing on slow empty road. Fill scenicChainId/Index/Size, performanceLocation/Label, performanceAction/Label, performanceOutfit, performanceCamera; self-QA by chain against the forbidden registry."
     +scenicRegistryText(registry)
-    +(mode==="guitar"?" GUITAR PERFORMANCE OVERRIDE: every chain action is the character SEATED playing acoustic guitar and singing lip-sync to the scene lyric at a scenic sitting spot (stone bench, grass touch-grass, riverbank, shore, tree shade, pier, porch), same guitar in hands all MV, no driving/running/standing, flycam opens chains, mouth closes in instrumental gaps.":"")+" ";
+    +(mode==="guitar"?" GUITAR PERFORMANCE OVERRIDE: every chain action is the character SEATED playing acoustic guitar at a scenic sitting spot, singing lip-sync ONLY where the SRT has lyric; instrumental intro/outro/interlude scenes keep the mouth closed the whole scene, never invent singing (stone bench, grass touch-grass, riverbank, shore, tree shade, pier, porch), same guitar in hands all MV, no driving/running/standing, flycam opens chains, mouth closes in instrumental gaps.":"")+" ";
   return " PERFORMANCE MODE ACTING: keep metaphor/continuity rules exactly; exactly ONE locked hairstyle through the whole MV. ";
 }
 /* Khóa thể hiện chèn vào prompt ảnh/video lúc biên dịch — thắng mọi khóa
@@ -7453,7 +7472,8 @@ function performanceCompilerText(sc,proj){
       +"wearing "+stageOutfit+" unchanged; handheld microphone gripped in one hand with real finger contact, mic head near the mouth, "
       +"lip-sync singing with expression following the lyric emotion; a seated audience below the stage listens, sways and applauds softly, "
       +"faces turned to the stage, never looking at camera, never occluding the singer; shot size may change (wide stage, medium, close-up, audience reaction) "
-      +"but the performance never leaves this stage and the microphone never vanishes or changes hand unless a beat scripts the contact change";
+      +"but the performance never leaves this stage and the microphone never vanishes or changes hand unless a beat scripts the contact change. "
+      +srtLipSyncLockText(sc,proj);
   }
   if(isScenicLikeMode(mode)){
     var loc=scenicLocationOf(sc)||"a unique beautiful scenic location";
@@ -7476,7 +7496,7 @@ function performanceCompilerText(sc,proj){
       +"; the reference image, avatar, full-body reference and character lock fix face and the assigned hairstyle ONLY (plus age, skin tone, build) — OUTFIT IN REFERENCE MUST BE REPLACED; "
       +"the hairstyle is the tool-assigned Hair Variant for this scenic chain (see HAIR VARIANT LOCK), identical through the chain and different in the next chain; "
       +"never repeat the location, action or outfit of another chain, and never change location, action, outfit, vehicle or light inside this chain"
-      +(mode==="guitar"?". "+guitarCompilerLockText(sc,proj):"");
+      +(mode==="guitar"?". "+guitarCompilerLockText(sc,proj):". "+srtLipSyncLockText(sc,proj));
   }
   return "";
 }
@@ -17120,12 +17140,19 @@ function guitarRewriteScene(sc,pick,proj,style){
   sc.performanceActionId="guitar";
   sc.performanceActionLabel=spot.vi;
   sc.scenicVehicle="";
-  var act="sitting "+spot.en.replace(/^seated /,"")+", playing the same acoustic guitar (natural light wood body, dark fretboard) and singing lip-sync to this scene's exact lyric, right hand strumming over the sound hole, left hand forming real chords on the neck, guitar resting on the thigh";
+  var _segs=sceneSrtLyricSegs(sc,proj);
+  var _instr=_segs&&!_segs.length;
+  var act="sitting "+spot.en.replace(/^seated /,"")+", playing the same acoustic guitar (natural light wood body, dark fretboard) "
+    +(_instr?"instrumentally with lips naturally closed the whole clip, no singing and no lip-sync (SRT has no lyric here)"
+      :"and singing lip-sync only during the exact SRT lyric windows, lips closed outside them")
+    +", right hand strumming over the sound hole, left hand forming real chords on the neck, guitar resting on the thigh";
   sc.visualPrompt=String(sc.visualPrompt||"").replace(/, expression carrying the lyric emotion[^.]*\./,
     ", "+act+", expression carrying the lyric emotion, hair and fabric moving naturally.");
   if(sc.visualPrompt.indexOf("acoustic guitar")<0)
     sc.visualPrompt+=" The character is "+act+".";
-  sc.motionPrompt=String(sc.motionPrompt||"")+" Guitar performance: seated the whole clip, strumming hand and chord hand keep real contact with the strings, mouth sings the lyric and closes in instrumental gaps, gentle body sway with the song, never standing or walking.";
+  sc.motionPrompt=String(sc.motionPrompt||"")+" Guitar performance: seated the whole clip, strumming hand and chord hand keep real contact with the strings, "
+    +(_instr?"mouth stays closed the whole clip, no singing (instrumental SRT window)":"mouth sings only in the SRT lyric windows and closes in instrumental gaps")
+    +", gentle body sway with the song, never standing or walking.";
   if(phase===1&&sc.startState)
     sc.startState=String(sc.startState).replace(/already performing:.*$/,"already performing: "+act);
   sc.endState=String(sc.endState||"").replace(/still in living motion:.*$/,"still seated playing guitar and singing, exact composition the next chain clip continues from");
@@ -31406,6 +31433,13 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
       +(cont?" + khung đầu nối tiếp anhcuoi_C"+((prevSc&&prevSc.index)||"prev")+" IMAGE 1 nguyên văn kèm ảnh nhân vật có tên":"")
       +", "+dlgPlan.note+", không negative/seed/khóa dài. Prompt: "+simpleDlg);
     var sendPrompt=simpleDlg||songTextFor(sc,wantDur,!!anchor,ref);
+    if(!filmGen&&song.srtEntries&&song.srtEntries.length){
+      var _srtLock=srtLipSyncLockText(sc,song);
+      if(_srtLock&&sendPrompt.indexOf("SRT LIP-SYNC TIMING LOCK")<0)
+        sendPrompt=sendPrompt.replace(/\s+$/,"")+" "+_srtLock;
+      else if(_srtLock&&/INSTRUMENTAL/.test(_srtLock))
+        sendPrompt=sendPrompt.replace(/\s+$/,"")+" FINAL OVERRIDE: "+_srtLock;
+    }
     var sendCore=simpleDlg||continuityCoreText(sc,song,song.continuityBible,
          {prev:prevSc,characters:songChars,refLayout:ref.layout,duration:wantDur,
           hairAssignments:ref.hairAssignments||hairMapScene});

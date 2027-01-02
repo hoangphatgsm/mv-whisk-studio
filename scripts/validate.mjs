@@ -2445,7 +2445,7 @@ else ok("index.html co nut Kiem tra nang cap");
   if(!out.includes("0.0-9.1s mouth closed")||!out.includes("9.1-10.0s sing lip-sync"))
     fail("v2.8.88 SRT lip lock sai moc: "+out);
   const inst=lock({startTime:"00:00",endTime:"00:10"},proj);
-  if(!inst.includes("instrumental"))fail("v2.8.88 nhac dao phai khoa mieng");
+  if(!/INSTRUMENTAL/i.test(inst))fail("v2.8.88 nhac dao phai khoa mieng");
   ok("MV Dien Xuat Guitar + khoa nhep moi SRT v2.8.88");
 
 /* v2.8.89: sua loi mode is not defined khi phan tich Guitar */
@@ -2494,6 +2494,21 @@ else ok("index.html co nut Kiem tra nang cap");
   if(!html.includes('classList.toggle("tab-song",name==="song")'))
     fail("v2.8.93 thieu toggle tab-song");
   ok("Giao dien MV full chieu ngang nhu phim v2.8.93");
+
+/* v2.8.94: intro SRT khong loi thi cam hat tuyet doi */
+{
+  const proj={srtEntries:[{startSec:19.1,endSec:23.36,text:"Tôi vẫn mơ"}]};
+  const intro={startTime:"00:00",endTime:"00:10",lyricSegment:"[Nhạc dạo / Intro]"};
+  const lock1=sandbox.guitarCompilerLockText(intro,proj);
+  if(!lock1.includes("INSTRUMENTAL")||!lock1.includes("no singing")
+    ||lock1.includes("singing lip-sync ONLY"))
+    fail("v2.8.94 intro con khoa hat: "+lock1);
+  const sc2={startTime:"00:10",endTime:"00:20"};
+  const lock2=sandbox.srtLipSyncLockText(sc2,proj);
+  if(!lock2.includes("0.0-9.1s mouth closed")||!lock2.includes("9.1-10.0s sing"))
+    fail("v2.8.94 moc SRT canh 2 sai: "+lock2);
+  ok("Intro SRT khong loi cam hat tuyet doi v2.8.94");
+}
 }
 }
 }
