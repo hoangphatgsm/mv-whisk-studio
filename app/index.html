@@ -15004,6 +15004,69 @@ function buildExactTimeline(entries,totalDurationStr,sceneDur){
     totalSec=Math.max(totalSec,mmssToSec(entries[entries.length-1].endTime));
   return buildSceneGrid(totalSec,sceneDur||10,entries||[]);
 }
+/* MV hát nhép (Guitar/Sân khấu): tool tự chọn thời lượng từng cảnh theo
+   timeline bài hát + SRT, tối đa 15s/cảnh, cắt đúng mốc bắt đầu/kết thúc
+   câu hát để intro chỉ đàn, tới lời mới hát. MV khác vẫn chọn giây tự do. */
+function isLipSyncMode(mode){return mode==="guitar"||mode==="stage"}
+function buildLipSyncSceneGrid(totalSec,srtList,range){
+  totalSec=Number(totalSec)||0;
+  if(totalSec<=0)return[];
+  var rangeStart=range?Math.max(0,Number(range.start)||0):0;
+  var rangeEnd=range?Math.min(totalSec,Number(range.end)||totalSec):totalSec;
+  if(rangeEnd<=rangeStart)return[];
+  var cues=(srtList||[]).map(function(e){
+    return{start:e.startSec!=null?Number(e.startSec):mmssToSec(e.startTime),
+      end:e.endSec!=null?Number(e.endSec):mmssToSec(e.endTime),text:e.text||""};
+  }).filter(function(e){return e.text&&e.end>rangeStart&&e.start<rangeEnd})
+    .map(function(e){return{start:Math.max(e.start,rangeStart),end:Math.min(e.end,rangeEnd),text:e.text}})
+    .sort(function(a,b){return a.start-b.start});
+  if(!cues.length)return buildSceneGrid(totalSec,10,srtList,range);
+  var MAX=15,slots=[],start=rangeStart,guard=0;
+  while(start<rangeEnd-0.05&&guard++<500){
+    var next=cues.filter(function(c){return c.end>start+0.05})[0];
+    var end;
+    if(!next||next.start>start+0.05){
+      /* đoạn nhạc không lời: cắt tại mốc vào lời, dài quá 15s thì chia đều */
+      var gapEnd=next?next.start:rangeEnd;
+      var gap=gapEnd-start;
+      if(gap<=MAX)end=gapEnd;
+      else end=start+gap/Math.ceil(gap/MAX);
+    }else{
+      /* đoạn hát: gộp các câu liên tiếp (nghỉ ngắn <=2.5s) tới khi chạm 15s */
+      end=Math.min(next.end,start+MAX);
+      var cur=next;
+      while(end<start+MAX-0.05){
+        var nxt=cues.filter(function(c){return c.start>=cur.end-0.05&&c!==cur})[0];
+        if(!nxt)break;
+        if(nxt.start-cur.end>2.5)break;
+        if(nxt.end-start>MAX)break;
+        end=nxt.end;cur=nxt;
+      }
+      /* nghỉ ngắn sau câu cuối thì nuốt vào cảnh này nếu còn chỗ */
+      var after=cues.filter(function(c){return c.start>=end-0.05})[0];
+      if(after&&after.start-end<=2.5&&after.start-start<=MAX)end=after.start;
+      if(end<=start+0.05)end=Math.min(start+MAX,rangeEnd);
+    }
+    end=Math.min(end,rangeEnd);
+    if(end-start<2.5&&slots.length&&end-slots[slots.length-1].start<=MAX){
+      slots[slots.length-1].end=end;
+    }else slots.push({start:start,end:end});
+    start=end;
+  }
+  return slots.map(function(slot,i){
+    var hits=cues.filter(function(c){return c.start<slot.end-0.05&&c.end>slot.start+0.05})
+      .map(function(c){return c.text});
+    var lyric=hits.filter(function(t,idx){return idx===0||t!==hits[idx-1]}).join(" / ");
+    if(!lyric){
+      if(slot.end<=cues[0].start+0.05)lyric="[Nhạc dạo / Intro]";
+      else if(slot.start>=cues[cues.length-1].end-0.05)lyric="[Nhạc kết / Outro]";
+      else lyric="[Nhạc không lời]";
+    }
+    return{index:i+1,start:slot.start,end:slot.end,
+      startTime:fmtMmSs(slot.start),endTime:fmtMmSs(slot.end),
+      durationSec:Math.round((slot.end-slot.start)*10)/10,lyricSegment:lyric};
+  });
+}
 
 /* ================= MV NGẮN 1/2 PHÚT KHI KHUNG 9:16 =================
    Áp dụng Tab 2 (chính) và Tab 1 (phân tích ảnh, đồng bộ sang Tab 2 ghép).
@@ -17549,6 +17612,8 @@ function mergeGridScenes(grid,aiScenes,opts){
     ai=ai||{};
     return{
       index:slot.index,startTime:slot.startTime,endTime:slot.endTime,
+      startSec:slot.start!=null?slot.start:null,endSec:slot.end!=null?slot.end:null,
+      durationSec:slot.durationSec||null,
       lyricSegment:(function(){var cands=opts.lyricAuthoritative?[slot.lyricSegment]
         :[ai.lyricSegment,ai.dialogue,ai.dialogueText,ai.dialogueLine,ai.scriptLine,
           ai.spokenLine,ai.line,ai.subtitle,ai.thoai,slot.lyricSegment];
@@ -24455,8 +24520,13 @@ function renderSong(){
     +(songRange.isShort?" trong khoảng "+esc(shortRangeText(songRange)):"")
     +', <b>nhân vật phụ/bối cảnh sống</b> quyết định mật độ người phụ, xe cộ và hướng chuyển động vật lý cho từng cảnh.</p></div></div>'
     +'<div class="settings-grid">'
-    +sceneDurPickerHtml("song-clipdur",song.clipDuration,songRange.actual,"songSceneDurCustom",
-      songRange.isShort?shortModeLabel(songRange.mode):"Bài")
+    +(!film&&isLipSyncMode(performanceModeOf(song))
+      ?'<div class="scenedur"><div><label class="flabel">Thời lượng 1 phân cảnh (tự động theo bài hát + .srt)</label>'
+        +'<span class="stat"><b>🎤 Auto hát nhép · tối đa 15 giây/cảnh</b></span>'
+        +'<p class="note" style="margin:6px 0 0">Thể hiện hát nhép: tool tự cắt cảnh đúng mốc SRT — intro chỉ đàn dạo, tới đúng giây có lời mới hát, giang tấu/outro miệng khép. Không chọn giây tay để khỏi lệch nhép môi.'
+        +(song.srtEntries.length?"":" <b>Nạp file .srt ở bước 1 để tool cắt đúng timeline.</b>")+'</p></div></div>'
+      :sceneDurPickerHtml("song-clipdur",song.clipDuration,songRange.actual,"songSceneDurCustom",
+        songRange.isShort?shortModeLabel(songRange.mode):"Bài"))
     +extrasPickerHtml("song-extras",song.extrasLevel)
     +"</div></div>";
 
@@ -30963,7 +31033,11 @@ async function doAnalyzeSong(totalSec,range){
         +(!filmMode&&normalizeBeautyMark(c)?" | Beauty Mark Lock: "+beautyMarkText(c.beautyMark,c.name):""));
     }).join("\n");
     var era=styleEra(song.selectedStyle);
-    var grid=buildSceneGrid(totalSec,song.clipDuration,filmMode?[]:song.srtEntries,range.isShort?range:null);
+    var perfModeEarly=filmMode?"acting":performanceModeOf(song);
+    var autoLipSync=!filmMode&&isLipSyncMode(perfModeEarly)&&song.srtEntries.length>0;
+    var grid=autoLipSync
+      ?buildLipSyncSceneGrid(totalSec,song.srtEntries,range.isShort?range:null)
+      :buildSceneGrid(totalSec,song.clipDuration,filmMode?[]:song.srtEntries,range.isShort?range:null);
     if(!grid.length)throw new Error(filmMode?"Lưới cảnh phim không hợp lệ — kiểm tra thời lượng tập phim.":"Khoảng MV ngắn không hợp lệ — kiểm tra điểm bắt đầu và tổng thời lượng bài hát.");
     var perfMode=filmMode?"acting":performanceModeOf(song);
     var usedScenic=!filmMode&&isScenicLikeMode(perfMode)?scenicUsedRegistry(song):[];
@@ -30973,7 +31047,9 @@ async function doAnalyzeSong(totalSec,range){
       +(!filmMode&&perfMode==="stage"?"\nSTAGE OVERRIDE TO ACTING RULES: lip-sync singing into the handheld microphone on the fixed stage IS required, audience seated below; the no-lip-sync and metaphor-only rules do not apply to the performance itself."
         :!filmMode&&isScenicLikeMode(perfMode)?"\nSCENIC OVERRIDE TO ACTING RULES: scenes are grouped into 2-3 clip scenic location CHAINS; inside a chain location+action+outfit+hairstyle+vehicle+light stay identical, clip 2/3 continues seamlessly from the previous last frame with no transition, and only chain boundaries change location/action/outfit/hairstyle; OUTFIT IN REFERENCE MUST BE REPLACED — never repeat the Full/avatar/full-body reference outfit or another chain outfit, wardrobeStart=wardrobeEnd=performanceOutfit identical inside the chain and different next chain."
         :"");
-    var gridBlock="\n\nFIXED SCENE GRID ("+grid.length+" scenes × "+song.clipDuration
+    var gridBlock=autoLipSync
+      ?"\n\nAUTO LIP-SYNC SCENE GRID ("+grid.length+" scenes, each duration auto-chosen from the song+SRT timeline, max 15s, DO NOT CHANGE TIMESTAMPS OR COUNT; instrumental scenes have NO lyric and must not sing):\n"
+      :"\n\nFIXED SCENE GRID ("+grid.length+" scenes × "+song.clipDuration
       +"s, DO NOT CHANGE TIMESTAMPS OR COUNT):\n"
       +grid.map(function(s){return shortGridLine(s,range)}).join("\n");
     var lyricsText=range.isShort?lyricsInRange(song,totalSec,range):songLyricsText();
@@ -31233,7 +31309,10 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
   var hairMapScene=filmGen?{}:hairAssignmentsForScene(song,sc,sceneCharacters(song.characters,sc));
   if(!filmGen){sc.hairAssignments=Object.assign({},sc.hairAssignments||{},hairMapScene);
     sc.hairVariantUsed=Object.assign({},hairMapScene);}
-  var wantDur=shortRetry?VIDEO_RETRY_DURATION:(Number(song.clipDuration)||VIDEO_DEFAULT_DURATION);
+  var wantDur=shortRetry?VIDEO_RETRY_DURATION
+    :(isLipSyncMode(performanceModeOf(song))&&sc.durationSec
+      ?clamp(Math.round(Number(sc.durationSec))||10,1,15)
+      :(Number(song.clipDuration)||VIDEO_DEFAULT_DURATION));
   pinScrollAnchorForScene(sc.id);
   sc.videoStatus="generating";sc.videoError="";sc.videoTextOnly=false;sc.note="";
   sc.videoLog=[];

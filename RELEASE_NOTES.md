@@ -1,3 +1,7 @@
+## v2.8.95
+
+- MV hát nhép (Diễn Xuất Guitar, Sân Khấu) khóa chế độ Auto thời lượng cảnh theo bài hát + .srt: tool tự cắt cảnh đúng mốc bắt đầu/kết thúc câu hát, mỗi cảnh tối đa 15 giây, intro/giang tấu/outro tách riêng chỉ đàn không hát; duration gửi tạo video theo đúng độ dài từng cảnh. MV thể hiện khác vẫn chọn giây/cảnh thoải mái như cũ.
+
 ## v2.8.94
 
 - Khóa SRT tuyệt đối cho MV: cảnh intro/outro/giang tấu không có lời trong SRT thì nhân vật cấm hát, cấm nhép môi, môi khép kín toàn cảnh, chỉ đàn và biểu cảm; cảnh có lời chỉ hát đúng cửa sổ giây SRT, ngoài cửa sổ miệng khép. Khóa này ghi đè mọi chỉ dẫn hát chung và được chốt ở cuối prompt gửi tạo video.

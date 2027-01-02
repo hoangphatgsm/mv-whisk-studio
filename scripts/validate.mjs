@@ -2508,6 +2508,22 @@ else ok("index.html co nut Kiem tra nang cap");
   if(!lock2.includes("0.0-9.1s mouth closed")||!lock2.includes("9.1-10.0s sing"))
     fail("v2.8.94 moc SRT canh 2 sai: "+lock2);
   ok("Intro SRT khong loi cam hat tuyet doi v2.8.94");
+
+/* v2.8.95: auto chon thoi luong canh hat nhep theo SRT, toi da 15s */
+{
+  const cues=[{"startSec": 19.1, "endSec": 23.36, "text": "Tôi vẫn mơ vẫn nhớ một bóng hình"}, {"startSec": 24.86, "endSec": 29.62, "text": "Câu ca em hát thắm tình quê hương"}, {"startSec": 31.699, "endSec": 35.679, "text": "Từ khi em lỡ một con đường"}, {"startSec": 36.639, "endSec": 42.259, "text": "Làng quê em có còn thương không người"}, {"startSec": 43.859, "endSec": 48.119, "text": "Nghẹn đau tiếng sáo lưng trời"}, {"startSec": 49.279, "endSec": 56.559, "text": "Ánh trăng tắt lặng từ hồi em xa..."}, {"startSec": 58.759, "endSec": 63.479, "text": "Em đã đi cùng với ước mơ hoa"}, {"startSec": 64.839, "endSec": 69.579, "text": "Mong lời ca em vút cao tuyệt vời"}, {"startSec": 70.779, "endSec": 75.319, "text": "Mong đường tương lai nở hoa ngập trời"}, {"startSec": 76.619, "endSec": 82.839, "text": "Cho gót chân hồng về ngõ vắng thăng hoa..."}, {"startSec": 88.119, "endSec": 97.298, "text": "Giận em... tôi có giận bao giờ... chỉ là thương em, trót lòng thương vô bờ..."}, {"startSec": 110.658, "endSec": 115.078, "text": "Em đã đi với khát vọng vô hình"}, {"startSec": 116.598, "endSec": 121.198, "text": "Nơi phương xa đó cát bụi lấm chân"}, {"startSec": 123.298, "endSec": 127.218, "text": "Giận em tôi có giận bao giờ"}, {"startSec": 128.298, "endSec": 133.618, "text": "Vì thương em trót lòng thương vô bờ"}, {"startSec": 135.418, "endSec": 139.758, "text": "Nghẹn đau tiếng sáo lưng trời"}, {"startSec": 140.918, "endSec": 148.078, "text": "Ánh trăng tắt lặng từ hồi em xa..."}, {"startSec": 150.438, "endSec": 155.037, "text": "Em đã đi cùng với ước mơ hoa"}, {"startSec": 156.517, "endSec": 161.297, "text": "Mong lời ca em vút cao tuyệt vời"}, {"startSec": 162.577, "endSec": 167.217, "text": "Mong đường tương lai nở hoa ngập trời"}, {"startSec": 168.377, "endSec": 174.197, "text": "Cho gót chân hồng về ngõ vắng thăng hoa..."}, {"startSec": 178.357, "endSec": 182.477, "text": "Về đây xóm cũ mong chờ..."}, {"startSec": 183.797, "endSec": 190.217, "text": "Giếng trong rửa sạch bụi đường chân em..."}, {"startSec": 190.797, "endSec": 194.977, "text": "Về đây xóm cũ mong chờ"}, {"startSec": 196.117, "endSec": 201.977, "text": "Giếng trong rửa sạch bụi đường chân em"}, {"startSec": 203.137, "endSec": 207.877, "text": "Về đây xóm cũ mong chờ"}, {"startSec": 208.517, "endSec": 221.936, "text": "Giếng trong rửa sạch bụi đường chân em..."}, {"startSec": 226.516, "endSec": 232.276, "text": "Bụi đường chân em..."}];
+  const grid=sandbox.buildLipSyncSceneGrid(246,cues,null);
+  const durs=grid.map(g=>g.durationSec);
+  if(Math.max(...durs)>15.05)fail("v2.8.95 canh vuot 15s: "+durs.join(","));
+  if(Math.abs(grid[grid.length-1].end-246)>0.1)fail("v2.8.95 luoi khong phu het bai");
+  const intro=grid.filter(g=>g.end<=19.15);
+  if(!intro.length||!intro.every(g=>g.lyricSegment.includes("Intro")))
+    fail("v2.8.95 intro khong tach rieng: "+JSON.stringify(grid.slice(0,3)));
+  const firstSing=grid.find(g=>!g.lyricSegment.startsWith("["));
+  if(Math.abs(firstSing.start-19.1)>0.15)
+    fail("v2.8.95 canh hat dau khong dung moc 19.1: "+firstSing.start);
+  ok("Auto thoi luong canh hat nhep theo SRT max 15s v2.8.95 ("+grid.length+" canh)");
+}
 }
 }
 }
