@@ -2112,6 +2112,18 @@ else ok("index.html co nut Kiem tra nang cap");
     const _map279=sandbox.namedReferenceMappingSentence(["anhcuoi_C5.jpg","A1.jpg","A1F.jpg"],6);
     if(!_map279.includes("A1.jpg")||!_map279.includes("A1F.jpg")||!_map279.includes("SAME ONE person")||!_map279.includes("face-only Avatar on pure white background")) fail("mapping Avatar/Full cung nguoi sai: "+_map279);
     ok("v2.8.79 Avatar chi khuon mat nen trang, cat phu kien/dao cu/trang phuc, A1/A1F cung mot nguoi");
+    // v2.8.82 Avatar giu dau an mat bat buoc: Lo Tri Tham dau troc rau ram
+    const _ltPrompt="Photorealistic cinematic fantasy 3D CGI, 35mm grain, realistic skin pores sweat dirt. Close-up portrait, CHỈ ĐÚNG KHUÔN MẶT Lo Tri Tham, nam 32 tuổi, đầu trọc, mặt vuông, râu quai nón đen rậm, mày rậm, mắt hổ, khuôn mặt chiếm gần trọn khung, nhìn thẳng máy, môi khép kín tự nhiên, không mở miệng, nền trắng tinh phẳng tuyệt đối (pure white background), không vai, không thân, không cổ áo, không trang phục, không phụ kiện, không trang sức, không đạo cụ, không tay, không bối cảnh, đúng một khuôn mặt, không chữ, không logo.";
+    const _ltSan=sandbox.avatarFaceOnlySanitize(_ltPrompt);
+    for(const needle of ["đầu trọc","mặt vuông","râu quai nón đen rậm","mày rậm","mắt hổ"])
+      if(!_ltSan.includes(needle)) fail("v2.8.82 sanitize cat dau an mat Lo Tri Tham: "+needle+" | "+_ltSan);
+    const _lt=sandbox.avatarFaceOnlyPrompt(_ltPrompt,{name:"Lo Tri Tham",idCode:"A",personality:"đầu trọc, mặt vuông, râu quai nón đen rậm, mày rậm, mắt hổ"},"young");
+    for(const needle of ["MANDATORY FACE IDENTITY","completely bald shaved head","NO hair","thick full black beard","never clean-shaven","square face","thick heavy eyebrows","fierce tiger eyes","pure white background (#FFFFFF)","A1.jpg","A1F.jpg"])
+      if(!_lt.includes(needle)) fail("v2.8.82 Avatar Lo Tri Tham thieu khoa dau an: "+needle+" | "+_lt);
+    if(!_lt.startsWith("MANDATORY FACE IDENTITY")) fail("v2.8.82 dau an mat khong o dau prompt Avatar: "+_lt);
+    if(_lt.indexOf("MANDATORY FACE IDENTITY")===_lt.lastIndexOf("MANDATORY FACE IDENTITY")) fail("v2.8.82 dau an mat khong lap cuoi prompt Avatar: "+_lt);
+    if(/Natural hair only/i.test(_lt)) fail("v2.8.82 con khoa Natural hair only gay them toc cho dau troc: "+_lt);
+    ok("v2.8.82 Avatar giu dau an mat bat buoc dau troc/rau ram/mat vuong/mat ho, negative no hair + never clean-shaven, dau an dau+cuoi prompt");
 
 
     // v2.2.1 accented stored filename alias matching (lee)
@@ -3050,6 +3062,9 @@ if (html.includes("!isFilmStyle(song.selectedStyle)&&!isFilm2DStyle(song.selecte
 ok("Phong cach phim Tab2/Tab3 dong nhat du 5, chon am sang/bi trang khong bi reset, khoa chung nhan dung tong");
 for (const needle of ["3D Fantasy siêu thực điện ảnh","FILM_FANTASY3D_STYLE_NAME","FILM_FANTASY3D_STYLE_LOCK","FILM_FANTASY3D_SCENE_LOCK","3D FANTASY PHOTOREALISTIC CINEMATIC LOCK","3D FANTASY ACTION SCENE LOCK","appendFantasy3DLock","isFilmFantasy3DStyle","filmStyleLockIsFantasy3D","photorealistic cinematic fantasy blockbuster film still","high-end photorealistic 3D CGI","35mm cinematic film grain","volumetric god rays","weathered metal and battle-worn armor","realistic horse anatomy","dynamic low-angle wide-angle action shot","Tam Anh chiến Lữ Bố, Lâm Xung, Võ Tòng","STEP 26 — 3D FANTASY PHOTOREALISTIC CINEMATIC PRESET","fantasy3dStyleNote"]) if(!html.includes(needle)) fail("thieu phong cach 3D Fantasy v2.8.81: "+needle);
 ok("phong cach thu 6 3D Fantasy sieu thuc dien anh Tab2/Tab3 dong bo, tooltip giao dau, khoa Avatar/Full/video/Audit, giu khoa mieng + dan lang da dang");
+for (const needle of ["avatarFaceIdentityTraits","MANDATORY FACE IDENTITY","completely bald shaved head","NO hair, no hairstyle","thick full black beard","never clean-shaven","square face (mặt vuông)","fierce tiger eyes (mắt hổ)","if the identity is bald, absolutely NO hair at all","dấu ấn mặt đặt ĐẦU prompt, lặp CUỐI prompt"]) if(!html.includes(needle)) fail("thieu khoa dau an mat Avatar v2.8.82: "+needle);
+if (html.includes("Natural hair only with nothing worn in it")) fail("con khoa Natural hair only gay them toc cho nhan vat dau troc");
+ok("Avatar giu dau an mat bat buoc dau troc/rau/may/mat/mat vuong-dai/not ruoi/seo, negative theo dau an, dau an dau+cuoi prompt");
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 

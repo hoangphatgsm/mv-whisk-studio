@@ -11342,17 +11342,85 @@ var FILM_PROMPT_SEED={
 
 /* v2.8.79 lee: Avatar CHI khuôn mặt nền trắng, không phụ kiện/đạo cụ/
    trang phục/vai/thân. Khóa cứng nối cuối mọi prompt tạo Avatar, và
-   prompt gửi đi bị cắt bỏ mọi mệnh đề phụ kiện/đạo cụ/trang phục. */
-var AVATAR_FACE_ONLY_LOCK="FACE-ONLY AVATAR LOCK (highest priority, overrides every earlier instruction): exactly ONE head and face only, front-facing, tightly cropped so the face fills the frame, on a plain pure white background (#FFFFFF) with nothing else in the image. This image is ONLY the face identity avatar of the same single person shown in the matching Full image. NO accessories, NO hair ornaments, NO jewellery, NO props, NO weapons, NO costume, NO clothing, NO collar, NO shoulders, NO chest, NO neck clothing, NO arms, NO hands, NO body, NO scenery, NO furniture, NO text, no logo, no watermark, no second person, no duplicate face. Natural hair only with nothing worn in it. Keep only the exact face: face shape, eyes, eyebrows, nose, lips, jawline, skin tone, age and any facial mark or scar.";
+   prompt gửi đi bị cắt bỏ mọi mệnh đề phụ kiện/đạo cụ/trang phục.
+   v2.8.82 lee: sanitize KHÔNG được cắt dấu ấn mặt bắt buộc (đầu trọc/
+   cạo trọc, râu, mày, mắt, mặt vuông/dài, nốt ruồi, sẹo) — trước đây
+   mệnh đề "đầu trọc" bị cắt vì không nằm trong danh sách giữ, khóa cũ
+   lại ghi "Natural hair only" nên Avatar Lỗ Trí Thâm ra tóc đen dày,
+   không râu. Nay dấu ấn mặt đặt ĐẦU prompt, lặp CUỐI prompt, kèm
+   negative theo dấu ấn: đầu trọc cấm tóc, râu rậm cấm mặt nhẵn. */
+var AVATAR_FACE_ONLY_LOCK="FACE-ONLY AVATAR LOCK (highest priority, overrides every earlier instruction): exactly ONE head and face only, front-facing, tightly cropped so the face fills the frame, on a plain pure white background (#FFFFFF) with nothing else in the image. This image is ONLY the face identity avatar of the same single person shown in the matching Full image. NO accessories, NO hair ornaments, NO jewellery, NO props, NO weapons, NO costume, NO clothing, NO collar, NO shoulders, NO chest, NO neck clothing, NO arms, NO hands, NO body, NO scenery, NO furniture, NO text, no logo, no watermark, no second person, no duplicate face. Hair exactly as the mandatory face identity specifies, with nothing worn in it — if the identity is bald, absolutely NO hair at all. Keep only the exact face: face shape, eyes, eyebrows, nose, lips, jawline, skin tone, age and any facial mark or scar.";
+/* Dấu ấn mặt bắt buộc: nhận diện từ prompt + cá tính, dịch thành khóa
+   tiếng Anh cứng + negative, để model không thay bằng mặt đẹp mặc định. */
+function avatarFaceIdentityTraits(hay){
+  hay=String(hay||"");
+  var traits=[],neg=[];
+  var bald=/đầu trọc|cạo trọc|trọc đầu|đầu cạo|completely bald|bald head|shaved head|hairless head/i.test(hay);
+  if(bald){
+    traits.push("completely bald shaved head (đầu trọc)");
+    neg.push("NO hair, no hairstyle, no black hair, no hairline fringe — the scalp is bare skin");
+  }
+  var thickBeard=/râu quai nón[^.;,]*rậm|râu[^.;,]*rậm|thick[^.;,]*beard|full beard|dense beard/i.test(hay);
+  var shortBeard=/râu ngắn|short beard|trimmed beard/i.test(hay);
+  var beard=/râu|beard|moustache|mustache/i.test(hay);
+  var cleanShaven=/mặt nhẵn|không râu|clean[- ]shaven|no beard/i.test(hay);
+  if(thickBeard){
+    traits.push("thick full black beard, dense sideburns and chin beard (râu quai nón đen rậm) — beard is MANDATORY and clearly visible");
+    neg.push("never clean-shaven, never a smooth beardless face, never only light stubble");
+  }else if(shortBeard){
+    traits.push("short black beard (râu ngắn đen) — beard is MANDATORY and clearly visible");
+    neg.push("never clean-shaven, never a smooth beardless face");
+  }else if(beard&&!cleanShaven){
+    traits.push("visible beard exactly as described (râu) — beard is MANDATORY");
+    neg.push("never clean-shaven, never a smooth beardless face");
+  }else if(cleanShaven){
+    traits.push("clean-shaven face, no beard (mặt nhẵn không râu)");
+    neg.push("no beard, no moustache, no stubble");
+  }
+  if(/mặt vuông|square face/i.test(hay))traits.push("square face (mặt vuông)");
+  else if(/mặt dài|long face/i.test(hay))traits.push("long face (mặt dài)");
+  else if(/mặt tròn|round face/i.test(hay))traits.push("round face (mặt tròn)");
+  else if(/mặt trái xoan|oval face/i.test(hay))traits.push("oval face (mặt trái xoan)");
+  if(/mắt hổ|tiger eyes/i.test(hay))traits.push("fierce tiger eyes (mắt hổ)");
+  else if(/mắt báo|leopard eyes/i.test(hay))traits.push("sharp leopard eyes (mắt báo)");
+  else if(/mắt sâu|deep[- ]set eyes|deep eyes/i.test(hay))traits.push("deep-set eyes (mắt sâu)");
+  if(/mày rậm|thick eyebrows|thick brows/i.test(hay))traits.push("thick heavy eyebrows (mày rậm)");
+  else if(/mày kiếm|sword brows/i.test(hay))traits.push("straight sword eyebrows (mày kiếm)");
+  if(/nốt ruồi|mole/i.test(hay))traits.push("the exact facial mole described, in its exact position (nốt ruồi đúng vị trí)");
+  if(/sẹo|scar/i.test(hay))traits.push("the exact facial scar described, in its exact position (sẹo đúng vị trí)");
+  if(!bald){
+    if(/tóc búi|topknot|hair bun/i.test(hay))traits.push("hair in a topknot/bun exactly as described (tóc búi), nothing worn in the hair");
+    else if(/tóc dài|long hair/i.test(hay))traits.push("long hair exactly as described (tóc dài), nothing worn in the hair");
+    else if(/tóc ngắn|short hair/i.test(hay))traits.push("short hair exactly as described (tóc ngắn)");
+    if(/tóc bạc|tóc trắng|grey hair|gray hair|white hair/i.test(hay))traits.push("grey/white hair (tóc bạc)");
+  }
+  if(!traits.length)return "";
+  return "MANDATORY FACE IDENTITY (must appear exactly, overrides any generic handsome/pretty default face): "
+    +traits.join("; ")+"."
+    +(neg.length?" NEGATIVE: "+neg.join("; ")+".":"");
+}
 function avatarFaceOnlySanitize(prompt){
   var banned=/costume|robe|dress|shirt|outfit|clothing|garment|collar|neckline|décolletage|choker|necklace|pendant|hairpin|hair ornament|ribbon|ornament|accessor|jewell|prop|holding|holds?\b|weapon|sabre|sab[er]e|sword|spear|basket|pouch|satchel|scroll|herb sprig|shoulder|chest|upper body|full[- ]body|three[- ]view|turnaround|background|scenery|landscape|foreground|waist|belt|sash|apron|abacus|wine pot|broom|mask|hat\b|helmet|trang phục|đạo cụ|phụ kiện|vũ khí|trâm|dây chuyền|vòng cổ|ngọc bội|hồ lô|giỏ|túi vải|quạt|nón|mũ|vai|ngực|toàn thân|ba góc|bối cảnh/i;
-  var keep=/face|facial|eyes?|eyebrow|nose|lips?|jaw|chin|cheek|forehead|skin|hair|beard|moustache|mustache|stubble|age|year-old|woman|man|female|male|portrait|identity|mark|scar|mole|expression|gaze|look|style|photorealistic|illustration|painting|cinematic|mặt|mắt|mày|mũi|môi|cằm|má|trán|da|tóc|râu|tuổi|nữ|nam|nốt ruồi|sẹo|phong cách/i;
+  /* v2.8.82: dấu ấn mặt là mệnh đề BẮT BUỘC GIỮ — đầu/trọc/cạo, râu,
+     mày, mắt, mặt vuông/dài/tròn, nốt ruồi, sẹo không bao giờ bị cắt,
+     kể cả khi mệnh đề dính phụ kiện (cắt phần phụ kiện, giữ dấu ấn). */
+  var identity=/đầu trọc|cạo trọc|trọc|cạo đầu|bald|shaved head|hairless|râu|beard|moustache|mustache|stubble|mày|eyebrow|brow|mắt|eyes?|mặt vuông|mặt dài|mặt tròn|square face|long face|round face|oval face|nốt ruồi|mole|sẹo|scar|tóc|hair|topknot/i;
+  var keep=/face|facial|eyes?|eyebrow|nose|lips?|jaw|chin|cheek|forehead|skin|hair|beard|moustache|mustache|stubble|age|year-old|woman|man|female|male|portrait|identity|mark|scar|mole|expression|gaze|look|style|photorealistic|illustration|painting|cinematic|đầu|trọc|cạo|mặt|mắt|mày|mũi|môi|cằm|má|trán|da|tóc|râu|tuổi|nữ|nam|nốt ruồi|sẹo|phong cách/i;
   var clauses=String(prompt||"").split(/(?<=[.;])\s+|,\s+/);
-  var out=clauses.map(function(c){return c.trim()}).filter(function(c){
-    if(!c)return false;
-    if(/pure white background|FACE-ONLY AVATAR LOCK/i.test(c))return false;
-    if(banned.test(c))return false;
-    return keep.test(c);
+  var out=[];
+  clauses.forEach(function(raw){
+    var c=String(raw||"").trim();
+    if(!c)return;
+    if(/pure white background|FACE-ONLY AVATAR LOCK|MANDATORY FACE IDENTITY/i.test(c))return;
+    if(banned.test(c)){
+      if(!identity.test(c))return;
+      /* giữ dấu ấn, cắt đuôi phụ kiện/đạo cụ/trang phục của mệnh đề;
+         "râu quai nón" chứa chữ nón nhưng là dấu ấn râu, không phải mũ */
+      c=c.split(/\s+(?:with an?|with the|wearing|holding|holds|đeo|cài|mặc|cầm|đội|mang)\s+/i)[0].trim();
+      if(!c)return;
+      if(banned.test(c.replace(/râu quai nón/gi,"râu")))return;
+    }
+    if(keep.test(c))out.push(c);
   });
   return out.join(", ").replace(/\s+/g," ").replace(/,\s*\./g,".").trim();
 }
@@ -11361,12 +11429,23 @@ function avatarFaceOnlyPrompt(prompt,ch,variant){
   var avFile=code?code+".jpg":"the Avatar image";
   var fuFile=code?code+"F.jpg":"the Full image";
   var body=avatarFaceOnlySanitize(prompt);
-  return (body?body+". ":"")
+  /* v2.8.82: dấu ấn mặt lấy từ prompt + cá tính giai đoạn, đặt ĐẦU
+     prompt và lặp CUỐI prompt để model không bỏ qua. */
+  var per="";
+  if(ch){
+    var v=variant||"young";
+    per=[ch["personality"+(v==="middle"?"Middle":v==="old"?"Old":"Young")],
+         ch.personality].filter(Boolean).join(" ");
+  }
+  var identity=avatarFaceIdentityTraits(String(prompt||"")+" "+per);
+  return (identity?identity+" ":"")
+    +(body?body+". ":"")
     +"Avatar "+avFile+" and Full "+fuFile+" are the SAME ONE person"
     +(ch&&ch.name?" ("+ch.name+(code?", character code "+code:"")+")":"")
     +": "+avFile+" is only the face of that person and "+fuFile
     +" is the full-body image of that same person — never two people, never a different person. "
-    +AVATAR_FACE_ONLY_LOCK;
+    +AVATAR_FACE_ONLY_LOCK
+    +(identity?" "+identity:"");
 }
 function avatarFullSamePersonText(code,name){
   code=String(code||"").toUpperCase();
