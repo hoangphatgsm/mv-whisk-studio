@@ -1,3 +1,7 @@
+## v2.8.88
+
+- MV Thể Hiện thêm **MV Diễn Xuất Guitar**: đưa all bối cảnh Thắng Cảnh/Du Ngoạn sang ghép nhân vật ngồi chơi guitar acoustic hát nhép môi đúng lời (ghế đá, bãi cỏ touch grass, mé sông, bờ biển, gốc cây, cầu gỗ, hiên nhà…), chuỗi 2-3 clip một địa danh, flycam điện ảnh mở chuỗi, khóa nhép môi tự động theo mốc SRT gốc từng cảnh để ghép MV khớp lời, nhạc dạo/giang tấu miệng khép chỉ đàn.
+
 ## v2.8.87
 
 - Sửa lỗi nạp MP3 ở Nhóm Tạo MV: dự án biên tập còn lưu từ phiên trước không còn hijack file nhạc, nạp MP3 xong khu tính năng bên dưới mở khóa ngay.

@@ -4766,13 +4766,16 @@ var PERFORMANCE_MODES=[
    desc:"Cách thể hiện hiện tại: nhân vật diễn xuất kể chuyện theo ẩn dụ lời bài hát, nối cảnh liền mạch theo Continuity Bible."},
   {key:"stage",label:"MV Hát Tại Sân Khấu",
    desc:"Nhân vật là ca sĩ cầm micro biểu diễn hát trên sân khấu, khán giả ngồi bên dưới nghe. Đổi cỡ cảnh toàn/trung/cận và góc khán giả, cùng một sân khấu + trang phục biểu diễn điện ảnh, đèn sân khấu theo phong cách MV đã chọn."},
+  {key:"guitar",label:"MV Diễn Xuất Guitar",
+   desc:"Nhân vật ngồi chơi guitar acoustic hát nhép môi đúng lời ở mọi bối cảnh Thắng Cảnh: ghế đá, bãi cỏ touch grass, mé sông, bờ biển, gốc cây, hiên nhà… mỗi chuỗi 2-3 clip một địa danh đẹp, flycam điện ảnh mở chuỗi rồi trung/cận cảnh đàn hát, khóa nhép môi theo mốc SRT để ghép MV khớp lời."},
   {key:"scenic",label:"MV Thắng Cảnh / Du Ngoạn Thời Trang",
    desc:"Mỗi bối cảnh là một chuỗi 2-3 clip nối tiếp tại một địa danh đẹp khắp Việt Nam, Trung Quốc và thế giới — quê, thành phố, danh lam tượng Phật, biển, núi, phố đêm… ngày đêm xen kẽ. Nhân vật diễn xuất đa dạng: ngồi cỏ touch grass dang tay, ngồi ghế đá, nằm cỏ, chạy, xoay vòng, đạp xe, lái mô tô phượt, lái/ngồi xe mui trần ven biển, đi thuyền, cưỡi ngựa, trượt tuyết, cà phê, picnic, thả diều… Trong chuỗi giữ nguyên địa điểm, trang phục, kiểu tóc, phương tiện và ánh sáng, clip sau bắt đầu đúng khung cuối clip trước không chuyển cảnh; hết chuỗi mới đổi địa điểm + hành động + trang phục + kiểu tóc. Trang phục hợp hành động (xe/mô tô: đồ body/jean/da ôm dáng + kính râm; mui trần: resort/váy bay + khăn lụa; tượng Phật: kín đáo thanh lịch), khoảng 1/3 clip flycam/drone mở đầu chuỗi. Tool chống lặp cứng hành động + địa điểm + trang phục + kiểu flycam/góc máy theo chuỗi."}
 ];
+function isScenicLikeMode(mode){return mode==="scenic"||mode==="guitar"}
 function performanceModeOf(proj){
   if(proj&&proj.projectKind==="film")return "acting"; /* phim không dùng MV Thể Hiện */
   var m=proj&&proj.performanceMode;
-  return (m==="stage"||m==="scenic")?m:"acting";
+  return (m==="stage"||m==="scenic"||m==="guitar")?m:"acting";
 }
 function performanceModeLabel(mode){
   for(var i=0;i<PERFORMANCE_MODES.length;i++)
@@ -4815,7 +4818,7 @@ function performanceModeHtml(tab,proj){
 }
 function setPerformanceMode(proj,mode,totalSec,saveFn,renderFn){
   if(!proj)return;
-  mode=(mode==="stage"||mode==="scenic")?mode:"acting";
+  mode=(mode==="stage"||isScenicLikeMode(mode)||mode==="guitar")?mode:"acting";
   var old=performanceModeOf(proj);
   if(old===mode)return;
   proj.performanceMode=mode;
@@ -5469,7 +5472,7 @@ function assignHairVariants(proj,opts){
   var mode=opts.mode||performanceModeOf(proj);
   var chars=hairCharsOf(proj);chars.forEach(normalizeHairCharacter);
   var seq=null,chainSeq=null,groups=[];
-  if(mode==="scenic"){
+  if(isScenicLikeMode(mode)){
     /* Thắng Cảnh tính tóc theo CHUỖI bối cảnh: 2-3 clip trong chuỗi giữ
        nguyên một mẫu tóc; sang chuỗi mới bắt buộc đổi mẫu, 3 mẫu cân bằng
        giữa các chuỗi. Cảnh cũ chưa có chuỗi thì mỗi cảnh là một nhóm. */
@@ -5498,10 +5501,10 @@ function assignHairVariants(proj,opts){
   proj.scenes.forEach(function(sc,i){
     var map={};
     chars.forEach(function(ch){
-      map[ch.id]=mode==="scenic"?seq[i]:hairPreferredVariant(ch);
+      map[ch.id]=isScenicLikeMode(mode)?seq[i]:hairPreferredVariant(ch);
     });
     sc.hairAssignments=map;
-    sc.hairVariant=chars.length?map[chars[0].id]:(mode==="scenic"?seq[i]:0);
+    sc.hairVariant=chars.length?map[chars[0].id]:(isScenicLikeMode(mode)?seq[i]:0);
     sc.hairMode=mode;
     var main=sc.hairVariant;
     if(main!=null&&counts[main]!=null)counts[main]++;
@@ -5515,7 +5518,7 @@ function ensureHairAssignments(proj){
   var missing=proj.scenes.some(function(sc){
     return !sc.hairAssignments||sc.hairVariant==null});
   var chainBroken=false;
-  if(performanceActiveMode(proj)==="scenic"){
+  if(isScenicLikeMode(performanceActiveMode(proj))){
     var groups=scenicChainGroups(proj.scenes),prevVariant=null;
     groups.forEach(function(g){
       var variants={};
@@ -5539,7 +5542,7 @@ function ensureHairAssignments(proj){
 }
 function ensureHairLock(proj,opts){
   opts=opts||{};
-  if(!proj||isFilmProject(proj)||(typeof song!=="undefined"&&proj===song&&typeof isFilmMode==="function"&&isFilmMode())||performanceActiveMode(proj)==="scenic")return[];
+  if(!proj||isFilmProject(proj)||(typeof song!=="undefined"&&proj===song&&typeof isFilmMode==="function"&&isFilmMode())||isScenicLikeMode(performanceActiveMode(proj)))return[];
   var chars=opts.characters||hairCharsOf(proj),messages=[];
   chars.forEach(function(ch){
     normalizeHairCharacter(ch);
@@ -5563,7 +5566,7 @@ function hairAssignmentsForScene(proj,sc,chars){
     normalizeHairCharacter(ch);
     var v=sc&&sc.hairAssignments?sc.hairAssignments[ch.id]:null;
     if(v==null&&sc&&sc.hairVariant!=null
-      &&(sc.hairMode==="scenic"||performanceActiveMode(proj)==="scenic"))
+      &&(sc.hairMode==="scenic"||sc.hairMode==="guitar"||isScenicLikeMode(performanceActiveMode(proj))))
       v=sc.hairVariant;
     if(v==null)v=hairPreferredVariant(ch);
     map[ch.id]=Math.max(0,Math.min(2,Math.round(Number(v))||0));
@@ -5579,21 +5582,21 @@ function hairBadgeHtml(proj,sc){
     :performanceActiveMode(proj);
   var vals=chars.map(function(ch){return map[ch.id]});
   var same=vals.every(function(v){return v===vals[0]});
-  var locked=mode!=="scenic"&&chars.every(function(ch){
+  var locked=!isScenicLikeMode(mode)&&chars.every(function(ch){
     return ch.lockedHairVariant!=null});
   var text;
   if(same){
     var def=hairImageDef(chars[0],vals[0],proj.selectedStyle);
     text=(locked?"🔒 ":"💇 ")+"Mẫu tóc "+(vals[0]+1)
-      +(mode==="scenic"?"/3":"")+" · "+def.label
-      +(mode!=="scenic"?(locked?" xuyên suốt":" (chưa khóa — Tạo MV sẽ tự khóa)"):"");
+      +(isScenicLikeMode(mode)?"/3":"")+" · "+def.label
+      +(!isScenicLikeMode(mode)?(locked?" xuyên suốt":" (chưa khóa — Tạo MV sẽ tự khóa)"):"");
   }else{
     text="💇 "+chars.map(function(ch){
       return ch.name+": Mẫu tóc "+(map[ch.id]+1)}).join(" · ")
-      +(mode!=="scenic"&&locked?" 🔒 xuyên suốt":"");
+      +(!isScenicLikeMode(mode)&&locked?" 🔒 xuyên suốt":"");
   }
   return '<span class="hairbadge'+(locked?" locked":"")+'" title="'
-    +(mode==="scenic"
+    +(isScenicLikeMode(mode)
       ?"MV Thắng Cảnh: một mẫu tóc giữ nguyên trong cả chuỗi 2-3 clip cùng bối cảnh; sang chuỗi mới bắt buộc đổi mẫu, 3 mẫu cân bằng giữa các chuỗi"
       :"MV Diễn Xuất/Hát Sân Khấu: bắt buộc đúng 1 mẫu tóc xuyên suốt toàn MV")
     +'">'+esc(text)+"</span>";
@@ -5603,7 +5606,7 @@ function hairLockPromptText(refs,proj,sc){
   refs=(refs||[]).filter(function(r){return r&&r.hairVariant!=null});
   if(!refs.length)return"";
   var mode=proj?performanceActiveMode(proj):"acting";
-  var rideAction=mode==="scenic"&&typeof scenicActionIdOf==="function"
+  var rideAction=isScenicLikeMode(mode)&&typeof scenicActionIdOf==="function"
     &&/^(bicycle|motorcycle)$/.test(scenicActionIdOf(sc));
   return "HAIR VARIANT LOCK (overrides any generic hairstyle wording elsewhere): "
     +refs.map(function(r){
@@ -5618,7 +5621,7 @@ function hairLockPromptText(refs,proj,sc){
     +(rideAction
       ?"; for this bicycle/motorcycle scenic chain the lengths may be neatly secured behind the shoulders from frame one for safe riding, but the assigned front fringe, parting and hairline stay unmistakably the same and the securing never changes inside the clip"
       :"")
-    +(mode==="scenic"
+    +(isScenicLikeMode(mode)
       ?"; this assigned variant stays identical through the whole scenic chain (all 2-3 clips at this location) and changes only when the next scenic chain begins."
       :"; this one locked hairstyle stays identical through the whole MV, every scene without exception.");
 }
@@ -5837,31 +5840,31 @@ var SHOT_PLANS=[
  {key:"flycam-top-down",size:"wide",sizeVi:"Flycam toàn cảnh",angle:"top-down",angleVi:"flycam thẳng trên xuống",move:"top-down-drift",moveVi:"flycam top-down trôi tiến",
   flycam:true,flycamType:"top-down",flycamLabel:"Top-down thẳng trên xuống",
   desc:"FLYCAM/DRONE TOP-DOWN shot from 35-50 metres directly overhead, gimbal locked straight down, drone drifting slowly forward in one smooth stabilized line; the character is small inside the grass, sand, field or curved-road pattern yet clearly recognizable by the bright outfit, hair silhouette and exact action shape; layered ground parallax, no jitter, no sudden rotation, no visible drone or drone shadow",
-  fit:/grass|meadow|beach|sand|road|field|park|garden|terrace|shore|path|picnic|kite|cỏ|bãi biển|đường|đồng|công viên|vườn/i,modes:["scenic"]},
+  fit:/grass|meadow|beach|sand|road|field|park|garden|terrace|shore|path|picnic|kite|cỏ|bãi biển|đường|đồng|công viên|vườn/i,modes:["scenic","guitar"]},
  {key:"flycam-pullback-reveal",size:"wide",sizeVi:"Flycam toàn cảnh",angle:"high",angleVi:"flycam cao kéo lùi",move:"drone-pullback",moveVi:"flycam kéo lùi nâng cao",
   flycam:true,flycamType:"pullback",flycamLabel:"Kéo lùi nâng cao lộ toàn cảnh",
   desc:"FLYCAM/DRONE PULL-BACK REVEAL starting about 12-18 metres from the character, flying smoothly backward and rising to 60-90 metres so the whole landmark, geography and leading lines open around the character; character stays near frame center and recognizable by outfit and action, foreground and background separate with strong parallax, gimbal-smooth, no jitter",
-  fit:/landmark|vista|mountain|valley|beach|island|city|temple|pagoda|buddha|castle|palace|bridge|lake|terraces|danh lam|núi|biển|thành phố|chùa|tượng phật|cầu|hồ/i,modes:["scenic"]},
+  fit:/landmark|vista|mountain|valley|beach|island|city|temple|pagoda|buddha|castle|palace|bridge|lake|terraces|danh lam|núi|biển|thành phố|chùa|tượng phật|cầu|hồ/i,modes:["scenic","guitar"]},
  {key:"flycam-orbit",size:"wide",sizeVi:"Flycam toàn cảnh",angle:"high",angleVi:"flycam vòng quanh",move:"drone-orbit",moveVi:"flycam orbit vòng quanh",
   flycam:true,flycamType:"orbit",flycamLabel:"Orbit vòng quanh nhân vật/danh lam",
   desc:"FLYCAM/DRONE ORBIT at 25-45 metres altitude, one slow smooth arc circling the character and the landmark or Buddha statue while keeping the character recognizable near frame center; the landmark sweeps behind with deep parallax, horizon stays level, no abrupt direction change, no jitter, no visible drone",
-  fit:/buddha|temple|pagoda|landmark|statue|tower|castle|palace|grass|spin|railing|boat|convertible|tượng phật|chùa|danh lam|tháp|xoay|lan can|thuyền|mui trần/i,modes:["scenic"]},
+  fit:/buddha|temple|pagoda|landmark|statue|tower|castle|palace|grass|spin|railing|boat|convertible|tượng phật|chùa|danh lam|tháp|xoay|lan can|thuyền|mui trần/i,modes:["scenic","guitar"]},
  {key:"flycam-low-skim-rise",size:"wide",sizeVi:"Flycam toàn cảnh",angle:"low",angleVi:"flycam lướt thấp rồi nâng",move:"drone-skim-rise",moveVi:"flycam lướt thấp nâng lên",
   flycam:true,flycamType:"low-skim",flycamLabel:"Lướt thấp mặt nước/cánh đồng rồi nâng",
   desc:"FLYCAM/DRONE LOW SKIM starting only 3-6 metres above the water, rice field, flower field or shoreline, flying forward fast enough to feel the surface rushing below, then rising smoothly to 25-35 metres and settling on the character inside the full landscape; character remains recognizable by outfit and action, strong foreground parallax, perfectly stabilized, no jitter or water spray on the lens",
-  fit:/water|lake|river|sea|beach|rice|field|flower|lavender|sunflower|canal|shore|boat|nước|hồ|sông|biển|ruộng|đồng|hoa|thuyền/i,modes:["scenic"]},
+  fit:/water|lake|river|sea|beach|rice|field|flower|lavender|sunflower|canal|shore|boat|nước|hồ|sông|biển|ruộng|đồng|hoa|thuyền/i,modes:["scenic","guitar"]},
  {key:"flycam-fpv-gate-canyon",size:"wide",sizeVi:"Flycam toàn cảnh",angle:"eye",angleVi:"flycam FPV lao qua",move:"fpv-forward",moveVi:"flycam FPV lao qua hẻm/cổng",
   flycam:true,flycamType:"fpv",flycamLabel:"FPV qua hẻm núi/cổng thành",
   desc:"FLYCAM/DRONE FPV forward flight at 8-25 metres altitude, gliding smoothly through the canyon, stone gate, bridge arch or mountain pass toward the character and landmark beyond; controlled cinematic speed, gentle bank only, character becomes clearly recognizable by outfit and action as the drone approaches, rock and foreground layers streak with parallax, no reckless dives, no jitter, no collision",
-  fit:/canyon|gorge|gate|arch|pass|bridge|mountain|cliff|castle|citadel|temple gate|hẻm núi|cổng|cầu|đèo|vách|thành/i,modes:["scenic"]},
+  fit:/canyon|gorge|gate|arch|pass|bridge|mountain|cliff|castle|citadel|temple gate|hẻm núi|cổng|cầu|đèo|vách|thành/i,modes:["scenic","guitar"]},
  {key:"flycam-vehicle-chase",size:"wide",sizeVi:"Flycam toàn cảnh",angle:"high",angleVi:"flycam bám theo từ trên cao",move:"drone-chase",moveVi:"flycam bám mô tô/mui trần",
   flycam:true,flycamType:"vehicle-chase",flycamLabel:"Bám theo mô tô/mui trần từ trên cao",
   desc:"FLYCAM/DRONE VEHICLE CHASE from 15-30 metres above and behind-side of the moving motorcycle, convertible, bicycle, boat or horse, matching its speed and direction exactly so the character stays recognizable by outfit, hair and vehicle; road, shoreline or water streams below with strong parallax, smooth stabilized tracking, never overtaking abruptly, no jitter, no visible drone shadow",
-  fit:/motorcycle|convertible|bicycle|boat|horse|road|highway|coast|mô tô|mui trần|xe đạp|thuyền|ngựa|đường|cao tốc|ven biển/i,modes:["scenic"]},
+  fit:/motorcycle|convertible|bicycle|boat|horse|road|highway|coast|mô tô|mui trần|xe đạp|thuyền|ngựa|đường|cao tốc|ven biển/i,modes:["scenic","guitar"]},
  {key:"flycam-crane-face-wide",size:"medium",sizeVi:"Flycam trung-toàn cảnh",angle:"eye",angleVi:"crane từ cận mặt lên cao",move:"crane-face-wide",moveVi:"crane cận mặt mở toàn cảnh",
   flycam:true,flycamType:"crane-face",flycamLabel:"Crane cận mặt lên toàn cảnh",
   desc:"FLYCAM/CRANE FACE-TO-WIDE shot beginning as an intimate close framing of the face and action detail, then rising and pulling back smoothly to 25-40 metres to reveal the character inside the whole scenic location; face, outfit and action stay recognizable through the move, background layers open with parallax, one continuous stabilized move, no jitter or sudden zoom",
-  fit:/grass|bench|buddha|temple|cafe|landmark|railing|picnic|flowers|garden|park|cỏ|ghế đá|tượng phật|chùa|cà phê|lan can|hoa|vườn|công viên/i,modes:["scenic"]},
+  fit:/grass|bench|buddha|temple|cafe|landmark|railing|picnic|flowers|garden|park|cỏ|ghế đá|tượng phật|chùa|cà phê|lan can|hoa|vườn|công viên/i,modes:["scenic","guitar"]},
  {key:"stage-wide-audience-crane",size:"wide",sizeVi:"Toàn cảnh",angle:"high",angleVi:"góc cao trên xuống",move:"crane-down",moveVi:"crane từ khán giả xuống sân khấu",
   desc:"high wide concert shot from above the seated audience, slow crane descending toward the stage, audience silhouettes below, singer revealed in the beams",
   modes:["stage"]},
@@ -5889,7 +5892,7 @@ function shotSceneText(sc){
 function shotCandidates(sc,mode,proj){
   var text=shotSceneText(sc);
   var chars=proj?(proj.mvCharacters||proj.characters||[]):[];
-  var actionId=mode==="scenic"&&typeof scenicActionIdOf==="function"
+  var actionId=isScenicLikeMode(mode)&&typeof scenicActionIdOf==="function"
     ?scenicActionIdOf(sc):"";
   var travel=proj&&typeof isTravelStyle==="function"
     &&isTravelStyle(proj.selectedStyle);
@@ -5904,7 +5907,7 @@ function shotCandidates(sc,mode,proj){
         &&!/partner|together|vista|bạn diễn/i.test(text))return false;
     if(travel&&(plan.move==="pan-left"||plan.angle==="dutch"
         ||plan.flycamType==="orbit"))return false;
-    if(mode==="scenic"){
+    if(isScenicLikeMode(mode)){
       var vehicle=/^(bicycle|motorcycle|convertible|convertibleRide|boat|boatBow|horse|ski)$/.test(actionId);
       var still=/^(grass|bench|lie|picnic|cafe|buddha|railing)$/.test(actionId);
       if(plan.flycam){
@@ -5949,7 +5952,7 @@ function scenicFlycamTarget(scenes){
   return Math.max(1,Math.round(n/3));
 }
 function scenicShotPlanValid(scenes,mode){
-  if(mode!=="scenic")return true;
+  if(!isScenicLikeMode(mode))return true;
   var groups=scenicChainGroups(scenes);
   var hasChain=groups.some(function(g){
     return g.indices.length>1||g.first.scenicChainId});
@@ -5998,8 +6001,8 @@ function assignShotPlans(scenes,proj,opts){
     scenes.forEach(function(sc){
       var def=shotPlanDef(sc.shotPlan.key);
       sc.camera=def.desc;
-      if(mode==="stage"||mode==="scenic")sc.performanceCamera=def.desc;
-      if(mode==="scenic")sc.flycam=def.flycam
+      if(mode==="stage"||isScenicLikeMode(mode))sc.performanceCamera=def.desc;
+      if(isScenicLikeMode(mode))sc.flycam=def.flycam
         ?{type:def.flycamType,label:def.flycamLabel}:null;
     });
     return{counts:{},kept:true,
@@ -6013,9 +6016,9 @@ function assignShotPlans(scenes,proj,opts){
   });
   /* Thắng Cảnh: khoảng 1/3 clip là flycam, đặt ở clip mở đầu các chuỗi
      bối cảnh; trong chuỗi đi toàn cảnh/flycam -> trung cảnh -> cận cảnh. */
-  var scenicGroups=mode==="scenic"?scenicChainGroups(scenes):[];
+  var scenicGroups=isScenicLikeMode(mode)?scenicChainGroups(scenes):[];
   var scenicPhase={},scenicGroupSize={},flySlots={};
-  if(mode==="scenic"){
+  if(isScenicLikeMode(mode)){
     scenicGroups.forEach(function(g){
       g.indices.forEach(function(idx,k){
         scenicPhase[idx]=k;scenicGroupSize[idx]=g.indices.length;
@@ -6040,7 +6043,7 @@ function assignShotPlans(scenes,proj,opts){
   }
   var candLists=scenes.map(function(sc,i){
     var cand=shotCandidates(sc,mode,proj);
-    if(mode!=="scenic")return cand;
+    if(!isScenicLikeMode(mode))return cand;
     var phase=scenicPhase[i]||0,gsize=scenicGroupSize[i]||1;
     var filtered=cand.filter(function(plan){
       if(flySlots[i])return !!plan.flycam;
@@ -6077,7 +6080,7 @@ function assignShotPlans(scenes,proj,opts){
         return true;
       });
       if(candRare.length)cand=candRare;
-      if(mode==="scenic"&&flySlots[i]){
+      if(isScenicLikeMode(mode)&&flySlots[i]){
         var freshFly=cand.filter(function(pl){
           return !flyTypeCount[pl.flycamType||pl.key]});
         if(freshFly.length)cand=freshFly;
@@ -6087,9 +6090,9 @@ function assignShotPlans(scenes,proj,opts){
         if(pl.fit&&pl.fit.test(text))w+=pl.flycam?4.2:2.6;
         if(pl.flycam&&flyTypeCount[pl.flycamType||pl.key])w-=8;
         if(i===0&&(pl.size==="wide"))w+=1.4; /* mở MV bằng toàn cảnh lập bối cảnh */
-        if(i===scenes.length-1&&scenes.length>2&&mode!=="scenic"
+        if(i===scenes.length-1&&scenes.length>2&&!isScenicLikeMode(mode)
             &&(pl.size==="wide"||pl.move==="dolly-out"))w+=1.1;
-        if(mode==="scenic"&&(scenicPhase[i]||0)===2
+        if(isScenicLikeMode(mode)&&(scenicPhase[i]||0)===2
             &&(pl.size==="close"||pl.size==="extreme"))w+=1.6;
         w-=1.15*(sizeCount[pl.size]||0)+1.0*(angleCount[pl.angle]||0)
           +1.0*(moveCount[pl.move]||0)+1.6*(keyCount[pl.key]||0);
@@ -6136,8 +6139,8 @@ function assignShotPlans(scenes,proj,opts){
       axis:cont?"same side of the 180-degree action axis as the previous shot, eyelines matched, screen direction preserved"
         :"establishes a clean 180-degree action axis for this scene, eyelines matched"};
     sc.camera=def.desc;
-    if(mode==="stage"||mode==="scenic")sc.performanceCamera=def.desc;
-    if(mode==="scenic")sc.flycam=def.flycam
+    if(mode==="stage"||isScenicLikeMode(mode))sc.performanceCamera=def.desc;
+    if(isScenicLikeMode(mode))sc.flycam=def.flycam
       ?{type:def.flycamType,label:def.flycamLabel}:null;
     counts[def.key]=(counts[def.key]||0)+1;
   });
@@ -7030,7 +7033,7 @@ function scenicSyncSceneOutfit(sc,outfit,oldTexts){
 /* Badge trên card cảnh Thắng Cảnh: chuỗi + hành động + địa điểm + trang
    phục + flycam (nếu có). */
 function scenicBadgesHtml(proj,sc){
-  if(!proj||!sc||performanceActiveMode(proj)!=="scenic")return "";
+  if(!proj||!sc||!isScenicLikeMode(performanceActiveMode(proj)))return "";
   var badges=[];
   var chain=scenicChainLabelOf(sc);
   if(chain)badges.push('<span class="scenebadge location" title="Chuỗi bối cảnh Thắng Cảnh: 2-3 clip nối tiếp cùng địa điểm, trang phục, kiểu tóc, phương tiện và ánh sáng; clip sau bắt đầu đúng khung cuối clip trước, không chuyển cảnh trong chuỗi">🔗 '
@@ -7362,6 +7365,48 @@ function stageAudiencePlan(level){
 /* Chỉ dẫn phân tích theo thể hiện — chèn sau DIRECTOR_SYSTEM và THẮNG các quy
    tắc xung đột (ẩn dụ nghĩa đen / khóa một bối cảnh / khóa trang phục / cấm
    lip-sync) khi chọn Sân Khấu hoặc Thắng Cảnh. Diễn Xuất giữ nguyên 100%. */
+/* v2.8.88 MV Dien Xuat Guitar (lee): all boi canh Thang Canh + ngoi choi
+   guitar hat nhep moi dung loi, flycam dien anh, touch grass chuan. */
+function guitarPerformanceOverrideText(){
+  return "\nMV PERFORMANCE MODE — GUITAR PERFORMANCE (OVERRIDE on top of SCENIC CHAIN JOURNEY, wins over scenic action/vehicle rules):\n"
+    +"- Keep ALL scenic chain locations, chain grouping, outfit-by-chain, hairstyle-by-chain and flycam grammar above, but the ONE core action of every chain is: the main character SITTING and playing an acoustic guitar while singing lip-sync to the lyric of this scene. Rotate the sitting spot to fit each place: stone bench, park grass in a true touch-grass moment, riverbank, lakeshore, beach sand, under a big tree, wooden pier, cafe terrace, village porch, rice-field edge, mountain viewpoint bench, temple garden steps. Never repeat the same sitting spot in two neighbouring chains.\n"
+    +"- NO vehicle driving, NO running, NO lying down, NO standing performance: seated guitar playing is the performance in every clip. The same acoustic guitar (natural light wood body, dark fretboard) stays in the character's hands the whole MV: right hand strumming/fingerpicking over the sound hole, left hand forming real chords on the neck, guitar body resting on the thigh, neck angled up. Hands never leave the guitar except a scripted emotional beat (hand to chest on a held note) that returns to the strings inside the same clip.\n"
+    +"- LIP-SYNC IS MANDATORY: the character sings the exact lyricSegment of this scene with mouth shapes matching the Vietnamese words, expression following the lyric emotion; during instrumental gaps the mouth closes naturally and only the guitar plays. This MV is assembled against the song audio, so singing must start and stop with the lyric timing of the scene.\n"
+    +"- FLYCAM CINEMATIC: chain-opening clips are premium drone/flycam establishing shots sweeping over the landmark and descending toward the seated guitarist; following clips are medium and close shots where face, mouth, both hands and the guitar are clearly readable for lip-sync. Professional touch-grass cinematography: real grass/leaf/water contact, golden-hour or soft daylight, shallow depth of field, gentle wind in hair and leaves.\n"
+    +"- performanceAction = seated acoustic-guitar singing at this chain's sitting spot (identical inside the chain); performanceActionLabel = short Vietnamese label like 'Ngồi ghế đá đàn hát', 'Ngồi bãi cỏ đàn hát', 'Ngồi mé sông đàn hát'.\n";
+}
+function srtLipSyncLockText(sc,proj){
+  var entries=(proj&&proj.srtEntries)||[];
+  if(!entries.length||!sc)return "";
+  var t0=sc.startSec!=null?Number(sc.startSec):mmssToSec(sc.startTime);
+  var t1=sc.endSec!=null?Number(sc.endSec):mmssToSec(sc.endTime);
+  if(!(t1>t0))return "";
+  var segs=[];
+  entries.forEach(function(e){
+    var a=e.startSec!=null?Number(e.startSec):mmssToSec(e.startTime);
+    var b=e.endSec!=null?Number(e.endSec):mmssToSec(e.endTime);
+    if(b>t0&&a<t1)segs.push([Math.max(a,t0)-t0,Math.min(b,t1)-t0]);
+  });
+  var dur=t1-t0;
+  if(!segs.length)
+    return "SRT LIP-SYNC TIMING LOCK: this scene is instrumental (no lyric) — mouth stays naturally closed the whole clip, only guitar playing and expression; do not sing or mouth any words.";
+  var parts=[],cur=0;
+  segs.forEach(function(sg){
+    if(sg[0]>cur+0.05)parts.push(cur.toFixed(1)+"-"+sg[0].toFixed(1)+"s mouth closed, guitar only");
+    parts.push(sg[0].toFixed(1)+"-"+sg[1].toFixed(1)+"s sing lip-sync exactly the lyric");
+    cur=sg[1];
+  });
+  if(cur<dur-0.05)parts.push(cur.toFixed(1)+"-"+dur.toFixed(1)+"s mouth closed, guitar ringing out");
+  return "SRT LIP-SYNC TIMING LOCK (match the song audio when assembled): "+parts.join("; ")+".";
+}
+function guitarCompilerLockText(sc,proj){
+  return "GUITAR PERFORMANCE LOCK (overrides any conflicting action, vehicle or no-lip-sync instruction): "
+    +"the main character is SEATED playing the same acoustic guitar (natural light wood body, dark fretboard, no text or logo on the guitar) and singing lip-sync to this scene's exact lyric, mouth shapes matching the Vietnamese words, expression following the lyric emotion; "
+    +"right hand strums/fingerpicks over the sound hole, left hand forms real chords on the neck, guitar resting on the thigh with the neck angled up, seated spot fits this scenic location (stone bench, grass, riverbank, shore, tree shade, pier or porch) with real contact shadow; "
+    +"never standing, never driving, never running, hands stay on the guitar except one scripted emotional beat that returns to the strings; "
+    +"premium touch-grass cinematography with flycam/drone establishing energy on chain openings and readable face-mouth-hands-guitar framing on medium/close clips. "
+    +srtLipSyncLockText(sc,proj);
+}
 function performanceAnalyzeBlock(mode,style,registry){
   if(mode==="stage")return "\nMV PERFORMANCE MODE — STAGE SINGING (OVERRIDE, wins over rules 4, 5, 8, 14, 17 where they conflict):\n"
     +"- The main character is the SINGER performing live on ONE fixed concert stage for the whole MV: holding a handheld microphone with a real visible grip, singing with lip-sync and facial expression following the lyric emotion (tender verse, soaring chorus, held notes with closed eyes / hand on chest).\n"
@@ -7371,7 +7416,7 @@ function performanceAnalyzeBlock(mode,style,registry){
     +"- startState (FIRST FRAME) MUST place the singer already on the fixed stage in frame one, microphone in hand, audience below; never a white studio background, plain backdrop, character sheet or reference-image background.\n"
     +"- FULL-DURATION MOTION: singing performance, audience sway and camera movement fill the whole clip with a new beat in the last third (held note, hand to chest, turn to audience, crane move); never freeze or stand still; only the final 0.5-1s softens into a slow living settle.\n"
     +"- Fill performanceLocation = the fixed stage description (identical every scene), performanceOutfit = the locked stage outfit (identical every scene), performanceCamera = this scene's stage shot size/angle. metaphorScene describes the performance emotion of the lyric line, psychSubtext stays the inner feeling. No narrative acting storyline, no literal lyric re-enactment off-stage.\n";
-  if(mode==="scenic")return "\nMV PERFORMANCE MODE — SCENIC CHAIN JOURNEY (OVERRIDE, wins over rules 4, 5, 14, 17 where they conflict):\n"
+  if(isScenicLikeMode(mode))return "\nMV PERFORMANCE MODE — SCENIC CHAIN JOURNEY (OVERRIDE, wins over rules 4, 5, 14, 17 where they conflict):\n"
     +"- Group the fixed scene grid into SCENIC CHAINS of 2-3 consecutive clips per location (for example 15 scenes = 3+2+3+2+3+2, six location chains). Inside one chain the location, core action, vehicle, outfit, assigned hairstyle, light and time of day stay EXACTLY the same; clip 2/3 is continuityType continuous with the same sequenceId, its startState copies the previous clip's endState word for word, and it is generated from the previous last-frame reference like an acting MV. NO transition effect inside a chain. Only when a chain ends may the next chain change location + action + outfit + hairstyle, and only at that chain boundary is a cinematic transition allowed.\n"
     +"- Chain shot grammar: clip 1 = flycam/drone or wide establishing of the whole landmark, clip 2 = medium performance action, clip 3 = close emotional detail (face, hands, contact point); a 2-clip chain goes wide/medium then medium/close. About ONE THIRD of all clips are FLYCAM/DRONE, normally opening chains and alternating with medium/close clips: top-down directly overhead (character small but recognizable by bright outfit/action pattern on grass, beach or curved road), pull-back rising to reveal the whole landmark, orbit around character/Buddha statue, low skim over water/fields then rising, FPV through canyon/gate, aerial chase behind a motorcycle/convertible, crane from close face up to wide. Every flycam prompt states altitude, flight direction, smooth stabilized motion, layered parallax and a recognizable character; never repeat the same flycam type in neighbouring chains.\n"
     +"- GLOBAL LOCATIONS, one named place per chain, never repeated inside this MV or the forbidden chain registry: Vietnam (Ha Long, Hoi An, Da Lat, Sapa, Phu Quoc, Hue, Ninh Binh, Hai Van Pass...), MANY beautiful places in China (Zhangjiajie, Guilin Li River, West Lake Hangzhou, Fenghuang ancient town, Jiuzhaigou, Huangshan, Leshan Giant Buddha, Temple of Heaven, Shanghai Bund at night, Great Wall, Suzhou gardens, Lijiang, Xinjiang grasslands, Harbin snow...), Japan (Kyoto, Mount Fuji, Tokyo), Korea, Thailand, Bali, Europe (Paris, Santorini, Switzerland, Italy, Netherlands tulips), America (Grand Canyon, California coast, Route 66, New York), Dubai, Maldives, Iceland aurora, countryside, rice fields, cities by day and night. Alternate countryside/city and DAY/NIGHT between chains so neighbouring chains contrast.\n"
@@ -7384,13 +7429,15 @@ function performanceAnalyzeBlock(mode,style,registry){
     +"- startState (FIRST FRAME) of a chain opening MUST place the character already inside that chain's named location in frame one, already performing the chain action; never a white studio background, plain backdrop, character sheet or reference-image background. Continuing clips start exactly at the previous final frame.\n"
     +"- FULL-DURATION MOTION: the chain action plus camera movement fills the whole clip with a new beat in the last third; never finish early and stand still like a static image; only the final 0.5-1s is a slow living settle, still moving into the composition the next chain clip continues from.\n"
     +"- Fill scenicChainId (A, B, C...), scenicChainIndex (1/2/3), scenicChainSize (2 or 3), performanceLocation = the named place of THIS chain (identical inside the chain), performanceLocationLabel = short Vietnamese place name, performanceAction + performanceActionLabel = the chain action (identical inside the chain), performanceOutfit = the chain outfit (identical inside the chain, different in the next chain), performanceCamera = this clip's shot setup. Before output, self-QA by CHAIN: locations, actions and outfits differ between chains, differ from the forbidden registry and from the reference outfit; inside each chain location/action/outfit/light are identical and startState of clip 2/3 equals the previous endState.\n"
-    +scenicRegistryText(registry);
+    +scenicRegistryText(registry)
+    +(mode==="guitar"?guitarPerformanceOverrideText():"");
   return "\nMV PERFORMANCE MODE — ACTING (MV Dien Xuat): keep every director rule above exactly as written (metaphor direction, continuity sequences, wardrobe lock, no lip-sync unless a scene explicitly requires it). HAIR: exactly ONE locked hair variant for the whole acting MV; never change hairstyle between scenes. Fill performanceLocation/performanceOutfit/performanceCamera with the scene's setting, locked outfit and camera for reference.\n";
 }
 function performanceCompactText(mode,registry){
   if(mode==="stage")return " PERFORMANCE MODE STAGE SINGING (overrides metaphor/wardrobe/no-lip-sync rules): singer holds a handheld microphone with real grip and lip-syncs on ONE fixed concert stage, seated audience below listening and swaying (extrasPlan=audience), vary wide/medium/close/audience shot plans (high crane from the audience, low-angle close-up, side tracking, over-the-shoulder audience pan; never the same angle+movement twice in a row), same stage+performance outfit+microphone+ONE locked hairstyle every scene, stage lighting follows the MV style/era, continuityType stage-angle or continuous, never another location. ";
-  if(mode==="scenic")return " PERFORMANCE MODE SCENIC CHAIN JOURNEY (overrides one-setting/wardrobe-lock rules): group scenes into 2-3 clip location CHAINS; inside a chain location+core action+vehicle+outfit+hairstyle+light stay identical, clip 2/3 is continuous with same sequenceId, startState = previous endState word for word, generated from the previous last-frame reference, NO transition inside a chain; only chain boundaries change location+action+outfit+hairstyle and may use a cinematic transition. Chain grammar flycam/wide establishing -> medium performance -> close emotion; about 1/3 of clips are FLYCAM/DRONE (top-down, pull-back reveal, orbit, low skim over water/fields, FPV canyon/gate, aerial motorcycle/convertible chase, crane face-to-wide) with altitude, flight direction, recognizable character, smooth motion and parallax, no repeated flycam type in neighbouring chains. GLOBAL named locations per chain across Vietnam, many places in China (Zhangjiajie, Guilin, West Lake, Fenghuang, Jiuzhaigou, Huangshan, Leshan Buddha, Temple of Heaven, Shanghai night), Japan, Korea, Thailand, Bali, Europe, America, Dubai, Maldives, Iceland, countryside and cities, day/night alternating. DIVERSE ACTIONS never only walking: touch-grass sitting arms wide, bench, lying on grass, stand-and-walk, run, spin, railing sunset, landmark steps, palms together before a Buddha statue, bicycle, premium motorcycle highway/coastal pass, convertible beach road, boat/bow, horse, ski, neon night, night market, Paris cafe, picnic, kite, flower fields; no neighbouring chains share an action. OUTFIT BY ACTION: bike/motorcycle form-fitting sporty/jean/leather body outfit + sunglasses + boots/sneakers + secured hair; convertible flowing resort/dress + sunglasses + silk scarf; Buddha modest elegant; grass soft muse outfit; night glamorous. OUTFIT IN REFERENCE MUST BE REPLACED, outfit identical inside a chain and different next chain, wardrobeStart=wardrobeEnd=performanceOutfit, hair variant assigned per chain balanced and different next chain, face/build locked. VEHICLE PHYSICS: hands on handlebars/wheel, feet on pedals/pegs, wheels forward correct lane, lean/steering matched to curves, seatbelt in convertible, wind hair/scarf, parallax, distant extras/traffic fit the place; motorcycle helmet visor raised on fast highway or hair flowing on slow empty road. Fill scenicChainId/Index/Size, performanceLocation/Label, performanceAction/Label, performanceOutfit, performanceCamera; self-QA by chain against the forbidden registry."
-    +scenicRegistryText(registry)+" ";
+  if(isScenicLikeMode(mode))return " PERFORMANCE MODE SCENIC CHAIN JOURNEY (overrides one-setting/wardrobe-lock rules): group scenes into 2-3 clip location CHAINS; inside a chain location+core action+vehicle+outfit+hairstyle+light stay identical, clip 2/3 is continuous with same sequenceId, startState = previous endState word for word, generated from the previous last-frame reference, NO transition inside a chain; only chain boundaries change location+action+outfit+hairstyle and may use a cinematic transition. Chain grammar flycam/wide establishing -> medium performance -> close emotion; about 1/3 of clips are FLYCAM/DRONE (top-down, pull-back reveal, orbit, low skim over water/fields, FPV canyon/gate, aerial motorcycle/convertible chase, crane face-to-wide) with altitude, flight direction, recognizable character, smooth motion and parallax, no repeated flycam type in neighbouring chains. GLOBAL named locations per chain across Vietnam, many places in China (Zhangjiajie, Guilin, West Lake, Fenghuang, Jiuzhaigou, Huangshan, Leshan Buddha, Temple of Heaven, Shanghai night), Japan, Korea, Thailand, Bali, Europe, America, Dubai, Maldives, Iceland, countryside and cities, day/night alternating. DIVERSE ACTIONS never only walking: touch-grass sitting arms wide, bench, lying on grass, stand-and-walk, run, spin, railing sunset, landmark steps, palms together before a Buddha statue, bicycle, premium motorcycle highway/coastal pass, convertible beach road, boat/bow, horse, ski, neon night, night market, Paris cafe, picnic, kite, flower fields; no neighbouring chains share an action. OUTFIT BY ACTION: bike/motorcycle form-fitting sporty/jean/leather body outfit + sunglasses + boots/sneakers + secured hair; convertible flowing resort/dress + sunglasses + silk scarf; Buddha modest elegant; grass soft muse outfit; night glamorous. OUTFIT IN REFERENCE MUST BE REPLACED, outfit identical inside a chain and different next chain, wardrobeStart=wardrobeEnd=performanceOutfit, hair variant assigned per chain balanced and different next chain, face/build locked. VEHICLE PHYSICS: hands on handlebars/wheel, feet on pedals/pegs, wheels forward correct lane, lean/steering matched to curves, seatbelt in convertible, wind hair/scarf, parallax, distant extras/traffic fit the place; motorcycle helmet visor raised on fast highway or hair flowing on slow empty road. Fill scenicChainId/Index/Size, performanceLocation/Label, performanceAction/Label, performanceOutfit, performanceCamera; self-QA by chain against the forbidden registry."
+    +scenicRegistryText(registry)
+    +(mode==="guitar"?" GUITAR PERFORMANCE OVERRIDE: every chain action is the character SEATED playing acoustic guitar and singing lip-sync to the scene lyric at a scenic sitting spot (stone bench, grass touch-grass, riverbank, shore, tree shade, pier, porch), same guitar in hands all MV, no driving/running/standing, flycam opens chains, mouth closes in instrumental gaps.":"")+" ";
   return " PERFORMANCE MODE ACTING: keep metaphor/continuity rules exactly; exactly ONE locked hairstyle through the whole MV. ";
 }
 /* Khóa thể hiện chèn vào prompt ảnh/video lúc biên dịch — thắng mọi khóa
@@ -7408,7 +7455,7 @@ function performanceCompilerText(sc,proj){
       +"faces turned to the stage, never looking at camera, never occluding the singer; shot size may change (wide stage, medium, close-up, audience reaction) "
       +"but the performance never leaves this stage and the microphone never vanishes or changes hand unless a beat scripts the contact change";
   }
-  if(mode==="scenic"){
+  if(isScenicLikeMode(mode)){
     var loc=scenicLocationOf(sc)||"a unique beautiful scenic location";
     var outfit=String((sc&&sc.performanceOutfit)||(sc&&sc.wardrobeStart)||"a premium fashion outfit fitted to this chain").trim();
     var cam=sc&&sc.shotPlan?("shot plan "+sc.shotPlan.label+" — "+sc.shotPlan.desc)
@@ -7428,7 +7475,8 @@ function performanceCompilerText(sc,proj){
       +" (adapted to the MV style/era, action and weather, no layer change inside the clip or chain); camera: "+cam
       +"; the reference image, avatar, full-body reference and character lock fix face and the assigned hairstyle ONLY (plus age, skin tone, build) — OUTFIT IN REFERENCE MUST BE REPLACED; "
       +"the hairstyle is the tool-assigned Hair Variant for this scenic chain (see HAIR VARIANT LOCK), identical through the chain and different in the next chain; "
-      +"never repeat the location, action or outfit of another chain, and never change location, action, outfit, vehicle or light inside this chain";
+      +"never repeat the location, action or outfit of another chain, and never change location, action, outfit, vehicle or light inside this chain"
+      +(mode==="guitar"?". "+guitarCompilerLockText(sc,proj):"");
   }
   return "";
 }
@@ -12158,7 +12206,7 @@ function identityCharRefs(chars,hairAssignments,proj,sc){
       hairLabel:(proj&&proj.projectKind==="film")?"":def.label,
       hairDesc:def.desc,hairFront:def.front,hairFrontVi:def.frontVi,
       beautyMark:normalizeBeautyMark(c),
-      scenic:!!(proj&&performanceActiveMode(proj)==="scenic"),
+      scenic:!!(proj&&isScenicLikeMode(performanceActiveMode(proj))),
       storedAvatarName:filmStoredRefName(c,"avatar"),
       storedFullName:filmStoredRefName(c,"full"),
       aliasAvatar:filmRefAliasText(c,"avatar"),
@@ -12195,7 +12243,7 @@ function identityLayoutNorm(layout,refs){
    ngay khung đầu, không bao giờ ở nền trắng của ảnh Full tham chiếu. */
 function firstFrameLocationText(sc,proj){
   var mode=performanceActiveMode(proj);
-  if(mode==="scenic")
+  if(isScenicLikeMode(mode))
     return scenicLocationOf(sc)||"a unique beautiful scenic location";
   if(mode==="stage")
     return String((sc&&sc.performanceLocation)||"one fixed cinematic concert stage").trim();
@@ -12213,7 +12261,7 @@ function firstFrameLocationText(sc,proj){
 function avatarIdentityText(refs,opts){
   opts=opts||{};
   var scenic=!!(opts.scenic||(opts.project
-    &&performanceActiveMode(opts.project)==="scenic"));
+    &&isScenicLikeMode(performanceActiveMode(opts.project))));
   var filmAvatar=!!(opts.project&&opts.project.projectKind==="film");
   var withAvatar=(refs||[]).filter(function(r){return r&&r.faceAvatar});
   if(!withAvatar.length)return "";
@@ -12251,7 +12299,7 @@ function identityLockPrompt(refs,opts){
       }).join(" and ")
     :"the lead performer in the reference image";
   var scenic=!!(opts.scenic||(opts.project
-    &&performanceActiveMode(opts.project)==="scenic"));
+    &&isScenicLikeMode(performanceActiveMode(opts.project))));
   var parts=[];
   /* Thắng Cảnh: tuyên bố thay trang phục đứng ĐẦU prompt, trước khóa mặt. */
   if(scenic)parts.push(scenicOutfitReplaceText(opts.scene||null,opts.project));
@@ -12328,7 +12376,7 @@ function identityShortLock(refs,opts){
   refs=(refs||[]).filter(function(r){return r&&r.image});
   var layout=identityLayoutNorm(opts.layout,refs);
   var scenicShort=!!(opts.scenic||(opts.project
-    &&performanceActiveMode(opts.project)==="scenic"));
+    &&isScenicLikeMode(performanceActiveMode(opts.project))));
   /* Thắng Cảnh: bản rút gọn/mọi retry vẫn mở đầu bằng tuyên bố thay trang
      phục + tên bộ đồ của cảnh, để rút gọn prompt không mất chỉ dẫn đổi đồ. */
   var scenicPrefix=scenicShort
@@ -12505,7 +12553,7 @@ function identityCropLabel(ctx,x,y,w,text,color){
 async function composeIdentityReference(lastFrame,refs,opts){
   opts=opts||{};
   var scenicCard=!!(opts.scenic||(opts.project
-    &&performanceActiveMode(opts.project)==="scenic"));
+    &&isScenicLikeMode(performanceActiveMode(opts.project))));
   var filmCard=isFilmProject(opts.project);
   var canvas=document.createElement("canvas");
   var ctx=canvas.getContext("2d");
@@ -12718,7 +12766,7 @@ async function buildIdentityReference(opts){
   /* Cảnh độc lập: luôn ghép THẺ DANH TÍNH crop mặt/ngực nền tối, kể cả chỉ
      1 nhân vật — không bao giờ trả nguyên tấm Full 3 góc nền trắng. */
   var layout=lastFrame?"composite":"identity";
-  var scenicRef=!!(opts.project&&performanceActiveMode(opts.project)==="scenic");
+  var scenicRef=!!(opts.project&&isScenicLikeMode(performanceActiveMode(opts.project)));
   var hasAvatar=withImage.some(function(r){return !!r.faceAvatar});
   var label=lastFrame
     ?"ảnh tổ hợp: khung cuối cảnh trước (trên) + thẻ danh tính "+names+" nền tối (dưới, không nguyên tấm Full)"
@@ -12770,7 +12818,7 @@ function identityRefCardHtml(chars,scene,opts){
   opts=opts||{};
   if(scene&&typeof filmDeclaredEnvironmentOnlyScene==="function"&&filmDeclaredEnvironmentOnlyScene(scene))return "";
   var scenicCardHtml=!!(opts.project
-    &&performanceActiveMode(opts.project)==="scenic");
+    &&isScenicLikeMode(performanceActiveMode(opts.project)));
   var assignments=opts.hairAssignments
     ||(opts.project?hairAssignmentsForScene(opts.project,scene,chars||[]):null);
   var refs=identityCharRefs(chars||[],assignments,opts.project,scene);
@@ -14972,7 +15020,7 @@ function normalizeShortAnalyzed(raw){
     requestedDur:mode==="60"?60:mode==="120"?120:Math.max(0,end-start),
     startLyric:String(raw.startLyric||""),estimated:!!raw.estimated,
     aspectRatio:["16:9","9:16","1:1"].indexOf(raw.aspectRatio)>=0?raw.aspectRatio:"",
-    performanceMode:(raw.performanceMode==="stage"||raw.performanceMode==="scenic")?raw.performanceMode:"acting"};
+    performanceMode:(raw.performanceMode==="stage"||raw.performanceMode==="scenic"||raw.performanceMode==="guitar")?raw.performanceMode:"acting"};
 }
 /* Dấu vết "đã đổi khung/chế độ sau khi phân tích" — lưu cùng dự án để reload
    vẫn hiện banner dọn dẹp, kể cả dự án cũ chưa có aspectRatio trong snapshot. */
@@ -15908,7 +15956,7 @@ function wardrobeLockText(sc,proj,bible){
   var start=String((sc&&sc.wardrobeStart)||derived.start||"").trim();
   var end=String((sc&&sc.wardrobeEnd)||derived.end||start).trim();
   var perfMode=performanceActiveMode(proj);
-  if(perfMode==="scenic")
+  if(isScenicLikeMode(perfMode))
     return "WARDROBE LOCK FOR THIS WHOLE SCENIC CHAIN ("+scenicChainLabelOf(sc)+"): "
       +trimPromptText(String((sc&&sc.performanceOutfit)||start||end),420)
       +". OUTFIT IN REFERENCE MUST BE REPLACED: ignore every garment visible in the Full image, "
@@ -16944,7 +16992,7 @@ function directorCompilerText(sc,proj){
   var parts=[perfMode==="stage"
     ?"Stage performance direction: the singer lip-syncs into the handheld microphone on the fixed stage, "
       +"facial expression and gesture following the lyric emotion, audience listening below; no off-stage narrative acting"
-    :perfMode==="scenic"
+    :isScenicLikeMode(perfMode)
     ?"Scenic chain direction ("+scenicChainLabelOf(sc)+", "
       +(scenicActionLabelOf(sc)||"scenic action")+"): the character truly performs "
       +"the chain action at this named place, expression and light carrying the lyric emotion; "
@@ -17057,7 +17105,7 @@ function performanceEnforceScene(sc,i,prev,state,proj,style,extrasLevel){
   sc.performanceLocation=String(sc.performanceLocation||"").trim();
   sc.performanceOutfit=String(sc.performanceOutfit||"").trim();
   sc.performanceCamera=String(sc.performanceCamera||"").trim();
-  if(state.mode==="scenic"){
+  if(state.isScenicLikeMode(mode)){
     /* Phân tích mới: planner chuỗi của tool ghi đè phần hình ảnh/chuyển động
        Thắng Cảnh (lyric + psychSubtext của AI được giữ) để bảo đảm chuỗi
        2-3 clip, hành động/địa điểm/trang phục đa dạng và chống lặp theo chuỗi. */
@@ -17204,7 +17252,7 @@ function applyContinuity(scenes,opts){
   var perfMode=filmCont?"acting":(opts.performanceMode||performanceModeOf(proj));
   var perfEnforce=perfMode!=="acting"&&(!!opts.performanceMode||!performanceStale(proj));
   var perfState={mode:perfMode,seenLoc:[],seenOutfit:[],seenCam:[],chainHeads:{},scenicPlan:null,registryActionCounts:{},registryLength:0};
-  if(perfEnforce&&perfMode==="scenic"){
+  if(perfEnforce&&isScenicLikeMode(perfMode)){
     (opts.usedScenic||[]).forEach(function(r){
       if(r&&r.location)perfState.seenLoc.push(r.location);
       if(r&&r.outfit)perfState.seenOutfit.push(String(r.outfit));
@@ -17350,7 +17398,7 @@ function applyContinuity(scenes,opts){
     if(perfEnforce&&perfMode==="stage"&&prev&&prev.wardrobeEnd){
       sc.wardrobeStart=prev.wardrobeEnd;sc.wardrobeEnd=sc.wardrobeStart;
     }
-    if(perfEnforce&&perfMode==="scenic"&&sc.performanceOutfit){
+    if(perfEnforce&&isScenicLikeMode(perfMode)&&sc.performanceOutfit){
       /* wardrobeState Thắng Cảnh luôn là bộ của chuỗi, không còn bộ Full */
       sc.wardrobeStart=sc.performanceOutfit;
       sc.wardrobeEnd=sc.performanceOutfit;
@@ -17450,7 +17498,7 @@ function mergeGridScenes(grid,aiScenes,opts){
         ?"Live-action photorealistic film shot in the scripted location, named characters actually present, matched eyelines, physical hand-prop contact, fixed geography, cinematic camera movement"
         :opts.performanceMode==="stage"
         ?"Cinematic concert MV shot: the singer holds a handheld microphone and sings on one fixed stage, seated audience below listening, stage lighting following the "+(opts.style||"")+" MV style"
-        :opts.performanceMode==="scenic"
+        :isScenicLikeMode(opts.performanceMode)
         ?"Cinematic scenic chain MV shot at a named beautiful location, character performing a diverse scenic action (touch-grass sitting, bicycle, motorcycle, convertible, Buddha landmark, boat, night street) in a 2-3 clip location chain"
         :"Cinematic "+(opts.style||"")+" MV metaphor scene continuing the story: "
         +"one main setting, restrained buried emotion told through gaze, body distance and a substitute prop, "
@@ -17460,7 +17508,7 @@ function mergeGridScenes(grid,aiScenes,opts){
         ?"The scripted film action develops continuously with timed beats, matched eyelines and reactions, hand-prop contact shown in full, slow cinematic camera movement to the final frame"
         :opts.performanceMode==="stage"
         ?"Singer lip-syncs into the handheld microphone, expression following the lyric, audience swaying below, slow stage camera move"
-        :opts.performanceMode==="scenic"
+        :isScenicLikeMode(opts.performanceMode)
         ?"The scenic chain action develops continuously with full-duration motion, a new late beat, hair/fabric and background life moving naturally until the final frame the next chain clip continues from"
         :"Slow cinematic camera movement, gentle natural motion, connected acting"),
       psychSubtext:ai.psychSubtext||"",
@@ -17507,7 +17555,7 @@ function mergeGridScenes(grid,aiScenes,opts){
     project:opts.project||null,bible:opts.bible||null,
     extrasLevel:opts.extrasLevel||(opts.project&&opts.project.extrasLevel)||"medium",
     performanceMode:filmMerge?"acting":(opts.performanceMode||performanceModeOf(opts.project)),
-    scenicJourneyPlan:!filmMerge&&(opts.performanceMode||performanceModeOf(opts.project))==="scenic",
+    scenicJourneyPlan:!filmMerge&&isScenicLikeMode(opts.performanceMode||performanceModeOf(opts.project)),
     usedScenic:opts.usedScenic||[],
     style:opts.style||(opts.project&&opts.project.selectedStyle)||""}));
   if(filmMerge)scenes.forEach(cleanFilmSceneIsolation);
@@ -18717,7 +18765,7 @@ function continuityVideoText(sc,proj,bible,opts){
   var entrance=trimPromptText(sanitizeEntranceText(sc.entrance||""),220);
   var propsStart=trimPromptText(sanitizeEntranceText(sc.propsStart||sc.propsState||""),150);
   var propsEnd=trimPromptText(sanitizeEntranceText(sc.propsEnd||""),150);
-  var scenicMode=performanceActiveMode(proj)==="scenic";
+  var scenicMode=isScenicLikeMode(performanceActiveMode(proj));
   var charLock=scenicMode
     ?bibleCharacterLock(bible,true)
       ||((proj&&(proj.mvCharacters||proj.characters))||[]).map(function(c){
@@ -18807,7 +18855,7 @@ function continuityVideoText(sc,proj,bible,opts){
       +", no opening, closing or hand change unless scripted in a beat";
   var lock=[geo?("fixed geography, landmarks never swap: "+geo):"",
     worldLock?("world: "+worldLock):"",
-    charLock?((performanceActiveMode(proj)==="scenic"
+    charLock?((isScenicLikeMode(performanceActiveMode(proj))
       ?"identical face, hairstyle and build (outfit per scenic lock above): "
       :"identical face, hairstyle, outfit, accessories: ")+charLock):"",
     propsLock].filter(Boolean).join("; ");
@@ -18819,7 +18867,7 @@ function continuityVideoText(sc,proj,bible,opts){
   parts.push(perfMode2==="stage"
     ?"Performance: lip-sync singing into the handheld microphone with real grip contact, responsive micro-expressions, "
       +"breathing, cloth motion, audience swaying and applauding softly below the stage"
-    :perfMode2==="scenic"
+    :isScenicLikeMode(perfMode2)
     ?"Performance: "+(scenicActionLabelOf(sc)||"scenic chain action")
       +" performed truly at this named place, responsive micro-expressions, "
       +"breathing, hair and cloth motion in the wind, exact hand/vehicle contact, gaze carrying the lyric emotion"
@@ -18841,7 +18889,7 @@ function continuityVideoText(sc,proj,bible,opts){
     +"no face change, "+identityNegativeText(idRefs)+"; no "+referenceBackgroundNegativeText()+"; "
     +(beautyMarkNegativeText(idRefs)?"no "+beautyMarkNegativeText(idRefs)+"; ":"")
     +"no adding or removing a coat, jacket or any clothing layer inside the clip; "
-    +(perfMode2==="scenic"
+    +(isScenicLikeMode(perfMode2)
       ?"outfit is this scenic chain outfit only, identical through the chain, OUTFIT IN REFERENCE MUST BE REPLACED, reference locks face and assigned hairstyle only; "
         +"no changing location, action, outfit, hairstyle, vehicle or light inside the chain, no transition effect inside the chain, "
         +"no hands leaving handlebars or steering wheel, no wrong lane or reversed vehicle direction, no static wheels, "
@@ -18887,7 +18935,7 @@ function continuityCoreText(sc,proj,bible,opts){
     +(coreRefs.length?identityShortLock(coreRefs,{
       layout:opts.refLayout||(cont?"composite":"identity"),project:proj,scene:sc,
       animated:!!(proj&&proj.selectedStyle&&isAnimatedStyle(proj.selectedStyle))})
-      :(performanceActiveMode(proj)==="scenic"
+      :(isScenicLikeMode(performanceActiveMode(proj))
         ?scenicOutfitReplaceText(sc,proj)+". ":"")
         +hairLockPromptText(identityCharRefs(coreChars,coreHairMap,proj,sc),proj,sc)+" ")
     +(cont?"Continuing the previous shot from its exact final frame, do not replay any entrance; ":"")
@@ -18904,12 +18952,12 @@ function continuityCoreText(sc,proj,bible,opts){
     +"no extra main characters; no "+identityNegativeText(coreRefs)+"; no "+referenceBackgroundNegativeText()+"; "
     +(beautyMarkNegativeText(coreRefs)?"no "+beautyMarkNegativeText(coreRefs)+"; ":"")
     +"no walking backwards, moonwalking or sliding in reverse, pushed carts stay in front of the porter stepping forward; no adding or removing coat or clothing layers inside the clip; "
-    +(performanceActiveMode(proj)==="scenic"?"OUTFIT IN REFERENCE MUST BE REPLACED, reference locks face and assigned hairstyle only, outfit is this scenic chain outfit, identical through the chain; "
+    +(isScenicLikeMode(performanceActiveMode(proj))?"OUTFIT IN REFERENCE MUST BE REPLACED, reference locks face and assigned hairstyle only, outfit is this scenic chain outfit, identical through the chain; "
       +scenicOutfitNegativeText()+"; "
       :performanceActiveMode(proj)==="stage"?"same stage outfit, microphone gripped, audience seated below; "
       :"same outfit as the reference image; ")
     +propNegativeText(sc)+"; "
-    +(performanceActiveMode(proj)==="scenic"
+    +(isScenicLikeMode(performanceActiveMode(proj))
       ?scenicChainLockText(sc)+" "+scenicActionLockText(sc,true)+"; ":"")
     +trimPromptText(performanceCompilerText(sc,proj),420)
     +(performanceCompilerText(sc,proj)?"; ":"")
@@ -19867,7 +19915,7 @@ async function doAnalyzeLyrics(totalSec,range){
       var g=c.gender||detectGender(c.name);
       var gl=g==="male"?"Male":g==="female"?"Female":"Unspecified";
       return "- "+c.name.trim()+" ("+gl+")"+(c.outfitNote&&c.outfitNote.trim()
-        ?(performanceModeOf(mv)==="scenic"
+        ?(isScenicLikeMode(performanceModeOf(mv))
           ?" | Reference Outfit FORBIDDEN in scenic scenes (OUTFIT IN REFERENCE MUST BE REPLACED, design a brand-new outfit for each scenic chain, identical inside the chain): "+c.outfitNote.trim()
           :" | Locked Outfit: "+c.outfitNote.trim()):"")
         +(normalizeBeautyMark(c)?" | Beauty Mark Lock: "+beautyMarkText(c.beautyMark,c.name):"");
@@ -19876,7 +19924,7 @@ async function doAnalyzeLyrics(totalSec,range){
     var grid=buildSceneGrid(totalSec,mv.sceneDuration,srtEntries,range.isShort?range:null);
     if(!grid.length)throw new Error("Khoảng MV ngắn không hợp lệ — kiểm tra điểm bắt đầu và tổng thời lượng bài hát.");
     var perfMode=performanceModeOf(mv);
-    var usedScenic=perfMode==="scenic"?scenicUsedRegistry(mv):[];
+    var usedScenic=isScenicLikeMode(perfMode)?scenicUsedRegistry(mv):[];
     var system=analyzeSystemPrompt("image",era,mv.selectedStyle,mv.sceneDuration,grid.length,mv.extrasLevel,perfMode,usedScenic);
     var gridBlock="\n\nFIXED SCENE GRID ("+grid.length+" scenes × "+mv.sceneDuration
       +"s, DO NOT CHANGE TIMESTAMPS OR COUNT):\n"
@@ -19884,7 +19932,7 @@ async function doAnalyzeLyrics(totalSec,range){
     var lyricsText=range.isShort?lyricsInRange(mv,totalSec,range):mv.lyrics.trim();
     var user='Song Title: "'+mv.songTitle.trim()+'"\nTotal Duration: "'+fmtMmSs(totalSec)
       +'"\nMV Visual Style: "'+mv.selectedStyle+'"\nMV Performance Mode: '+performanceModeLabel(perfMode)
-      +(perfMode==="scenic"?scenicRegistryText(usedScenic):"")+shortAnalyzePromptNote(range,totalSec)
+      +(isScenicLikeMode(perfMode)?scenicRegistryText(usedScenic):"")+shortAnalyzePromptNote(range,totalSec)
       +'\nMain Characters (MUST use these exact names in visualPrompt):\n'+roster
       +"\nLyrics"+(range.isShort?" (excerpt only)":"")+":\n"
       +lyricsText+gridBlock+"\n"
@@ -19915,7 +19963,7 @@ async function doAnalyzeLyrics(totalSec,range){
       lyricAuthoritative:!!srtEntries.length,style:mv.selectedStyle,project:mv,
       bible:mv.continuityBible,extrasLevel:mv.extrasLevel,
       performanceMode:perfMode,usedScenic:usedScenic,
-      charLock:bibleCharacterLock(mv.continuityBible,perfMode==="scenic")});
+      charLock:bibleCharacterLock(mv.continuityBible,isScenicLikeMode(perfMode))});
     mv.scenes=merged.scenes.map(function(sc){
       return Object.assign(sc,{id:uid("mv_scene"),status:"idle",url:"",error:""});
     });
@@ -19923,7 +19971,7 @@ async function doAnalyzeLyrics(totalSec,range){
     mv.shortAnalyzed={mode:range.mode,startSec:range.start,endSec:range.end,
       requestedDur:range.dur,startLyric:shortMvOf(mv).startLyric||startLyricAt(mv,totalSec,range.start),
       estimated:!!shortMvOf(mv).estimated,aspectRatio:mv.aspectRatio,performanceMode:perfMode};
-    if(perfMode==="scenic")scenicRegistryRemember(mv,mv.scenes);
+    if(isScenicLikeMode(perfMode))scenicRegistryRemember(mv,mv.scenes);
     mv.configStale=null;
     saveMv();
     var saved=await flushBigStorage();
@@ -19931,7 +19979,7 @@ async function doAnalyzeLyrics(totalSec,range){
       +"Vào Cài đặt > Bộ nhớ dọn media cũ theo dự án, hoặc xuất JSON dự án ngay để sao lưu — reload trang có thể mất phân cảnh mới.";
     toast("Đã chia "+mv.scenes.length+" phân cảnh ("+mv.sceneDuration+"s/cảnh"
       +(range.isShort?", "+shortRangeText(range):"")+") kèm Continuity Bible."
-      +(perfMode==="scenic"?" "+scenicJourneySummaryText(mv.scenes)
+      +(isScenicLikeMode(perfMode)?" "+scenicJourneySummaryText(mv.scenes)
         +" Tóc theo chuỗi: Mẫu 1 ×"+mvHairAssign.chainCounts[0]
         +" chuỗi, Mẫu 2 ×"+mvHairAssign.chainCounts[1]
         +" chuỗi, Mẫu 3 ×"+mvHairAssign.chainCounts[2]
@@ -19946,7 +19994,7 @@ function sceneImageText(sc,extra,refInfo){
   var era=styleEra(mv.selectedStyle);
   var realism=isAnimatedStyle(mv.selectedStyle)?styleVisualLock(mv.selectedStyle)
     :"Photographic detail, natural color grading.";
-  var scenicImg=performanceActiveMode(mv)==="scenic";
+  var scenicImg=isScenicLikeMode(performanceActiveMode(mv));
   var charLock=scrubVirtualPropText(scenicImg
     ?(bibleCharacterLock(mv.continuityBible,true)
       ||mv.mvCharacters.map(function(c){return c.name
@@ -19985,10 +20033,10 @@ function sceneImageText(sc,extra,refInfo){
     +(extra?". Edit instruction: "+extra+" (regenerate the scene applying this change, keep everything else the same).":"")
     +". "+era.era+" "+era.neg
     +(charLock?(" Character lock, identical face, hairstyle"
-      +(performanceActiveMode(mv)==="scenic"?" and build in every shot (outfit identical through the scenic chain, changes next chain): "
+      +(isScenicLikeMode(performanceActiveMode(mv))?" and build in every shot (outfit identical through the scenic chain, changes next chain): "
         :", outfit and accessories in every shot: ")+charLock+"."):"")
     +(worldLock?" World lock: "+worldLock+".":"")
-    +(performanceActiveMode(mv)==="scenic"
+    +(isScenicLikeMode(performanceActiveMode(mv))
       ?" Keep the exact same character identity (face, assigned hairstyle, build); OUTFIT IN REFERENCE MUST BE REPLACED — ignore clothing in the Full/avatar/full-body reference, the outfit is this scenic chain outfit, identical through the chain and intentionally different from the reference and every other chain. "
       :performanceActiveMode(mv)==="stage"
       ?" Keep the exact same singer identity and the same stage performance outfit, microphone gripped in hand, seated audience below the stage. "
@@ -19996,7 +20044,7 @@ function sceneImageText(sc,extra,refInfo){
     +"Only lock props/vehicles belonging to the main character; background extras and traffic follow extrasPlan and vary naturally. Negative: no extra main characters; background extras never look at camera, interact, occlude or resemble the main characters; no "+identityNegativeText()+"; no "+referenceBackgroundNegativeText()+"; "
     +(beautyMarkNegativeText(idRefs)?"no "+beautyMarkNegativeText(idRefs)+"; ":"")
     +"no adding or removing a coat, jacket or any clothing layer; "
-    +(performanceActiveMode(mv)==="scenic"?"no changing location, action, outfit, hairstyle or vehicle inside the scenic chain, no repeating another chain location, action or outfit; "
+    +(isScenicLikeMode(performanceActiveMode(mv))?"no changing location, action, outfit, hairstyle or vehicle inside the scenic chain, no repeating another chain location, action or outfit; "
       +scenicOutfitNegativeText()+"; "
       :performanceActiveMode(mv)==="stage"?"no empty stage, no missing audience, microphone never vanishes; "
       :"same outfit as the reference image; ")
@@ -27724,7 +27772,7 @@ async function genFullBody3(charId,variantIndex){
     var generatedScenes=(proj.scenes||[]).filter(function(sc){return sc.videoUrl});
     if(generatedScenes.length&&targets.some(function(i){
         return finalTarget.lockedHairVariant===i
-          ||performanceModeOf(proj)==="scenic"}))
+          ||isScenicLikeMode(performanceModeOf(proj))}))
       warns.push("⚠ Đã tạo lại mẫu tóc sau khi MV đã có cảnh video — các cảnh đã tạo giữ tóc cũ, "
         +"cần tạo lại những cảnh dùng mẫu tóc vừa thay để đồng bộ.");
     full3Warn[charId]=warns.join(" ");
@@ -30747,7 +30795,7 @@ async function doAnalyzeSong(totalSec,range){
       return "- "+c.name.trim()+" ("+gl+")"+ageRoster+(filmMode
         ?(c.outfitNote&&c.outfitNote.trim()?" | Locked film costume: "+c.outfitNote.trim():"")
         :(c.outfitNote&&c.outfitNote.trim()
-        ?(performanceModeOf(song)==="scenic"
+        ?(isScenicLikeMode(performanceModeOf(song))
           ?" | Reference Outfit FORBIDDEN in scenic scenes (OUTFIT IN REFERENCE MUST BE REPLACED, design a brand-new outfit for each scenic chain, identical inside the chain): "+c.outfitNote.trim()
           :" | Locked Outfit: "+c.outfitNote.trim()):"")
         +(!filmMode&&normalizeBeautyMark(c)?" | Beauty Mark Lock: "+beautyMarkText(c.beautyMark,c.name):""));
@@ -30756,12 +30804,12 @@ async function doAnalyzeSong(totalSec,range){
     var grid=buildSceneGrid(totalSec,song.clipDuration,filmMode?[]:song.srtEntries,range.isShort?range:null);
     if(!grid.length)throw new Error(filmMode?"Lưới cảnh phim không hợp lệ — kiểm tra thời lượng tập phim.":"Khoảng MV ngắn không hợp lệ — kiểm tra điểm bắt đầu và tổng thời lượng bài hát.");
     var perfMode=filmMode?"acting":performanceModeOf(song);
-    var usedScenic=!filmMode&&perfMode==="scenic"?scenicUsedRegistry(song):[];
+    var usedScenic=!filmMode&&isScenicLikeMode(perfMode)?scenicUsedRegistry(song):[];
     var system=analyzeSystemPrompt("video",era,song.selectedStyle,song.clipDuration,grid.length,song.extrasLevel,perfMode,usedScenic,{film:filmMode})
       +"\n"+(filmMode?FILM_ACTING_RULES:ACTING_RULES)
       +(filmMode?filmDirectorProtocol(totalSec,song.clipDuration,grid.length)+filmStyleModuleText():"")
       +(!filmMode&&perfMode==="stage"?"\nSTAGE OVERRIDE TO ACTING RULES: lip-sync singing into the handheld microphone on the fixed stage IS required, audience seated below; the no-lip-sync and metaphor-only rules do not apply to the performance itself."
-        :!filmMode&&perfMode==="scenic"?"\nSCENIC OVERRIDE TO ACTING RULES: scenes are grouped into 2-3 clip scenic location CHAINS; inside a chain location+action+outfit+hairstyle+vehicle+light stay identical, clip 2/3 continues seamlessly from the previous last frame with no transition, and only chain boundaries change location/action/outfit/hairstyle; OUTFIT IN REFERENCE MUST BE REPLACED — never repeat the Full/avatar/full-body reference outfit or another chain outfit, wardrobeStart=wardrobeEnd=performanceOutfit identical inside the chain and different next chain."
+        :!filmMode&&isScenicLikeMode(perfMode)?"\nSCENIC OVERRIDE TO ACTING RULES: scenes are grouped into 2-3 clip scenic location CHAINS; inside a chain location+action+outfit+hairstyle+vehicle+light stay identical, clip 2/3 continues seamlessly from the previous last frame with no transition, and only chain boundaries change location/action/outfit/hairstyle; OUTFIT IN REFERENCE MUST BE REPLACED — never repeat the Full/avatar/full-body reference outfit or another chain outfit, wardrobeStart=wardrobeEnd=performanceOutfit identical inside the chain and different next chain."
         :"");
     var gridBlock="\n\nFIXED SCENE GRID ("+grid.length+" scenes × "+song.clipDuration
       +"s, DO NOT CHANGE TIMESTAMPS OR COUNT):\n"
@@ -30770,7 +30818,7 @@ async function doAnalyzeSong(totalSec,range){
     var user=(filmMode?'Film Episode Title: "':'Song Title: "')+song.songTitle.trim()+'"\nTotal Duration: "'+fmtMmSs(totalSec)
       +'"\n'+(filmMode?'Film Visual Style: "':'MV Visual Style: "')+song.selectedStyle+'"'
       +(filmMode?"":'\nMV Performance Mode: '+performanceModeLabel(perfMode))
-      +(!filmMode&&perfMode==="scenic"?scenicRegistryText(usedScenic):"")
+      +(!filmMode&&isScenicLikeMode(perfMode)?scenicRegistryText(usedScenic):"")
       +(filmMode?"":shortAnalyzePromptNote(range,totalSec))
       +'\nMain Characters (MUST use these exact names in visualPrompt):\n'+roster
       +(filmMode?"\nEpisode Screenplay / Dialogue:\n":"\nLyrics"+(range.isShort?" (excerpt only)":"")+":\n")
@@ -30812,7 +30860,7 @@ async function doAnalyzeSong(totalSec,range){
         film:filmMode,lyricAuthoritative:!filmMode&&!!song.srtEntries.length,style:song.selectedStyle,project:song,
         bible:candBible,extrasLevel:song.extrasLevel,
         performanceMode:perfMode,usedScenic:usedScenic,
-        charLock:filmMode?"":bibleCharacterLock(candBible,perfMode==="scenic")});
+        charLock:filmMode?"":bibleCharacterLock(candBible,isScenicLikeMode(perfMode))});
       var candScenes=merged.scenes.map(function(sc){
         if(filmMode){
           cleanFilmSceneIsolation(sc);
@@ -30860,7 +30908,7 @@ async function doAnalyzeSong(totalSec,range){
     if(!filmMode)song.shortAnalyzed={mode:range.mode,startSec:range.start,endSec:range.end,
       requestedDur:range.dur,startLyric:shortMvOf(song).startLyric||startLyricAt(song,totalSec,range.start),
       estimated:!!shortMvOf(song).estimated,aspectRatio:song.aspectRatio,performanceMode:perfMode};
-    if(!filmMode&&perfMode==="scenic")scenicRegistryRemember(song,song.scenes);
+    if(!filmMode&&isScenicLikeMode(perfMode))scenicRegistryRemember(song,song.scenes);
     song.configStale=null;
     songNotice="Đã chia "+song.scenes.length+" phân cảnh ("+song.clipDuration+"s/cảnh, "
       +(range.isShort?shortRangeText(range):"tổng "+fmtMmSs(totalSec))
@@ -30869,7 +30917,7 @@ async function doAnalyzeSong(totalSec,range){
       +" Góc máy đã phân bổ shot plan điện ảnh cân bằng (toàn/trung/cận/đặc tả, cao/thấp/ngang/nghiêng/qua vai, lia trái/phải, dolly, crane, tracking, orbit — không lặp góc+chuyển động hai cảnh liên tiếp; badge 🎥 trên từng card)."
       +(merged.fixes.length?" Tool đã hậu kiểm: "+merged.fixes.slice(0,4).join("; ")+".":"")
       +(filmMode?" "+filmPreflightReportText(song.filmPreflight,preflightRetries)+" "+filmQcSummaryText(song.filmQc):"")
-      +(filmMode?"":perfMode==="scenic"
+      +(filmMode?"":isScenicLikeMode(perfMode)
         ?" "+scenicJourneySummaryText(song.scenes)
           +" Tóc Thắng Cảnh theo chuỗi: Mẫu 1 ×"+hairAssign.chainCounts[0]
           +" chuỗi, Mẫu 2 ×"+hairAssign.chainCounts[1]
@@ -31038,7 +31086,7 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
     +sceneCharacters(song.characters,sc).map(function(c){
       return c.name+" = Mẫu tóc "+(hairMapScene[c.id]+1)+" ("
         +hairImageDef(c,hairMapScene[c.id],song.selectedStyle).label+")";
-    }).join("; ")+(performanceModeOf(song)==="scenic"
+    }).join("; ")+(isScenicLikeMode(performanceModeOf(song))
       ?" — Thắng Cảnh phân phối cân bằng 3 mẫu."
       :" — khóa 1 mẫu xuyên suốt."));
   function onPoll(text){
@@ -49894,12 +49942,12 @@ document.addEventListener("click",function(e){
     case "song-hair-select":{var hs=songChar(id);if(hs){normalizeHairCharacter(hs);
       var sv=Math.max(0,Math.min(2,Number(el.dataset.v)||0));
       hs.selectedHairVariant=sv;normalizeHairCharacter(hs);
-      if(performanceModeOf(song)!=="scenic"&&hs.lockedHairVariant==null)
+      if(!isScenicLikeMode(performanceModeOf(song))&&hs.lockedHairVariant==null)
         assignHairVariants(song,{preserveGenerated:true});
       saveSong();renderSong();
       toast("Đã chọn Mẫu tóc "+(sv+1)+" — "
         +hairImageDef(hs,sv,song.selectedStyle).label+" cho "+hs.name
-        +(performanceModeOf(song)==="scenic"
+        +(isScenicLikeMode(performanceModeOf(song))
           ?". Thắng Cảnh vẫn random cân bằng cả 3 mẫu theo cảnh."
           :hs.lockedHairVariant!=null
             ?". Mẫu khóa xuyên suốt vẫn là Mẫu tóc "+(hs.lockedHairVariant+1)+"."
@@ -49910,7 +49958,7 @@ document.addEventListener("click",function(e){
       var oldLock=hl.lockedHairVariant;
       hl.lockedHairVariant=lv;hl.selectedHairVariant=lv;hl.hairLockAuto=false;
       normalizeHairCharacter(hl);
-      if(performanceModeOf(song)!=="scenic")
+      if(!isScenicLikeMode(performanceModeOf(song)))
         assignHairVariants(song,{preserveGenerated:true});
       var genScenes=song.scenes.filter(function(sc){return sc.videoUrl});
       var lockWarn=(oldLock!=null&&oldLock!==lv&&genScenes.length)
@@ -50864,7 +50912,7 @@ var WF_TYPES={
   outs:[["text","text","Phân cảnh + prompt từng cảnh"]],
   fields:[["title","Tên bài hát","text"],
     ["mode","MV Thể Hiện","select",[["acting","MV Diễn Xuất"],["stage","MV Hát Tại Sân Khấu"],
-      ["scenic","MV Thắng Cảnh / Du Ngoạn (chuỗi + flycam)"]]],
+      ["scenic","MV Thắng Cảnh / Du Ngoạn (chuỗi + flycam)"],["guitar","MV Diễn Xuất Guitar"]]],
     ["style","Phong cách MV","select",wfStyleOptions()],
     ["count","Số cảnh","number"],
     ["dur","Mỗi cảnh (giây)","number"]],
@@ -50874,7 +50922,7 @@ var WF_TYPES={
   ins:[["text","text","Lời / ý tưởng cảnh",true],["image","image","Ảnh tham chiếu (tùy chọn)",false]],
   outs:[["text","text","Prompt video ra"]],
   fields:[["mode","MV Thể Hiện","select",[["acting","MV Diễn Xuất"],["stage","MV Hát Tại Sân Khấu"],
-      ["scenic","MV Thắng Cảnh / Du Ngoạn"]]],
+      ["scenic","MV Thắng Cảnh / Du Ngoạn"],["guitar","MV Diễn Xuất Guitar"]]],
     ["style","Phong cách MV","select",wfStyleOptions()],
     ["dur","Thời lượng clip (giây)","number"],
     ["continuity","Kiểu nối cảnh","select",[["independent","Cảnh độc lập (chuyển cảnh điện ảnh)"],
@@ -50924,7 +50972,7 @@ var WF_TYPES={
   ins:[["text","text","Lời / SRT",true],["audio","audio","Audio MP3 (tùy chọn)",false]],
   outs:[["text","text","Storyboard đọc được"],["list","text","List cảnh (JSON từng dòng)"]],
   fields:[["title","Tên bài hát","text"],
-    ["mode","MV Thể Hiện","select",[["acting","MV Diễn Xuất"],["stage","MV Hát Tại Sân Khấu"],["scenic","MV Thắng Cảnh / Du Ngoạn"]]],
+    ["mode","MV Thể Hiện","select",[["acting","MV Diễn Xuất"],["stage","MV Hát Tại Sân Khấu"],["scenic","MV Thắng Cảnh / Du Ngoạn"],["guitar","MV Diễn Xuất Guitar"]]],
     ["style","Phong cách MV","select",wfStyleOptions()],
     ["count","Số cảnh","number"],["dur","Mỗi cảnh (giây)","number"]],
   defaults:{title:"",mode:"acting",style:"Đời thật",count:6,dur:10}},

@@ -2433,6 +2433,21 @@ else ok("index.html co nut Kiem tra nang cap");
   const fn=html.slice(html.indexOf("function loadMusic3File"),html.indexOf("function loadMusic3File")+700);
   if(!fn.includes('activeTab==="editor"'))fail("v2.8.87 loadMusic3File chi route editor khi o tab editor");
   else ok("MP3 nap o Tab Tao MV mo khoa tinh nang ben duoi v2.8.87");
+
+/* v2.8.88: MV Dien Xuat Guitar = Thang Canh + ngoi dan hat nhep SRT */
+{
+  if(!html.includes('key:"guitar",label:"MV Diễn Xuất Guitar"'))fail("v2.8.88 thieu mode guitar");
+  if(!html.includes("GUITAR PERFORMANCE LOCK"))fail("v2.8.88 thieu guitar compiler lock");
+  const lock=sandbox.srtLipSyncLockText;
+  if(typeof lock!=="function")fail("v2.8.88 thieu srtLipSyncLockText");
+  const proj={srtEntries:[{startSec:19.1,endSec:23.36,text:"x"}]};
+  const out=lock({startTime:"00:10",endTime:"00:20"},proj);
+  if(!out.includes("0.0-9.1s mouth closed")||!out.includes("9.1-10.0s sing lip-sync"))
+    fail("v2.8.88 SRT lip lock sai moc: "+out);
+  const inst=lock({startTime:"00:00",endTime:"00:10"},proj);
+  if(!inst.includes("instrumental"))fail("v2.8.88 nhac dao phai khoa mieng");
+  ok("MV Dien Xuat Guitar + khoa nhep moi SRT v2.8.88");
+}
 }
 }
 
