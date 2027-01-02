@@ -280,7 +280,7 @@ else ok("index.html co nut Kiem tra nang cap");
     // noi tiep qua cong khung cuoi; MV giu to hop cu
     for(const needle of ["filmStartFrame:filmGen&&cont",
         "refImages=[startFrame].concat(refImages.filter","IMAGE 1 là khung hình đầu tiên nguyên văn",
-        "referenceImages:ref.referenceImages","startFrame:(filmGen&&cont&&prevSc)",
+        "referenceImages:ref.referenceImages","startFrame:((filmGen||manualAnchor)&&cont&&prevSc)",
         "filmCropSupportingCapture","Đã tự chụp ","IMAGE 1 IS THE EXACT FIRST FRAME",
         "TOP: PREVIOUS FINAL FRAME"])
       if(!html.includes(needle))fail("thieu "+needle);
@@ -2474,6 +2474,19 @@ else ok("index.html co nut Kiem tra nang cap");
     "mvProjectSelectorHtml()","Dự án MV mới"])
     if(!html.includes(needle))fail("v2.8.91 thieu "+needle);
   ok("Muc Du an MV xoa du an cu tao moi v2.8.91");
+
+/* v2.8.92: Bam KC thu cong + Chat bao loi sang MV ca nhac */
+{
+  if(html.includes('function filmSceneChatHtml(sc){\n  if(!isFilmMode())return "";'))
+    fail("v2.8.92 chat bao loi con khoa phim");
+  for(const needle of ["var manualAnchor=!!(manual&&anchor);",
+    "đạo diễn MV ca nhạc/prompt engineer","guitarCompilerLockText(sc,song)",
+    "anhcuoi_C\"+prevSc.index"])
+    if(!html.includes(needle))fail("v2.8.92 thieu "+needle);
+  if(html.includes("isFilmMode()&&sceneIsContinuationForButtons(sc,idx)?'<button"))
+    fail("v2.8.92 nut Bam KC thu cong con khoa phim");
+  ok("Bam KC thu cong + Chat bao loi ben MV v2.8.92");
+}
 }
 }
 }
@@ -2983,9 +2996,9 @@ else ok("index.html co nut Kiem tra nang cap");
 
   // v2.6.4 lee: khung chat bao loi nam dung duoi o Prompt video phim,
   // truoc Prompt gui API; chi mot lan render chat trong the canh.
-  const chatOrder = /filmManualAssignHtml\(sc\)\r?\n\s+\+\(isFilmMode\(\)\?filmScenePromptHtml\(sc\)\+filmSceneChatHtml\(sc\):""\)/;
+  const chatOrder = /filmManualAssignHtml\(sc\)\r?\n\s+\+\(isFilmMode\(\)\?filmScenePromptHtml\(sc\):""\)\+filmSceneChatHtml\(sc\)/;
   const chatCalls = (html.match(/\+filmSceneChatHtml\(sc\)/g) || []).length;
-  if (!chatOrder.test(html) || chatCalls !== 2)
+  if (!chatOrder.test(html) || chatCalls !== 1)
     fail(`v2.6.4 chat phai ngay duoi Prompt video phim va chi render 1 lan (calls=${chatCalls})`);
   else ok("v2.6.4 khung chat bao loi ngay duoi Prompt video phim, chi render 1 lan");
 
@@ -3148,7 +3161,7 @@ for (const needle of ["auditPatchFilmScene","Bước 1/4: Gửi prompt Cảnh","
 if (!html.includes("runAuditPatch=filmGen&&prevSc&&Number(sc.index)>1")) fail("Audit & Patch phai bo qua canh 1 va MV");
 else ok("Audit & Patch 4 buoc canh 2+, khoa thoai + ten tham chieu, luu goc hoan tac");
 // v2.7.6 tidy film scene cards display only
-for (const needle of ["ATC-Khung cuối cảnh #","continuity-check","Kiểm tra nối tiếp</summary>","film-idref","film-scard","film:isFilmMode()"," - Face\":esc(r.name)","margin-top:2px","manual-under-anchor","background:#0b3d91!important","filmManualAssignHtml(sc)\n    +(isFilmMode()?filmScenePromptHtml(sc)+filmSceneChatHtml(sc):\"\")"])
+for (const needle of ["ATC-Khung cuối cảnh #","continuity-check","Kiểm tra nối tiếp</summary>","film-idref","film-scard","film:isFilmMode()"," - Face\":esc(r.name)","margin-top:2px","manual-under-anchor","background:#0b3d91!important","filmManualAssignHtml(sc)\n    +(isFilmMode()?filmScenePromptHtml(sc):\"\")+filmSceneChatHtml(sc)"])
   if (!html.includes(needle)) fail("thieu tidy scene card: "+needle);
 if (html.includes("Ảnh tham chiếu nối tiếp — khung cuối cảnh #")) fail("label khung cuoi chua rut gon");
 ok("the canh phim gon: ATC label, toggle kiem tra, hover refs, prompt duoi gan nhan vat, manual xanh bien toi thang hang");

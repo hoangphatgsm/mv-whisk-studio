@@ -1,3 +1,7 @@
+## v2.8.92
+
+- Đưa 3 tính năng bên phim sang MV ca nhạc: **Tạo Lại Bám KC Thủ Công** cho cảnh nối tiếp (gửi prompt hiện tại nguyên văn + IMAGE 1 anhcuoi khung cuối cảnh trước + Avatar/Full, AI không sửa prompt; thể hiện Guitar vẫn kèm khóa đàn hát nhép môi SRT), **💬 Chat báo lỗi Cảnh** hiện ngoài thẻ cảnh MV, **Gửi AI rà & sửa prompt** giữ nguyên lời hát/mốc SRT, hoàn tác prompt gốc và lưu Kho tối ưu như bên phim.
+
 ## v2.8.91
 
 - Thêm mục **Dự án MV** ở đầu bước 1 Nhóm Tạo MV giống bên Làm phim: xổ xuống thấy hết dự án MV cũ kèm số nhân vật/ảnh tham chiếu/cảnh, chọn để làm tiếp, bấm × xóa sạch dự án đang chọn (kèm video tải ngược/thoại/SFX trong IndexedDB), nút Dự án MV mới tạo dự án trống hoàn toàn. Đổi dự án tự gỡ MP3 phiên cũ, không còn kẹt ảnh tham chiếu hay kịch bản dự án cũ.

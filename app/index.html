@@ -161,7 +161,7 @@ label.flabel{font-size:11px;font-weight:500;text-transform:uppercase;letter-spac
 body.tab-film .sub,body.tab-filmchar .sub,body.tab-film .stylekindbadge,body.tab-filmchar .stylekindbadge,body.tab-film .film-help,body.tab-filmchar .film-help{display:none!important}
 body.tab-film textarea.txt,body.tab-filmchar textarea.txt{max-height:96px;overflow-y:auto;resize:vertical}
 /* v2.8.52 lee: o Prompt video phim + Chat bao loi keo mo rong/thu nho tu do, khong bi chan 96px */
-body.tab-film textarea.txt.song-film-prompt,body.tab-film textarea.txt.film-scene-chat-input{max-height:75vh;min-height:56px;resize:vertical}
+body.tab-film textarea.txt.song-film-prompt,textarea.txt.film-scene-chat-input{max-height:75vh;min-height:56px;resize:vertical}
 body.tab-film input.txt,body.tab-film select.txt,body.tab-filmchar input.txt,body.tab-filmchar select.txt{padding:7px 10px}
 body.tab-film .card,body.tab-filmchar .card{margin-bottom:10px}
 .notice{border-radius:12px;padding:12px 14px;font-size:12.5px;line-height:1.65;margin-top:14px}
@@ -23432,7 +23432,7 @@ function filmEditVaultSnapshot(sc,st,accepted){
     status:accepted?"accepted":"negotiating",
     projectId:(song&&song.id)||"",projectName:(song&&(song.name||song.songTitle))||"",
     sceneId:sc.id,sceneIndex:sc.index,sceneCode:sc.code||sc.sceneCode||"",
-    dialogue:filmDialogueSource(sc)||"",refs:String(sc.goldenRefText||sc.characterRef||""),
+    dialogue:(song&&song.projectKind==="film")?(filmDialogueSource(sc)||""):String(sc.lyricSegment||""),refs:String(sc.goldenRefText||sc.characterRef||""),
     originalPrompt:st.originalPrompt||"",finalPrompt:filmSinglePrompt(sc),
     videoUrl:/^https?:/i.test(String(sc.videoUrl||""))?sc.videoUrl:"",
     messages:JSON.parse(JSON.stringify(st.messages)),
@@ -23646,7 +23646,7 @@ function filmEditVaultAutoSyncStart(){
     if(!document.hidden)filmEditVaultQueueSync("quay lại tool kiểm tra kho",800)});
 }
 function filmSceneChatHtml(sc){
-  if(!isFilmMode())return "";
+  /* v2.8.92 lee: Chat bao loi + Gui AI ra sua prompt dung ca ben MV ca nhac */
   var st=filmSceneChatState(sc),label="Cảnh #"+sc.index;
   /* v2.8.54 lee: hien ngoai 1 log Lee hoi moi nhat + 1 log AI tra loi
      moi nhat; cac tin cu con lai an trong details nhu cu. */
@@ -23674,7 +23674,7 @@ function filmSceneChatHtml(sc){
     +'<button type="button" class="btn small emerald" data-act="film-edit-vault-sync" title="Kho tự đồng bộ khi lưu cảnh đạt, ghi vòng đàm phán, mở tool và định kỳ. Nút này chỉ để nhập token lần đầu hoặc thử lại ngay.">☁ Đồng bộ Kho cho Đệ Lee</button></div>'
     +'<p class="note film-edit-vault-sync-status" style="margin:6px 0 0">'+filmEditVaultSyncStatusHtml()+'</p>'
     +(st.archivedAt?'<p class="note" style="margin:6px 0 0">✅ Cảnh này đã lưu vào Kho tối ưu lúc '+new Date(st.archivedAt).toLocaleString()+'. Đàm phán tiếp rồi bấm Video đạt lần nữa sẽ lưu thêm một bản chốt mới.</p>':"")
-    +'<p class="note" style="margin:6px 0 0">AI chỉ sửa prompt '+label+', giữ nguyên thoại, Avatar/Full, anhcuoi và mọi cảnh khác. Prompt gốc được lưu để hoàn tác; lee tự bấm Tạo lại video khi ưng.</p></div>';
+    +'<p class="note" style="margin:6px 0 0">AI chỉ sửa prompt '+label+', giữ nguyên '+(isFilmMode()?"thoại":"lời hát")+', Avatar/Full, anhcuoi và mọi cảnh khác. Prompt gốc được lưu để hoàn tác; lee tự bấm Tạo lại video khi ưng.</p></div>';
 }
 function filmSceneChatParse(text){
   var t=String(text||"").trim(),m=t.match(/\{[\s\S]*\}/);
@@ -23697,9 +23697,11 @@ async function filmSceneChatSend(sc){
   st.messages.push({role:"user",text:issue,at:Date.now()});st.draft="";st.busy=true;
   saveSong();renderSong();
   try{
-    var dialogue=filmDialogueSource(sc)||"[Không thoại]";
-    var refs=String(sc.goldenRefText||sc.characterRef||"");
-    var system="Bạn là đạo diễn/prompt engineer phim. Chỉ rà và sửa prompt của đúng một cảnh được chỉ định. Trả DUY NHẤT JSON {\"prompt\":\"...\",\"report\":\"...\"}. Prompt mới một đoạn, 0 xuống dòng. Giữ nguyên văn thoại, tên ảnh anhcuoi/Avatar/Full, địa lý, tay/đạo cụ và nhân vật; chỉ thêm/xóa/sửa đúng nguyên nhân lỗi người dùng báo. Report tiếng Việt nêu rõ nguyên nhân, đã thêm gì, đã xóa gì, đã sửa gì, cần kiểm tra gì khi tạo lại.";
+    var dialogue=isFilmMode()?(filmDialogueSource(sc)||"[Không thoại]")
+      :(String(sc.lyricSegment||"").trim()||"[Nhạc dạo — không lời hát]");
+    var refs=String(sc.goldenRefText||sc.characterRef||"")
+      ||sceneCharacters(song.characters,sc).map(function(c){return c.name}).join(", ");
+    var system=(isFilmMode()?"Bạn là đạo diễn/prompt engineer phim.":"Bạn là đạo diễn MV ca nhạc/prompt engineer. Giữ nguyên văn lời hát và mốc nhép môi theo SRT, nhân vật hát đúng lời cảnh này, đoạn nhạc lặng miệng khép.")+" Chỉ rà và sửa prompt của đúng một cảnh được chỉ định. Trả DUY NHẤT JSON {\"prompt\":\"...\",\"report\":\"...\"}. Prompt mới một đoạn, 0 xuống dòng. Giữ nguyên văn thoại, tên ảnh anhcuoi/Avatar/Full, địa lý, tay/đạo cụ và nhân vật; chỉ thêm/xóa/sửa đúng nguyên nhân lỗi người dùng báo. Report tiếng Việt nêu rõ nguyên nhân, đã thêm gì, đã xóa gì, đã sửa gì, cần kiểm tra gì khi tạo lại.";
     var user="CẢNH CẦN SỬA: Cảnh #"+sc.index+"\nLỖI LEE BÁO: "+issue
       +"\nTHOẠI NGUYÊN VĂN (không được đổi): "+dialogue
       +"\nTHAM CHIẾU (không được đổi): "+refs
@@ -23753,7 +23755,7 @@ function songSceneCard(sc,idx){
     +'<div class="sbody"><p class="lyric">'+esc(isFilmMode()?(filmDialogueSource(sc)||"[Không thoại]"):(sc.lyricSegment||"[Nhạc dạo]"))+"</p>"
     +sceneDetailsHtml("song-"+sc.id,sc,sc.visualPrompt,
       continuityStateHtml(sc)
-      +(isFilmMode()?"":filmScenePromptHtml(sc)+filmSceneChatHtml(sc))
+      +(isFilmMode()?"":filmScenePromptHtml(sc))
       +apiPromptBlockHtml("Prompt gửi API video (xem trước)",
         songTextFor(sc,song.clipDuration,isContinuation(sc)&&idx>0)))
     +(idx>0?continuityFramesHtml(song.scenes[idx-1],sc,{tab:"song",curId:sc.id,prevId:song.scenes[idx-1].id,ratio:song.aspectRatio}):"")
@@ -23769,7 +23771,7 @@ function songSceneCard(sc,idx){
     +(sc.videoError?'<p class="qerr">'+esc(sc.videoError)+"</p>":"")
     +videoLogHtml(sc,"data-songlog")
     +filmManualAssignHtml(sc)
-    +(isFilmMode()?filmScenePromptHtml(sc)+filmSceneChatHtml(sc):"")
+    +(isFilmMode()?filmScenePromptHtml(sc):"")+filmSceneChatHtml(sc)
     +(isFilmMode()?voiceSceneHtml(sc):"")
     +'<div class="sactions'+(isFilmMode()?' film-actions':'')+'">'
     +(sceneIsContinuationForButtons(sc,idx)?""
@@ -23782,7 +23784,7 @@ function songSceneCard(sc,idx){
         +(sc.videoStatus==="generating"||genBusy()?"disabled":"")
         +' title="Bắt buộc khung cuối thật của cảnh trước làm ảnh tham chiếu/khung đầu; thiếu khung thì dừng chờ upload thủ công">'
         +ICON.sync+"AI phân tích bám khung cuối</button>":"")
-    +(isFilmMode()&&sceneIsContinuationForButtons(sc,idx)?'<button type="button" class="btn small manual-darkblue manual-under-anchor" data-act="song-gen-manual-anchor" data-id="'+sc.id+'" '+(sc.videoStatus==="generating"||genBusy()?"disabled":"")+' title="Gửi đúng prompt thủ công hiện tại bám khung cuối, AI không sửa lại">'+ICON.sync+'Tạo Lại Bám KC Thủ Công</button><span style="flex-basis:100%;height:0"></span>':"")
+    +(sceneIsContinuationForButtons(sc,idx)?'<button type="button" class="btn small manual-darkblue manual-under-anchor" data-act="song-gen-manual-anchor" data-id="'+sc.id+'" '+(sc.videoStatus==="generating"||genBusy()?"disabled":"")+' title="Gửi đúng prompt thủ công hiện tại bám khung cuối, AI không sửa lại">'+ICON.sync+'Tạo Lại Bám KC Thủ Công</button><span style="flex-basis:100%;height:0"></span>':"")
     +(sceneIsContinuationForButtons(sc,idx)&&!scenePrevHasLastFrame(song.scenes[idx-1])
       ?'<span class="note" style="flex-basis:100%">⏳ Chờ khung cuối cảnh trước — tạo xong cảnh trước rồi bám khung cuối.</span>':"")
     +(sc.videoUrl&&(!sc.firstFrame||!sc.lastFrame)
@@ -31184,7 +31186,7 @@ async function auditPatchFilmScene(sc,prevSc,ref,plan,onPoll,logLine){
 }
 async function genSongScene(sc,shortRetry,owner,anchor,manual){
   var filmGen=song.projectKind==="film"||isFilmMode();
-  var manualAnchor=!!(filmGen&&manual&&anchor);
+  var manualAnchor=!!(manual&&anchor);
   if(filmGen&&!manualAnchor){cleanFilmSceneIsolation(sc);
     song.characters.forEach(cleanFilmCharacterIsolation);
     /* v2.8.40 lee: bỏ cổng QC, tạo luôn với tham chiếu sẵn có */
@@ -31275,7 +31277,8 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
   }
   var cont=manualAnchor?!!prevSc:(filmGen?!!(filmRefPlan&&filmRefPlan.continuation)
     :(isContinuation(sc)&&!!prevSc));
-  var simpleDlg=manualAnchor?appendCrowdDiversityLock(String(sc.visualPrompt||sc.motionPrompt||sc.goldenPrompt||"").replace(/\s*\n\s*/g," ").trim(),sc,song)
+  var simpleDlg=manualAnchor?appendCrowdDiversityLock(filmSinglePrompt(sc).replace(/\s*\n\s*/g," ").trim()
+      +(!filmGen&&performanceModeOf(song)==="guitar"?" "+guitarCompilerLockText(sc,song):""),sc,song)
     :(filmGen&&sc.goldenPrompt?filmGoldenPromptForVideo(sc,song,{continuation:cont,prevIndex:prevSc&&prevSc.index,prevScene:prevSc,referenceNames:filmRefPlan?filmRefPlan.names:[]}):((filmGen&&filmSpeech)?filmSimpleDialoguePrompt(sc,song,{continuation:cont}):""));
   var dlgPlan=simpleDlg?filmDialogueRefPlan(sc,song):null;
   try{
@@ -31308,7 +31311,20 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
        payload, AI tao canh khac. Nay canh noi tiep phim (thoai hay
        khong) deu qua cong: IMAGE 1 = khung cuoi nguyen van lam khung
        dau, IMAGE 2+ = avatar/kho nhan vat phu/Full. */
-    var manualRefs=manualAnchor?filmRefPlan.refs.map(function(r,i){
+    var manualRefs=manualAnchor&&!filmGen?(function(){
+        var refs=[];
+        if(prevSc&&prevSc.lastFrame)refs.push({image:prevSc.lastFrame,
+          fileName:"anhcuoi_C"+prevSc.index+".jpg",
+          role:"anhcuoi_C"+prevSc.index+".jpg khung đầu nối tiếp nguyên văn = khung cuối cảnh #"+prevSc.index});
+        sceneCharacters(song.characters,sc).forEach(function(c){
+          var hv=(hairMapScene&&hairMapScene[c.id]!=null)?hairMapScene[c.id]:0;
+          var hairImg=(c.fullVariants&&c.fullVariants[hv]&&c.fullVariants[hv].image)||"";
+          if(c.faceAvatar)refs.push({image:c.faceAvatar,fileName:c.name+"_Avatar.jpg",role:c.name+" Avatar khuôn mặt khóa danh tính"});
+          var full=hairImg||c.fullBody||c.front;
+          if(full)refs.push({image:full,fileName:c.name+"_Full.jpg",role:c.name+" Full khóa danh tính/trang phục/tóc"});
+        });
+        return refs;})()
+      :manualAnchor?filmRefPlan.refs.map(function(r,i){
         return i===0?Object.assign({},r,{image:(prevSc&&prevSc.lastFrame)||r.image,
           fileName:"anhcuoi_C"+prevSc.index+".jpg",
           role:"anhcuoi_C"+prevSc.index+".jpg khung đầu nối tiếp nguyên văn = khung cuối cảnh #"+prevSc.index}):r;
@@ -31345,7 +31361,7 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
       saveSong();renderSong();
       return "blocked";
     }
-    if(manualAnchor){filmRefPlan.refs=manualRefs;filmRefPlan.names=ref.referenceNames.slice();
+    if(manualAnchor&&filmRefPlan){filmRefPlan.refs=manualRefs;filmRefPlan.names=ref.referenceNames.slice();
       filmRefPlan.roles=ref.referenceRoles.slice();filmRefPlan.images=ref.referenceImages.slice();
       filmRefPlan.lastFrameName=ref.referenceNames[0];filmRefPlan.log=ref.source;filmRefPlan.ok=true;}
     if(filmGen){
@@ -31409,7 +31425,7 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
        referenceNames:ref.referenceNames||undefined,
        namedReferenceMapping:ref.namedReferenceMapping||undefined,startFrameName:filmRefPlan?filmRefPlan.lastFrameName:"",
        sceneIndex:sc.index,
-       startFrame:(filmGen&&cont&&prevSc)?(prevSc.lastFrame||""):"",
+       startFrame:((filmGen||manualAnchor)&&cont&&prevSc)?(prevSc.lastFrame||""):"",
        referenceRequired:filmGen?filmRefPlan.refs.length>0
          :!!ref.image&&api.sendReferenceImage&&!ref.textOnly&&(!simpleDlg||cont),
        referenceFallback:songReferenceFallbackDecision,
