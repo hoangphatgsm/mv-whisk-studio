@@ -938,6 +938,48 @@ else ok("index.html co nut Kiem tra nang cap");
       const _proto=sandbox.filmDirectorProtocol(900,10,90);
       if(!_proto.includes("STEP 26 — HISTORY PHILOSOPHY CHANNEL PRESET")||!_proto.includes("15-17 words per 10s scene"))
         fail("v2.8.76 STEP phan tich thieu chuan lich su triet ly");
+      // v2.8.77 lee: canh nguoi ke / Chi Nam / Chi Nu chi giong ke ngoai
+      // hinh noi, nhan vat khong mo mieng; thoai nhan vat that khong khoa.
+      {
+        const _np={id:"film-narr",projectKind:"film",voiceScriptMode:"male",
+          selectedStyle:sandbox.FILM_HISTORY_WARM_STYLE_NAME,
+          characters:[{id:"a",name:"Pham Lai",gender:"male"}],scenes:[]};
+        const _nsc={index:6,visualPrompt:"Pham Lai dung ben song nhin xa, dan lang qua cho.",
+          lyricSegment:"Nguoi Ke: \u201cThang Ngo roi, Pham Lai khong mung.\u201d",ageVariants:[{name:"Pham Lai"}]};
+        if(!sandbox.sceneNarrationOnly(_nsc,_np))fail("v2.8.77 canh Nguoi Ke Chi Nam phai la dan chuyen");
+        const _nprompt=sandbox.appendCrowdDiversityLock("Canh ben song.",_nsc,_np);
+        for(const needle of ["NARRATOR-ONLY MOUTH LOCK","only the unseen narrator voiceover speaks",
+            "keeps lips naturally and firmly closed for the ENTIRE clip","no lip-syncing or mouthing along",
+            "no jaw movement of talking","No speech bubbles, no character dialogue subtitles"])
+          if(!_nprompt.includes(needle))fail("v2.8.77 prompt dan chuyen thieu khoa mieng: "+needle);
+        if(sandbox.appendNarratorMouthLock(_nprompt,_nsc,_np)!==_nprompt)
+          fail("v2.8.77 khoa mieng bi noi trung");
+        const _head=sandbox.filmAudioFirstBlock(_nsc,_np,10);
+        if(!_head.head.includes("NARRATOR VOICEOVER ONLY")||_head.head.includes("khẩu hình khớp")
+            ||!_head.tail.includes("every mouth on screen stays closed"))
+          fail("v2.8.77 AUDIO FIRST canh ke con bat nhan vat khau hinh: "+_head.head);
+        const _simple=sandbox.filmSimpleDialoguePrompt(_nsc,_np,{});
+        if(!_simple.includes("NARRATOR-ONLY MOUTH LOCK")||_simple.includes("Pham Lai (speaking"))
+          fail("v2.8.77 prompt thoai don canh ke con cho nhan vat noi: "+_simple.slice(0,300));
+        const _golden=sandbox.filmGoldenPromptForVideo(Object.assign({},_nsc,
+          {goldenPrompt:"Pham Lai dung ben song. Nguoi Ke: \u201cThang Ngo roi, Pham Lai khong mung.\u201d"}),_np,{});
+        if(!_golden.includes("NARRATOR-ONLY MOUTH LOCK"))
+          fail("v2.8.77 prompt Excel nguyen van canh ke thieu khoa mieng");
+        const _unlabeled={index:7,visualPrompt:"Pham Lai dung ben song.",
+          lyricSegment:"\u201cThang Ngo roi, Pham Lai khong mung.\u201d",ageVariants:[{name:"Pham Lai"}]};
+        if(!sandbox.sceneNarrationOnly(_unlabeled,_np))
+          fail("v2.8.77 Chi Nam loi khong ghi ten van phai khoa mieng nhan vat");
+        if(!sandbox.sceneNarrationOnly({index:9,visualPrompt:"Pham Lai dung lang ben song.",lyricSegment:"Không thoại."},_np))
+          fail("v2.8.77 Chi Nam canh lang van phai khoa mieng, cam tu bia loi noi");
+        const _dual=Object.assign({},_np,{voiceScriptMode:"dual"});
+        const _csc={index:8,visualPrompt:"Pham Lai noi voi Van Chung.",
+          lyricSegment:"Pham Lai: \u201cTa phai roi di ngay dem nay.\u201d",ageVariants:[{name:"Pham Lai"}]};
+        if(sandbox.sceneNarrationOnly(_csc,_dual)||sandbox.sceneNarrationOnly(_csc,_np))
+          fail("v2.8.77 thoai nhan vat that su khong duoc khoa mieng");
+        if(sandbox.appendCrowdDiversityLock("Canh thoai.",_csc,_dual).includes("NARRATOR-ONLY MOUTH LOCK"))
+          fail("v2.8.77 canh thoai 2 giong bi noi khoa mieng");
+        ok("v2.8.77 khoa chat mieng nhan vat canh nguoi ke/Chi Nam/Chi Nu, thoai that noi binh thuong");
+      }
       ok("v2.8.43 Samurai hoai niem: lua chon Tab2/Tab3, tu nhan dien khoa dan, mau diu khong sac so, phong cach cu nguyen ven");
     }
     // v2.8.44 lee: Voice mau nhan vat chi 1 file Nu + 1 file Nam, mac dinh
@@ -2680,7 +2722,7 @@ else ok("index.html co nut Kiem tra nang cap");
     if(!/KHÓA LỐI VÀO/.test(prompt255)||!/đẩy cửa mở từ bên ngoài/.test(prompt255)
       ||!/bước qua ngưỡng/.test(prompt255)||!/tuyệt đối không tự xuất hiện/.test(prompt255))
       fail("v2.5.5 thieu nhip mo cua buoc vao: "+prompt255.slice(0,900));
-    if(!prompt255.endsWith(golden255))fail("v2.5.5 phan Excel sau dau audio/entrance bi sua");
+    if(!prompt255.includes(golden255)||!prompt255.includes("NARRATOR-ONLY MOUTH LOCK"))fail("v2.5.5 phan Excel sau dau audio/entrance bi sua hoac thieu khoa mieng v2.8.77");
     if(!sandbox.filmHasSpeech(scene255,mProj))fail("v2.5.5 filmHasSpeech narrator false -> audio flags off");
     const pf255=sandbox.filmMasterScenePreflight(JSON.parse(JSON.stringify(scene255)),prev255,{proj:mProj});
     if(!pf255.repairs.some(r=>/nhịp vào cảnh|cấm spawn/.test(r)))
@@ -2942,6 +2984,8 @@ ok("Tao all dung roi Tiep tuc quay dung du an/nhom phim, khong nhay MV nhac, chi
 
 for (const needle of ["Lịch sử triết lý cổ phong · Bi tráng lạnh","Lịch sử triết lý cổ phong · Ấm sáng truyện tranh lịch sử","FILM_HISTORY_COLD_STYLE_LOCK","FILM_HISTORY_WARM_STYLE_LOCK","HISTORY PHILOSOPHY ILLUSTRATION LOCK","HISTORY CHANNEL SCENE LOCK","appendHistoryPhilosophyLock","isFilmHistoryPhilosophyStyle","STEP 26 — HISTORY PHILOSOPHY CHANNEL PRESET","15-17 words per 10s scene","exactly ONE subtitle layer","source label at the top-left","ancient leather or silk map","both men and women"]) if(!html.includes(needle)) fail("thieu preset lich su triet ly v2.8.76: "+needle);
 ok("preset Lich su triet ly co phong hai tong, khoa anh nhan vat + video + ban do + phu de mot lop + nhan nguon");
+for (const needle of ["NARRATOR-ONLY MOUTH LOCK","sceneNarrationOnly","appendNarratorMouthLock","only the unseen narrator voiceover speaks","keeps lips naturally and firmly closed for the ENTIRE clip","no lip-syncing or mouthing along with the narration","no jaw movement of talking","No speech bubbles, no character dialogue subtitles","CẢNH NGƯỜI KỂ DẪN CHUYỆN","AUDIO FIRST — NARRATOR VOICEOVER ONLY"]) if(!html.includes(needle)) fail("thieu khoa mieng nguoi ke v2.8.77: "+needle);
+ok("khoa chat mieng nhan vat canh nguoi ke/Chi Nam/Chi Nu moi duong tao video + Audit Patch, thoai that khong khoa");
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 
