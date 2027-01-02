@@ -29261,8 +29261,8 @@ function filmGoldenColMap(header){
     ["trang thai tay","hand prop","tay dao cu","dao cu dau","hand lock"],
     ["goc may","camera","ong kinh"],
     ["nhan vat","anh tham chieu","tham chieu"],
-    ["noi dung hinh anh","noi dung dien xuat","noi dung","dien xuat","hinh anh"],
-    ["loi thoai","thoai","dialogue"],
+    ["noi dung hinh anh","noi dung dien xuat","mo ta canh quay","mo ta canh","noi dung","dien xuat","hinh anh","mo ta"],
+    ["loi thoai","loi bai hat","loi hat","loi ca","lyrics","lyric","thoai","dialogue"],
     ["prompt tieng viet","prompt tieng anh","prompt 1 dong","prompt mot dong","prompt video","prompt chuan","prompt"],
     ["am thanh","sfx","score","nhac nen"],
     ["audit lien tuc","audit","pre scene","kiem tra lien tuc"],
@@ -29548,7 +29548,8 @@ function filmGoldenRowsToScenes(rows,proj){
     var prompt=cell(r,12);if(!prompt)return;
     var dur=Math.max(1,Number(cell(r,4))||10);
     var dlg=cell(r,11);
-    var noDlg=filmIsNoDialogueText(dlg);
+    var noDlg=filmIsNoDialogueText(dlg)
+      ||/^\(?\s*(nhạc dạo|giang tấu|nhạc lặng|nhạc không lời|instrumental)\b/i.test(dlg);
     var speaker="";
     if(!noDlg){var sm=dlg.match(/^([^:：]{1,45})[:：]/);if(sm)speaker=sm[1].trim()}
     var refText=cell(r,9);
@@ -29591,8 +29592,32 @@ function filmGoldenRowsToScenes(rows,proj){
     var code=cell(r,1),rawSpeaker=(dlg.match(/^([^:：]{1,45})[:：]/)||[])[1]||"";
     var isIntro=scenes.length<3&&(/\bintro\s*[123]\b/i.test(code+" "+cell(r,2))||rawSpeaker.trim()==="Người dẫn chuyện");
     if(isIntro&&(/intro\s*1/i.test(code)||/no character reference|environment only|khong lo mat|không lộ mặt/i.test(refText+" "+prompt)))ageVariants=[];
-    if(/environment only|no person at all|no character reference|0\s*(ảnh\s*)?tham chiếu nhân vật|0 avatar\/full|narrator[-\s]only/i
-        .test(cell(r,5)+" "+refText))ageVariants=[];
+    var envOnly=/environment only|no person at all|no character reference|0\s*(ảnh\s*)?tham chiếu nhân vật|0 avatar\/full|narrator[-\s]only/i
+        .test(cell(r,5)+" "+refText);
+    if(envOnly)ageVariants=[];
+    /* v2.8.86 lee: MV ca nhac thuong chi 1 nguoi hat dam nhiem all canh.
+       Du an chi co dung 1 nhan vat thi tu gan nguoi do cho moi canh chua
+       ro nhan vat (tru canh moi truong), khong gioi han so canh theo so
+       anh/nhan vat: 1 anh Avatar/Full dung cho 24 hay bao nhieu canh cung duoc. */
+    if(!envOnly&&!ageVariants.length){
+      var soleChars=chars.filter(function(c){return c&&c.name
+        &&!filmIsNarratorName(c.name)&&!filmIsNonCharacterName(c.name)});
+      if(soleChars.length===1){
+        var sole=soleChars[0],soleVar=filmStagePrimaryVariant(sole);
+        filmEnsureCharCodes(chars,proj);
+        ageVariants.push({charId:sole.id,name:sole.name,
+          age:filmAgeOf(sole,soleVar),variant:soleVar});
+        if(!speaker&&!noDlg)speaker=sole.name;
+      }
+    }
+    /* Loi hat/thoai chua nam trong prompt thi noi nguyen van vao cuoi
+       prompt de QC khong chan "thieu thoai" va model hat dung loi. */
+    if(!noDlg&&dlg){
+      var dlgBody=dlg.replace(/^[^:：]{1,45}[:：]\s*/,"").trim();
+      if(dlgBody&&prompt.indexOf(dlgBody.slice(0,40))<0)
+        prompt=prompt.replace(/\s+$/,"")+" Lời hát nguyên văn: "
+          +(speaker?speaker+" hát ":"")+"\u201c"+dlgBody+"\u201d.";
+    }
     var audio=cell(r,13);
     var sfx=(audio.match(/SFX:\s*([^|]+)/i)||[])[1]||audio;
     var score=(audio.match(/Score:\s*(.+)$/i)||[])[1]||"";

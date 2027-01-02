@@ -1,3 +1,8 @@
+## v2.8.86
+
+- MV ca nhạc 1 người hát đảm nhiệm toàn bộ cảnh: dự án chỉ có đúng 1 nhân vật thì khi nhập storyboard, tool tự gán nhân vật đó cho mọi cảnh chưa rõ nhân vật (trừ cảnh môi trường), không giới hạn số cảnh theo số ảnh/nhân vật — 1 ảnh Avatar/Full dùng cho 24 hay bao nhiêu cảnh cũng được.
+- Nhập storyboard nhận thêm Excel phân cảnh MV với cột "Lời bài hát (SRT)" / "Lời hát" / "Lyrics" và "Mô tả cảnh quay", "Prompt video sẵn dán", không còn báo thiếu cột Lời thoại + Prompt Tiếng Việt 1 dòng. Nhạc dạo/giang tấu/nhạc lặng tự hiểu là không thoại. Lời hát chưa có trong prompt sẽ được nối nguyên văn vào cuối prompt để model hát đúng lời và QC không chặn thiếu thoại.
+
 ## v2.8.85
 
 - Luôn giữ prompt khóa mặc định và video 2K: mọi đường tạo video (phim/MV, Tạo video 10s, Tạo all, AI phân tích bám khung cuối, Tạo Lại Bám KC Thủ Công, Audit & Patch, workflow, thumbnail, retry rút gọn/tối giản và prompt Excel golden) đều nối khóa "2K VIDEO QUALITY LOCK" ở cuối prompt ngay trước khi gửi API, sau mọi bước rút gọn/sắp xếp nên không bị cắt khi prompt dài và không nối trùng. Khóa 2K video trung tính phong cách, không kéo mô tả người thật của ảnh thumbnail vào phim 3D Fantasy/lịch sử/hoạt hình.

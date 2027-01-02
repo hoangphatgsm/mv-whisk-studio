@@ -2407,6 +2407,28 @@ else ok("index.html co nut Kiem tra nang cap");
       if(!html.includes(needle))fail("v2.8.18 thieu chi thi prompt tieng Viet: "+needle);
     if(html.includes("ONE paragraph English film prompt"))fail("v2.8.18 con chi thi prompt phim tieng Anh");
     ok("v2.8.18 prompt phim tieng Viet, importer nhan cot moi + file cu, QC nhan Khóa không gian tieng Viet");
+// v2.8.86 lee: MV 1 nguoi hat dam nhiem all canh, nhap Excel phan canh MV
+// (Loi bai hat + Prompt video san dan) khong bi chan, 1 anh dung moi canh
+{
+  const mvHead286=["Cảnh","Thời gian","Loại cảnh","Lời bài hát (SRT)","Ẩn ý tâm lý","Mô tả cảnh quay ẩn dụ","Góc máy","Khung đầu","Khung cuối","Beat theo giây","Prompt video sẵn dán"];
+  const mvMap286=sandbox.filmGoldenColMap(mvHead286);
+  if(mvMap286[11]!==3||mvMap286[12]!==10||mvMap286[10]!==5)
+    fail("v2.8.86 importer khong nhan header Excel MV: "+JSON.stringify(mvMap286));
+  const mvRows286=[mvHead286];
+  for(let i=1;i<=24;i++)mvRows286.push([i,"00:00-00:10",i%2?"Độc lập":"Nối tiếp",
+    i===1?"(Nhạc dạo)":"Tôi vẫn mơ vẫn nhớ một bóng hình "+i,"an y","The Phuong ngoi danh guitar hien nha que","Trung canh dolly-in","khung dau","khung cuoi","0-10s dan hat",
+    "3D Fantasy 16:9 2K. The Phuong [A2] ngoi danh guitar, canh "+i+", khong chu khong logo."]);
+  const proj286={characters:[{id:"tp",name:"The Phuong",gender:"male",ageYoung:58,ageMiddle:58,ageStages:{middle:true}}]};
+  const built286=sandbox.filmGoldenRowsToScenes(mvRows286,proj286);
+  if(built286.scenes.length!==24)fail("v2.8.86 phai nap du 24 canh: "+built286.scenes.length);
+  if(!built286.scenes.every(sc=>(sc.ageVariants||[]).length===1&&sc.ageVariants[0].name==="The Phuong"&&sc.ageVariants[0].variant==="middle"))
+    fail("v2.8.86 1 nhan vat phai dam nhiem all 24 canh A2: "+JSON.stringify(built286.scenes.map(sc=>sc.ageVariants)));
+  if(built286.scenes[0].lyricSegment!=="[Không thoại]")fail("v2.8.86 nhac dao phai la khong thoai");
+  if(!built286.scenes[1].goldenPrompt.includes("Lời hát nguyên văn")||!built286.scenes[1].goldenPrompt.includes("Tôi vẫn mơ"))
+    fail("v2.8.86 prompt phai noi loi hat nguyen van");
+  ok("MV 1 nguoi hat dam nhiem all 24 canh, nhap Excel Loi bai hat + Prompt video v2.8.86");
+}
+
     if(!html.includes("Khóa ánh mắt đối thoại bắt buộc")||!html.includes("không nhìn vào máy quay, không nhìn chỗ khác"))fail("v2.8.20 thieu khoa anh mat doi thoai");
     ok("v2.8.20 khoa anh mat doi thoai: nguoi noi quay dung nguoi nghe, nhin thang mat nhau, khong nhin camera/cho khac");
     const hash221="1".repeat(256),hashDiff221="0".repeat(128)+"1".repeat(128);
@@ -3112,3 +3134,4 @@ if (html.includes("film-createall-bar .prog")) fail("con CSS prog cat chu trang 
 // v2.8.85 luon giu prompt khoa mac dinh + video 2K moi duong
 for (const needle of ["VIDEO_2K_CINEMATIC_LOCK","2K VIDEO QUALITY LOCK (mandatory default, always keep)","appendVideo2kLock(basePayload.prompt)",'basePayload.resolution="2K"',"isResolutionFieldRejection","videoResolutionSupported","genVideoOnceCore"]) if(!html.includes(needle)) fail("thieu khoa video 2K mac dinh v2.8.85: "+needle);
 ok("khoa video 2K mac dinh + resolution payload v2.8.85");
+
