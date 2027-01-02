@@ -22794,14 +22794,16 @@ function filmEditEntryClassify(entry){
   return {summary:summary,rounds:rounds};
 }
 function filmEditVaultLoad(){var v=lsGet(LS.filmEditVault,null);
-  if(!v||typeof v!=="object"||!Array.isArray(v.entries))v={entries:[]};return v}
+  if(!v||typeof v!=="object"||!Array.isArray(v.entries))v={entries:[]};
+  if(!Array.isArray(v.pending))v.pending=[];return v}
 function filmEditVaultSave(v){return lsSet(LS.filmEditVault,v)}
-function filmEditVaultAccept(sc){
-  var st=filmSceneChatState(sc);
-  if(!st.messages.length&&!st.rounds.length){toast("Cảnh #"+sc.index+" chưa có quá trình chat báo lỗi nào để lưu vào kho.");return}
-  if(!sc.videoUrl){toast("Cảnh #"+sc.index+" chưa có video. Tạo video, xem đạt rồi bấm Video đạt để lưu vào kho tối ưu.");return}
-  var vault=filmEditVaultLoad();
-  var entry={id:"vault-"+Date.now()+"-"+sc.id,acceptedAt:new Date().toISOString(),
+/* v2.8.75 lee: tu dong bo ALL Kho toi uu, khong can bam nut.
+   Dam phan dang do cung vao pending de moi vong sua loi deu len kho;
+   bam Video dat thi pending cua canh chuyen thanh ban chot entries. */
+function filmEditVaultSnapshot(sc,st,accepted){
+  var entry={id:(accepted?"vault-":"pending-")+Date.now()+"-"+sc.id,
+    acceptedAt:accepted?new Date().toISOString():"",updatedAt:new Date().toISOString(),
+    status:accepted?"accepted":"negotiating",
     projectId:(song&&song.id)||"",projectName:(song&&(song.name||song.songTitle))||"",
     sceneId:sc.id,sceneIndex:sc.index,sceneCode:sc.code||sc.sceneCode||"",
     dialogue:filmDialogueSource(sc)||"",refs:String(sc.goldenRefText||sc.characterRef||""),
@@ -22809,30 +22811,46 @@ function filmEditVaultAccept(sc){
     videoUrl:/^https?:/i.test(String(sc.videoUrl||""))?sc.videoUrl:"",
     messages:JSON.parse(JSON.stringify(st.messages)),
     rounds:JSON.parse(JSON.stringify(st.rounds))};
-  entry.classification=filmEditEntryClassify(entry);vault.entries.push(entry);filmEditVaultSave(vault);
+  entry.classification=filmEditEntryClassify(entry);return entry}
+function filmEditVaultRecordPending(sc){
+  var st=filmSceneChatState(sc);if(!st.messages.length&&!st.rounds.length)return;
+  var vault=filmEditVaultLoad(),snap=filmEditVaultSnapshot(sc,st,false);
+  vault.pending=vault.pending.filter(function(e){
+    return !(e.projectId===snap.projectId&&e.sceneId===snap.sceneId)});
+  vault.pending.push(snap);filmEditVaultSave(vault);
+  filmEditVaultQueueSync("đàm phán mới Cảnh #"+sc.index,1200)}
+function filmEditVaultAccept(sc){
+  var st=filmSceneChatState(sc);
+  if(!st.messages.length&&!st.rounds.length){toast("Cảnh #"+sc.index+" chưa có quá trình chat báo lỗi nào để lưu vào kho.");return}
+  if(!sc.videoUrl){toast("Cảnh #"+sc.index+" chưa có video. Tạo video, xem đạt rồi bấm Video đạt để lưu vào kho tối ưu.");return}
+  var vault=filmEditVaultLoad();
+  var entry=filmEditVaultSnapshot(sc,st,true);
+  vault.pending=vault.pending.filter(function(e){
+    return !(e.projectId===entry.projectId&&e.sceneId===entry.sceneId)});
+  vault.entries.push(entry);filmEditVaultSave(vault);
   st.archivedAt=Date.now();saveSong();renderSong();
-  toast("✅ Đã lưu Cảnh #"+sc.index+" vào Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu ("+vault.entries.length+" cảnh đạt).");
-  if(filmEditVaultSyncToken())filmEditVaultSync(true);
+  toast("✅ Đã lưu Cảnh #"+sc.index+" vào Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu ("+vault.entries.length+" cảnh đạt). Kho tự đồng bộ ngay.");
+  filmEditVaultQueueSync("lưu cảnh đạt Cảnh #"+sc.index,300);
 }
 function filmEditVaultExport(kind,returnText){
   var vault=filmEditVaultLoad();
-  if(!vault.entries.length){toast("Kho tối ưu chưa có cảnh đạt nào. Bấm Video đạt ở cảnh đã chốt để lưu vào kho.");return}
+  if(!vault.entries.length&&!vault.pending.length){toast("Kho tối ưu chưa có đàm phán hay cảnh đạt nào.");return}
   var stamp=new Date().toISOString().slice(0,10);
   if(kind==="json"){downloadBlob(new Blob([JSON.stringify(vault,null,2)],{type:"application/json"}),
     "Kho-Toi-Uu-Edit-Canh-"+stamp+".json");return}
   var lines=["# Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu","",
-    "Xuất ngày "+stamp+" · "+vault.entries.length+" cảnh đã tối ưu thành công (video được Lee chấp nhận).",
+    "Xuất ngày "+stamp+" · "+vault.entries.length+" cảnh đã tối ưu thành công (video được Lee chấp nhận) · "+vault.pending.length+" cảnh đang đàm phán sửa lỗi.",
     "Mục đích: Đệ Lee đọc kho này, tìm lỗi/lỗ hổng kịch bản hay gặp, chắt lọc tinh túy các bản vá thành công đưa vào skill viết kịch bản phim để lần sau không vướng lại.",""];
-  var tally={};vault.entries.forEach(function(e){var cl=e.classification||filmEditEntryClassify(e);
+  var tally={};vault.entries.concat(vault.pending).forEach(function(e){var cl=e.classification||filmEditEntryClassify(e);
     cl.summary.forEach(function(c){if(!tally[c.key])tally[c.key]={label:c.label,scenes:0,rounds:0};
       tally[c.key].scenes++;tally[c.key].rounds+=c.rounds||0})});
   lines.push("## Tổng hợp phân loại lỗi toàn kho (xếp theo số cảnh gặp)","");
   Object.keys(tally).map(function(k){return tally[k]}).sort(function(a,b){return b.scenes-a.scenes||b.rounds-a.rounds})
     .forEach(function(t){lines.push("- **"+t.label+"**: "+t.scenes+" cảnh, "+t.rounds+" vòng đàm phán")});
   lines.push("","Đệ Lee ưu tiên chắt lọc nhóm lỗi lặp lại nhiều cảnh nhất vào skill trước.","");
-  vault.entries.forEach(function(e,i){
-    lines.push("## "+(i+1)+". "+(e.projectName||"Dự án phim")+" — Cảnh #"+e.sceneIndex+(e.sceneCode?" ("+e.sceneCode+")":""));
-    lines.push("- Chốt đạt: "+e.acceptedAt);if(e.videoUrl)lines.push("- Video đạt: "+e.videoUrl);
+  vault.entries.concat(vault.pending).forEach(function(e,i){
+    lines.push("## "+(i+1)+". "+(e.projectName||"Dự án phim")+" — Cảnh #"+e.sceneIndex+(e.sceneCode?" ("+e.sceneCode+")":"")+(e.status==="negotiating"?" — ĐANG ĐÀM PHÁN, chưa chốt đạt":""));
+    lines.push(e.acceptedAt?"- Chốt đạt: "+e.acceptedAt:"- Cập nhật đàm phán: "+(e.updatedAt||""));if(e.videoUrl)lines.push("- Video đạt: "+e.videoUrl);
     if(e.dialogue)lines.push("- Thoại nguyên văn: "+e.dialogue);
     if(e.refs)lines.push("- Tham chiếu: "+e.refs);
     var cl=e.classification||filmEditEntryClassify(e);
@@ -22854,7 +22872,7 @@ function filmEditVaultExport(kind,returnText){
     if(!(e.rounds||[]).length&&(e.messages||[]).length){
       lines.push("### Toàn bộ hội thoại");e.messages.forEach(function(m){
         lines.push("- "+(m.role==="user"?"Lee báo lỗi":"AI báo cáo")+": "+m.text)});lines.push("");}
-    lines.push("### Prompt cuối cùng (video đạt)","",e.finalPrompt||"","","---","");});
+    lines.push(e.status==="negotiating"?"### Prompt hiện tại (đang đàm phán)":"### Prompt cuối cùng (video đạt)","",e.finalPrompt||"","","---","");});
   if(returnText)return lines.join("\n");
   downloadBlob(new Blob([lines.join("\n")],{type:"text/markdown;charset=utf-8"}),
     "Kho-Toi-Uu-Edit-Canh-"+stamp+".md");
@@ -22864,13 +22882,94 @@ function filmEditVaultExport(kind,returnText){
 /* v2.8.55 lee: dong bo Kho toi uu len GitHub de De Lee tu doc, khoi xuat file tay.
    Token fine-grained chi repo nay, Lee dan 1 lan, luu tren may Lee. */
 function filmEditVaultSyncToken(){return String(lsGet("mvs_github_sync_token","")||"")}
-async function filmEditVaultSync(silent){
+function filmEditVaultHash(vault){
+  var text=JSON.stringify({entries:vault.entries||[],pending:vault.pending||[]});
+  var h1=0xdeadbeef^text.length,h2=0x41c6ce57^text.length;
+  for(var i=0;i<text.length;i++){var ch=text.charCodeAt(i);
+    h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return text.length+":"+(h2>>>0).toString(16)+(h1>>>0).toString(16)}
+function filmEditVaultSyncState(){
+  var st=lsGet("mvs_github_sync_state_v1",null);
+  if(!st||typeof st!=="object")st={};
+  return {hash:String(st.hash||""),lastSyncAt:Number(st.lastSyncAt||lsGet("mvs_github_sync_at",0)||0),
+    count:Number(st.count||0),pendingCount:Number(st.pendingCount||0),
+    pending:!!st.pending,attempts:Number(st.attempts||0),
+    nextRetryAt:Number(st.nextRetryAt||0),lastError:String(st.lastError||""),
+    reason:String(st.reason||"")}}
+function filmEditVaultSyncStateSave(st){lsSet("mvs_github_sync_state_v1",st);
+  if(st.lastSyncAt)lsSet("mvs_github_sync_at",st.lastSyncAt)}
+function filmEditVaultSyncStatusHtml(){
+  var vault=filmEditVaultLoad(),st=filmEditVaultSyncState();
+  var total=vault.entries.length+vault.pending.length;
+  if(!total)return "☁ Kho tối ưu tự đồng bộ: chưa có đàm phán/cảnh đạt nào.";
+  if(_filmEditVaultSyncing)return "☁ Đang tự đồng bộ Kho tối ưu ("+vault.entries.length+" cảnh đạt"
+    +(vault.pending.length?", "+vault.pending.length+" cảnh đang đàm phán":"")+")…";
+  if(!filmEditVaultSyncToken())
+    return "⚠ Kho tối ưu có "+total+" mục chờ đồng bộ nhưng chưa có token GitHub. "
+      +"Bấm ☁ Đồng bộ Kho và dán token một lần, sau đó tool tự đồng bộ mãi.";
+  if(st.pending||st.lastError)
+    return "⏳ Kho tối ưu đang chờ tự đồng bộ"+(st.reason?" ("+esc(st.reason)+")":"")
+      +(st.lastError?". Lỗi gần nhất: "+esc(st.lastError):"")
+      +(st.nextRetryAt>Date.now()?". Tự thử lại lúc "+new Date(st.nextRetryAt).toLocaleTimeString():"")
+      +'. <button type="button" class="btn small" data-act="film-edit-vault-sync">Thử đồng bộ ngay</button>';
+  if(st.lastSyncAt&&st.hash===filmEditVaultHash(vault))
+    return "✅ Kho tối ưu đã tự đồng bộ "+st.count+" cảnh đạt"
+      +(st.pendingCount?" + "+st.pendingCount+" cảnh đang đàm phán":"")
+      +" lúc "+new Date(st.lastSyncAt).toLocaleString()+".";
+  return "⏳ Kho tối ưu có thay đổi chưa đẩy, tool sẽ tự đồng bộ ngay.";
+}
+function filmEditVaultSyncStatusRefresh(){
+  try{document.querySelectorAll(".film-edit-vault-sync-status").forEach(function(el){
+    el.innerHTML=filmEditVaultSyncStatusHtml()})}catch(e){}}
+var _filmEditVaultSyncTimer=0,_filmEditVaultSyncing=false,
+    _filmEditVaultSyncAgain=false,_filmEditVaultAutoStarted=false,
+    _filmEditVaultTokenWarned=false;
+function filmEditVaultQueueSync(reason,delayMs){
   var vault=filmEditVaultLoad();
-  if(!vault.entries.length){if(!silent)toast("Kho tối ưu chưa có cảnh đạt nào để đồng bộ.");return false}
+  if(!vault.entries.length&&!vault.pending.length)return;
+  var st=filmEditVaultSyncState(),hash=filmEditVaultHash(vault);
+  if(st.hash===hash&&!st.pending&&!st.lastError){filmEditVaultSyncStatusRefresh();return}
+  st.pending=true;st.reason=reason||st.reason||"kho có thay đổi";
+  filmEditVaultSyncStateSave(st);filmEditVaultSyncStatusRefresh();
+  if(_filmEditVaultSyncing){_filmEditVaultSyncAgain=true;return}
+  if(_filmEditVaultSyncTimer)clearTimeout(_filmEditVaultSyncTimer);
+  var wait=Math.max(0,Number(delayMs||0));
+  if(st.nextRetryAt>Date.now())wait=Math.max(wait,st.nextRetryAt-Date.now());
+  _filmEditVaultSyncTimer=setTimeout(function(){
+    _filmEditVaultSyncTimer=0;filmEditVaultSync(true)},wait);
+}
+async function filmEditVaultSync(silent){
+  var manual=!silent,vault=filmEditVaultLoad();
+  if(!vault.entries.length&&!vault.pending.length){
+    if(manual)toast("Kho tối ưu chưa có đàm phán hay cảnh đạt nào để đồng bộ.");return false}
+  if(_filmEditVaultSyncing){_filmEditVaultSyncAgain=true;return false}
+  var st=filmEditVaultSyncState(),hash=filmEditVaultHash(vault);
+  if(st.hash===hash&&!st.lastError&&filmEditVaultSyncToken()){
+    st.pending=false;st.nextRetryAt=0;filmEditVaultSyncStateSave(st);
+    filmEditVaultSyncStatusRefresh();
+    if(manual)toast("☁ Kho tối ưu đã đồng bộ rồi, không có thay đổi mới nên không đẩy trùng.");
+    return true}
   var token=filmEditVaultSyncToken();
+  if(manual&&(!token||/GitHub trả 401|GitHub trả 403/.test(st.lastError))){
+    token=prompt("Dán token GitHub fine-grained chỉ cho repo hoangphatgsm/mv-whisk-studio (quyền Contents Read/write). Token chỉ lưu trên máy bạn, dán một lần rồi Kho tự đồng bộ mãi:",token||"");
+    if(token==null)return false;token=String(token).trim();
+    if(!token){toast("Chưa nhập token nên Kho chưa đồng bộ được.");return false}
+    lsSet("mvs_github_sync_token",token);st.lastError="";st.attempts=0;st.nextRetryAt=0;
+    filmEditVaultSyncStateSave(st)}
   if(!token){
-    token=String(prompt("Dán token GitHub (fine-grained, chỉ repo mv-whisk-studio, Contents Read and write). Token chỉ lưu trên máy bạn, dùng để tool tự đẩy Kho tối ưu lên repo cho Đệ Lee đọc:","")||"").trim();
-    if(!token)return false;lsSet("mvs_github_sync_token",token);}
+    st.pending=true;st.lastError="chưa có token GitHub (nhập một lần ở nút ☁ Đồng bộ Kho)";
+    filmEditVaultSyncStateSave(st);filmEditVaultSyncStatusRefresh();
+    if(!_filmEditVaultTokenWarned){_filmEditVaultTokenWarned=true;
+      toast("⚠ Kho tối ưu đang chờ đồng bộ nhưng chưa có token GitHub. Bấm ☁ Đồng bộ Kho, dán token một lần là từ nay tự đồng bộ.")}
+    return false}
+  if(typeof navigator!=="undefined"&&navigator.onLine===false){
+    st.pending=true;st.lastError="mất mạng/offline";st.nextRetryAt=Date.now()+30000;
+    filmEditVaultSyncStateSave(st);filmEditVaultSyncStatusRefresh();
+    filmEditVaultQueueSync(st.reason,30000);return false}
+  _filmEditVaultSyncing=true;_filmEditVaultSyncAgain=false;
+  filmEditVaultSyncStatusRefresh();
   var files=[["vault/kho-toi-uu.md",filmEditVaultExport("md",true)],
              ["vault/kho-toi-uu.json",JSON.stringify(vault,null,2)]];
   try{
@@ -22878,15 +22977,47 @@ async function filmEditVaultSync(silent){
       var path=files[i][0],url="https://api.github.com/repos/hoangphatgsm/mv-whisk-studio/contents/"+path;
       var head=await fetch(url,{headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json"}});
       var sha=head.ok?(await head.json()).sha:undefined;
-      var body={message:"Đồng bộ Kho tối ưu edit cảnh ("+vault.entries.length+" cảnh đạt)",
+      var body={message:"Tự đồng bộ Kho tối ưu edit cảnh ("+vault.entries.length+" cảnh đạt"
+          +(vault.pending.length?", "+vault.pending.length+" đang đàm phán":"")+")",
         content:btoa(unescape(encodeURIComponent(files[i][1])))};if(sha)body.sha=sha;
       var res=await fetch(url,{method:"PUT",headers:{Authorization:"Bearer "+token,
         Accept:"application/vnd.github+json","Content-Type":"application/json"},body:JSON.stringify(body)});
       if(!res.ok)throw new Error("GitHub trả "+res.status+" khi đẩy "+path);}
-    lsSet("mvs_github_sync_at",Date.now());
-    toast("☁ Đã đồng bộ Kho tối ưu lên GitHub ("+vault.entries.length+" cảnh đạt). Đệ Lee đọc được rồi.");
+    st={hash:hash,lastSyncAt:Date.now(),count:vault.entries.length,
+      pendingCount:vault.pending.length,pending:false,attempts:0,nextRetryAt:0,
+      lastError:"",reason:""};
+    filmEditVaultSyncStateSave(st);
+    if(manual)toast("☁ Đã đồng bộ Kho tối ưu lên GitHub ("+vault.entries.length+" cảnh đạt"
+      +(vault.pending.length?", "+vault.pending.length+" đang đàm phán":"")+"). Đệ Lee đọc được rồi.");
     return true;
-  }catch(e){toast("Đồng bộ Kho tối ưu lỗi: "+(e&&e.message||e)+". Kho trên máy vẫn nguyên, bấm ☁ Đồng bộ để thử lại.");return false}
+  }catch(e){
+    st.pending=true;st.attempts=(st.attempts||0)+1;
+    st.lastError=String(e&&e.message||e);
+    var backoff=Math.min(300000,15000*Math.pow(2,Math.min(5,st.attempts-1)));
+    st.nextRetryAt=Date.now()+backoff;filmEditVaultSyncStateSave(st);
+    if(manual)toast("Đồng bộ Kho tối ưu lỗi: "+st.lastError
+      +". Kho trên máy vẫn nguyên, tool tự thử lại, hoặc bấm Thử đồng bộ ngay.");
+    return false;
+  }finally{
+    _filmEditVaultSyncing=false;filmEditVaultSyncStatusRefresh();
+    var nowVault=filmEditVaultLoad(),nowState=filmEditVaultSyncState();
+    if(_filmEditVaultSyncAgain||(nowState.pending&&nowState.hash!==filmEditVaultHash(nowVault)))
+      filmEditVaultQueueSync(nowState.reason||"kho có thay đổi mới",nowState.lastError?undefined:800);
+  }
+}
+function filmEditVaultAutoSyncStart(){
+  if(_filmEditVaultAutoStarted)return;_filmEditVaultAutoStarted=true;
+  filmEditVaultQueueSync("mở tool kiểm tra kho",1500);
+  setInterval(function(){
+    var st=filmEditVaultSyncState();
+    if(st.pending||st.lastError)filmEditVaultQueueSync(st.reason||"định kỳ kiểm tra kho",0);
+    else filmEditVaultQueueSync("định kỳ kiểm tra kho",0);
+  },60000);
+  window.addEventListener("online",function(){
+    var st=filmEditVaultSyncState();st.nextRetryAt=0;filmEditVaultSyncStateSave(st);
+    filmEditVaultQueueSync("có mạng trở lại",500)});
+  document.addEventListener("visibilitychange",function(){
+    if(!document.hidden)filmEditVaultQueueSync("quay lại tool kiểm tra kho",800)});
 }
 function filmSceneChatHtml(sc){
   if(!isFilmMode())return "";
@@ -22914,7 +23045,8 @@ function filmSceneChatHtml(sc){
     +'<button type="button" class="btn small" data-act="film-edit-vault-accept" data-id="'+sc.id+'" title="Video cảnh này đã đạt: lưu toàn bộ quá trình đàm phán sửa prompt vào Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu">✅ Video đạt — lưu vào Kho tối ưu</button>'
     +'<button type="button" class="btn small" data-act="film-edit-vault-export-md" title="Xuất toàn bộ kho tối ưu thành file Markdown gửi Đệ Lee chắt lọc vào skill viết kịch bản">📚 Xuất Kho tối ưu (MD)</button>'
     +'<button type="button" class="btn small" data-act="film-edit-vault-export-json" title="Xuất toàn bộ kho tối ưu thành JSON">Xuất Kho (JSON)</button>'
-    +'<button type="button" class="btn small emerald" data-act="film-edit-vault-sync" title="Đẩy toàn bộ Kho tối ưu lên GitHub để Đệ Lee tự đọc và chắt lọc vào skill, khỏi xuất file gửi tay. Token dán một lần, chỉ lưu trên máy bạn.">☁ Đồng bộ Kho cho Đệ Lee</button></div>'
+    +'<button type="button" class="btn small emerald" data-act="film-edit-vault-sync" title="Kho tự đồng bộ khi lưu cảnh đạt, ghi vòng đàm phán, mở tool và định kỳ. Nút này chỉ để nhập token lần đầu hoặc thử lại ngay.">☁ Đồng bộ Kho cho Đệ Lee</button></div>'
+    +'<p class="note film-edit-vault-sync-status" style="margin:6px 0 0">'+filmEditVaultSyncStatusHtml()+'</p>'
     +(st.archivedAt?'<p class="note" style="margin:6px 0 0">✅ Cảnh này đã lưu vào Kho tối ưu lúc '+new Date(st.archivedAt).toLocaleString()+'. Đàm phán tiếp rồi bấm Video đạt lần nữa sẽ lưu thêm một bản chốt mới.</p>':"")
     +'<p class="note" style="margin:6px 0 0">AI chỉ sửa prompt '+label+', giữ nguyên thoại, Avatar/Full, anhcuoi và mọi cảnh khác. Prompt gốc được lưu để hoàn tác; lee tự bấm Tạo lại video khi ưng.</p></div>';
 }
@@ -22935,6 +23067,7 @@ async function filmSceneChatSend(sc){
   if(!requireKey())return;
   var current=filmSinglePrompt(sc);
   if(!st.originalPrompt)st.originalPrompt=current;
+  var roundsBefore=st.rounds.length;
   st.messages.push({role:"user",text:issue,at:Date.now()});st.draft="";st.busy=true;
   saveSong();renderSong();
   try{
@@ -22959,7 +23092,9 @@ async function filmSceneChatSend(sc){
     st.rounds.push({at:Date.now(),issue:issue,promptBefore:current,report:"Không áp dụng sửa đổi: "+(e&&e.message||e),promptAfter:current,applied:false});
     st.messages.push({role:"ai",text:"Không áp dụng sửa đổi: "+(e&&e.message||e)+". Prompt hiện tại giữ nguyên, prompt gốc vẫn còn để hoàn tác.",at:Date.now()});
     toast("Chat Cảnh #"+sc.index+" lỗi: "+(e&&e.message||e));
-  }finally{st.busy=false;saveSong();renderSong()}
+  }finally{st.busy=false;saveSong();
+    if(st.rounds.length>roundsBefore)filmEditVaultRecordPending(sc);
+    renderSong()}
 }
 function filmSceneChatUndo(sc){
   var st=filmSceneChatState(sc);if(!st.originalPrompt)return;
@@ -61023,7 +61158,11 @@ safeUiRender("giao diện chính",renderAll);
 safeUiRender("mở tab đang lưu",function(){switchTab(activeTab)});
 if(typeof edRestoreRootHandle==="function")
   safeUiRender("thư mục editor",edRestoreRootHandle);
-safeUiRender("nạp dữ liệu IndexedDB",startBigStorageHydration);
+safeUiRender("nạp dữ liệu IndexedDB",function(){
+  var hp=startBigStorageHydration();
+  if(hp&&hp.then)hp.then(function(){filmEditVaultAutoSyncStart()},
+    function(){filmEditVaultAutoSyncStart()});
+  else filmEditVaultAutoSyncStart()});
 /* Mở tool/F5: có key đã lưu thì tự kiểm tra API ngay, báo OK/lỗi chi tiết. */
 if(apiKey)setTimeout(function(){testConnection({auto:true})},350);
 </script>

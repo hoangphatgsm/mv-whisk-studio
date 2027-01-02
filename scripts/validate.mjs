@@ -2878,6 +2878,9 @@ ok("O Prompt video phim + Chat bao loi keo mo rong/thu nho toi 75vh");
 for (const needle of ["mvs_film_edit_vault_v1","filmEditVaultAccept","filmEditVaultExport","film-edit-vault-accept","Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu","promptBefore","promptAfter","finalPrompt","FILM_EDIT_TAXONOMY","filmEditEntryClassify","Tổng hợp phân loại lỗi toàn kho","Lỗi do đâu / nguyên nhân","Thiếu sót gì"])
   if (!html.includes(needle)) fail("thieu Kho toi uu edit canh: "+needle);
 ok("Kho Luu Tru Qua Trinh Edit Cac Canh De Toi Uu: luu dam phan + xuat MD/JSON");
+for (const needle of ["filmEditVaultQueueSync","filmEditVaultAutoSyncStart","filmEditVaultRecordPending","filmEditVaultHash","mvs_github_sync_state_v1","vault.pending","ĐANG ĐÀM PHÁN, chưa chốt đạt","Kho tối ưu đã tự đồng bộ","Thử đồng bộ ngay","có mạng trở lại","định kỳ kiểm tra kho","mở tool kiểm tra kho","không có thay đổi mới nên không đẩy trùng","dán token một lần là từ nay tự đồng bộ"])
+  if (!html.includes(needle)) fail("thieu tu dong bo Kho toi uu v2.8.75: "+needle);
+ok("Kho toi uu tu dong bo all: canh dat + dam phan pending + mo tool + dinh ky + hang doi thu lai + hash chong trung");
 for (const needle of ["msgsVisible","lastUser","lastAi","Tin cũ ("])
   if (!html.includes(needle)) fail("thieu hien 1 log hoi + 1 log AI: "+needle);
 ok("Chat bao loi hien ngoai 1 log Lee hoi + 1 log AI moi nhat, tin cu an trong");
