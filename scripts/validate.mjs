@@ -2523,6 +2523,28 @@ else ok("index.html co nut Kiem tra nang cap");
   if(Math.abs(firstSing.start-19.1)>0.15)
     fail("v2.8.95 canh hat dau khong dung moc 19.1: "+firstSing.start);
   ok("Auto thoi luong canh hat nhep theo SRT max 15s v2.8.95 ("+grid.length+" canh)");
+
+/* v2.8.96: loi hat nguyen van trong prompt + bo lai xe khoi canh guitar */
+{
+  const proj={srtEntries:[
+    {startSec:19.1,endSec:23.36,text:"Tôi vẫn mơ vẫn nhớ một bóng hình"},
+    {startSec:24.86,endSec:29.62,text:"Câu ca em hát thắm tình quê hương"}]};
+  const lock=sandbox.srtLipSyncLockText({startSec:19.1,endSec:29.62},proj);
+  if(!lock.includes("Tôi vẫn mơ vẫn nhớ một bóng hình")
+    ||!lock.includes("Câu ca em hát thắm tình quê hương")
+    ||!lock.includes("EXACT LYRIC"))
+    fail("v2.8.96 thieu loi nguyen van trong khoa SRT: "+lock);
+  const sc={startSec:19.1,endSec:29.62,
+    visualPrompt:"At the beach, turns the wheel smoothly, expression carrying the lyric emotion, hair moving. Colour design: undefined. the convertible is the main vehicle prop, owned and driven by the character.",
+    motionPrompt:"Action physics: hands stay at nine-and-three on the wheel and turn it. Full-duration motion.",
+    startState:"",endState:"still in living motion: driving"};
+  sandbox.guitarRewriteScene(sc,{location:"Sanya beach",phase:3,chainId:"C1",chainSize:3},proj,"Đời thật");
+  if(/wheel|convertible|undefined/i.test(sc.visualPrompt+sc.motionPrompt))
+    fail("v2.8.96 con lai xe trong canh guitar: "+sc.visualPrompt+" | "+sc.motionPrompt);
+  if(!sc.visualPrompt.includes("acoustic guitar"))
+    fail("v2.8.96 mat guitar sau khi don");
+  ok("Loi hat nguyen van trong prompt, bo lai xe khoi guitar v2.8.96");
+}
 }
 }
 }

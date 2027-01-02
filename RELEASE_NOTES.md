@@ -1,3 +1,7 @@
+## v2.8.96
+
+- Prompt tạo video MV hát nhép nay chứa lời bài hát nguyên văn đúng cảnh kèm mốc giây SRT (EXACT LYRIC LOCK), cấm model tự bịa/thay lời. Cảnh Guitar tự dọn sạch chỉ dẫn lái xe/vô lăng/xe mui trần còn sót từ planner Thắng Cảnh và bỏ Colour design: undefined.
+
 ## v2.8.95
 
 - MV hát nhép (Diễn Xuất Guitar, Sân Khấu) khóa chế độ Auto thời lượng cảnh theo bài hát + .srt: tool tự cắt cảnh đúng mốc bắt đầu/kết thúc câu hát, mỗi cảnh tối đa 15 giây, intro/giang tấu/outro tách riêng chỉ đàn không hát; duration gửi tạo video theo đúng độ dài từng cảnh. MV thể hiện khác vẫn chọn giây/cảnh thoải mái như cũ.

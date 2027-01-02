@@ -7399,7 +7399,7 @@ function srtLipSyncLockText(sc,proj){
   entries.forEach(function(e){
     var a=e.startSec!=null?Number(e.startSec):mmssToSec(e.startTime);
     var b=e.endSec!=null?Number(e.endSec):mmssToSec(e.endTime);
-    if(b>t0&&a<t1)segs.push([Math.max(a,t0)-t0,Math.min(b,t1)-t0]);
+    if(b>t0&&a<t1)segs.push([Math.max(a,t0)-t0,Math.min(b,t1)-t0,String(e.text||"").trim()]);
   });
   var dur=t1-t0;
   if(!segs.length)
@@ -7407,11 +7407,11 @@ function srtLipSyncLockText(sc,proj){
   var parts=[],cur=0;
   segs.forEach(function(sg){
     if(sg[0]>cur+0.05)parts.push(cur.toFixed(1)+"-"+sg[0].toFixed(1)+"s mouth closed, guitar only");
-    parts.push(sg[0].toFixed(1)+"-"+sg[1].toFixed(1)+"s sing lip-sync exactly the lyric");
+    parts.push(sg[0].toFixed(1)+"-"+sg[1].toFixed(1)+"s sing lip-sync EXACTLY these Vietnamese words and no others: \""+(sg[2]||"")+"\"");
     cur=sg[1];
   });
   if(cur<dur-0.05)parts.push(cur.toFixed(1)+"-"+dur.toFixed(1)+"s mouth closed, guitar ringing out");
-  return "SRT LIP-SYNC TIMING LOCK (match the song audio when assembled): "+parts.join("; ")+".";
+  return "SRT LIP-SYNC TIMING + EXACT LYRIC LOCK (match the song audio when assembled; never invent, replace or add any other words): "+parts.join("; ")+".";
 }
 function guitarCompilerLockText(sc,proj){
   var segs=sceneSrtLyricSegs(sc,proj);
@@ -17150,7 +17150,7 @@ function scenicRewriteScene(sc,pick,proj,style){
   sc.visualPrompt="Cinematic scenic chain clip "+phase+"/"+size+" ("+phaseName+") at "+pick.location+", "+pick.time+". "
     +who+" in "+pick.outfit+" (adapted to the "+(style||"chosen")+" MV style/era and the character's gender), "
     +phaseAction+", expression carrying the lyric emotion, hair and fabric moving naturally. "
-    +"Colour design: "+pick.color+". "+pick.props+". "
+    +(pick.color?"Colour design: "+pick.color+". ":"")+(pick.props?pick.props+". ":"")
     +"Same location, action, outfit, hairstyle, vehicle and light through the whole scenic chain; "
     +"the next chain changes place, action, outfit and hairstyle. "
     +(live?"Photorealistic live-action film shot with real human actors, natural skin texture, real hair strands, realistic fabric, photographic depth of field."
@@ -17209,7 +17209,16 @@ function guitarRewriteScene(sc,pick,proj,style){
     +(_instr?"instrumentally with lips naturally closed the whole clip, no singing and no lip-sync (SRT has no lyric here)"
       :"and singing lip-sync only during the exact SRT lyric windows, lips closed outside them")
     +", right hand strumming over the sound hole, left hand forming real chords on the neck, guitar resting on the thigh";
-  sc.visualPrompt=String(sc.visualPrompt||"").replace(/, expression carrying the lyric emotion[^.]*\./,
+  var stripVehicle=function(t){return String(t||"")
+    .replace(/[^.]*\b(turns the wheel|hands stay at nine-and-three|seatbelt|wheels rotate|driving|convertible|steering wheel|faces the road|main vehicle prop)[^.]*\./gi," ")
+    .replace(/,?\s*(turns the wheel smoothly[^,]*|glances toward the sea|then faces the road again[^,]*)/gi,"")
+    .replace(/Colour design: undefined\./g,"")
+    .replace(/\s{2,}/g," ").trim()};
+  sc.visualPrompt=stripVehicle(sc.visualPrompt);
+  sc.motionPrompt=stripVehicle(sc.motionPrompt);
+  sc.startState=stripVehicle(sc.startState);
+  sc.endState=stripVehicle(sc.endState);
+  sc.visualPrompt=sc.visualPrompt.replace(/, expression carrying the lyric emotion[^.]*\./,
     ", "+act+", expression carrying the lyric emotion, hair and fabric moving naturally.");
   if(sc.visualPrompt.indexOf("acoustic guitar")<0)
     sc.visualPrompt+=" The character is "+act+".";
@@ -31512,6 +31521,12 @@ async function genSongScene(sc,shortRetry,owner,anchor,manual){
       +(cont?" + khung đầu nối tiếp anhcuoi_C"+((prevSc&&prevSc.index)||"prev")+" IMAGE 1 nguyên văn kèm ảnh nhân vật có tên":"")
       +", "+dlgPlan.note+", không negative/seed/khóa dài. Prompt: "+simpleDlg);
     var sendPrompt=simpleDlg||songTextFor(sc,wantDur,!!anchor,ref);
+    if(!filmGen&&isLipSyncMode(performanceModeOf(song))){
+      var _lyr=String(sc.lyricSegment||"").trim();
+      if(_lyr&&!/^\[.*\]$/.test(_lyr))
+        sendPrompt=sendPrompt.replace(/\s+$/,"")
+          +" EXACT LYRIC LOCK: the singer lip-syncs ONLY this exact lyric from the song/SRT, word for word, no invented or substituted words: \""+_lyr.replace(/\s*\/\s*/g," ")+"\".";
+    }
     if(!filmGen&&song.srtEntries&&song.srtEntries.length){
       var _srtLock=srtLipSyncLockText(sc,song);
       if(_srtLock&&sendPrompt.indexOf("SRT LIP-SYNC TIMING LOCK")<0)
