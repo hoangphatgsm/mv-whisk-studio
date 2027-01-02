@@ -1,3 +1,8 @@
+## v2.8.83
+
+- 3D Fantasy siêu thực điện ảnh đổi thành anh hùng 3D CGI đẹp lý tưởng hóa như game cinematic cao cấp: mặt đẹp, da sạch mịn, hàm sắc, mày mắt anh hùng; bỏ da thô lỗ chân lông mồ hôi bụi trên Avatar và chân dung nhân vật, bụi mồ hôi chỉ nhẹ trong cảnh chiến đấu.
+- Cấm nhân vật xấu, da thô, người thật bình thường, uncanny; giữ dấu ấn đầu trọc râu rậm, Avatar chỉ khuôn mặt nền trắng, Avatar và Full cùng một người.
+
 ## v2.8.82
 - Sửa Avatar giữ dấu ấn mặt bắt buộc: trước đây mệnh đề "đầu trọc" bị cắt khỏi prompt Avatar khi gửi đi và khóa cũ ghi "Natural hair only" nên Avatar Lỗ Trí Thâm tạo sai thành tóc đen dày, không râu. Nay sanitize không bao giờ cắt dấu ấn mặt (đầu trọc/cạo trọc, râu, mày, mắt, mặt vuông/dài/tròn, nốt ruồi, sẹo, tóc búi/dài/ngắn/bạc) kể cả khi mệnh đề dính phụ kiện — chỉ cắt phần phụ kiện, giữ dấu ấn. Dấu ấn mặt được đặt ở ĐẦU prompt Avatar và lặp lại ở CUỐI prompt kèm negative theo dấu ấn: đầu trọc thì "completely bald shaved head, NO hair", râu rậm thì "thick full black beard mandatory, never clean-shaven", mặt nhẵn thì cấm râu. Avatar vẫn chỉ đúng khuôn mặt nền trắng, Avatar+Full cùng một người theo mã như cũ.
 
