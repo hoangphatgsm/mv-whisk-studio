@@ -930,6 +930,19 @@ else ok("index.html co nut Kiem tra nang cap");
       sandbox.setFilmStyleExplicit(sandbox.FILM_HISTORY_WARM_STYLE_NAME);
       if(sandbox.song.selectedStyle!==sandbox.FILM_HISTORY_WARM_STYLE_NAME||sandbox.song.filmStyleLock!==sandbox.FILM_HISTORY_WARM_STYLE_LOCK)
         fail("v2.8.76 preset am sang khong luu theo du an/khoa chung");
+      // v2.8.80 lee: Tab2/Tab3 dong nhat du 5 phong cach, 2 tong moi
+      // khong bi render Tab3 reset ve Co phong.
+      for(const _st of sandbox.FILM_STYLE_NAMES)
+        if(!sandbox.isFilmStyleName(_st))fail("v2.8.80 isFilmStyleName thieu: "+_st);
+      if(sandbox.isFilmStyleName("Phong cach MV la"))fail("v2.8.80 isFilmStyleName nhan phong cach la");
+      if(sandbox.filmStyleNameFromLock(sandbox.FILM_HISTORY_WARM_STYLE_LOCK)!==sandbox.FILM_HISTORY_WARM_STYLE_NAME)
+        fail("v2.8.80 khoa am sang khong nhan dung tong");
+      if(sandbox.filmStyleNameFromLock(sandbox.FILM_HISTORY_COLD_STYLE_LOCK)!==sandbox.FILM_HISTORY_COLD_STYLE_NAME)
+        fail("v2.8.80 khoa bi trang khong nhan dung tong");
+      sandbox.setFilmStyleExplicit(sandbox.FILM_HISTORY_COLD_STYLE_NAME);
+      if(sandbox.song.selectedStyle!==sandbox.FILM_HISTORY_COLD_STYLE_NAME||sandbox.song.filmStyleLock!==sandbox.FILM_HISTORY_COLD_STYLE_LOCK)
+        fail("v2.8.80 chon bi trang khong luu dung");
+      sandbox.setFilmStyleExplicit(sandbox.FILM_HISTORY_WARM_STYLE_NAME);
       const _histPrompt=sandbox.appendCrowdDiversityLock("Canh cho dan lang di qua.",{visualPrompt:"dân làng ở chợ"},sandbox.song);
       for(const needle of ["HISTORY PHILOSOPHY ILLUSTRATION LOCK","WARM BRIGHT HISTORY-COMIC TONE","HISTORY CHANNEL SCENE LOCK","exactly ONE subtitle layer","crowds follow the crowd diversity lock"])
         if(!_histPrompt.includes(needle))fail("v2.8.76 prompt video thieu khoa preset: "+needle);
@@ -3000,6 +3013,9 @@ ok("re chuot 5s hien chu thich phong cach phim Tab2/Tab3, dropdown tuy chinh giu
 
 for (const needle of ["AVATAR_FACE_ONLY_LOCK","avatarFaceOnlySanitize","avatarFaceOnlyPrompt","avatarFullSamePersonText","FACE-ONLY AVATAR LOCK","plain pure white background (#FFFFFF)","NO accessories, NO hair ornaments, NO jewellery, NO props, NO weapons, NO costume","NO shoulders, NO chest","SAME ONE person","face-only Avatar on pure white background","A1.jpg là khuôn mặt của A1F.jpg","Avatar chỉ khuôn mặt nền trắng","prompt=avatarFaceOnlyPrompt(prompt,ch,variant)"]) if(!html.includes(needle)) fail("thieu khoa Avatar chi khuon mat nen trang v2.8.79: "+needle);
 ok("Avatar chi khuon mat nen trang khong phu kien/dao cu/trang phuc, Avatar+Full cung mot nguoi theo ma");
+for (const needle of ["isFilmStyleName","filmStyleNameFromLock","filmStyleSelectSyncAll",'filmStyleSelectSync("filmStyleSelectChar",value)','filmStyleSelectSync("filmStyleSelect",value)',"!isFilmStyleName(song.selectedStyle)","đồng bộ y chang Tab 2 nhân vật"]) if(!html.includes(needle)) fail("thieu dong bo phong cach Tab2/Tab3 v2.8.80: "+needle);
+if (html.includes("!isFilmStyle(song.selectedStyle)&&!isFilm2DStyle(song.selectedStyle)&&!isFilmSamuraiStyle(song.selectedStyle)")) fail("con whitelist cu 3 phong cach reset 2 tong lich su o Tab3");
+ok("Phong cach phim Tab2/Tab3 dong nhat du 5, chon am sang/bi trang khong bi reset, khoa chung nhan dung tong");
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 

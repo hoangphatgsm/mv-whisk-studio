@@ -4565,14 +4565,34 @@ function filmStyleHoverBind(el){
   });
   el.addEventListener("mouseleave",filmStyleTipHide);
 }
+function isFilmStyleName(style){
+  var v=String(style||"").trim().toLowerCase();
+  return FILM_STYLE_NAMES.some(function(st){return st.toLowerCase()===v});
+}
+function filmStyleNameFromLock(text){
+  var t=String(text||"");
+  if(filmStyleLockIsHistory(t))return /WARM BRIGHT HISTORY-COMIC TONE|Ấm sáng/i.test(t)?FILM_HISTORY_WARM_STYLE_NAME:FILM_HISTORY_COLD_STYLE_NAME;
+  if(filmStyleLockIsSamurai(t))return FILM_SAMURAI_STYLE_NAME;
+  if(filmStyleLockIs2D(t))return FILM_2D_STYLE_NAME;
+  return "";
+}
 function filmStyleSelectSync(id,value){
   var btn=document.getElementById(id);if(!btn)return;
   btn.dataset.value=value||"";btn.dataset.styleHover=value||"";
-  var lab=btn.querySelector(".film-style-label");if(lab)lab.textContent=value||"— Chọn phong cách phim —";
-  var dd=btn.closest("[data-film-style-dd]");
-  if(dd)dd.querySelectorAll("[data-film-style-opt]").forEach(function(o){
+  var lab=btn.querySelector?btn.querySelector(".film-style-label"):null;
+  if(lab)lab.textContent=value||"— Chọn phong cách phim —";
+  var dd=btn.closest?btn.closest("[data-film-style-dd]"):null;
+  if(dd&&dd.querySelectorAll)dd.querySelectorAll("[data-film-style-opt]").forEach(function(o){
     var on=o.dataset.value===value;o.classList.toggle("on",on);o.setAttribute("aria-selected",String(on));
+    var chk=o.querySelector?o.querySelector(".film-style-check"):null;
+    if(on&&!chk&&document.createElement){chk=document.createElement("span");chk.className="film-style-check";chk.textContent="✓";o.appendChild(chk)}
+    else if(!on&&chk&&chk.remove)chk.remove();
   });
+}
+function filmStyleSelectSyncAll(value){
+  /* Tab 2 va Tab 3 la mot: chon o tab nao tab kia dong bo ngay. */
+  filmStyleSelectSync("filmStyleSelectChar",value);
+  filmStyleSelectSync("filmStyleSelect",value);
 }
 function bindFilmStyleSelect(id,onPick){
   var btn=document.getElementById(id);if(!btn||btn._filmStyleBound)return;btn._filmStyleBound=true;
@@ -11213,6 +11233,7 @@ function setFilmStyleExplicit(style){
   song.selectedStyle=filmCanonicalStyleName(style);
   song.filmStyleLock=filmCanonicalStyleLock(song.selectedStyle);
   filmStyleLockBackupWrite();
+  if(typeof filmStyleSelectSyncAll==="function")filmStyleSelectSyncAll(song.selectedStyle);
 }
 function filmStyleLockOf(){
   /* v2.8.4 lee: tool nhieu the loai, khong khoa cung. Khoa lee dan/sua la
@@ -11652,8 +11673,8 @@ var filmMasterPreview=null;
 function applyMasterPrompt(parsed){
   var added=0,updated=0;
   if(parsed.styleLock){song.filmStyleLock=parsed.styleLock;
-    if(filmStyleLockIsSamurai(parsed.styleLock))song.selectedStyle=FILM_SAMURAI_STYLE_NAME;
-    else if(filmStyleLockIs2D(parsed.styleLock))song.selectedStyle=FILM_2D_STYLE_NAME;
+    var _masterStyle=filmStyleNameFromLock(parsed.styleLock);
+    if(_masterStyle)song.selectedStyle=_masterStyle;
     filmStyleLockBackupWrite();}
   var assignedInOrder=[];
   parsed.characters.forEach(function(pc){
@@ -23736,10 +23757,8 @@ function bindFilmCharPane(){
     toast("Phong cách phim: "+song.selectedStyle+" — đã đồng bộ Tab 3, khóa phong cách chung đặt theo phong cách này.");});
   var sl=document.querySelector(root+" #filmStyleLock");
   if(sl){sl.addEventListener("input",function(){song.filmStyleLock=sl.value;filmStyleLockBackupWrite();
-      if(filmStyleLockIsSamurai(sl.value)){song.selectedStyle=FILM_SAMURAI_STYLE_NAME;
-        filmStyleSelectSync("filmStyleSelectChar",FILM_SAMURAI_STYLE_NAME);}
-      else if(filmStyleLockIs2D(sl.value)){song.selectedStyle=FILM_2D_STYLE_NAME;
-        filmStyleSelectSync("filmStyleSelectChar",FILM_2D_STYLE_NAME);}
+      var _lockStyle=filmStyleNameFromLock(sl.value);
+      if(_lockStyle){song.selectedStyle=_lockStyle;filmStyleSelectSyncAll(_lockStyle);}
       saveSong()});
     sl.addEventListener("change",function(){toast("Đã khóa phong cách chung cho ALL nhân vật — giữ nguyên đúng chữ lee dán, áp khi tạo Avatar/Full.")});}
   bindFilmStagePromptInputs(root,renderFilmChar);
@@ -23794,7 +23813,7 @@ function renderSong(){
     :(songStale?["đã đổi cấu hình/thể hiện sau khi phân tích — bấm Phân tích lại trước"]
     :(!st.missing.length?["đã đủ video mọi cảnh"]:[]));
   var film=isFilmMode();
-  if(film&&song.selectedStyle&&!isFilmStyle(song.selectedStyle)&&!isFilm2DStyle(song.selectedStyle)&&!isFilmSamuraiStyle(song.selectedStyle))song.selectedStyle=FILM_STYLE_NAME;
+  if(film&&song.selectedStyle&&!isFilmStyleName(song.selectedStyle))song.selectedStyle=FILM_STYLE_NAME; /* v2.8.80: du 5 phong cach, 2 tong lich su triet ly khong bi reset o Tab 3 */
   var styles=film?FILM_STYLE_NAMES:BUILTIN_STYLES.concat([SMOOTH_STYLE_NAME,TRAVEL_STYLE_NAME],(song.customStyles||[]).filter(function(x){return !isSmoothStyle(x)&&!isFilmStyle(x)}));
   var mp3Locked=film?false:!music3.file;
   var lockAttrs=mp3Locked?' class="song-lockzone locked" inert title="Nạp MP3 trước đã"':' class="song-lockzone"';
@@ -23909,6 +23928,7 @@ function renderSong(){
     +(film?'<div style="margin-top:16px" id="filmStylesTab3"><label class="flabel" for="filmStyleSelect">Phong cách phim *</label>'
       +filmStyleSelectHtml("filmStyleSelect")
       +'<p class="note" style="margin:6px 0 0">Rê chuột giữ 5 giây trên một phong cách để xem chú thích hợp thể loại nào.</p>'
+      +(isFilmHistoryPhilosophyStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">📜 <b>'+esc(song.selectedStyle)+'</b>: đồng bộ y chang Tab 2 nhân vật — '+(isFilmHistoryWarmStyle(song.selectedStyle)?'tranh minh họa cổ phong ấm sáng truyện tranh lịch sử, hợp mưu lược đời sống triết lý nhân sinh.':'tranh minh họa cổ phong bi tráng lạnh, hợp lịch sử chiến tranh bi kịch anh hùng.')+'</p>':"")
       +(isFilmSamuraiStyle(song.selectedStyle)?'<p class="note" style="margin:10px 0 0">⚔ <b>'+FILM_SAMURAI_STYLE_NAME+'</b>: Dark Fantasy Samurai tả thực grimdark điện ảnh hoài niệm, người thật 2K sắc nét, màu dịu giảm bão hòa, xám xanh mưa bão đối lập lửa hổ phách, đỏ sẫm điểm nhấn, viền sáng ướt, chiều sâu 3 lớp, bùn/mưa/máu khô/vải ướt thật — không sặc sỡ, không neon, không 3D/CGI/anime; bối cảnh Nhật Bản thời samurai cuối Muromachi đầu Sengoku.</p>':"")
       +'</div>':"")
     +"</div></div>";
@@ -49525,7 +49545,7 @@ document.addEventListener("click",function(e){
       toast("Đang nghe thử từ "+fmtMmSs(shortMvOf(song).startSec)
         +(shortMvOf(song).startLyric?" · “"+shortMvOf(song).startLyric+"”":"")+".");
       break}
-    case "song-style":if(song.projectKind==="film"&&(isFilmStyle(el.dataset.s)||isFilm2DStyle(el.dataset.s)))setFilmStyleExplicit(el.dataset.s);else song.selectedStyle=el.dataset.s;saveSong();renderSong();break;
+    case "song-style":if(song.projectKind==="film"&&isFilmStyleName(el.dataset.s))setFilmStyleExplicit(el.dataset.s);else song.selectedStyle=el.dataset.s;saveSong();renderSong();break;
     case "song-performance":setPerformanceMode(song,el.dataset.mode,songTotalSec(),saveSong,renderSong);break;
     case "song-del-style":{
       var ss=el.dataset.s;
