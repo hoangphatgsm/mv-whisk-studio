@@ -1,3 +1,7 @@
+## v2.8.97
+
+- Phát hành lại nội dung v2.8.96 (lời hát nguyên văn trong prompt + dọn lái xe khỏi cảnh Guitar) do workflow Release của v2.8.96 lỗi build.
+
 ## v2.8.96
 
 - Prompt tạo video MV hát nhép nay chứa lời bài hát nguyên văn đúng cảnh kèm mốc giây SRT (EXACT LYRIC LOCK), cấm model tự bịa/thay lời. Cảnh Guitar tự dọn sạch chỉ dẫn lái xe/vô lăng/xe mui trần còn sót từ planner Thắng Cảnh và bỏ Colour design: undefined.
