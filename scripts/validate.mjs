@@ -2459,6 +2459,14 @@ else ok("index.html co nut Kiem tra nang cap");
     ||!sc.performanceActionLabel.includes("mé sông"))
     fail("v2.8.89 guitar rewrite sai: "+JSON.stringify(sc));
   ok("Phan tich Guitar het loi mode is not defined v2.8.89");
+
+/* v2.8.90: phan tich khong treo trang - yield UI + giam trial */
+{
+  if(!html.includes("function yieldToUi()"))fail("v2.8.90 thieu yieldToUi");
+  if(html.includes("trial<320"))fail("v2.8.90 con trial 320 gay lag");
+  if(!html.includes("AI đã trả phân cảnh — đang hậu kiểm"))fail("v2.8.90 thieu nhan tien trinh hau kiem");
+  ok("Phan tich MV nhuong UI, het treo trang v2.8.90");
+}
 }
 }
 }

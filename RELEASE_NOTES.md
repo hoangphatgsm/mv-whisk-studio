@@ -1,3 +1,7 @@
+## v2.8.90
+
+- Sửa lag/treo trang khi Phân tích & Chia phân cảnh MV: hậu kiểm chuỗi bối cảnh/góc máy/tóc/lưu IndexedDB nay nhường giao diện giữa các bước và hiện nhãn tiến trình, giảm vòng thử phân bổ góc máy/tóc từ 320 xuống 80, hết hiện hộp thoại trang không phản hồi.
+
 ## v2.8.89
 
 - Sửa lỗi Phân tích & Chia phân cảnh MV Diễn Xuất Guitar báo `mode is not defined`. Planner chuỗi Thắng Cảnh ghi đè cảnh guitar nay ép lại đúng hành động ngồi đàn hát tại địa danh của chuỗi, chỗ ngồi đổi theo bối cảnh (mé sông, bờ biển, bãi cỏ, ghế đá…).

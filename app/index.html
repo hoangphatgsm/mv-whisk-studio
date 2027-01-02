@@ -5378,7 +5378,7 @@ function balancedHairSequence(scenes,rng,chars,fixed){
     if(v!=null&&quota[v]<1)quota[v]=1;
   });
   var best=null,bestScore=-Infinity;
-  for(var trial=0;trial<320;trial++){
+  for(var trial=0;trial<80;trial++){
     var left=quota.slice(),seq=[],score=0,ok=true;
     for(var i=0;i<n;i++){
       var cand=fixed[i]!=null?[fixed[i]]
@@ -6060,7 +6060,7 @@ function assignShotPlans(scenes,proj,opts){
     return filtered.length?filtered:cand;
   });
   var best=null,bestScore=-Infinity;
-  for(var trial=0;trial<320;trial++){
+  for(var trial=0;trial<80;trial++){
     var seq=[],score=0,sizeCount={},angleCount={},moveCount={},keyCount={},
       flyTypeCount={};
     for(var i=0;i<scenes.length;i++){
@@ -30794,6 +30794,7 @@ function filmPreVideoQcHtml(){return ""; /* v2.8.40 lee: bỏ cổng QC luôn */
     +'</details>'
     +'</div>';
 }
+function yieldToUi(){return new Promise(function(r){setTimeout(r,30)})}
 async function doAnalyzeSong(totalSec,range){
   var filmMode=song.projectKind==="film";
   if(filmMode)range={isShort:false,mode:"full",dur:totalSec,start:0,end:totalSec,actual:totalSec,valid:true};
@@ -30890,6 +30891,8 @@ async function doAnalyzeSong(totalSec,range){
           renderSong();
         }});
       parsed=result.parsed;
+      songAnalyzeLabel="AI đã trả phân cảnh — đang hậu kiểm chuỗi bối cảnh, góc máy, tóc…";
+      renderSong();await yieldToUi();
       if(!parsed.scenes.length)throw new Error(filmMode?"Danh sách phân cảnh trống. Vui lòng kiểm tra lại kịch bản tập phim.":"Danh sách phân cảnh trống. Vui lòng kiểm tra lại lời bài hát.");
       var candBible=normalizeBible(parsed.bible,song.characters,song.selectedStyle);
       merged=mergeGridScenes(grid,parsed.scenes,{
@@ -30940,6 +30943,8 @@ async function doAnalyzeSong(totalSec,range){
       song.scenes.forEach(cleanFilmSceneIsolation);
       song.characters.forEach(cleanFilmCharacterIsolation);
       song.shortAnalyzed=null;song.scenicRegistry=[];song.performanceMode="acting";}
+    songAnalyzeLabel="Đang phân bổ tóc theo chuỗi và lưu phân cảnh…";
+    renderSong();await yieldToUi();
     var hairAssign=filmMode?null:assignHairVariants(song,{mode:perfMode});
     if(!filmMode)song.shortAnalyzed={mode:range.mode,startSec:range.start,endSec:range.end,
       requestedDur:range.dur,startLyric:shortMvOf(song).startLyric||startLyricAt(song,totalSec,range.start),
@@ -30964,6 +30969,8 @@ async function doAnalyzeSong(totalSec,range){
             ?" (đã khóa ở bước 2)."
             :" — chưa khóa thì lúc Tạo/Tạo all tool tự chọn 1 mẫu rồi tự khóa."));
     songGenProgress={done:0,total:0};
+    songAnalyzeLabel="Đang lưu "+song.scenes.length+" phân cảnh vào IndexedDB…";
+    renderSong();await yieldToUi();
     saveSong();
     var saved=await flushBigStorage();
     if(!saved)songError="Đã chia xong "+song.scenes.length+" phân cảnh nhưng chưa lưu được vào IndexedDB. "
