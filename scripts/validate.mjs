@@ -2986,6 +2986,9 @@ for (const needle of ["Lịch sử triết lý cổ phong · Bi tráng lạnh","
 ok("preset Lich su triet ly co phong hai tong, khoa anh nhan vat + video + ban do + phu de mot lop + nhan nguon");
 for (const needle of ["NARRATOR-ONLY MOUTH LOCK","sceneNarrationOnly","appendNarratorMouthLock","only the unseen narrator voiceover speaks","keeps lips naturally and firmly closed for the ENTIRE clip","no lip-syncing or mouthing along with the narration","no jaw movement of talking","No speech bubbles, no character dialogue subtitles","CẢNH NGƯỜI KỂ DẪN CHUYỆN","AUDIO FIRST — NARRATOR VOICEOVER ONLY"]) if(!html.includes(needle)) fail("thieu khoa mieng nguoi ke v2.8.77: "+needle);
 ok("khoa chat mieng nhan vat canh nguoi ke/Chi Nam/Chi Nu moi duong tao video + Audit Patch, thoai that khong khoa");
+for (const needle of ["FILM_STYLE_HOVER_MS=5000","FILM_STYLE_TOOLTIPS","filmStyleSelectHtml","bindFilmStyleSelect","filmStyleTipShow","filmStyleHoverBind","data-style-hover","Rê chuột giữ 5 giây trên một phong cách","Hợp thể loại:","Bạch Khởi, Hạng Vũ, Nhạc Phi","Phạm Lãi, Gia Cát Lượng, Trương Lương",'filmStyleSelectHtml("filmStyleSelectChar")','filmStyleSelectHtml("filmStyleSelect")']) if(!html.includes(needle)) fail("thieu chu thich re chuot phong cach v2.8.78: "+needle);
+if (html.includes('<select class="txt" id="filmStyleSelectChar"')||html.includes('<select class="txt" id="filmStyleSelect"')) fail("dropdown phong cach phim con native select khong bat hover tung option");
+ok("re chuot 5s hien chu thich phong cach phim Tab2/Tab3, dropdown tuy chinh giu nguyen gia tri luu du an");
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 
@@ -3006,7 +3009,7 @@ for (const needle of ["Hoạt hình 2D dân gian cel quốc phong","chuẩn phim
   if (!html.includes(needle)) fail("thieu phong cach phim 2 lua chon: "+needle);
 ok("xoa Dao dien the loai, Phong cach phim Co phong + Hoat hinh 2D cel quoc phong + Samurai hoai niem");
 // v2.8.2 xoa nhanh nhan vat + dropdown phong cach phim + logo nhac gon
-for (const needle of ["filmCharIsEmpty","Xóa nhanh nhân vật","Xóa all + dọn kho sạch","filmStyleSelect","<select class=\"txt\" id=\"filmStyleSelect\"","M10 9.2v5.6L15 12z"])
+for (const needle of ["filmCharIsEmpty","Xóa nhanh nhân vật","Xóa all + dọn kho sạch","filmStyleSelect","filmStyleSelectHtml(\"filmStyleSelect\")","M10 9.2v5.6L15 12z"])
   if (!html.includes(needle)) fail("thieu v2.8.2: "+needle);
 ok("xoa nhanh o trong/all+dọn kho, dropdown phong cach phim, logo nhac gon");
 // v2.8.3 doi ten UI Tool Tao Video Master, giu duong dan du lieu/updater
