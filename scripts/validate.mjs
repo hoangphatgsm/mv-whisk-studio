@@ -2447,6 +2447,19 @@ else ok("index.html co nut Kiem tra nang cap");
   const inst=lock({startTime:"00:00",endTime:"00:10"},proj);
   if(!inst.includes("instrumental"))fail("v2.8.88 nhac dao phai khoa mieng");
   ok("MV Dien Xuat Guitar + khoa nhep moi SRT v2.8.88");
+
+/* v2.8.89: sua loi mode is not defined khi phan tich Guitar */
+{
+  if(html.includes(".isScenicLikeMode("))fail("v2.8.89 con .isScenicLikeMode hong");
+  const sc={visualPrompt:"Cinematic clip at Guilin Li River, expression carrying the lyric emotion, hair moving.",
+    motionPrompt:"Open wide.",startState:"already performing: riding",endState:"still in living motion: riding",
+    metaphorScene:"",propReason:"",continuityNote:"Chuỗi Thắng Cảnh A"};
+  sandbox.guitarRewriteScene(sc,{location:"Guilin Li River",phase:1,chainId:"A",chainSize:3},{mvCharacters:[{name:"The Phuong"}]},"Đời thật");
+  if(sc.performanceActionId!=="guitar"||!sc.visualPrompt.includes("acoustic guitar")
+    ||!sc.performanceActionLabel.includes("mé sông"))
+    fail("v2.8.89 guitar rewrite sai: "+JSON.stringify(sc));
+  ok("Phan tich Guitar het loi mode is not defined v2.8.89");
+}
 }
 }
 }

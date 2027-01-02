@@ -17100,12 +17100,47 @@ function scenicRewriteScene(sc,pick,proj,style){
     :"Chuỗi Thắng Cảnh "+pick.chainId+" · 1/"+size+" tại "+pick.locationLabel
       +": mở bối cảnh mới, chuyển cảnh điện ảnh từ chuỗi trước được phép; các clip sau trong chuỗi nối liền mạch không chuyển cảnh.";
 }
+/* v2.8.89: planner Thang Canh ghi de canh guitar thi ep lai hanh dong
+   ngoi dan hat tai dia danh cua chuoi, cho ngoi doi theo boi canh. */
+function guitarSittingSpot(location){
+  var t=String(location||"").toLowerCase();
+  if(/river|lake|mekong|canal|waterfall|song|ho|thac/.test(t))return{vi:"Ngồi mé sông đàn hát",en:"seated on the riverbank edge"};
+  if(/beach|sea|island|coast|shore|bien|dao/.test(t))return{vi:"Ngồi bờ biển đàn hát",en:"seated on the beach sand facing the sea"};
+  if(/rice|field|terrace|ruong|dong/.test(t))return{vi:"Ngồi bờ ruộng đàn hát",en:"seated at the rice-field edge"};
+  if(/park|garden|flower|grass|meadow|cong vien|vuon|hoa/.test(t))return{vi:"Ngồi bãi cỏ đàn hát",en:"seated on the park grass in a touch-grass moment"};
+  if(/temple|pagoda|buddha|chua|den/.test(t))return{vi:"Ngồi bậc thềm vườn chùa đàn hát",en:"seated on the temple garden steps"};
+  if(/cafe|coffee|old town|street|pho|quan/.test(t))return{vi:"Ngồi hiên quán đàn hát",en:"seated on the cafe terrace porch"};
+  if(/mountain|hill|pass|peak|nui|deo/.test(t))return{vi:"Ngồi ghế đá ngắm núi đàn hát",en:"seated on a stone bench at the mountain viewpoint"};
+  return{vi:"Ngồi ghế đá đàn hát",en:"seated on a stone bench under a big tree"};
+}
+function guitarRewriteScene(sc,pick,proj,style){
+  var spot=guitarSittingSpot(pick.location);
+  var phase=Number(pick.phase)||1;
+  sc.performanceAction="seated acoustic-guitar singing, "+spot.en+" at "+pick.location;
+  sc.performanceActionId="guitar";
+  sc.performanceActionLabel=spot.vi;
+  sc.scenicVehicle="";
+  var act="sitting "+spot.en.replace(/^seated /,"")+", playing the same acoustic guitar (natural light wood body, dark fretboard) and singing lip-sync to this scene's exact lyric, right hand strumming over the sound hole, left hand forming real chords on the neck, guitar resting on the thigh";
+  sc.visualPrompt=String(sc.visualPrompt||"").replace(/, expression carrying the lyric emotion[^.]*\./,
+    ", "+act+", expression carrying the lyric emotion, hair and fabric moving naturally.");
+  if(sc.visualPrompt.indexOf("acoustic guitar")<0)
+    sc.visualPrompt+=" The character is "+act+".";
+  sc.motionPrompt=String(sc.motionPrompt||"")+" Guitar performance: seated the whole clip, strumming hand and chord hand keep real contact with the strings, mouth sings the lyric and closes in instrumental gaps, gentle body sway with the song, never standing or walking.";
+  if(phase===1&&sc.startState)
+    sc.startState=String(sc.startState).replace(/already performing:.*$/,"already performing: "+act);
+  sc.endState=String(sc.endState||"").replace(/still in living motion:.*$/,"still seated playing guitar and singing, exact composition the next chain clip continues from");
+  sc.metaphorScene="Guitar scenic chain "+pick.chainId+" clip "+phase+"/"+(pick.chainSize||1)
+    +" at "+pick.location+": "+spot.vi+", the place, guitar and light carrying the lyric emotion";
+  sc.propReason="One acoustic guitar held by the character the whole clip, resting on the thigh with both hands in real contact with strings and neck; no vehicle, no extra hand props.";
+  sc.propsState="acoustic guitar in both hands";sc.propsStart=sc.propsState;sc.propsEnd=sc.propsState;
+  sc.continuityNote=String(sc.continuityNote||"").replace("Chuỗi Thắng Cảnh","Chuỗi Guitar Thắng Cảnh");
+}
 function performanceEnforceScene(sc,i,prev,state,proj,style,extrasLevel){
   var fixes=[];
   sc.performanceLocation=String(sc.performanceLocation||"").trim();
   sc.performanceOutfit=String(sc.performanceOutfit||"").trim();
   sc.performanceCamera=String(sc.performanceCamera||"").trim();
-  if(state.isScenicLikeMode(mode)){
+  if(isScenicLikeMode(state.mode)){
     /* Phân tích mới: planner chuỗi của tool ghi đè phần hình ảnh/chuyển động
        Thắng Cảnh (lyric + psychSubtext của AI được giữ) để bảo đảm chuỗi
        2-3 clip, hành động/địa điểm/trang phục đa dạng và chống lặp theo chuỗi. */
@@ -17113,6 +17148,7 @@ function performanceEnforceScene(sc,i,prev,state,proj,style,extrasLevel){
       var pick=state.scenicPlan[i];
       var aiLoc=sc.performanceLocation;
       scenicRewriteScene(sc,pick,proj,style);
+      if(state.mode==="guitar")guitarRewriteScene(sc,pick,proj,style);
       if(pick.phase===1){
         addQaWarning(sc,"Chuỗi Thắng Cảnh "+pick.chainId+" ("+pick.chainSize
           +" clip) tại "+pick.locationLabel+" — "+pick.actionLabel
