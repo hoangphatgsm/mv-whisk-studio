@@ -228,7 +228,7 @@ body.dark .qwarn{color:#fcd34d}
 .mvchars{display:grid;grid-template-columns:1fr;gap:16px}
 /* LÀM PHIM Tab 2/3 full màn hình (lee 2026-12-26): bỏ khóa 1480px,
    thẻ tối thiểu 340px, hẹp thì tự giảm cột, không bao giờ chồng nhau */
-body.tab-filmchar main,body.tab-film main{max-width:none;width:100%;margin:0;padding:18px}
+body.tab-filmchar main,body.tab-film main,body.tab-song main{max-width:none;width:100%;margin:0;padding:18px}
 /* Lee chốt: desktop đúng 3 thẻ/hàng để tên nhân vật hiện đầy đủ;
    màn hẹp tự xuống 2 rồi 1 hàng, không chồng nhau */
 .filmchars{display:grid;gap:14px;align-items:start;width:100%;
@@ -49525,6 +49525,7 @@ function switchTab(name){
   document.body.classList.toggle("tab-workflow",name==="workflow");
   document.body.classList.toggle("tab-filmchar",name==="filmchar");
   document.body.classList.toggle("tab-film",name==="film");
+  document.body.classList.toggle("tab-song",name==="song");
   document.body.classList.remove("th-menu-open");
   document.body.classList.remove("wf-menu-open");
   if(name!=="editor"&&typeof renderEdDrawer==="function")

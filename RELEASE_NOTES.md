@@ -1,3 +1,7 @@
+## v2.8.93
+
+- Giao diện Nhóm Tạo MV mở rộng full chiều ngang như bên Làm phim (bỏ khóa 1480px), thẻ cảnh có thêm không gian hiển thị trên màn hình rộng.
+
 ## v2.8.92
 
 - Đưa 3 tính năng bên phim sang MV ca nhạc: **Tạo Lại Bám KC Thủ Công** cho cảnh nối tiếp (gửi prompt hiện tại nguyên văn + IMAGE 1 anhcuoi khung cuối cảnh trước + Avatar/Full, AI không sửa prompt; thể hiện Guitar vẫn kèm khóa đàn hát nhép môi SRT), **💬 Chat báo lỗi Cảnh** hiện ngoài thẻ cảnh MV, **Gửi AI rà & sửa prompt** giữ nguyên lời hát/mốc SRT, hoàn tác prompt gốc và lưu Kho tối ưu như bên phim.

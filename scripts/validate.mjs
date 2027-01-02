@@ -2486,6 +2486,15 @@ else ok("index.html co nut Kiem tra nang cap");
   if(html.includes("isFilmMode()&&sceneIsContinuationForButtons(sc,idx)?'<button"))
     fail("v2.8.92 nut Bam KC thu cong con khoa phim");
   ok("Bam KC thu cong + Chat bao loi ben MV v2.8.92");
+
+/* v2.8.93: giao dien MV mo rong full nhu phim */
+{
+  if(!html.includes("body.tab-song main{max-width:none"))
+    fail("v2.8.93 thieu CSS main full ben MV");
+  if(!html.includes('classList.toggle("tab-song",name==="song")'))
+    fail("v2.8.93 thieu toggle tab-song");
+  ok("Giao dien MV full chieu ngang nhu phim v2.8.93");
+}
 }
 }
 }
