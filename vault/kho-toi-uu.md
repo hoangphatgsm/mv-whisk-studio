@@ -1,6 +1,6 @@
 # Kho Lưu Trữ Quá Trình Edit Các Cảnh Để Tối Ưu
 
-Xuất ngày 2026-12-31 · 3 cảnh đã tối ưu thành công (video được Lee chấp nhận).
+Xuất ngày 2027-01-02 · 3 cảnh đã tối ưu thành công (video được Lee chấp nhận).
 Mục đích: Đệ Lee đọc kho này, tìm lỗi/lỗ hổng kịch bản hay gặp, chắt lọc tinh túy các bản vá thành công đưa vào skill viết kịch bản phim để lần sau không vướng lại.
 
 ## Tổng hợp phân loại lỗi toàn kho (xếp theo số cảnh gặp)
