@@ -24664,7 +24664,12 @@ $("songMp3File").addEventListener("change",function(){
   if(f)loadMusic3File(f);
 });
 function loadMusic3File(file){
-  if(typeof edActiveProjId!=="undefined"&&edActiveProjId
+  /* v2.8.87: chi nap nhac cho du an editor khi dang o tab editor.
+     Truoc day edActiveProjId con luu tu phien truoc la hijack ca lan nap
+     MP3 o Tab Tao MV: file vao du an editor, Tab 2 khong render lai nen
+     khu tinh nang ben duoi van khoa du da tai MP3 len. */
+  if(typeof activeTab!=="undefined"&&activeTab==="editor"
+    &&typeof edActiveProjId!=="undefined"&&edActiveProjId
     &&typeof edProjMusic!=="undefined"){
     if(!/^audio\//.test(file.type)&&!/\.mp3$/i.test(file.name)){
       toast("File không phải audio/MP3.");return;
@@ -24686,7 +24691,7 @@ function loadMusic3File(file){
         ?"Đã nạp nhạc chính “"+file.name+"” ("+fmtDur(music3.duration)+") cho dự án. Đang có tiến trình ghép/xuất chạy nên tool không khởi động thêm — bản đang xuất vẫn dùng nhạc cũ."
         :"Đã nạp nhạc chính “"+file.name+"” ("+fmtDur(music3.duration)+") cho dự án. Bấm “Xuất video” khi sẵn sàng nhé (nạp nhạc không tự xuất).");
     };
-    probeM.onerror=function(){toast("Không đọc được file nhạc này.")};
+    probeM.onerror=function(){music3={file:null,url:"",name:"",duration:0};renderEditor();toast("Không đọc được file nhạc này — thử file .mp3 khác nhé.")};
     probeM.src=urlM;
     return;
   }

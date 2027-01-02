@@ -1,3 +1,7 @@
+## v2.8.87
+
+- Sửa lỗi nạp MP3 ở Nhóm Tạo MV: dự án biên tập còn lưu từ phiên trước không còn hijack file nhạc, nạp MP3 xong khu tính năng bên dưới mở khóa ngay.
+
 ## v2.8.86
 
 - MV ca nhạc 1 người hát đảm nhiệm toàn bộ cảnh: dự án chỉ có đúng 1 nhân vật thì khi nhập storyboard, tool tự gán nhân vật đó cho mọi cảnh chưa rõ nhân vật (trừ cảnh môi trường), không giới hạn số cảnh theo số ảnh/nhân vật — 1 ảnh Avatar/Full dùng cho 24 hay bao nhiêu cảnh cũng được.

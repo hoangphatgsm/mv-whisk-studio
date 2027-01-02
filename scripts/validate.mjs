@@ -2427,6 +2427,13 @@ else ok("index.html co nut Kiem tra nang cap");
   if(!built286.scenes[1].goldenPrompt.includes("Lời hát nguyên văn")||!built286.scenes[1].goldenPrompt.includes("Tôi vẫn mơ"))
     fail("v2.8.86 prompt phai noi loi hat nguyen van");
   ok("MV 1 nguoi hat dam nhiem all 24 canh, nhap Excel Loi bai hat + Prompt video v2.8.86");
+
+/* v2.8.87: nap MP3 o Tab Tao MV khong bi du an editor cu hijack */
+{
+  const fn=html.slice(html.indexOf("function loadMusic3File"),html.indexOf("function loadMusic3File")+700);
+  if(!fn.includes('activeTab==="editor"'))fail("v2.8.87 loadMusic3File chi route editor khi o tab editor");
+  else ok("MP3 nap o Tab Tao MV mo khoa tinh nang ben duoi v2.8.87");
+}
 }
 
     if(!html.includes("Khóa ánh mắt đối thoại bắt buộc")||!html.includes("không nhìn vào máy quay, không nhìn chỗ khác"))fail("v2.8.20 thieu khoa anh mat doi thoai");
