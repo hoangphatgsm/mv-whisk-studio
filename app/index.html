@@ -4359,6 +4359,22 @@ function strip2kFromVideoPrompt(text){
     .replace(/\s*[^.]*\bsubsurface scattering\b[^.]*\./gi,"");
   return out.replace(/\s{2,}/g," ").trim();
 }
+/* v2.8.85 lee chot: luon giu prompt khoa mac dinh va video 2K.
+   Khoa 2K video rieng, trung tinh phong cach (khong keo mo ta nguoi that
+   Canon/da cua anh thumbnail vao phim 3D Fantasy/lich su/hoat hinh),
+   gan o chot cuoi genVideoOnceInner sau moi rut gon/sap xep nen khong
+   bi cat khi prompt dai, ke ca retry toi gian va prompt Excel golden. */
+var VIDEO_2K_CINEMATIC_LOCK="2K VIDEO QUALITY LOCK (mandatory default, always keep): render at 2K ultra-detailed cinematic quality, crisp sharp detail in every frame, clean textures, rich cinematic depth and polished grading, no blur, no low-resolution softness, no compression mush, no watermark.";
+function appendVideo2kLock(text){
+  var out=String(text||"").trim();
+  if(!out||/2K VIDEO QUALITY LOCK/.test(out))return out;
+  return out.replace(/\s+$/,"")+" "+VIDEO_2K_CINEMATIC_LOCK;
+}
+function isResolutionFieldRejection(e){
+  var msg=String((e&&(e.detail||e.message||e.responseText))||e||"");
+  return /resolution/i.test(msg)
+    &&/unknown|unexpected|unrecognized|unsupported|not supported|not allowed|invalid|extra inputs?|additional properties|forbidden/i.test(msg);
+}
 function quality2kText(genders,medium,scope){
   /* v2.5.2 lee: 2K chi cho tao ANH Thumbnail + Workflow. Cam chen vao
      moi video va anh Full/scene MV-phim. */
@@ -4427,15 +4443,15 @@ function quality2kHtml(tab){
     +'<input type="checkbox" data-quality-2k="'+tab+'"'+(on?" checked":"")
     +' style="width:18px;height:18px;margin-top:2px;flex:none" aria-label="Ảnh 2K siêu thực (Thumbnail + Workflow)">'
     +'<span><b>Ảnh 2K siêu thực (Thumbnail + Workflow)</b><span style="display:block">'
-    +(on?"Đang bật: prompt thumbnail Tab 1, ảnh Full 3 góc và video từng cảnh Tab 2 đều chèn chuẩn 2K của lee (DSLR Canon EOS R5, da sáng mịn giữ kết cấu tự nhiên + subsurface scattering, vóc dáng người mẫu, negative nhựa/uncanny/hoạt hình/CGI). API vẫn có thể trả thấp hơn 2K; xuất thumbnail cỡ 2K khi ảnh nguồn thấp là upscale."
-        :"Đang tắt: tạo theo chuẩn điện ảnh hiện tại, không chèn khối mô tả 2K. Bật lên để áp chuẩn 2K siêu thực cho cả Tab 1 và Tab 2.")
+    +(on?"Đang bật: ảnh thumbnail Tab 1 và ảnh Workflow chèn chuẩn 2K siêu thực của lee (DSLR Canon EOS R5, da sáng mịn giữ kết cấu tự nhiên + subsurface scattering, vóc dáng người mẫu). Mọi video luôn giữ khóa 2K điện ảnh mặc định và gửi resolution 2K nếu API hỗ trợ. API vẫn có thể trả thấp hơn 2K; xuất thumbnail cỡ 2K khi ảnh nguồn thấp là upscale."
+        :"Đang tắt khối 2K siêu thực cho ảnh thumbnail/workflow. Mọi video vẫn luôn giữ khóa 2K điện ảnh mặc định và gửi resolution 2K nếu API hỗ trợ.")
     +"</span></span></label></div>";
 }
 function setQuality2k(v){
   settings.quality2k=!!v;saveSettings();
   toast(settings.quality2k
-    ?"Đã bật Ảnh 2K siêu thực (Thumbnail + Workflow) — áp dụng Tab 1 tạo thumbnail + Tab 2 ảnh Full/video cảnh. API có thể trả thấp hơn 2K, xuất 2K khi nguồn thấp là upscale."
-    :"Đã tắt Ảnh 2K siêu thực (Thumbnail + Workflow) — quay về chuẩn điện ảnh hiện tại ở cả hai tab.");
+    ?"Đã bật Ảnh 2K siêu thực (Thumbnail + Workflow). Mọi video luôn giữ khóa 2K điện ảnh mặc định. API có thể trả thấp hơn 2K, xuất 2K khi nguồn thấp là upscale."
+    :"Đã tắt Ảnh 2K siêu thực (Thumbnail + Workflow). Mọi video vẫn luôn giữ khóa 2K điện ảnh mặc định.");
   if(activeTab==="thumb"&&typeof renderThumb==="function")renderThumb();
   else if(activeTab==="song"&&typeof renderSong==="function")renderSong();
 }
@@ -9663,6 +9679,26 @@ function isAudioFieldRejection(e){
 }
 async function genVideoOnce(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,opts){
   opts=opts||{};
+  /* v2.8.85: mac dinh gui resolution:"2K" (do phan giai cao nhat API ho tro
+     theo yeu cau lee). API tu choi truong resolution thi ghi nho khong ho
+     tro va gui lai MOT lan khong truong do; chua tao task nen khong trung,
+     khoa 2K trong prompt van giu nguyen moi duong. */
+  if(!opts.resolutionOff&&api.videoResolutionSupported!==false){
+    try{
+      return await genVideoOnceCore(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,
+        Object.assign({},opts,{resolution2k:true}));
+    }catch(e){
+      if(!isResolutionFieldRejection(e))throw e;
+      api.videoResolutionSupported=false;saveApi();
+      if(logFn)logFn("⚠ API từ chối trường resolution 2K — đã ghi nhớ không hỗ trợ, gửi lại MỘT lần không trường resolution, khóa 2K trong prompt vẫn giữ nguyên. Chưa tạo task nên không trùng.");
+      return genVideoOnceCore(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,
+        Object.assign({},opts,{resolution2k:false,resolutionOff:true}));
+    }
+  }
+  return genVideoOnceCore(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,opts);
+}
+async function genVideoOnceCore(prompt,duration,size,onStatus,shouldStop,imageUrl,attempt,logFn,opts){
+  opts=opts||{};
   var speech=(!!opts.speech||/^AUDIO FIRST — DIALOGUE:/.test(String(prompt||"").trim())||/nói to rõ bằng tiếng Việt:|saying ONLY once|narrator voiceover only|speaks clearly and naturally in Vietnamese/i.test(String(prompt||"")));
   if(speech&&!opts.audioFlagsOff&&(opts.forceAudioFlags||api.audioFlagsSupported!==false)){
     try{
@@ -9681,7 +9717,7 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   /* Chốt chặn cuối mọi chế độ (phim/MV/workflow/thumbnail/retry): prompt
      gửi API một đoạn liền mạch, 0 xuống dòng — xuống dòng là API tách cảnh. */
   prompt=opts.golden?verbatimGoldenPrompt(prompt):orderVideoPrompt(prompt,{motion:true});
-  if(opts.golden&&logFn)logFn("[prompt chuẩn vàng v2.5.6] Gửi NGUYÊN VĂN prompt Excel sau đầu AUDIO/ENTRANCE ngắn khi thoại bị chôn hoặc nhân vật mới chưa có nhịp vào cảnh, không sửa/sắp xếp/lọc/cắt phần Excel: "+prompt.length+" ký tự, hash "+goldenPromptHash(prompt)+", 0 xuống dòng; tool chỉ gắn ảnh anhcuoi/Avatar/Full đúng kế hoạch.");
+  if(opts.golden&&logFn)logFn("[prompt chuẩn vàng v2.5.6] Gửi NGUYÊN VĂN prompt Excel sau đầu AUDIO/ENTRANCE ngắn khi thoại bị chôn hoặc nhân vật mới chưa có nhịp vào cảnh, không sửa/sắp xếp/lọc/cắt phần Excel, chỉ nối khóa 2K mặc định ở cuối: "+prompt.length+" ký tự, hash "+goldenPromptHash(prompt)+", 0 xuống dòng; tool chỉ gắn ảnh anhcuoi/Avatar/Full đúng kế hoạch.");
   if(logFn)logFn("Prompt video một đoạn liền mạch theo công thức Chủ thể → Hành động/Thoại (kèm lệnh dừng) → Biểu cảm/chi tiết phụ → Chuyển động camera → Ánh sáng & Phong cách, chuyển động liên tục chống đứng hình/tự bịa cảnh: 0 ký tự xuống dòng, "
     +prompt.length+" ký tự (xuống dòng sẽ bị API tách thành cảnh riêng).");
   if(!opts.deadlineAt)opts.deadlineAt=Date.now()+(Number(opts.timeoutMs)||720000);
@@ -9703,10 +9739,18 @@ async function genVideoOnceInner(prompt,duration,size,onStatus,shouldStop,imageU
   if(opts&&opts.seed!=null&&opts.seed!=="")basePayload.seed=Number(opts.seed);
   if(opts&&opts.extraPayload&&typeof opts.extraPayload==="object")
     Object.assign(basePayload,opts.extraPayload);
+  if(opts.resolution2k)basePayload.resolution="2K";
   basePayload.prompt=opts.golden?verbatimGoldenPrompt(basePayload.prompt):orderVideoPrompt(basePayload.prompt,{motion:true});
   if(opts.startFrame&&!opts.golden)basePayload.prompt=ensureContinuityFirstPrompt(basePayload.prompt,
     opts.namedReferenceMapping||namedReferenceMappingSentence(opts.referenceNames,opts.sceneIndex));
+  /* Chot cuoi moi duong tao video (phim/MV/workflow/thumbnail/Tao all/
+     bam khung cuoi/thu cong/Audit & Patch/retry/golden): khoa 2K mac dinh
+     gan SAU rut gon + sap xep + khoa lien tuc nen khong bi cat, khong trung. */
+  basePayload.prompt=appendVideo2kLock(basePayload.prompt);
   prompt=basePayload.prompt;
+  if(logFn)logFn("Khóa mặc định video: 2K VIDEO QUALITY LOCK ở cuối prompt gửi API"
+    +(opts.resolution2k?" · payload resolution=\"2K\"":" · API không hỗ trợ trường resolution, chỉ giữ khóa 2K trong prompt")
+    +" · prompt cuối "+prompt.length+" ký tự.");
   /* Chuẩn hóa họ trường ảnh: mọi trường ảnh trong extraPayload bị tách ra,
      không bao giờ để mảng + trường đơn legacy cùng nằm trong một request
      (lỗi thật HTTP 400 "images cannot be used together with legacy
@@ -18648,7 +18692,7 @@ function filmDialoguePayloadSummary(sc,proj,dur){
   var prompt=filmSimpleDialoguePrompt(sc,proj);
   var plan=filmDialogueRefPlan(sc,proj);
   return {prompt:prompt,mode:plan.mode,plan:plan,payload:{model:api.videoModel||"muse-video",prompt:prompt,
-    duration:Number(dur)||10,size:(proj||song).aspectRatio||"16:9",
+    duration:Number(dur)||10,size:(proj||song).aspectRatio||"16:9",resolution:"2K",
     enable_audio:true,generate_audio:true,with_audio:true,
     dialogue_mode:filmDialogueModeLabel(plan.mode),
     reference_images:plan.mode==="lock"?"đầy đủ ảnh khóa mặt/khung cuối"

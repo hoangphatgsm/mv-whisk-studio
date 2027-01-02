@@ -1,3 +1,8 @@
+## v2.8.85
+
+- Luôn giữ prompt khóa mặc định và video 2K: mọi đường tạo video (phim/MV, Tạo video 10s, Tạo all, AI phân tích bám khung cuối, Tạo Lại Bám KC Thủ Công, Audit & Patch, workflow, thumbnail, retry rút gọn/tối giản và prompt Excel golden) đều nối khóa "2K VIDEO QUALITY LOCK" ở cuối prompt ngay trước khi gửi API, sau mọi bước rút gọn/sắp xếp nên không bị cắt khi prompt dài và không nối trùng. Khóa 2K video trung tính phong cách, không kéo mô tả người thật của ảnh thumbnail vào phim 3D Fantasy/lịch sử/hoạt hình.
+- Payload tạo video mặc định gửi thêm resolution "2K". Nếu API từ chối trường resolution, tool ghi nhớ không hỗ trợ và gửi lại một lần không trường đó, khóa 2K trong prompt vẫn giữ nguyên. API vẫn có thể trả video thấp hơn 2K tùy model.
+
 ## v2.8.84
 
 - Sửa dòng trạng thái thanh Tạo all ảnh nhân vật bị che một nửa: dòng chữ trạng thái trước đây dùng chung class thanh tiến trình toàn cục cao 12px và overflow hidden nên chữ bị cắt. Nay dòng trạng thái dùng class riêng, chiều cao tự động, line-height 1.5, padding rõ ràng, không cắt chữ, hiện đủ một dòng trạng thái tiến trình.

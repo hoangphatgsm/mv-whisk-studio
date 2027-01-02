@@ -3108,3 +3108,7 @@ ok("3D Fantasy anh hung dep ly tuong hoa v2.8.83");
 for (const needle of [".film-createall-bar .createall-status","height:auto","min-height:20px","overflow:visible","line-height:1.5",'class="createall-status"']) if(!html.includes(needle)) fail("thieu sua dong trang thai Tao all v2.8.84: "+needle);
 ok("dong trang thai Tao all hien du khong bi che v2.8.84");
 if (html.includes("film-createall-bar .prog")) fail("con CSS prog cat chu trang thai Tao all");
+
+// v2.8.85 luon giu prompt khoa mac dinh + video 2K moi duong
+for (const needle of ["VIDEO_2K_CINEMATIC_LOCK","2K VIDEO QUALITY LOCK (mandatory default, always keep)","appendVideo2kLock(basePayload.prompt)",'basePayload.resolution="2K"',"isResolutionFieldRejection","videoResolutionSupported","genVideoOnceCore"]) if(!html.includes(needle)) fail("thieu khoa video 2K mac dinh v2.8.85: "+needle);
+ok("khoa video 2K mac dinh + resolution payload v2.8.85");
