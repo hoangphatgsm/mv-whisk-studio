@@ -894,8 +894,8 @@ else ok("index.html co nut Kiem tra nang cap");
     // v2.8.43 lee: them phong cach Samurai hoai niem, giu nguyen 2 phong cach cu.
     {
       const _samurai="Samurai điện ảnh Nhật Bản hoài niệm";
-      if(JSON.stringify(sandbox.FILM_STYLE_NAMES)!==JSON.stringify(["Cổ phong điện ảnh Trung Hoa","Hoạt hình 2D dân gian cel quốc phong",_samurai]))
-        fail("v2.8.43 FILM_STYLE_NAMES phai du 3 phong cach dung thu tu: "+JSON.stringify(sandbox.FILM_STYLE_NAMES));
+      if(JSON.stringify(sandbox.FILM_STYLE_NAMES)!==JSON.stringify(["Cổ phong điện ảnh Trung Hoa","Hoạt hình 2D dân gian cel quốc phong",_samurai,"Lịch sử triết lý cổ phong · Bi tráng lạnh","Lịch sử triết lý cổ phong · Ấm sáng truyện tranh lịch sử"]))
+        fail("FILM_STYLE_NAMES phai du 5 phong cach dung thu tu: "+JSON.stringify(sandbox.FILM_STYLE_NAMES));
       sandbox.song={id:"film-samurai",projectKind:"film",selectedStyle:"Cổ phong điện ảnh Trung Hoa",
         filmStyleLock:"custom lock lee dan giu nguyen",characters:[],scenes:[]};
       sandbox.songProjects=[sandbox.song];
@@ -927,7 +927,18 @@ else ok("index.html co nut Kiem tra nang cap");
         fail("v2.8.43 phong cach Co phong cu bi doi khoa");
       for(const needle of ["filmStyleSelectChar","filmStyleSelect","FILM_STYLE_NAMES.map","filmStylesTab3","samuraiStyleNote","không chèn trùng"])
         if(!html.includes(needle))fail("v2.8.43 thieu "+needle);
-      ok("v2.8.43 Samurai hoai niem: 3 lua chon Tab2/Tab3, tu nhan dien khoa dan, mau diu khong sac so, 2 phong cach cu nguyen ven");
+      sandbox.setFilmStyleExplicit(sandbox.FILM_HISTORY_WARM_STYLE_NAME);
+      if(sandbox.song.selectedStyle!==sandbox.FILM_HISTORY_WARM_STYLE_NAME||sandbox.song.filmStyleLock!==sandbox.FILM_HISTORY_WARM_STYLE_LOCK)
+        fail("v2.8.76 preset am sang khong luu theo du an/khoa chung");
+      const _histPrompt=sandbox.appendCrowdDiversityLock("Canh cho dan lang di qua.",{visualPrompt:"dân làng ở chợ"},sandbox.song);
+      for(const needle of ["HISTORY PHILOSOPHY ILLUSTRATION LOCK","WARM BRIGHT HISTORY-COMIC TONE","HISTORY CHANNEL SCENE LOCK","exactly ONE subtitle layer","crowds follow the crowd diversity lock"])
+        if(!_histPrompt.includes(needle))fail("v2.8.76 prompt video thieu khoa preset: "+needle);
+      if(sandbox.appendHistoryPhilosophyLock(_histPrompt,{},sandbox.song)!==_histPrompt)
+        fail("v2.8.76 khoa preset bi noi trung");
+      const _proto=sandbox.filmDirectorProtocol(900,10,90);
+      if(!_proto.includes("STEP 26 — HISTORY PHILOSOPHY CHANNEL PRESET")||!_proto.includes("15-17 words per 10s scene"))
+        fail("v2.8.76 STEP phan tich thieu chuan lich su triet ly");
+      ok("v2.8.43 Samurai hoai niem: lua chon Tab2/Tab3, tu nhan dien khoa dan, mau diu khong sac so, phong cach cu nguyen ven");
     }
     // v2.8.44 lee: Voice mau nhan vat chi 1 file Nu + 1 file Nam, mac dinh
     // tat; consent/transcript thieu thi chan cloud; cache hash theo
@@ -2928,6 +2939,9 @@ ok("gon thanh Tao all mot dong + voice mau Tao Thao, kieu kich ban, thu vien voi
 for (const needle of ["makeStoppedSongJob","resumeStoppedSongJob","cleanupStoppedJob","restoreStoppedJobOnOpen","queueProject=song","projectId:queueProject.id","songGenProgress.projectId===song.id","Còn \"+lastStoppedJob.remaining+\" cảnh","Cảnh còn thiếu:","không tự chuyển sang MV nhạc","Đang Tạo all phim ở LÀM PHIM"]) if(!html.includes(needle)) fail("thieu resume dung du an phim v2.8.74: "+needle);
 if (html.includes('if(job.kind==="song"){switchTab("song");genSongAll("missing")}')) fail("con duong resume cu nhay sang MV nhac");
 ok("Tao all dung roi Tiep tuc quay dung du an/nhom phim, khong nhay MV nhac, chi tiet dung canh con thieu");
+
+for (const needle of ["Lịch sử triết lý cổ phong · Bi tráng lạnh","Lịch sử triết lý cổ phong · Ấm sáng truyện tranh lịch sử","FILM_HISTORY_COLD_STYLE_LOCK","FILM_HISTORY_WARM_STYLE_LOCK","HISTORY PHILOSOPHY ILLUSTRATION LOCK","HISTORY CHANNEL SCENE LOCK","appendHistoryPhilosophyLock","isFilmHistoryPhilosophyStyle","STEP 26 — HISTORY PHILOSOPHY CHANNEL PRESET","15-17 words per 10s scene","exactly ONE subtitle layer","source label at the top-left","ancient leather or silk map","both men and women"]) if(!html.includes(needle)) fail("thieu preset lich su triet ly v2.8.76: "+needle);
+ok("preset Lich su triet ly co phong hai tong, khoa anh nhan vat + video + ban do + phu de mot lop + nhan nguon");
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 
