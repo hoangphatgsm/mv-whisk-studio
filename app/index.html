@@ -9100,12 +9100,14 @@ function namedReferenceMappingSentence(names,curIndex){
       +" (the previous scene last frame) for the closest possible continuity; it is never the first frame or scene composition";
     var pcm=nm.match(/^([A-Z]+[123])(F)?\.jpe?g$/i);
     if(pcm)return "IMAGE "+(i+2)+" = "+nm+" is the "
-      +(pcm[2]?"full-body costume and hairstyle reference":"close-up face identity reference")
+      +(pcm[2]?"full-body costume and hairstyle reference":"face-only Avatar on pure white background, face identity reference")
       +" for character code "+pcm[1].toUpperCase()
-      +" (see the character code legend), identity, face, hairstyle and costume only, never the first frame or scene composition";
+      +" (see the character code legend); "+avatarFullSamePersonText(pcm[1],"")
+      +", identity, face, hairstyle and costume only, never the first frame or scene composition";
     var kind=/_Full\./.test(nm)?"full-body costume and hairstyle reference"
-      :/_Avatar\./.test(nm)?"close-up face identity reference":"character reference";
+      :/_Avatar\./.test(nm)?"face-only Avatar on pure white background, face identity reference":"character reference";
     return "IMAGE "+(i+2)+" = "+nm+" is the "+kind+" for "+person
+      +"; the Avatar and Full images of "+person+" are the SAME ONE person, the Avatar is only the face of the person in the Full, never two people"
       +", identity, face, hairstyle and costume only, never the first frame or scene composition";
   }).join("; ");
   return out+".";
@@ -10839,7 +10841,8 @@ function filmCodeLegendSentence(entries,proj){
         :" "+codes+(aliasTxt?" (biệt danh "+aliasTxt+")":"")));
   });
   return parts.length?"Mã nhân vật: "+parts.join("; ")
-    +". Số sau chữ cái là giai đoạn tuổi đời: 1 trẻ, 2 trung niên, 3 già.":"";
+    +". Số sau chữ cái là giai đoạn tuổi đời: 1 trẻ, 2 trung niên, 3 già. "
+    +"Avatar mã.jpg (chỉ khuôn mặt nền trắng) và Full mãF.jpg là cùng một người duy nhất, ví dụ A1.jpg là khuôn mặt của A1F.jpg, không phải hai người, không nhận dạng nhầm.":"";
 }
 function filmAgeOf(c,v){v=filmAgeVariantNorm(v);
   return Number(v==="old"?(c&&c.ageOld):v==="middle"?(c&&c.ageMiddle):(c&&c.ageYoung))
@@ -11285,6 +11288,43 @@ var FILM_PROMPT_SEED={
   avatar:"Close-up photographic portrait of Đường Minh Dạ, masked East Asian swordsman, black half-face mask with silver trim covering the upper face, only calm eyes and jaw visible, long black hair loose with a silver hair ring, black night robe with silver-grey trim, faint cold incense smoke around the collar, cinematic rim light, shallow depth of field, live-action photorealistic real actor. No text, no logo, no modern objects, no 3D render, no anime, no plastic skin.",
   full:"Photographic studio portrait of the same masked East Asian swordsman in three full-body views side by side: front view, left profile view, right profile view, identical mask, hairstyle, body and outfit. Đường Minh Dạ, age unknown, tall lean build, black half-face mask with silver trim covering the upper face, only calm eyes and jaw visible, long black hair loose with a silver hair ring. Black night robe with silver-grey trim and a dark cloak, a short curved sword with crescent-moon guard at the waist, faint cold incense smoke around the cloak hem, half of an ancient bronze coin hanging from the sword cord. Mysterious night rescuer aura, silent, overwhelming presence. Plain dark grey studio background, dramatic cinematic rim light, live-action photorealistic, real actor, natural fabric texture. No text, no logo, no modern objects, no 3D render, no anime."}
 };
+
+/* v2.8.79 lee: Avatar CHI khuôn mặt nền trắng, không phụ kiện/đạo cụ/
+   trang phục/vai/thân. Khóa cứng nối cuối mọi prompt tạo Avatar, và
+   prompt gửi đi bị cắt bỏ mọi mệnh đề phụ kiện/đạo cụ/trang phục. */
+var AVATAR_FACE_ONLY_LOCK="FACE-ONLY AVATAR LOCK (highest priority, overrides every earlier instruction): exactly ONE head and face only, front-facing, tightly cropped so the face fills the frame, on a plain pure white background (#FFFFFF) with nothing else in the image. This image is ONLY the face identity avatar of the same single person shown in the matching Full image. NO accessories, NO hair ornaments, NO jewellery, NO props, NO weapons, NO costume, NO clothing, NO collar, NO shoulders, NO chest, NO neck clothing, NO arms, NO hands, NO body, NO scenery, NO furniture, NO text, no logo, no watermark, no second person, no duplicate face. Natural hair only with nothing worn in it. Keep only the exact face: face shape, eyes, eyebrows, nose, lips, jawline, skin tone, age and any facial mark or scar.";
+function avatarFaceOnlySanitize(prompt){
+  var banned=/costume|robe|dress|shirt|outfit|clothing|garment|collar|neckline|décolletage|choker|necklace|pendant|hairpin|hair ornament|ribbon|ornament|accessor|jewell|prop|holding|holds?\b|weapon|sabre|sab[er]e|sword|spear|basket|pouch|satchel|scroll|herb sprig|shoulder|chest|upper body|full[- ]body|three[- ]view|turnaround|background|scenery|landscape|foreground|waist|belt|sash|apron|abacus|wine pot|broom|mask|hat\b|helmet|trang phục|đạo cụ|phụ kiện|vũ khí|trâm|dây chuyền|vòng cổ|ngọc bội|hồ lô|giỏ|túi vải|quạt|nón|mũ|vai|ngực|toàn thân|ba góc|bối cảnh/i;
+  var keep=/face|facial|eyes?|eyebrow|nose|lips?|jaw|chin|cheek|forehead|skin|hair|beard|moustache|mustache|stubble|age|year-old|woman|man|female|male|portrait|identity|mark|scar|mole|expression|gaze|look|style|photorealistic|illustration|painting|cinematic|mặt|mắt|mày|mũi|môi|cằm|má|trán|da|tóc|râu|tuổi|nữ|nam|nốt ruồi|sẹo|phong cách/i;
+  var clauses=String(prompt||"").split(/(?<=[.;])\s+|,\s+/);
+  var out=clauses.map(function(c){return c.trim()}).filter(function(c){
+    if(!c)return false;
+    if(/pure white background|FACE-ONLY AVATAR LOCK/i.test(c))return false;
+    if(banned.test(c))return false;
+    return keep.test(c);
+  });
+  return out.join(", ").replace(/\s+/g," ").replace(/,\s*\./g,".").trim();
+}
+function avatarFaceOnlyPrompt(prompt,ch,variant){
+  var code=(ch&&typeof filmCharCode==="function")?filmCharCode(ch,variant||"young"):"";
+  var avFile=code?code+".jpg":"the Avatar image";
+  var fuFile=code?code+"F.jpg":"the Full image";
+  var body=avatarFaceOnlySanitize(prompt);
+  return (body?body+". ":"")
+    +"Avatar "+avFile+" and Full "+fuFile+" are the SAME ONE person"
+    +(ch&&ch.name?" ("+ch.name+(code?", character code "+code:"")+")":"")
+    +": "+avFile+" is only the face of that person and "+fuFile
+    +" is the full-body image of that same person — never two people, never a different person. "
+    +AVATAR_FACE_ONLY_LOCK;
+}
+function avatarFullSamePersonText(code,name){
+  code=String(code||"").toUpperCase();
+  var av=code?code+".jpg":"Avatar",fu=code?code+"F.jpg":"Full";
+  return av+" (face-only Avatar on pure white background) and "+fu
+    +" (Full) are the SAME ONE person"+(name?" — "+name+(code?", character code "+code:""):"")
+    +": "+av+" is only the face of the person in "+fu
+    +", never a second person, never a different person, never blend two faces";
+}
 function filmPromptTemplate(ch,kind){
   var name=String((ch&&ch.name)||"Nhân vật").trim()||"Nhân vật";
   var female=(ch&&ch.gender)==="female";
@@ -11293,9 +11333,9 @@ function filmPromptTemplate(ch,kind){
   var per=String((ch&&ch.personality)||"").trim();
   var perTxt=per?(" Personality and style: "+per+"."):"";
   if(kind==="avatar")
-    return "Close-up portrait of "+name+", "+age+"-year-old "+who
-      +", face and upper chest, looking slightly off camera, exactly the character design, hairstyle, costume, colours and signature props described in the master prompt/personality, modest fully-covered costume."
-      +perTxt+" Plain background, exactly one character. No text, no logo, no watermark, no extra limbs, no duplicate character, no colour swap.";
+    return avatarFaceOnlyPrompt("Close-up portrait of "+name+", "+age+"-year-old "+who
+      +", exactly the face and natural hairstyle described in the master prompt/personality."
+      +perTxt,ch,"young");
   return "THREE-VIEW FULL-BODY CHARACTER SHEET LOCK: the same "+name+" shown three times side by side, front view, left profile view, right profile view, full body visible head to feet in every view, identical face, hairstyle, body, outfit, colours and signature props in all three views; NOT a portrait, NOT an avatar, NOT a close-up. "
     +name+", "+age+" years old, exactly the character design, hairstyle, costume, colours and signature props described in the master prompt/personality, modest fully-covered costume."
     +perTxt+" Plain background, standing straight. No text, no logo, no watermark, no extra limbs, no duplicate characters beyond the three views, no colour swap. THREE-VIEW FULL-BODY CHARACTER SHEET LOCK repeated: front, left and right full-body views, head to feet, never a single portrait.";
@@ -11323,13 +11363,11 @@ function deriveFilmPromptPair(ch,styleLock,force){
   var styleTxt=style?(" Style lock: "+style):"";
   var perTxt=per?(" Personality/style: "+per+"."):"";
   if(!avatar){
-    ch.avatarPrompt="Close-up portrait of "+name+", "+age+"-year-old "+who
-      +", face and upper chest only, single character, looking slightly off camera. "
-      +(full?("Same face, hairstyle, costume, colours and signature props as this Full description (ignore its three-view/full-body framing, keep only identity, hair and outfit): "+full+" ")
-            :"Exactly the character design described in the master prompt/personality, modest fully-covered costume. ")
-      +mark+distinct+perTxt
-      +" Plain background. No text, no logo, no watermark, no extra limbs, no duplicate character, no colour swap."
-      +styleTxt;
+    ch.avatarPrompt=avatarFaceOnlyPrompt("Close-up portrait of "+name+", "+age+"-year-old "+who
+      +", single character. "
+      +(full?("Same face and natural hairstyle as this Full description: "+full+" ")
+            :"Exactly the face described in the master prompt/personality. ")
+      +mark+distinct+perTxt+styleTxt,ch,"young");
     ch.derivedAvatarPrompt=true;
   }
   if(!full){
@@ -11881,7 +11919,7 @@ function filmCharCardHtml(ch){
     +'<div class="filmages"><label>Trẻ <input class="txt song-age-young" type="number" min="1" max="39" data-id="'+ch.id+'" value="'+ch.ageYoung+'" aria-label="Tuổi lúc trẻ 20-39"> tuổi</label>'
     +'<label>Trung niên <input class="txt song-age-middle" type="number" min="40" max="59" data-id="'+ch.id+'" value="'+ch.ageMiddle+'" aria-label="Tuổi trung niên 40-59"> tuổi</label>'
     +'<label>Già <input class="txt song-age-old" type="number" min="60" max="120" data-id="'+ch.id+'" value="'+ch.ageOld+'" aria-label="Tuổi lúc già 60+"> tuổi</label></div>'
-    +'<p class="note film-help" style="margin:7px 0 0">Không cần ảnh tham chiếu ban đầu: bấm <b>Tạo Avatar</b> từ prompt mô tả trước, Avatar tự gán làm tham chiếu mặt để <b>Tạo Full</b>. Tải lên từ PC chỉ khi muốn thay ảnh kết quả.</p>'
+    +'<p class="note film-help" style="margin:7px 0 0">Không cần ảnh tham chiếu ban đầu: bấm <b>Tạo Avatar</b> từ prompt mô tả trước — Avatar chỉ đúng khuôn mặt nền trắng, không phụ kiện, không đạo cụ, không trang phục/vai/thân — rồi Avatar tự gán làm tham chiếu mặt để <b>Tạo Full</b> của cùng một người. Tải lên từ PC chỉ khi muốn thay ảnh kết quả.</p>'
     +'<div class="filmfulls">'+avatarFig("young")+avatarFig("middle")+avatarFig("old")+'</div>'
     +'<div class="filmfulls">'+fullFig("young",ch.fullYoung,busyY)+fullFig("middle",ch.fullMiddle,busyM)+fullFig("old",ch.fullOld,busyO)+'</div>'
     +'<input class="txt song-outfit" data-id="'+ch.id+'" value="'+esc(ch.outfitNote)+'" placeholder="Trang phục (trống = AI tự thiết kế)..." style="width:100%;margin-top:8px" aria-label="Ghi chú trang phục phim">'
@@ -12021,7 +12059,7 @@ function avatarIdentityText(refs,opts){
           +"If the avatar hairstyle differs, the hair-variant crop always wins for hair, "
           +"while the avatar always wins for the face"
         :"")
-      +". Both panels show the same one person — never blend or average two faces "
+      +". The face-only Avatar on pure white background and the Full image are the SAME ONE person — the Avatar is only the face of the person in the Full, never two people, never blend or average two faces "
       +"and never invent a second face"
       +(scenic?". OUTFIT IN REFERENCE MUST BE REPLACED: any clothing visible in the avatar "
         +"or the hair-variant crop is forbidden in this scenic scene — copy face and hairstyle "
@@ -12138,7 +12176,7 @@ function identityShortLock(refs,opts){
   if(sigShort)sigShort=" "+sigShort+". ";
   var avatarShort=refs.some(function(r){return r.faceAvatar})
     ?(filmShort
-      ?"FACE SOURCE: copy the exact face from the Avatar/Full reference; hairstyle, costume and personality/style follow the character personality prompt, never any MV hairstyle template; never blend two faces. "
+      ?"FACE SOURCE: the face-only Avatar on pure white background and the Full image are the SAME ONE person, the Avatar is only the face of the person in the Full, never two people; copy the exact face from the Avatar/Full reference; hairstyle, costume and personality/style follow the character personality prompt, never any MV hairstyle template; never blend two faces. "
       :"FACE SOURCE: the large FACE IDENTITY panel is the original close-up front avatar — "
       +"copy the exact face from that avatar above all; the smaller hair-variant crop "
       +"supplies only the hairstyle/fringe/parting. Avatar wins for face, hair variant "
@@ -17853,10 +17891,12 @@ function filmRefPayloadPlan(sc,proj,prev,opts){
       blockers.push("cảnh "+sc.index+" Avatar và Full của "+en.name
         +" đang trùng cùng một ảnh ("+avName+" = "+fuName+") — cần Avatar cận mặt và Full riêng biệt");
     if(pair.avatar)refs.push({name:en.name,fileName:avName,kind:"avatar",
-      image:pair.avatar,role:avName+" Avatar khóa mặt của "+filmCharCode(c,en.variant)+"="+en.name
+      image:pair.avatar,role:avName+" Avatar chỉ khuôn mặt nền trắng khóa mặt của "+filmCharCode(c,en.variant)+"="+en.name
+        +"; "+avatarFullSamePersonText(filmCharCode(c,en.variant),en.name)
         +(continuation?", không phải khung đầu":", chỉ khóa danh tính, cảnh cắt cứng không gửi khung cuối")});
     if(pair.full&&pair.full!==pair.avatar)refs.push({name:en.name,fileName:fuName,kind:"full",
       image:pair.full,role:fuName+" Full khóa trang phục/vóc dáng của "+filmCharCode(c,en.variant)+"="+en.name
+        +"; "+avatarFullSamePersonText(filmCharCode(c,en.variant),en.name)
         +(continuation?", không phải khung đầu":", chỉ khóa danh tính, cảnh cắt cứng không gửi khung cuối")});
   });
   var names=refs.map(function(r){return r.fileName});
@@ -17914,9 +17954,9 @@ function filmDialogueRefPlan(sc,proj){
       var avVar=(sc.ageVariants||[]).filter(function(x){return x.name===nm})[0];
       var vv=avVar?filmAgeVariantNorm(avVar.variant):"young";
       if(av)refs.push({name:nm,image:av,faceAvatar:av,fileName:filmCodeFileName(c,vv,"avatar"),
-        role:filmCodeFileName(c,vv,"avatar")+" Avatar khóa mặt của "+filmCharCode(c,vv)+"="+nm+", chỉ khóa danh tính, KHÔNG phải khung đầu, cảnh cắt cứng không gửi khung cuối"});
+        role:filmCodeFileName(c,vv,"avatar")+" Avatar chỉ khuôn mặt nền trắng khóa mặt của "+filmCharCode(c,vv)+"="+nm+"; "+avatarFullSamePersonText(filmCharCode(c,vv),nm)+", chỉ khóa danh tính, KHÔNG phải khung đầu, cảnh cắt cứng không gửi khung cuối"});
       if(fu&&fu!==av)refs.push({name:nm,image:fu,faceAvatar:av,fileName:filmCodeFileName(c,vv,"full"),
-        role:filmCodeFileName(c,vv,"full")+" Full khóa trang phục của "+filmCharCode(c,vv)+"="+nm+", chỉ khóa danh tính, KHÔNG phải khung đầu, cảnh cắt cứng không gửi khung cuối"});
+        role:filmCodeFileName(c,vv,"full")+" Full khóa trang phục của "+filmCharCode(c,vv)+"="+nm+"; "+avatarFullSamePersonText(filmCharCode(c,vv),nm)+", chỉ khóa danh tính, KHÔNG phải khung đầu, cảnh cắt cứng không gửi khung cuối"});
     });
     return{mode:mode,speaker:spk,refs:refs,image:refs.length?refs[0].image:"",
       roles:refs.map(function(r){return r.role}),names:refs.map(function(r){return r.fileName}),
@@ -27246,21 +27286,22 @@ async function genFilmAvatar(charId,variant,opts){
         +") — do NOT copy, resemble or blend their faces; they are attached ONLY so you avoid making "
         +ch.name+" look like them. Generate a visibly different person.":"";
     var prompt=sanitizeImagePromptSafety(filmStagePromptOf(ch,"avatar",variant)+
-      " Distinct identity: do not resemble any other roster character; unique face geometry, hairstyle, build and aura; modest fully-covered costume.",{keepWrittenAge:true})
+      " Distinct identity: do not resemble any other roster character; unique face geometry and aura.",{keepWrittenAge:true})
       +" AGE LOCK: "+filmAgeDisplay(ch,variant)+", exactly "+age+" years old, exactly as written in the master prompt; keep that written age and character design, do not age the character up or down"
       +(variant==="old"?" (OLD version 60+: same identity and facial structure as the young avatar reference, natural ageing only — silver/greying hair, fine wrinkles, mature skin)"
         :variant==="middle"?" (MIDDLE-AGED version 40-59: same identity and facial structure as the young avatar reference, natural ageing only — greying temples, salt-and-pepper beard if the character design has a beard, fine lines, mature skin, never fully white hair)":"")+". "
       +filmPersonalityLockText(ch,variant)+" "+contrastText+" "
       +"GLOBAL STYLE LOCK (applies to all characters): "+filmStyleLockOf();
+    prompt=avatarFaceOnlyPrompt(prompt,ch,variant);
     var allRefs=(refImg?[refImg]:[]).concat(contrastRefs.map(function(r){return r.url}));
     var rawUrl;
     try{
       rawUrl=await genImage(prompt,"1:1",{signal:opts.signal||null,referenceImage:refImg||undefined,keepWrittenAge:true,
-        referenceLabel:refImg?"Avatar trẻ của "+ch.name:undefined,timeoutMs:360000});
+        referenceLabel:refImg?avatarFullSamePersonText(filmCharCode(ch,"young"),ch.name):undefined,timeoutMs:360000});
     }catch(eSafe){
       if(!isImageSafetyBlock(eSafe)||(opts.signal&&opts.signal.aborted))throw eSafe;
-      var safePrompt=sanitizeImagePromptSafety(prompt
-        +" Modest fully-covered costume, dignified character portrait, exactly the written age and style lock above.",{keepWrittenAge:true});
+      var safePrompt=avatarFaceOnlyPrompt(sanitizeImagePromptSafety(prompt
+        +" Dignified face portrait, exactly the written age and style lock above.",{keepWrittenAge:true}),ch,variant);
       rawUrl=await genImage(safePrompt,"1:1",{signal:opts.signal||null,keepWrittenAge:true,timeoutMs:360000});
     }
     var checked=await ensureImageDisplayable(rawUrl,{signal:opts.signal||null,deadlineAt:Date.now()+120000});
@@ -27303,13 +27344,13 @@ async function genFilmFull(charId,variant,opts){
     var composite=avatarImg;
     logLine("Tạo Full "+filmAgeLabel(variant)+" · "+filmAgeDisplay(ch,variant)
       +" từ prompt Full ba góc + khóa phong cách chung, dùng Avatar vừa tạo làm tham chiếu mặt (cùng một người).");
-    var threeViewLock="THREE-VIEW FULL-BODY CHARACTER SHEET LOCK: the same "+ch.name+" shown three times side by side, front view, left profile view, right profile view, full body visible head to feet in every view, identical face, hairstyle, body, outfit, colours and signature props in all three views; NOT a portrait, NOT an avatar, NOT a close-up, NOT a single character. The attached Avatar reference is ONLY for face identity and style transfer.";
+    var threeViewLock="THREE-VIEW FULL-BODY CHARACTER SHEET LOCK: the same "+ch.name+" shown three times side by side, front view, left profile view, right profile view, full body visible head to feet in every view, identical face, hairstyle, body, outfit, colours and signature props in all three views; NOT a portrait, NOT an avatar, NOT a close-up, NOT a single character. "+avatarFullSamePersonText(filmCharCode(ch,variant),ch.name)+". The attached face-only Avatar reference on pure white background is ONLY the face of this same person, for face identity and style transfer; never treat Avatar and Full as two people.";
     var made=await createFullBodyImage(song,ch,songLyricsText(),logLine,{
       customPrompt:threeViewLock+" "+filmStagePromptOf(ch,"full",variant)
         +" GLOBAL STYLE LOCK (applies to all characters): "+filmStyleLockOf()
         +" "+threeViewLock,
       referenceImage:composite,
-      referenceLabel:"Avatar tham chiếu mặt của "+ch.name,
+      referenceLabel:avatarFullSamePersonText(filmCharCode(ch,variant),ch.name),
       filmCharacter:true,keepWrittenAge:true,
       ageVariant:variant,age:age,filmHairText:filmPersonalityLockText(ch,variant),
       fixedOutfit:(variant!=="young"&&ch.outfitNote&&ch.outfitNote.trim())?ch.outfitNote.trim():undefined,
@@ -27323,7 +27364,7 @@ async function genFilmFull(charId,variant,opts){
         customPrompt:"STRICT THREE-VIEW FULL-BODY CHARACTER SHEET, three full-body figures side by side head to feet, front/left/right, NEVER a portrait, NEVER an avatar, NEVER a close-up. "+filmStagePromptOf(ch,"full",variant)
           +" GLOBAL STYLE LOCK (applies to all characters): "+filmStyleLockOf()
           +" STRICT THREE-VIEW FULL-BODY CHARACTER SHEET repeated at the end: three full-body figures, head to feet.",
-        referenceImage:composite,referenceLabel:"Avatar tham chiếu mặt của "+ch.name,
+        referenceImage:composite,referenceLabel:avatarFullSamePersonText(filmCharCode(ch,variant),ch.name),
         filmCharacter:true,keepWrittenAge:true,ageVariant:variant,age:age,
         filmHairText:filmPersonalityLockText(ch,variant),
         beautyMark:null,beautyMarkOff:true,signal:opts.signal||null});
@@ -40454,8 +40495,7 @@ function filmEnsureSupportingDetailed(ch,sc,proj){
   var _styleLock=String((proj&&proj.filmStyleLock)||"").trim();
   var _styleTxt=_styleLock?(" Style lock: "+_styleLock):"";
   if(!String(ch.avatarPrompt||"").trim())
-    ch.avatarPrompt="Close-up portrait, main-cast quality. "+prompt
-      +" Head and upper chest, eyes looking slightly off camera toward the person addressed."+_styleTxt;
+    ch.avatarPrompt=avatarFaceOnlyPrompt("Close-up portrait, main-cast quality. "+prompt+_styleTxt,ch,"young");
   if(!String(ch.fullPrompt||"").trim())
     ch.fullPrompt="Character sheet of the same character in three full-body views side by side: front view, left profile view, right profile view, identical face, hairstyle, body and outfit in all three views, full body visible head to feet. "
       +prompt+" Plain background."+_styleTxt;
@@ -40645,7 +40685,7 @@ function filmEnsureSupportingVault(proj){
         outfitNote:"",front:"",faceAvatar:"",fullBody:"",
         avatarYoung:"",avatarMiddle:"",avatarOld:"",fullYoung:"",fullMiddle:"",fullOld:"",
         refYoung:"",refMiddle:"",refOld:"",refPool:[],showRefs:false,
-        avatarPrompt:"Close-up photographic portrait of "+name+", supporting character first appearing in this film part, unique face different from every other character, period-true costume, natural skin texture, cinematic soft light, live-action photorealistic real actor. No text, no logo, no modern objects, no 3D render, no anime.",
+        avatarPrompt:"Close-up photographic portrait of "+name+", supporting character first appearing in this film part, unique face different from every other character, natural skin texture, cinematic soft light, live-action photorealistic real actor. No text, no logo, no modern objects, no 3D render, no anime.",
         fullPrompt:"Photographic studio portrait of the same person "+name+" in three full-body views side by side: front view, left profile view, right profile view, identical face, hairstyle, body and outfit, period-true costume, plain warm grey studio background, live-action photorealistic real actor. No text, no logo, no modern objects, no 3D render, no anime.",
         fullVariants:[{image:""},{image:""},{image:""}],
         selectedHairVariant:0,lockedHairVariant:null};

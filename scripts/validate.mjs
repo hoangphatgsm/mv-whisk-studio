@@ -2028,7 +2028,7 @@ else ok("index.html co nut Kiem tra nang cap");
     const mapping=sandbox.namedReferenceMappingSentence(["anhcuoi_C5.jpg","Bui_Tich_Avatar.jpg","Ba_Chu_Avatar.jpg"],6);
     if(!mapping.includes("IMAGE 1 = anhcuoi_C5.jpg is the exact first frame of Scene 6"))
       fail("v2.1.4 mapping khung dau sai: "+mapping);
-    if(!mapping.includes("IMAGE 2 = Bui_Tich_Avatar.jpg is the close-up face identity reference for Bui Tich"))
+    if(!mapping.includes("IMAGE 2 = Bui_Tich_Avatar.jpg is the face-only Avatar on pure white background, face identity reference for Bui Tich"))
       fail("v2.1.4 mapping nhan vat sai: "+mapping);
     if(!mapping.includes("never the first frame"))fail("v2.1.4 mapping thieu khoa vai tro");
     const namedPrompt=sandbox.ensureContinuityFirstPrompt("Bui Tich turns slowly.",mapping);
@@ -2050,7 +2050,7 @@ else ok("index.html co nut Kiem tra nang cap");
       fail("v2.1.5 ten Ba Chu Avatar sai");
     const map215=sandbox.namedReferenceMappingSentence(
       ["anhcuoi_C5.jpg","Bui_Tich_Avatar.jpg","Bui_Tich_Full.jpg","Ba_Chu_Avatar.jpg"],6);
-    if(!map215.includes("IMAGE 2 = Bui_Tich_Avatar.jpg is the close-up face identity reference for Bui Tich"))
+    if(!map215.includes("IMAGE 2 = Bui_Tich_Avatar.jpg is the face-only Avatar on pure white background, face identity reference for Bui Tich"))
       fail("v2.1.5 mapping Avatar sai: "+map215);
     if(!map215.includes("IMAGE 3 = Bui_Tich_Full.jpg is the full-body costume and hairstyle reference for Bui Tich"))
       fail("v2.1.5 mapping Full sai: "+map215);
@@ -2060,6 +2060,14 @@ else ok("index.html co nut Kiem tra nang cap");
         "A1.jpg/A1F.jpg"])
       if(!html.includes(needle))fail("v2.1.5 thieu "+needle);
     ok("v2.1.5 Avatar/Full ten file khong dau chuan, gui ca hai gan dung ten trong prompt");
+    // v2.8.79 Avatar chi khuon mat nen trang + Avatar/Full cung mot nguoi
+    const _av=sandbox.avatarFaceOnlyPrompt("Close-up portrait of Pham Lai, 30-year-old man, long face, deep eyes, straight nose, square chin, black hair in a topknot with a jade hairpin, indigo robe with open collar, holding a bronze scale, shoulder and chest visible, market background, cinematic illustration",{name:"Pham Lai",idCode:"A"},"young");
+    if(!_av.includes("FACE-ONLY AVATAR LOCK")||!_av.includes("pure white background (#FFFFFF)")||!_av.includes("A1.jpg")||!_av.includes("A1F.jpg")||!_av.includes("SAME ONE person")) fail("avatarFaceOnlyPrompt thieu khoa nen trang/cung nguoi: "+_av);
+    if(/jade hairpin|indigo robe|holding a bronze scale|market background/i.test(_av.replace(/NO [^.]*/g,""))) fail("avatarFaceOnlyPrompt chua cat phu kien/dao cu/trang phuc/boi canh: "+_av);
+    const _map279=sandbox.namedReferenceMappingSentence(["anhcuoi_C5.jpg","A1.jpg","A1F.jpg"],6);
+    if(!_map279.includes("A1.jpg")||!_map279.includes("A1F.jpg")||!_map279.includes("SAME ONE person")||!_map279.includes("face-only Avatar on pure white background")) fail("mapping Avatar/Full cung nguoi sai: "+_map279);
+    ok("v2.8.79 Avatar chi khuon mat nen trang, cat phu kien/dao cu/trang phuc, A1/A1F cung mot nguoi");
+
 
     // v2.2.1 accented stored filename alias matching (lee)
     if(sandbox.filmRefNormKey("Bùi_Tịch_AvatarTre.jpg")!==sandbox.filmRefNormKey("Bui_Tich_Avatar.jpg"))
@@ -2989,6 +2997,9 @@ ok("khoa chat mieng nhan vat canh nguoi ke/Chi Nam/Chi Nu moi duong tao video + 
 for (const needle of ["FILM_STYLE_HOVER_MS=5000","FILM_STYLE_TOOLTIPS","filmStyleSelectHtml","bindFilmStyleSelect","filmStyleTipShow","filmStyleHoverBind","data-style-hover","Rê chuột giữ 5 giây trên một phong cách","Hợp thể loại:","Bạch Khởi, Hạng Vũ, Nhạc Phi","Phạm Lãi, Gia Cát Lượng, Trương Lương",'filmStyleSelectHtml("filmStyleSelectChar")','filmStyleSelectHtml("filmStyleSelect")']) if(!html.includes(needle)) fail("thieu chu thich re chuot phong cach v2.8.78: "+needle);
 if (html.includes('<select class="txt" id="filmStyleSelectChar"')||html.includes('<select class="txt" id="filmStyleSelect"')) fail("dropdown phong cach phim con native select khong bat hover tung option");
 ok("re chuot 5s hien chu thich phong cach phim Tab2/Tab3, dropdown tuy chinh giu nguyen gia tri luu du an");
+
+for (const needle of ["AVATAR_FACE_ONLY_LOCK","avatarFaceOnlySanitize","avatarFaceOnlyPrompt","avatarFullSamePersonText","FACE-ONLY AVATAR LOCK","plain pure white background (#FFFFFF)","NO accessories, NO hair ornaments, NO jewellery, NO props, NO weapons, NO costume","NO shoulders, NO chest","SAME ONE person","face-only Avatar on pure white background","A1.jpg là khuôn mặt của A1F.jpg","Avatar chỉ khuôn mặt nền trắng","prompt=avatarFaceOnlyPrompt(prompt,ch,variant)"]) if(!html.includes(needle)) fail("thieu khoa Avatar chi khuon mat nen trang v2.8.79: "+needle);
+ok("Avatar chi khuon mat nen trang khong phu kien/dao cu/trang phuc, Avatar+Full cung mot nguoi theo ma");
 if (failed) process.exit(1);
 console.log("VALIDATE PASS");
 

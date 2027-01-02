@@ -1,3 +1,7 @@
+## v2.8.79
+- Avatar nhân vật khóa cứng chỉ khuôn mặt nền trắng: mọi prompt tạo Avatar tự nối FACE-ONLY AVATAR LOCK ở cuối và bị cắt bỏ mệnh đề phụ kiện, đạo cụ, vũ khí, trang phục, vai, ngực, thân, bối cảnh trước khi gửi — Avatar chỉ đúng một khuôn mặt chính diện trên nền trắng tinh (#FFFFFF), tóc tự nhiên không cài gì, không phụ kiện, không đạo cụ, không trang phục, không vai/thân/tay, không người thứ hai. Prompt Full giữ nguyên ba góc toàn thân như cũ.
+- Khi gửi ảnh nhất quán tạo Full, tạo video, Tạo all, bám khung cuối và thủ công, chú giải ghi rõ Avatar mã.jpg và Full mãF.jpg là cùng một người duy nhất (ví dụ A1.jpg là khuôn mặt của A1F.jpg), Avatar chỉ là khuôn mặt của người trong Full, không phải hai người, không nhận dạng nhầm, không trộn hai khuôn mặt. Chú giải mã nhân vật, vai trò từng ảnh tham chiếu và khóa mặt rút gọn đều ghi rõ cặp Avatar+Full cùng người theo mã.
+
 ## v2.8.78
 - Dropdown Phong cách phim ở Tab 2 và Tab 3 nay là danh sách tùy chỉnh (native select không bắt được hover từng lựa chọn): rê chuột giữ 5 giây trên một phong cách — cả nút đang chọn lẫn từng lựa chọn trong danh sách — sẽ hiện chú thích gọn cạnh lựa chọn gồm mô tả ngắn, hợp thể loại nào và ví dụ đề tài, rời chuột là ẩn, bấm chọn vẫn lưu đúng giá trị phong cách theo dự án như cũ. Áp cho mọi phong cách phim có sẵn, gồm hai tông Lịch sử triết lý cổ phong: Bi tráng lạnh hợp chiến tranh bi kịch (Bạch Khởi, Hạng Vũ, Nhạc Phi), Ấm sáng truyện tranh lịch sử hợp mưu lược đời sống triết lý nhân sinh (Phạm Lãi, Gia Cát Lượng, Trương Lương).
 
