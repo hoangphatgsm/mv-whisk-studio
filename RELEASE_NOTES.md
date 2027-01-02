@@ -1,3 +1,7 @@
+## v2.8.91
+
+- Thêm mục **Dự án MV** ở đầu bước 1 Nhóm Tạo MV giống bên Làm phim: xổ xuống thấy hết dự án MV cũ kèm số nhân vật/ảnh tham chiếu/cảnh, chọn để làm tiếp, bấm × xóa sạch dự án đang chọn (kèm video tải ngược/thoại/SFX trong IndexedDB), nút Dự án MV mới tạo dự án trống hoàn toàn. Đổi dự án tự gỡ MP3 phiên cũ, không còn kẹt ảnh tham chiếu hay kịch bản dự án cũ.
+
 ## v2.8.90
 
 - Sửa lag/treo trang khi Phân tích & Chia phân cảnh MV: hậu kiểm chuỗi bối cảnh/góc máy/tóc/lưu IndexedDB nay nhường giao diện giữa các bước và hiện nhãn tiến trình, giảm vòng thử phân bổ góc máy/tóc từ 320 xuống 80, hết hiện hộp thoại trang không phản hồi.

@@ -2466,6 +2466,15 @@ else ok("index.html co nut Kiem tra nang cap");
   if(html.includes("trial<320"))fail("v2.8.90 con trial 320 gay lag");
   if(!html.includes("AI đã trả phân cảnh — đang hậu kiểm"))fail("v2.8.90 thieu nhan tien trinh hau kiem");
   ok("Phan tich MV nhuong UI, het treo trang v2.8.90");
+
+/* v2.8.91: muc Du an MV ben nhac giong ben phim */
+{
+  for(const needle of ["function mvProjectSelectorHtml()","function switchMvProject(id)",
+    "async function deleteMvProject(id)","bindMvProjectSelectors(\"#pane-song\")",
+    "mvProjectSelectorHtml()","Dự án MV mới"])
+    if(!html.includes(needle))fail("v2.8.91 thieu "+needle);
+  ok("Muc Du an MV xoa du an cu tao moi v2.8.91");
+}
 }
 }
 }

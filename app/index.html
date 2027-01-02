@@ -22676,6 +22676,100 @@ async function deleteFilmProject(id){
   toast("Đã xóa sạch dự án phim: "+title+" ✓");
   return true;
 }
+/* v2.8.91 lee: Nhom Tao MV co muc Du an MV giong ben phim - thay het
+   du an cu, xoa sach tung du an, tao du an moi hoan toan, khong ket
+   anh tham chieu/kich ban cua du an cu. */
+function mvProjects(){return songProjects.filter(function(p){return p.projectKind!=="film"})}
+function mvProjectLabel(proj){
+  var title=String((proj&&proj.songTitle)||"").trim()||String((proj&&proj.name)||"").trim()||"chưa đặt tên bài hát";
+  return title+" · "+(((proj&&proj.characters)||[]).length)+" nhân vật · "
+    +filmProjectRefCount(proj)+" ảnh tham chiếu · "
+    +(((proj&&proj.scenes)||[]).length)+" cảnh"
+    +(proj&&proj.id===activeSongProjectId?" · đang mở":"");
+}
+function mvProjectSelectorHtml(){
+  var list=mvProjects();
+  return '<div style="margin:0 0 14px">'
+    +'<label class="flabel" for="mvProjectSelect">Dự án MV</label>'
+    +'<div style="display:flex;gap:6px;align-items:center;max-width:900px">'
+    +'<select class="txt mv-project-select" id="mvProjectSelect" aria-label="Chọn dự án MV" style="flex:1;min-width:0">'
+    +list.map(function(pr){
+      return '<option value="'+esc(pr.id)+'"'+(pr.id===activeSongProjectId?" selected":"")+'>'
+        +esc(mvProjectLabel(pr))+'</option>'}).join("")
+    +'</select>'
+    +'<button type="button" class="btn blue" data-act="song-new" style="flex:0 0 auto">✨ Dự án MV mới</button>'
+    +'<button type="button" class="btn mv-project-delete" title="Xóa sạch dự án MV đang chọn" aria-label="Xóa sạch dự án MV đang chọn" style="flex:0 0 auto;width:36px;height:36px;padding:0;font-size:18px;line-height:1">×</button>'
+    +'</div>'
+    +'<p class="note" style="margin:6px 0 0">Mỗi dự án MV giữ riêng MP3, lời/SRT, nhân vật, ảnh tham chiếu và phân cảnh. Chọn dự án cũ để làm tiếp, bấm × để xóa sạch dự án đang chọn, hoặc tạo Dự án MV mới trống hoàn toàn.</p>'
+    +'</div>';
+}
+function switchMvProject(id){
+  var target=mvProjects().filter(function(p){return p.id===id})[0];
+  if(!target||id===activeSongProjectId)return false;
+  if(typeof songGenAll!=="undefined"&&songGenAll&&songGenProgress.projectId&&songGenProgress.projectId!==id){
+    toast("Đang Tạo all cho dự án MV hiện tại — bấm DỪNG trước khi đổi dự án để hàng đợi không nhảy dự án.");
+    renderSong();return false;
+  }
+  if(songAnalyzing){toast("Đang phân tích dự án MV hiện tại — chờ xong trước khi đổi dự án.");renderSong();return false}
+  saveSongProjects();
+  activeSongProjectId=target.id;
+  bindSongProject("mv");
+  if(music3.url)try{URL.revokeObjectURL(music3.url)}catch(e){}
+  music3={file:null,url:"",name:"",duration:0};
+  songDirHandles=null;songError="";
+  songNotice="📂 Đang mở dự án MV: "+mvProjectLabel(song)
+    +". Nạp lại MP3 của dự án này để mở khóa các khâu phía dưới.";
+  saveSongProjects();renderSong();renderHeader();
+  toast("Đã chuyển sang dự án MV: "+(String(song.songTitle||"").trim()||"chưa đặt tên bài hát")+" ✓");
+  return true;
+}
+async function deleteMvProject(id){
+  var target=mvProjects().filter(function(p){return p.id===id})[0];
+  if(!target)return false;
+  if(typeof songGenAll!=="undefined"&&songGenAll&&songGenProgress.projectId===id){
+    toast("Đang Tạo all cho dự án MV này — bấm DỪNG trước khi xóa dự án.");return false;
+  }
+  if(songAnalyzing&&id===activeSongProjectId){
+    toast("Đang phân tích dự án MV này — chờ xong trước khi xóa.");return false;
+  }
+  var title=String(target.songTitle||"").trim()||String(target.name||"").trim()||"chưa đặt tên bài hát";
+  var msg="Xóa sạch dự án MV “"+title+"”?\n\n"
+    +((target.characters||[]).length)+" nhân vật · "+filmProjectRefCount(target)
+    +" ảnh tham chiếu · "+((target.scenes||[]).length)+" cảnh\n"
+    +"Lời/SRT, phân cảnh, video tải ngược và ảnh của dự án này cũng bị xóa. Không khôi phục được.";
+  if(!confirm(msg))return false;
+  var wasActive=id===activeSongProjectId;
+  songProjects=songProjects.filter(function(p){return p.id!==id});
+  try{
+    await bigIdbTx("readwrite",function(store){
+      var req=store.openCursor();
+      req.onsuccess=function(){var cur=req.result;if(!cur)return;
+        var k=String(cur.key);
+        if(k.indexOf("mvs_reupload_video::"+id+"::")===0
+          ||k.indexOf("mvs_dub_audio::"+id+"::")===0
+          ||k.indexOf("mvs_sfx_audio::"+id+"::")===0
+          ||k.indexOf("mvs_voice_sample::"+id+"::")===0)cur.delete();
+        cur.continue();};
+    });
+  }catch(e){}
+  if(!mvProjects().length)songProjects.push(normalizeSongProject(blankSongProject("Dự án MV trực tiếp 1")));
+  if(wasActive){activeSongProjectId=mvProjects()[0].id;bindSongProject("mv");
+    if(music3.url)try{URL.revokeObjectURL(music3.url)}catch(e){}
+    music3={file:null,url:"",name:"",duration:0};
+    songDirHandles=null;songError="";}
+  if(lastStoppedJob&&lastStoppedJob.kind==="song"&&lastStoppedJob.projectId===id)setLastStoppedJob(null);
+  saveSongProjects();renderSong();renderHeader();
+  toast("Đã xóa sạch dự án MV: "+title+" ✓");
+  return true;
+}
+function bindMvProjectSelectors(root){
+  document.querySelectorAll((root||"")+" .mv-project-select").forEach(function(sel){
+    sel.addEventListener("change",function(){switchMvProject(sel.value)});});
+  document.querySelectorAll((root||"")+" .mv-project-delete").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var sel=btn.parentElement&&btn.parentElement.querySelector(".mv-project-select");
+      deleteMvProject(sel?sel.value:activeSongProjectId);});});
+}
 /* Nhập Excel/nâng cấp không được làm mất ảnh: khôi phục mọi ô ảnh còn
    thiếu theo tên nhân vật, nhân vật có ảnh bị rơi khỏi kết quả thì
    đưa nguyên thẻ trở lại. */
@@ -24108,6 +24202,7 @@ function renderSong(){
     +(film?filmProjectSelectorHtml(true):"")
       :'<h2>Nhạc &amp; thông tin bài hát</h2><p class="sub">Nạp MP3 ở <b>thanh nổi trên cùng</b> trước — chưa nạp MP3 thì các khâu phía dưới đang khóa. '
     +'Sau đó cần đủ: tên bài hát, phong cách MV, và lời bài hát hoặc file .srt để tool chọn trang phục và tạo nhân vật phù hợp nhất cho MV.</p></div></div>')
+    +(film?"":mvProjectSelectorHtml())
     /* tên bài + hàng nút gọn bằng chiều cao ô nhập tên */
     +(film?"":'<div class="songtitle-row"><div class="grow"><label class="flabel" for="songTitle">1. Tên bài hát *</label>'
     +'<input class="txt" id="songTitle" value="'+esc(song.songTitle)+'" placeholder="Ví dụ: Một Lần Toan Tính..."></div>'
@@ -24461,6 +24556,7 @@ function rerenderSongKeepFocus(selector){
 }
 function bindSongPane(){
   bindFilmProjectSelectors("#pane-song");
+  bindMvProjectSelectors("#pane-song");
   bindReferenceControls("#pane-song",renderSong);
   /* v1.8.4: highlight mục đang xem trên thanh nhảy nhanh phim */
   if(typeof IntersectionObserver!=="undefined"&&document.querySelector("#filmQuickNav")){
